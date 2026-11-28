@@ -93,7 +93,7 @@ local DK_RUNEFORGES = {
 ---requester. The talents of other members are unreadable
 ---@field chatRequestSpell? fun(): number? The spell that a player of another class asks for. That player checks only
 ---their own aura, out of combat. The chat request names the spell
----@field visibilityCondition? fun(): boolean Return false to hide the buff
+---@field visibilityCondition? fun(isRestricted: boolean): boolean Return false to hide the buff
 ---@field predictedRemaining? fun(): number? Seconds left on the copy of the player while auras read secret. nil: the
 ---reminder hides
 ---@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of
@@ -161,7 +161,7 @@ local DK_RUNEFORGES = {
 ---@field levelRequired? number A caster in the group must have this level to count
 ---@field noExpirationGlow? boolean
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
----@field visibilityCondition? fun(): boolean Return false to hide the buff
+---@field visibilityCondition? fun(isRestricted: boolean): boolean Return false to hide the buff
 ---@field castReady? fun(): boolean?, number? For the caster. false hides the missing reminder. The number is the
 ---seconds until ready
 
@@ -175,7 +175,7 @@ local DK_RUNEFORGES = {
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
 ---@field enchantID? number|table<number, true> One enchant ID, or a set of accepted IDs
 ---@field enchantDuration? number Full enchant duration in seconds, that sets its warning lead
----@field visibilityCondition? fun(): boolean Return false to hide the buff
+---@field visibilityCondition? fun(isRestricted: boolean): boolean Return false to hide the buff
 ---@field requiresBuffWithEnchant? boolean Require both the enchant and the buff
 ---@field getExpirationInfo? fun(): number?, number?, number? Remaining seconds, expiring spell ID, full duration (else
 ---enchantDuration)
@@ -231,7 +231,7 @@ local DK_RUNEFORGES = {
 ---@field readyCheckOnly? boolean Only show during ready checks
 ---@field casterClass? ClassName Require this class in group, but show reminder to everyone
 ---@field infoTooltip? TooltipText
----@field visibilityCondition? fun(): boolean Custom function that gates visibility (return false to hide)
+---@field visibilityCondition? fun(isRestricted: boolean): boolean Return false to hide the buff
 ---@field glowDetectable? boolean Use action bar glow as fallback detection when aura API is restricted
 ---@field consumableCategory? string Category key in BR.ConsumableData.items for bag scanning (only set when items
 ---exist)
@@ -669,7 +669,7 @@ local REPAIR_SOURCES = {
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field noClickToCast? boolean Suppress the click-to-cast overlay
 ---@field showOnInstanceEntry? boolean Show only briefly on dungeon entry, in a group, outside M+
----@field visibilityCondition? fun(): boolean?
+---@field visibilityCondition? fun(isRestricted: boolean): boolean?
 ---@field customCheck? fun(isRestricted: boolean): boolean? true shows the reminder
 ---@field countdown? Countdown A running countdown shows the reminder
 ---@field renewAuraID? number Aura that the chore gives. While customCheck is false, the reminder warns before the aura
@@ -1081,8 +1081,8 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.DKWrongRune"],
             noExpirationGlow = true,
             groupId = "dkRunes",
-            customCheck = function()
-                if BR.BuffState.IsRestricted() then
+            customCheck = function(isAuraRestricted)
+                if isAuraRestricted then
                     return nil
                 end
                 local specId = BR.GameContext.GetPlayerSpecId()
@@ -1124,8 +1124,8 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.DKWrongRuneOH"],
             noExpirationGlow = true,
             groupId = "dkRunes",
-            customCheck = function()
-                if BR.BuffState.IsRestricted() or not BR.BuffState.HasOffHandWeapon() then
+            customCheck = function(isAuraRestricted)
+                if isAuraRestricted or not BR.BuffState.HasOffHandWeapon() then
                     return nil
                 end
                 local specId = BR.GameContext.GetPlayerSpecId()
@@ -1520,8 +1520,8 @@ local BUFF_TABLES = {
                 433583, -- Rite of Adjuration
                 433568, -- Rite of Sanctification
             },
-            visibilityCondition = function()
-                return not BR.BuffState.IsRestricted()
+            visibilityCondition = function(isAuraRestricted)
+                return not isAuraRestricted
             end,
             disabledInCompetitivePvP = true,
         },
@@ -1543,8 +1543,8 @@ local BUFF_TABLES = {
                 433583, -- Rite of Adjuration
                 433568, -- Rite of Sanctification
             },
-            visibilityCondition = function()
-                return not BR.BuffState.IsRestricted() and BR.BuffState.HasOffHandWeapon()
+            visibilityCondition = function(isAuraRestricted)
+                return not isAuraRestricted and BR.BuffState.HasOffHandWeapon()
             end,
             disabledInCompetitivePvP = true,
         },

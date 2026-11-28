@@ -1641,9 +1641,10 @@ end
 
 -- The reminder shows only while the shout is castable, in combat too.
 -- The usable check includes talents that change the rage cost.
+---@param isAuraRestricted boolean
 ---@return boolean
-local function BattleShoutReady()
-    if not BR.BuffState.IsRestricted() then
+local function BattleShoutReady(isAuraRestricted)
+    if not isAuraRestricted then
         shoutExpiresAt = ReadShoutExpiry()
         if shoutExpiresAt > 0 then
             return false
@@ -2418,8 +2419,8 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.ApplyPoison"],
             requiresSpellID = POISONS_SKILL,
             castSpellID = POISONS_SKILL,
-            visibilityCondition = function()
-                return not BR.BuffState.IsRestricted()
+            visibilityCondition = function(isAuraRestricted)
+                return not isAuraRestricted
             end,
             customCheck = function()
                 return HandMissingPoison() ~= nil
@@ -2730,8 +2731,8 @@ local BUFF_TABLES = {
             groupId = "weaponBuff",
             icons = { textures = { 134727, 135252 } }, -- Brilliant Wizard Oil, Dense Sharpening Stone
             consumableCategory = "weapon",
-            visibilityCondition = function()
-                return not BR.BuffState.IsRestricted()
+            visibilityCondition = function(isAuraRestricted)
+                return not isAuraRestricted
             end,
             disabledInCompetitivePvP = true,
         },
@@ -2744,8 +2745,8 @@ local BUFF_TABLES = {
             groupId = "weaponBuff",
             icons = { textures = { 134727, 135252 } }, -- Brilliant Wizard Oil, Dense Sharpening Stone
             consumableCategory = "weapon",
-            visibilityCondition = function()
-                return not BR.BuffState.IsRestricted() and BR.BuffState.HasOffHandWeapon()
+            visibilityCondition = function(isAuraRestricted)
+                return not isAuraRestricted and BR.BuffState.HasOffHandWeapon()
             end,
             disabledInCompetitivePvP = true,
         },

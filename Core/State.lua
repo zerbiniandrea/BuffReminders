@@ -1905,14 +1905,14 @@ local function ShouldShowConsumableBuff(buff)
     return true, nil
 end
 
----Check if buff passes common pre-conditions
----@param buff table Any buff type with optional pre-check fields
+---@param buff table
 ---@param presentClasses? table<ClassName, boolean>
----@param db table Database settings
----@param trackingMode string Effective tracking mode (already resolved once per refresh)
+---@param db table
+---@param trackingMode string
+---@param isAuraRestricted boolean
 ---@return boolean passes
-local function PassesPreChecks(buff, presentClasses, db, trackingMode)
-    if buff.visibilityCondition and not buff.visibilityCondition() then
+local function PassesPreChecks(buff, presentClasses, db, trackingMode, isAuraRestricted)
+    if buff.visibilityCondition and not buff.visibilityCondition(isAuraRestricted) then
         return false
     end
 
@@ -2686,7 +2686,7 @@ local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, mis
             and (not buff.requiresKnownSpell or requester or KnowsAnySpell(buff.castSpellID or buff.spellID))
             -- A caster who did not learn the buff yet cannot cast it.
             and (buff.class ~= playerClass or requester or KnowsAnySpell(buff.castSpellID or buff.spellID))
-            and (not buff.visibilityCondition or buff.visibilityCondition())
+            and (not buff.visibilityCondition or buff.visibilityCondition(isAuraRestricted))
         then
             local missing, total, minRemaining, choice, minLead, nextSlack
             if predicted then
@@ -2768,7 +2768,7 @@ local function RefreshSelf(isAuraRestricted, hideExpiring)
         if
             selfVisible
             and IsBuffEnabled(settingKey)
-            and (not buff.visibilityCondition or buff.visibilityCondition())
+            and (not buff.visibilityCondition or buff.visibilityCondition(isAuraRestricted))
         then
             local trackable = IsAuraTrackable(buff)
             local useGlowDet = isAuraRestricted and not trackable and buff.glowDetectable
@@ -2844,7 +2844,7 @@ local function RefreshUtility(db, trackingMode, isAuraRestricted, hideExpiring)
             and utilityVisible
             and (not buff.class or buff.class == playerClass)
             and IsBuffEnabled(settingKey)
-            and PassesPreChecks(buff, nil, db, trackingMode)
+            and PassesPreChecks(buff, nil, db, trackingMode, isAuraRestricted)
         then
             -- A running countdown shows the reminder, whatever customCheck answers.
             local endsAt, sweepSeconds, progressText, icon
@@ -2995,7 +2995,10 @@ local function RefreshTargeted(db, trackingMode, isAuraRestricted, hideExpiring)
         if targetedVisible and scope.show and IsBuffEnabled(settingKey) then
             local trackable = IsAuraTrackable(buff)
             local useGlowDet = isAuraRestricted and not trackable and buff.glowDetectable
-            if (not isAuraRestricted or trackable or useGlowDet) and PassesPreChecks(buff, nil, db, trackingMode) then
+            if
+                (not isAuraRestricted or trackable or useGlowDet)
+                and PassesPreChecks(buff, nil, db, trackingMode, isAuraRestricted)
+            then
                 if useGlowDet then
                     if IsAnySpellGlowing(buff) then
                         SetEntryText(entry, buff.overlayText, targMissGlow)
@@ -3066,7 +3069,7 @@ local function RefreshPet(isAuraRestricted)
             IsBuffEnabled(settingKey)
             and petVisible
             and not (buff.key == "petPassive" and petPassiveHidden)
-            and (not buff.visibilityCondition or buff.visibilityCondition())
+            and (not buff.visibilityCondition or buff.visibilityCondition(isAuraRestricted))
             and not (buff.petSacrifice and IsPetSacrificed(buff.petSacrifice, isAuraRestricted))
         then
             local shouldShow = ShouldShowSelfBuff(buff, false, isAuraRestricted)
@@ -3112,7 +3115,7 @@ local function RefreshConsumables(db, trackingMode, isAuraRestricted, hideExpiri
                 GameContext.IsInDelveEntry()
                 and catVisible
                 and IsBuffEnabled(settingKey)
-                and PassesPreChecks(buff, nil, db, trackingMode)
+                and PassesPreChecks(buff, nil, db, trackingMode, isAuraRestricted)
             then
                 local shouldShow = ShouldShowConsumableBuff(buff)
                 if shouldShow then
@@ -3148,7 +3151,7 @@ local function RefreshConsumables(db, trackingMode, isAuraRestricted, hideExpiri
                 local useGlowDet = isAuraRestricted and not trackable and buff.glowDetectable
                 if
                     (not isAuraRestricted or trackable or useGlowDet)
-                    and PassesPreChecks(buff, nil, db, trackingMode)
+                    and PassesPreChecks(buff, nil, db, trackingMode, isAuraRestricted)
                     and not (buff.key ~= "delveFood" and delveFoodOnly)
                 then
                     if useGlowDet then
