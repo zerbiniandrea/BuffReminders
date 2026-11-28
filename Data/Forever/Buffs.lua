@@ -2713,7 +2713,7 @@ local BUFF_TABLES = {
             key = "soulstoneItem",
             name = L["Buff.SoulstoneItem"],
             casterClass = "WARLOCK",
-            overlayText = L["Overlay.NoSoulstone"],
+            overlayText = L["Overlay.NoSoulstoneInBags"],
             icons = { spells = { 693 } }, -- Create Soulstone (Minor)
             defaultEnabled = false,
             suppressedByEntry = "soulstone", -- the Soulstone click creates a stone too
