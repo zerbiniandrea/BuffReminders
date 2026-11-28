@@ -47,10 +47,10 @@ local function ValidUnitOfRole(role)
     return nil
 end
 
----The player if listed, else the first member in range, else the first member.
----A secret or unchecked range reads as out of range.
+---The player if listed, else the first member in range, else the first member whose
+---range is unmeasured. A secret or unchecked range reads as unmeasured.
 ---@param key string
----@return string
+---@return string? unit nil: the game measured every listed member as out of range
 local function MissingUnit(key)
     local units = BuffState.GetMissingUnits(key)
     if not units or not units[1] then
@@ -61,22 +61,34 @@ local function MissingUnit(key)
             return "player"
         end
     end
+    local unmeasured
     for i = 1, #units do
-        if Plain(UnitInRange(units[i])) == true then
+        local inRange, checked = UnitInRange(units[i])
+        if Plain(inRange) == true then
             return units[i]
         end
+        if not unmeasured and Plain(checked) ~= true then
+            unmeasured = units[i]
+        end
     end
-    return units[1]
+    return unmeasured
 end
 
 ---@param buff table
 ---@param category "raid"|"presence"|"targeted"
 ---@return string? unit nil: default targeting
----@return boolean? blocked The pinned target is not in the group, so the click casts nothing
+---@return boolean? blocked No valid target: the pin is not in the group, or no member who lacks the buff is in range
 function BuffState.GetCastUnit(buff, category)
     local target = BuffTargets.Resolve(buff, category)
     if target == "group" then
-        return buff.castOnMissing and MissingUnit(buff.key) or "player"
+        if not buff.castOnMissing then
+            return "player"
+        end
+        local unit = MissingUnit(buff.key)
+        if unit then
+            return unit
+        end
+        return nil, true
     end
     if target == "self" then
         return "player"
