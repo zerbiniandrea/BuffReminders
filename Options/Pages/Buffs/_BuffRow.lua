@@ -20,8 +20,6 @@ local BuffGroups = BR.BuffGroups
 local GetBuffIcons = BR.Icons.GetBuffIcons
 local IsIconDetached = BR.Helpers.IsIconDetached
 
-local UpdateDisplay = BR.Display.Update
-
 local ITEM_HEIGHT = BR.Options.Constants.ITEM_HEIGHT
 
 local tinsert = table.insert
@@ -117,8 +115,7 @@ local function CreateBuffRow(
             return BR.StateHelpers.IsBuffEnabled(key)
         end,
         onChange = function(checked)
-            BR.profile.enabledBuffs[key] = checked
-            UpdateDisplay()
+            BR.Config.Set("enabledBuffs." .. key, checked)
             Components.RefreshAll()
         end,
     })

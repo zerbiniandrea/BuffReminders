@@ -312,7 +312,7 @@ local function EnsureImportUI()
             return
         end
         shell:Hide()
-        BR.Display.Update()
+        BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
         if ui.onImported then
             ui.onImported(key)
         end

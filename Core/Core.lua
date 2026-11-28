@@ -342,7 +342,7 @@ BR.Config.DebugMode = false
 ---@type table<string, RefreshEvent|false>
 local RootSettings = {
     position = false, -- Table with x, y
-    buffTrackingMode = false, -- No auto-refresh, manually calls UpdateDisplay
+    buffTrackingMode = "VisibilityRefresh",
     outsideInstancesMode = "DisplayRefresh",
     combatMode = "DisplayRefresh",
     levelingMode = "DisplayRefresh",

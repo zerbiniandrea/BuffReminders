@@ -13,8 +13,6 @@ local Components = BR.Components
 local CreateButton = BR.CreateButton
 local ListEditor = BR.Options.Helpers.ListEditor
 
-local UpdateDisplay = BR.Display.Update
-
 local GetBuffIcons = BR.Icons.GetBuffIcons
 
 local TEXCOORD_INSET = BR.TEXCOORD_INSET
@@ -48,8 +46,8 @@ local function FormatRestrictions(buff)
 end
 
 local function FillRowBody(body, key, buff, onEdit, onDelete)
-    -- The label is empty, so holderWidth is 18. The default of 200 pushes every
-    -- following widget 200px to the right.
+    -- The label is empty, so the holder fits the box. The default width pushes the
+    -- next widgets to the right.
     local checkbox = Components.Checkbox(body, {
         label = "",
         holderWidth = 18,
@@ -57,8 +55,7 @@ local function FillRowBody(body, key, buff, onEdit, onDelete)
             return BR.StateHelpers.IsBuffEnabled(key)
         end,
         onChange = function(checked)
-            BR.profile.enabledBuffs[key] = checked
-            UpdateDisplay()
+            BR.Config.Set("enabledBuffs." .. key, checked)
         end,
     })
     checkbox:SetPoint("LEFT", 0, 0)

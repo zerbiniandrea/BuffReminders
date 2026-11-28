@@ -11,7 +11,6 @@ local Components = BR.Components
 local CreateButton = BR.CreateButton
 local StyleEditBox = BR.StyleEditBox
 
-local UpdateDisplay = BR.Display.Update
 local ValidateSpellID = BR.Helpers.ValidateSpellID
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
@@ -97,7 +96,7 @@ StaticPopupDialogs["BUFFREMINDERS_DELETE_LOADOUT"] = {
             if data.refreshPanel then
                 data.refreshPanel()
             end
-            UpdateDisplay()
+            BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
         end
     end,
     timeout = 0,
@@ -547,7 +546,7 @@ local function Show(existingKey, refreshPanelCallback)
         if refreshPanelCallback then
             refreshPanelCallback()
         end
-        UpdateDisplay()
+        BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
     end)
     saveBtn:SetSize(90, 22)
     saveBtn:SetPoint("BOTTOMRIGHT", -CONTENT_LEFT, 14)

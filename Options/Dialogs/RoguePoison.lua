@@ -18,8 +18,6 @@ local L = BR.L
 local Components = BR.Components
 local CreateButton = BR.CreateButton
 
-local UpdateDisplay = BR.Display.Update
-
 local tinsert = table.insert
 
 local ROW_HEIGHT = 24
@@ -135,7 +133,7 @@ local function BuildInline(parent, opts)
         if BR.InvalidatePoisonCache then
             BR.InvalidatePoisonCache()
         end
-        UpdateDisplay()
+        BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
         -- Repaint the All Buffs row: its trailing link flips gold <-> orange as
         -- the poison selection goes set <-> unset.
         Components.RefreshAll()

@@ -1997,7 +1997,7 @@ local function AddDetachRow(layout, key)
             else
                 BR.Helpers.ReattachIcon(key)
             end
-            BR.Display.Update()
+            BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
             Components.RefreshAll()
         end,
     })

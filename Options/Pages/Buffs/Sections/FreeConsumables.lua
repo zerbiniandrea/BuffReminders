@@ -12,8 +12,6 @@ local L = BR.L
 local Components = BR.Components
 local Helpers = BR.Options.Helpers
 
-local UpdateDisplay = BR.Display.Update
-
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local DEPENDENT_INDENT = BR.Options.Constants.DEPENDENT_INDENT
 
@@ -101,7 +99,7 @@ local function Build(ctx, layout)
         },
         noAutoRefresh = true,
         onChange = function()
-            UpdateDisplay()
+            BR.CallbackRegistry:TriggerEvent("VisibilityRefresh")
         end,
     })
     freeVisToggles:SetPoint("TOPLEFT", 0, 0)

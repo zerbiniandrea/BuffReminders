@@ -17,8 +17,6 @@ local Components = BR.Components
 local CreateButton = BR.CreateButton
 local ListEditor = BR.Options.Helpers.ListEditor
 
-local UpdateDisplay = BR.Display.Update
-
 local TEXCOORD_INSET = BR.TEXCOORD_INSET
 
 local C_ClassColor = C_ClassColor
@@ -87,8 +85,7 @@ local function FillRowBody(body, key, rule, onEdit, onDelete)
             return BR.StateHelpers.IsBuffEnabled(key)
         end,
         onChange = function(checked)
-            BR.profile.enabledBuffs[key] = checked
-            UpdateDisplay()
+            BR.Config.Set("enabledBuffs." .. key, checked)
         end,
     })
     checkbox:SetPoint("LEFT", 0, 0)

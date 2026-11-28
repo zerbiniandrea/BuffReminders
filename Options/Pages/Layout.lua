@@ -309,7 +309,7 @@ local function BuildDetachedTab(frame, contentWidth, onResize)
 
                 local returnBtn = CreateButton(row, L["DetachedIcons.Reattach"], function()
                     ReattachIcon(key)
-                    BR.Display.Update()
+                    BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
                     Components.RefreshAll()
                 end)
                 returnBtn:SetPoint("RIGHT", -4, 0)

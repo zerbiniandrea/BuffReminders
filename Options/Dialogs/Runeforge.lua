@@ -21,8 +21,6 @@ end
 local L = BR.L
 local Components = BR.Components
 
-local UpdateDisplay = BR.Display.Update
-
 local CHECKBOX_HEIGHT = 22
 local CHECKBOX_GAP = 3
 local TAB_HEIGHT = 24
@@ -95,7 +93,7 @@ local function BuildInline(parent, opts)
                         prefs[slot] = {}
                     end
                     prefs[slot][enchantID] = checked or nil
-                    UpdateDisplay()
+                    BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
                 end,
             })
             if maxLabelWidth and holder.label then

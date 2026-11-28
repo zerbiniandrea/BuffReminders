@@ -18,7 +18,6 @@ local Helpers = BR.Options.Helpers
 
 local IsCategorySplit = BR.Helpers.IsCategorySplit
 
-local UpdateVisuals = BR.Display.UpdateVisuals
 local ResetCategoryFramePosition = BR.Display.ResetCategoryFramePosition
 
 local LayoutSectionHeader = Helpers.LayoutSectionHeader
@@ -45,12 +44,8 @@ local function Build(ctx, layout)
             desc = L["Options.SplitFrame.Desc"],
         },
         onChange = function(checked)
-            -- split is registered as FramesReparent in CategorySettingKeys, so the
-            -- Set call fires that event. Only the visuals need a redraw.
             SetCategorySetting(category, "split", checked)
-            UpdateVisuals()
-            -- The direction, the reset button and the Stacking Order list on the
-            -- Layout page all read the split state.
+            -- Controls on this tab and on the Layout page read the split state.
             Components.RefreshAll()
         end,
     })

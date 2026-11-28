@@ -14,8 +14,6 @@ local L = BR.L
 local Components = BR.Components
 local Helpers = BR.Options.Helpers
 
-local UpdateDisplay = BR.Display.Update
-
 local LayoutSectionHeader = Helpers.LayoutSectionHeader
 local MakeCategoryGetter = Helpers.MakeCategoryGetter
 
@@ -30,7 +28,7 @@ local function Build(ctx, layout)
     LayoutSectionHeader(layout, parent, L["Options.Visibility"])
 
     local function OnCategoryVisibilityChange()
-        UpdateDisplay()
+        BR.CallbackRegistry:TriggerEvent("VisibilityRefresh")
     end
 
     local visToggles = Components.VisibilityToggles(parent, {
@@ -83,8 +81,7 @@ local function Build(ctx, layout)
                     hideInPvPMatch = true,
                 }
             end
-            db.categoryVisibility[category].hideInPvPMatch = checked
-            UpdateDisplay()
+            BR.Config.Set("categoryVisibility." .. category .. ".hideInPvPMatch", checked)
         end,
     })
     layout:Add(hideInPvPMatchHolder, nil, COMPONENT_GAP)

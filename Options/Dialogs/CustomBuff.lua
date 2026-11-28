@@ -21,7 +21,6 @@ local CreateButton = BR.CreateButton
 local CreateBuffIcon = BR.CreateBuffIcon
 local StyleEditBox = BR.StyleEditBox
 
-local UpdateDisplay = BR.Display.Update
 local ValidateSpellID = BR.Helpers.ValidateSpellID
 local ValidateItemID = BR.Helpers.ValidateItemID
 local GenerateCustomBuffKey = BR.Helpers.GenerateCustomBuffKey
@@ -395,7 +394,7 @@ StaticPopupDialogs["BUFFREMINDERS_DELETE_CUSTOM"] = {
             if data.refreshPanel then
                 data.refreshPanel()
             end
-            UpdateDisplay()
+            BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
         end
     end,
     timeout = 0,
@@ -1272,7 +1271,7 @@ local function Show(existingKey, refreshPanelCallback)
             if refreshPanelCallback then
                 refreshPanelCallback()
             end
-            UpdateDisplay()
+            BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
         end
     end)
     saveBtn:SetPoint("BOTTOMRIGHT", -MARGIN, 12)

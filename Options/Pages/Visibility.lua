@@ -14,8 +14,6 @@ local L = BR.L
 local Components = BR.Components
 local Helpers = BR.Options.Helpers
 
-local UpdateDisplay = BR.Display.Update
-
 local LayoutSectionHeader = Helpers.LayoutSectionHeader
 local LayoutSectionNote = Helpers.LayoutSectionNote
 local MakeProfileGetter = Helpers.MakeProfileGetter
@@ -168,7 +166,6 @@ local function BuildTrackingSection(content, layout)
         },
         onChange = function(val)
             BR.Config.Set("buffTrackingMode", val)
-            UpdateDisplay()
             Components.RefreshAll()
         end,
     })
