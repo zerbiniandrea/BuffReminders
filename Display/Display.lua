@@ -2213,9 +2213,20 @@ end
 -- Render a single visible entry into its frame using the appropriate display type.
 -- Returns true if the frame was shown, false if it was skipped (e.g. consumable
 -- with no bag items and showConsumablesWithoutItems off).
+local function ShouldShowBuffText()
+    local raidCs = BR.profile.categorySettings and BR.profile.categorySettings.raid
+    if raidCs and raidCs.showBuffReminder == false then
+        return false
+    end
+    return testMode or not BR.BuffState.IsAlone()
+end
+
 local function RenderVisibleEntry(frame, entry)
     -- Clear consumable overlays at the start of each render (re-applied by relevant paths below)
     ClearConsumableOverlays(frame)
+    if frame.buffText then
+        frame.buffText:SetShown(ShouldShowBuffText())
+    end
 
     frame.stackCount:Hide()
 
@@ -3465,7 +3476,6 @@ local function UpdateVisuals()
             end
         end
         if frame.buffText then
-            local raidCs = BR.profile.categorySettings and BR.profile.categorySettings.raid
             ApplyFont(
                 frame.buffText,
                 (BR.profile.defaults and BR.profile.defaults.captionTextSize) or CODE_DEFAULTS.captionTextSize
@@ -3473,12 +3483,7 @@ local function UpdateVisuals()
             frame.buffText:SetTextColor(tc[1], tc[2], tc[3], ta)
             local bz, bx, by = BR.TextPositions.Get("buffReminder")
             BR.TextPositions.Apply(frame.buffText, frame, bz, bx, by)
-            -- BUFF! text: use buff's actual category (raid only)
-            local showReminder = false
-            if frame.buffCategory == "raid" then
-                showReminder = not raidCs or raidCs.showBuffReminder ~= false
-            end
-            frame.buffText:SetShown(showReminder)
+            frame.buffText:SetShown(frame.buffCategory == "raid" and ShouldShowBuffText())
         end
         if frame.subLabel then
             ApplyFont(
