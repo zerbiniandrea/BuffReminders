@@ -712,6 +712,12 @@ function GameContext.IsResting()
     return isResting
 end
 
+-- Reads live, because releasing the spirit fires PLAYER_ALIVE while the player stays a ghost.
+---@return boolean
+function GameContext.IsDeadOrGhost()
+    return UnitIsDeadOrGhost("player")
+end
+
 ---@return boolean
 function GameContext.IsMounted()
     return isMounted

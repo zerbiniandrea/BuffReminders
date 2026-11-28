@@ -3634,7 +3634,7 @@ local DECOR_DUEL_DIFFICULTY_ID = 253
 ---@param db table The active profile
 ---@return HideAllReason?
 function BuffState.GetHideAllReason(db)
-    if UnitIsDeadOrGhost("player") then
+    if GameContext.IsDeadOrGhost() then
         return "dead"
     end
     if GetDifficultyIDCached() == DECOR_DUEL_DIFFICULTY_ID then
