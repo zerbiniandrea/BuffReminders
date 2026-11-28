@@ -2,10 +2,8 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Maps game events to the caches that each event makes stale, and owns the player flags
--- (combat, rest, level, vehicle), the instance context (content type, difficulty, instance
--- identity), the context windows (ready check, dungeon and delve entry, PvP prep), the dismount
--- pause for pet checks and the action-bar glow state.
+-- Maps game events to the caches that each event makes stale, and owns the game facts that
+-- State and Display read: player flags, group, instance context, context windows and glow state.
 -- The Display event dispatcher calls HandleEvent before the Display handler runs, so each
 -- handler reads fresh values.
 -- RenderRequested asks for the render that a change needs. urgent = true asks for it now.
@@ -30,8 +28,8 @@ local maxExpansionLevel = GetMaxLevelForPlayerExpansion()
 -- gates only the hideInPvPMatch setting.
 local inPvPPrepPhase = false
 
+local isMounted = IsMounted()
 -- A pet respawns with a delay after a dismount, so pet checks pause for a short time.
-local wasMounted = IsMounted()
 local petDismountSuppressed = false
 
 -- Each window is open while its timer exists.
@@ -472,6 +470,7 @@ local EVENT_CACHES = {
             playerLevel = UnitLevel("player")
             maxExpansionLevel = GetMaxLevelForPlayerExpansion()
             inVehicle = UnitInVehicle("player") == true
+            isMounted = IsMounted()
             ComputePvPPrep()
             C_Timer.After(1, OnEnteredWorldSettled)
             SeedGlowingSpells()
@@ -621,11 +620,11 @@ local EVENT_CACHES = {
     PLAYER_MOUNT_DISPLAY_CHANGED = {
         handle = function()
             local mounted = IsMounted()
-            if wasMounted and not mounted then
+            if isMounted and not mounted then
                 petDismountSuppressed = true
                 C_Timer.After(DISMOUNT_SUPPRESS_SECONDS, EndDismountSuppression)
             end
-            wasMounted = mounted
+            isMounted = mounted
         end,
     },
 }
@@ -713,7 +712,12 @@ function GameContext.IsResting()
     return isResting
 end
 
----@return boolean inVehicle True when the player is in a vehicle
+---@return boolean
+function GameContext.IsMounted()
+    return isMounted
+end
+
+---@return boolean
 function GameContext.IsInVehicle()
     return inVehicle
 end
@@ -728,17 +732,17 @@ function GameContext.GetMaxExpansionLevel()
     return maxExpansionLevel
 end
 
----@return boolean inReadyCheck True for 15 seconds after a ready check starts
+---@return boolean inReadyCheck True for READY_CHECK_SECONDS after a ready check starts
 function GameContext.IsInReadyCheck()
     return readyCheckTimer ~= nil
 end
 
----@return boolean inDungeonEntry True for 30 seconds after a grouped dungeon entry, until a soulwell cast
+---@return boolean inDungeonEntry True for ENTRY_WINDOW_SECONDS after a grouped dungeon entry, until a soulwell cast
 function GameContext.IsInDungeonEntry()
     return dungeonEntryTimer ~= nil
 end
 
----@return boolean inDelveEntry True for 30 seconds after a delve entry, until combat starts
+---@return boolean inDelveEntry True for ENTRY_WINDOW_SECONDS after a delve entry, until combat starts
 function GameContext.IsInDelveEntry()
     return delveEntryTimer ~= nil
 end
@@ -748,7 +752,7 @@ function GameContext.IsPvPPrepPhase()
     return inPvPPrepPhase
 end
 
----@return boolean suppressed True for 1.5 seconds after a dismount
+---@return boolean suppressed True for DISMOUNT_SUPPRESS_SECONDS after a dismount
 function GameContext.IsPetDismountSuppressed()
     return petDismountSuppressed
 end

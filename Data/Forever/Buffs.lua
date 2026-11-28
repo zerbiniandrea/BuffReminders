@@ -1942,7 +1942,7 @@ end
 ---@return boolean
 local function CanRenewCamp(isAuraRestricted)
     local GameContext = BR.GameContext
-    if isAuraRestricted or GameContext.IsInCombat() or GameContext.IsResting() or IsMounted() then
+    if isAuraRestricted or GameContext.IsInCombat() or GameContext.IsResting() or GameContext.IsMounted() then
         return false
     end
     return CampStage() ~= nil

@@ -3191,7 +3191,7 @@ end
 ---@param isAuraRestricted boolean
 local function RefreshPet(isAuraRestricted)
     local petVisible = IsCategoryVisibleForContent("pet")
-    if IsMounted() or GameContext.IsPetDismountSuppressed() then
+    if GameContext.IsMounted() or GameContext.IsPetDismountSuppressed() then
         petVisible = false
     end
     local petPassiveHidden = BR.profile.petPassiveOnlyInCombat and not UnitAffectingCombat("player")
@@ -3653,7 +3653,7 @@ function BuffState.GetHideAllReason(db)
     if db.hideAllInVehicle and GameContext.IsInVehicle() then
         return "vehicle"
     end
-    if db.hideWhileMounted and IsMounted() then
+    if db.hideWhileMounted and GameContext.IsMounted() then
         return "mounted"
     end
     if db.hideInLegacyInstances and GameContext.IsLegacyInstance() then

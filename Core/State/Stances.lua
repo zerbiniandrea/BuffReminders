@@ -182,7 +182,10 @@ function BuffState.IsWrongDruidForm()
     if playerClass ~= "DRUID" then
         return false
     end
-    if BR.profile.druidIgnoreTravelForm ~= false and (DRUID_TRAVEL_FORM_IDS[GetShapeshiftFormID()] or IsMounted()) then
+    if
+        BR.profile.druidIgnoreTravelForm ~= false
+        and (DRUID_TRAVEL_FORM_IDS[GetShapeshiftFormID()] or BR.GameContext.IsMounted())
+    then
         return false
     end
     return IsOutsideAllowedStances(STANCE_RULES.DRUID)
