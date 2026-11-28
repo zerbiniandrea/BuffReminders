@@ -81,7 +81,7 @@ local function GetFelDomPetMacro(petSpell)
     return macro
 end
 
----@param buff table The buff definition table
+---@param buff BuffDef
 ---@return number?
 local function GetActionSpellID(buff)
     if buff.excludeSpellID and IsSpellKnown(buff.excludeSpellID) then
@@ -145,7 +145,7 @@ local function ResolveCustomClickAction(buff)
     return nil, nil
 end
 
----@param def table? Buff definition from the custom buff table
+---@param def CustomBuff?
 ---@return boolean
 local function HasCustomClickAction(def)
     if not def then
@@ -534,7 +534,7 @@ local GROUP_VARIANT_ROW = {
 }
 
 ---The choice row of a buff: its own row, or the group variant of a group-cast raid buff.
----@param def table?
+---@param def BuffDef?
 ---@return SubChoiceRow?
 local function RowOf(def)
     if not def then
@@ -814,13 +814,13 @@ local function PickDefCast(pickDef, frame, spellID)
 end
 
 ---The target of a click on the frame, from the target rule of its category.
----@param def table?
+---@param def BuffDef?
 ---@param category string
 ---@return string? unit nil: default targeting
 ---@return boolean? blocked The click casts nothing
 local function CastTarget(def, category)
     if def and BuffTargets.DEFAULT_TARGET[category] then
-        return BR.BuffState.GetCastUnit(def, category)
+        return BR.BuffState.GetCastUnit(def --[[@as GroupBuff]], category)
     end
     if category == "self" then
         return "player"
@@ -1536,7 +1536,7 @@ local function FilterForWeapon(items, slot)
     return list
 end
 
----@param buff table The buff definition table
+---@param buff BuffDef
 ---@return table[]? items Bag scan items in click order, or nil when the bags hold none
 local function GetConsumableActionItems(buff)
     if not buff then
@@ -2215,7 +2215,7 @@ end
 
 ---Summon a pet, wrapped in Fel Domination when the warlock has the option on.
 ---@param spell string Pet summon spell name
----@param db table The profile database
+---@param db BRProfile
 ---@return BRSecureAction
 local function PetAction(spell, db)
     local felMacro = (db.defaults or {}).useFelDomination
@@ -2279,7 +2279,7 @@ end
 ---@param frame BuffFrame The buff frame
 ---@param actionItems table[]? Cached consumable items
 ---@param frameHighlight boolean Per-frame highlight
----@param db table The profile database
+---@param db BRProfile
 local function UpdateConsumableSubElements(frame, actionItems, frameHighlight, db)
     local displayMode = (db.defaults or {}).consumableDisplayMode or "sub_icons"
 
@@ -2315,7 +2315,7 @@ end
 ---safe to pass: the function does nothing.
 ---@param frame BuffFrame The main buff frame
 ---@param frameHighlight boolean Whether to show the highlight texture
----@param db table The profile database
+---@param db BRProfile
 local function UpdateExtraFrameOverlays(frame, frameHighlight, db)
     if not frame.extraFrames then
         return
@@ -2366,7 +2366,7 @@ end
 ---no frame writes, no secure API. The branch order is the action priority.
 ---@param frame BuffFrame The buff frame
 ---@param category string
----@param db table The profile database
+---@param db BRProfile
 ---@return BRSecureAction? action nil when the frame has no click action
 ---@return table[]? actionItems Consumable items behind the action (consumable category only)
 local function ResolveAction(frame, category, db)
@@ -2575,7 +2575,7 @@ local function ResolveDescriptionSubject(frame)
 end
 
 ---@param owner table
----@param def table? The buff definition, for the provider line
+---@param def BuffDef? For the provider line
 ---@param kind TooltipSubjectKind? nil shows only the name
 ---@param id number?
 ---@param name string?

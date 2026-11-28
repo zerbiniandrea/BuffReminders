@@ -316,7 +316,7 @@ local IsAuraSpellTrackable = BR.Restrictions.IsAuraSpellTrackable
 local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
 
 ---The spell IDs that the aura check of a buff queries through UnitHasBuff.
----@param buff table Any buff table entry (RaidBuff, SelfBuff, ConsumableBuff, etc.)
+---@param buff BuffDef
 ---@return SpellID|false|nil ids false: the check scans the aura list by icon. nil: the check reads no aura
 local function AuraQueryIDs(buff)
     if buff.checkWeaponEnchant or buff.checkWeaponEnchantOH then
@@ -337,7 +337,7 @@ end
 ---Whether the detection of a buff works in aura-restricted contexts.
 ---A check that reads no aura is always safe. An aura list scan throws in restricted contexts.
 ---A spell ID query requires every queried ID except npcSpellID to classify as never secret.
----@param buff table Any buff table entry (RaidBuff, SelfBuff, ConsumableBuff, etc.)
+---@param buff BuffDef
 ---@return boolean
 local function ComputeAuraTrackable(buff)
     local idsToCheck = AuraQueryIDs(buff)
@@ -364,7 +364,7 @@ end
 ---@type table<table, boolean>
 local auraTrackableCache = setmetatable({}, { __mode = "k" })
 
----@param buff table Any buff table entry (RaidBuff, SelfBuff, ConsumableBuff, etc.)
+---@param buff BuffDef
 ---@return boolean
 local function IsAuraTrackable(buff)
     local result = auraTrackableCache[buff]
@@ -1159,7 +1159,7 @@ end
 
 ---Resolve the active tracking mode. A context override can only narrow the base mode,
 ---so a wider override has no effect.
----@param db table
+---@param db BRProfile
 ---@return string
 local function GetEffectiveTrackingMode(db)
     local mode = db.buffTrackingMode or "all"
@@ -1190,7 +1190,7 @@ local BuffTargets = {
     DEFAULT_COPIES = { raid = "any", presence = "any", targeted = "own" },
 }
 
----@param buff table
+---@param buff BuffDef
 ---@param category GroupBuffCategory
 ---@return BuffTarget
 function BuffTargets.Resolve(buff, category)
@@ -1201,7 +1201,7 @@ function BuffTargets.Resolve(buff, category)
     return target or BuffTargets.DEFAULT_TARGET[category]
 end
 
----@param buff table
+---@param buff BuffDef
 ---@param category GroupBuffCategory
 ---@return BuffCopies
 function BuffTargets.Copies(buff, category)
@@ -1660,7 +1660,7 @@ end
 ---@param isRestricted? boolean Passed to customCheck
 ---@return boolean? nil when the player cannot use this buff
 local function ShouldShowSelfBuff(buff, skipSpellKnownCheck, isRestricted)
-    local spellID = buff.spellID --[[@as SpellID]]
+    local spellID = buff.spellID
     local requiredClass, requireSpecId = buff.class, buff.requireSpecId
     local enchantID, requiresSpell, excludeSpell = buff.enchantID, buff.requiresSpellID, buff.excludeSpellID
     local buffIdOverride, customCheck = buff.buffIdOverride, buff.customCheck
@@ -1681,6 +1681,9 @@ local function ShouldShowSelfBuff(buff, skipSpellKnownCheck, isRestricted)
 
     if customCheck then
         return customCheck(isRestricted == true)
+    end
+    if not spellID then
+        return nil
     end
 
     if not skipSpellKnownCheck then
@@ -1817,7 +1820,7 @@ local function SetActiveConsumableSpell(category, spellID)
 end
 
 ---Check if player is missing a consumable buff, weapon enchant, or inventory item (returns true if missing)
----@param buff table Consumable buff definition
+---@param buff ConsumableBuff
 ---@return boolean shouldShow
 ---@return number? remainingTime seconds remaining if buff is present and has a duration
 ---@return number? activeSpellID the specific spell ID that matched (for multi-spell consumables)
@@ -1874,8 +1877,8 @@ local function ShouldShowConsumableBuff(buff)
         return false, exp and exp / 1000 or nil
     end
 
-    if buff.itemID then
-        local itemID = buff.itemID
+    local itemID = buff.itemID
+    if itemID then
         local live = buff.itemHasCharges
         local totalCount
         if type(itemID) == "table" then
@@ -1905,9 +1908,9 @@ local function ShouldShowConsumableBuff(buff)
     return true, nil
 end
 
----@param buff table
+---@param buff BuffDef
 ---@param presentClasses? table<ClassName, boolean>
----@param db table
+---@param db BRProfile
 ---@param trackingMode string
 ---@param isAuraRestricted boolean
 ---@return boolean passes
@@ -2095,7 +2098,7 @@ end
 ---This path replaces ShouldShow* in restricted contexts, so it repeats the spec
 ---and spell-known gates. Without them a glow flag for an uncastable spell shows
 ---a reminder.
----@param buff table Buff entry with spellID field
+---@param buff BuffDef
 ---@return boolean
 local function IsAnySpellGlowing(buff)
     if buff.requireSpecId and GetPlayerSpecId() ~= buff.requireSpecId then
@@ -2800,15 +2803,15 @@ local function RefreshSelf(isAuraRestricted, hideExpiring)
                     then
                         -- A weapon imbue times out on the enchant, not on an aura.
                         local remaining, expiringCastID, duration
+                        local auraID = buff.buffIdOverride or buff.spellID
                         if buff.enchantID then
                             remaining = GetWeaponEnchantRemaining(buff.enchantID)
                             duration = buff.enchantDuration
                         elseif buff.getExpirationInfo then
                             remaining, expiringCastID, duration = buff.getExpirationInfo()
                             duration = duration or buff.enchantDuration
-                        elseif buff.buffIdOverride or buff.spellID then
-                            _, remaining, _, duration =
-                                UnitHasBuff("player", (buff.buffIdOverride or buff.spellID) --[[@as SpellID]])
+                        elseif auraID then
+                            _, remaining, _, duration = UnitHasBuff("player", auraID)
                         end
                         if
                             TrySetEntryExpiring(
@@ -3483,7 +3486,7 @@ BuffState.IsRestricted = BR.Restrictions.AurasRestricted
 ---@alias HideAllReason "dead"|"decorDuel"|"solo"|"resting"|"combat"|"vehicle"|"mounted"|"legacyInstance"|"leveling"
 
 ---The reason to hide every display frame, or nil to show them. Safe to call every render pass.
----@param db table The active profile
+---@param db BRProfile
 ---@return HideAllReason?
 function BuffState.GetHideAllReason(db)
     if GameContext.IsDeadOrGhost() then

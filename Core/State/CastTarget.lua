@@ -48,7 +48,7 @@ local function ValidUnitOfRole(role)
 end
 
 ---The first rank of the buff that the player knows. The ranks share one range.
----@param buff RaidBuff
+---@param buff GroupBuff
 ---@return number?
 local function KnownRank(buff)
     for _, id in ipairs(StateHelpers.AsSpellList(buff.spellID)) do
@@ -61,7 +61,7 @@ end
 
 ---The player if listed, else the first missing member in range, else the renewal in
 ---range that ends first, else the first missing member whose range is unmeasured.
----@param buff RaidBuff
+---@param buff GroupBuff
 ---@return string? unit nil: no member who lacks the buff or needs a renewal is in range
 local function MissingUnit(buff)
     local units = BuffState.GetMissingUnits(buff.key)
@@ -98,7 +98,7 @@ local function MissingUnit(buff)
     return soonest or unmeasured
 end
 
----@param buff table
+---@param buff GroupBuff
 ---@param category GroupBuffCategory
 ---@return string? unit nil: default targeting
 ---@return boolean? blocked No valid target: the pin is not in the group, or no member who needs the buff is in range

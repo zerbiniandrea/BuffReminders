@@ -208,7 +208,7 @@ local SPELL_DEBUG_CATEGORIES = { "raid", "presence", "targeted", "self", "pet", 
 ---@field role "aura"|"npc"|"cast"|"icon scan"
 
 ---The spell IDs that the aura check of the buff queries, then its cast spell.
----@param buff table
+---@param buff BuffDef
 ---@return SpellDebugRow[]
 local function BuffSpellRows(buff)
     local rows = {}

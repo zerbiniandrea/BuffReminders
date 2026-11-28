@@ -84,7 +84,7 @@ end
 ---Resolve the static icon list for a buff, cached per buff def. Spell textures
 ---can return nil during early load, before spell data settles. An empty result stays
 ---uncached, so the first read after a spell data event resolves it again.
----@param buff table Any buff def, custom buffs included
+---@param buff BuffDef
 ---@return number[] textures can be empty
 local function GetBuffIcons(buff)
     local cached = buffIconsCache[buff]
@@ -101,12 +101,16 @@ local function GetBuffIcons(buff)
     end
 
     local icons = buff.icons
+    local ids = buff.spellID
     if icons and (icons.textures or icons.spells) then
         ResolveStaticIcons(icons, add)
-    elseif buff.spellID then
-        local list = type(buff.spellID) == "table" and buff.spellID or { buff.spellID }
-        for _, id in ipairs(list) do
-            add(GetSpellTextureCached(id))
+    elseif ids then
+        if type(ids) == "table" then
+            for _, id in ipairs(ids) do
+                add(GetSpellTextureCached(id))
+            end
+        else
+            add(GetSpellTextureCached(ids))
         end
     end
 
@@ -128,7 +132,7 @@ end
 
 ---Resolve the role-dependent texture for a buff at render time. The caller must make
 ---sure that `def.icons.byRole` is present.
----@param def table buff def
+---@param def BuffDef
 ---@return number? textureID
 local function ResolveRoleTexture(def)
     local role = GetPlayerRole()
@@ -164,7 +168,7 @@ BR.Icons = {
         spellTextureCache[spellID] = nil
     end,
     ---Drop one buff def's cached icon list so the next GetBuffIcons resolves it again.
-    ---@param buff table
+    ---@param buff BuffDef
     InvalidateBuffIcons = function(buff)
         buffIconsCache[buff] = nil
     end,

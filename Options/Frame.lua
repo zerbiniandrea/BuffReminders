@@ -894,7 +894,7 @@ end
 
 ---Open the settings of one reminder: its drawer on the All Buffs page, or the
 ---editor of a custom or a loadout reminder.
----@param def table The buff definition, the custom buff, or the loadout rule
+---@param def BuffDef
 ---@param category CategoryName
 local function OpenReminderSettings(def, category)
     ShowOptions()

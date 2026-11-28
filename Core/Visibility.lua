@@ -195,7 +195,7 @@ local function IsLoadoutRuleVisibleForContent(rule)
 end
 
 ---Whether a free consumable is visible under its override visibility settings
----@param db table The profile
+---@param db BRProfile
 ---@return boolean
 local function IsFreeConsumableVisible(db)
     if GameContext.IsInVehicle() then

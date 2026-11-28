@@ -820,7 +820,7 @@ function GameContext.IsSpellGlowing(spellID)
     return glowingSpells[spellID] == true
 end
 
----@param buff table
+---@param buff BuffDef
 ---@return boolean
 local function IsGlowTracked(buff)
     if buff.enchantID or buff.customCheck or buff.glowMode == "disabled" then
@@ -835,7 +835,7 @@ local function IsGlowTracked(buff)
 end
 
 ---Add the spell IDs of the buff to the glow registry, if the buff qualifies.
----@param buff table
+---@param buff BuffDef
 ---@param category string
 local function RegisterGlowBuff(buff, category)
     if not IsGlowTracked(buff) then

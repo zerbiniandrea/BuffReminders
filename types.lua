@@ -15,6 +15,9 @@
 ---@class Cooldown
 ---@field noCooldownCount? boolean
 
+---@alias BuffDef RaidBuff|PresenceBuff|TargetedBuff|SelfBuff|ConsumableBuff|UtilityBuff|CustomBuff|LoadoutRule
+---@alias GroupBuff RaidBuff|PresenceBuff|TargetedBuff
+
 ---@alias TooltipText {title: string, desc?: (string|fun(): string), atlas?: string}
 ---@alias SpellID number|number[]
 ---@alias ClassName "WARRIOR"|"PALADIN"|"HUNTER"|"ROGUE"|"PRIEST"|"DEATHKNIGHT"|"SHAMAN"|"MAGE"|"WARLOCK"|"MONK"|"DRUID"|"DEMONHUNTER"|"EVOKER"
