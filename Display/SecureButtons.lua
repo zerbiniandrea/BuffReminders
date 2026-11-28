@@ -661,7 +661,7 @@ end
 local secureHostFrames = setmetatable({}, { __mode = "k" })
 
 ---An extra frame registers its main frame, which is what SyncSecureButtons iterates.
----@param frame table The frame a secure child was created for
+---@param frame BuffFrame The frame a secure child was created for
 local function RegisterSecureHost(frame)
     secureHostFrames[frame.isExtraFrame and frame.mainFrame or frame] = true
 end
@@ -1840,9 +1840,10 @@ end)
 -- SECURE FRAME SYNC
 -- ============================================================================
 
+---@param frame BuffFrame
 ---@return string category The frame's own category when it is split, else "main"
 local function GetEffectiveCategory(frame)
-    if frame.buffCategory and IsCategorySplit(frame.buffCategory) then
+    if IsCategorySplit(frame.buffCategory) then
         return frame.buffCategory
     end
     return "main"

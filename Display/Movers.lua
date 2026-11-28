@@ -1515,7 +1515,7 @@ local function CreateDetachedMover(key, displayName)
     local ApplyFont = BR.DisplayFonts.Apply
     local buffFrame = BR.Display.frames[key]
     local effectiveCat = "main"
-    if buffFrame and buffFrame.buffCategory then
+    if buffFrame then
         local cat = buffFrame.buffCategory
         if IsCategorySplit(cat) or BR.Config.HasCustomAppearance(cat) then
             effectiveCat = cat
@@ -1557,7 +1557,7 @@ local function CreateDetachedMover(key, displayName)
     function mover:UpdateSize()
         local bf = BR.Display.frames[key]
         local eCat = "main"
-        if bf and bf.buffCategory then
+        if bf then
             local c = bf.buffCategory
             if IsCategorySplit(c) or BR.Config.HasCustomAppearance(c) then
                 eCat = c

@@ -461,7 +461,7 @@ end
 ---@param key string
 local function UnregisterBuffFrame(key)
     local frame = buffFrames[key]
-    if frame and frame.buffCategory and buffFramesByCategory[frame.buffCategory] then
+    if frame and buffFramesByCategory[frame.buffCategory] then
         buffFramesByCategory[frame.buffCategory][key] = nil
     end
     buffFrames[key] = nil
@@ -685,9 +685,6 @@ end
 ---@param frame BuffFrame
 ---@return string
 local function GetEffectiveCategory(frame)
-    if not frame.buffCategory then
-        return "main"
-    end
     if IsCategorySplit(frame.buffCategory) or BR.Config.HasCustomAppearance(frame.buffCategory) then
         return frame.buffCategory
     end
@@ -3108,7 +3105,7 @@ end
 ---@return string? category
 local function GetCategoryForBuff(key)
     local frame = buffFrames[key]
-    if frame and frame.buffCategory then
+    if frame then
         return frame.buffCategory
     end
     for catName, buffArray in pairs(BUFF_TABLES) do
