@@ -614,16 +614,18 @@ local POISON_ITEMS = {
     [5761] = { 9186, 6951, 5237 }, -- Mind-numbing Poison
 }
 local POISONS_SKILL = 2842
-local POISON_HANDS = { { slot = 16, column = "mainHand" }, { slot = 17, column = "offHand" } }
+local FISHING_POLE = Enum.ItemWeaponSubclass.Fishingpole
+local POISON_HANDS =
+    { { slot = INVSLOT_MAINHAND, column = "mainHand" }, { slot = INVSLOT_OFFHAND, column = "offHand" } }
 
----@param slot number 16 (main hand) or 17 (off hand)
+---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
 ---@return boolean
 local function HandHoldsWeapon(slot)
-    if slot == 17 then
+    if slot == INVSLOT_OFFHAND then
         return BR.BuffState.HasOffHandWeapon()
     end
-    local subclass = BR.BuffState.GetWeaponSubclass(16)
-    return subclass ~= nil and subclass ~= 20 -- Enum.ItemWeaponSubclass.Fishingpole
+    local subclass = BR.BuffState.GetWeaponSubclass(INVSLOT_MAINHAND)
+    return subclass ~= nil and subclass ~= FISHING_POLE
 end
 
 ---@param column string
@@ -1526,9 +1528,9 @@ do
         235699,
         274388,
     }
-    AMMO_BY_WEAPON[2] = arrows -- Bow
-    AMMO_BY_WEAPON[18] = arrows -- Crossbow
-    AMMO_BY_WEAPON[3] = bullets -- Gun
+    AMMO_BY_WEAPON[Enum.ItemWeaponSubclass.Bows] = arrows
+    AMMO_BY_WEAPON[Enum.ItemWeaponSubclass.Crossbow] = arrows
+    AMMO_BY_WEAPON[Enum.ItemWeaponSubclass.Guns] = bullets
 end
 
 -- The client can lack the ranged slot, so the main hand is the fallback.
@@ -1536,7 +1538,7 @@ end
 local function AmmoWeaponSubclass()
     local subclass = INVSLOT_RANGED and BR.BuffState.GetWeaponSubclass(INVSLOT_RANGED)
     if not (subclass and AMMO_BY_WEAPON[subclass]) then
-        subclass = BR.BuffState.GetWeaponSubclass(16)
+        subclass = BR.BuffState.GetWeaponSubclass(INVSLOT_MAINHAND)
     end
     return subclass and AMMO_BY_WEAPON[subclass] and subclass or nil
 end
@@ -2454,8 +2456,8 @@ local BUFF_TABLES = {
             enchantDuration = 3600, -- seconds
             -- An unarmed hand or a fishing pole takes no imbue.
             visibilityCondition = function()
-                local subclass = BR.BuffState.GetWeaponSubclass(16)
-                return subclass ~= nil and subclass ~= 20 -- Enum.ItemWeaponSubclass.Fishingpole
+                local subclass = BR.BuffState.GetWeaponSubclass(INVSLOT_MAINHAND)
+                return subclass ~= nil and subclass ~= FISHING_POLE
             end,
             icons = {
                 spells = { 16362, 16342, 16316, 16356 }, -- Windfury, Flametongue, Rockbiter, Frostbrand
@@ -2479,13 +2481,13 @@ local BUFF_TABLES = {
             enchantID = WARLOCK_STONE_ENCHANTS,
             enchantDuration = 7200, -- seconds
             visibilityCondition = function()
-                return HandHoldsWeapon(16)
+                return HandHoldsWeapon(INVSLOT_MAINHAND)
             end,
             customCheck = function()
                 if not HighestKnownSpell(WARLOCK_STONE_CREATE) then
                     return nil
                 end
-                local id = BR.BuffState.GetWeaponImbue(16)
+                local id = BR.BuffState.GetWeaponImbue(INVSLOT_MAINHAND)
                 local picked = PickedStone()
                 return not (id and (picked and picked.enchants or WARLOCK_STONE_ENCHANTS)[id])
             end,

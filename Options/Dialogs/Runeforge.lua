@@ -20,6 +20,7 @@ end
 
 local L = BR.L
 local Components = BR.Components
+local Spec = BR.Spec
 
 local CHECKBOX_HEIGHT = 22
 local CHECKBOX_GAP = 3
@@ -57,9 +58,9 @@ end
 -- dual-wield and two-handed.
 local function DefaultTabKey()
     local specId = BR.GameContext.GetPlayerSpecId()
-    if specId == 251 then
+    if specId == Spec.DeathKnightFrost then
         return BR.BuffState.HasOffHandWeapon() and "frostdw" or "frost2h"
-    elseif specId == 252 then
+    elseif specId == Spec.DeathKnightUnholy then
         return "unholy"
     end
     return "blood"
@@ -107,14 +108,22 @@ local function BuildInline(parent, opts)
         return cy
     end
 
-    local _, bloodName = GetSpecializationInfoByID(250)
-    local _, frostName = GetSpecializationInfoByID(251)
-    local _, unholyName = GetSpecializationInfoByID(252)
+    local _, bloodName = GetSpecializationInfoByID(Spec.DeathKnightBlood)
+    local _, frostName = GetSpecializationInfoByID(Spec.DeathKnightFrost)
+    local _, unholyName = GetSpecializationInfoByID(Spec.DeathKnightUnholy)
     local DK_TABS = {
-        { key = "blood", specId = 250, label = bloodName or "Blood" },
-        { key = "frost2h", specId = 251, label = (frostName or "Frost") .. " " .. L["Options.RuneTwoHanded"] },
-        { key = "frostdw", specId = 251, label = (frostName or "Frost") .. " " .. L["Options.RuneDualWield"] },
-        { key = "unholy", specId = 252, label = unholyName or "Unholy" },
+        { key = "blood", specId = Spec.DeathKnightBlood, label = bloodName or "Blood" },
+        {
+            key = "frost2h",
+            specId = Spec.DeathKnightFrost,
+            label = (frostName or "Frost") .. " " .. L["Options.RuneTwoHanded"],
+        },
+        {
+            key = "frostdw",
+            specId = Spec.DeathKnightFrost,
+            label = (frostName or "Frost") .. " " .. L["Options.RuneDualWield"],
+        },
+        { key = "unholy", specId = Spec.DeathKnightUnholy, label = unholyName or "Unholy" },
     }
 
     local tabButtons = {}

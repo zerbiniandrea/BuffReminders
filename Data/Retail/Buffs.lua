@@ -7,6 +7,7 @@ if BR.CLIENT ~= BR.ClientType.Retail then
 end
 
 local L = BR.L
+local Spec = BR.Spec
 
 local min = math.min
 local floor = math.floor
@@ -353,6 +354,7 @@ local INSTANCE_CONTENT = {
 ---@field demonChoices string[] Demon keys of the warlockDemons grid, in grid order
 ---@field demonPreference string[] Demon keys in the order that the summon click prefers
 ---@field felguard? number
+---@field unbreakableBond? number
 ---@field felDomination number
 
 ---@type PetSpells
@@ -364,6 +366,7 @@ local PET_SPELLS = {
     -- Felhunter first for its interrupt.
     demonPreference = { "felhunter", "imp", "voidwalker", "sayaad" },
     felguard = 30146,
+    unbreakableBond = 1223323,
     felDomination = 333889,
 }
 
@@ -421,16 +424,16 @@ local STANCE_DEFENSIVE = 386208
 -- Arms: Battle. Fury: Battle or Berserker (the Berserker talent replaces Battle).
 -- Protection: Defensive.
 local WARRIOR_EXPECTED_STANCES = {
-    [71] = { [STANCE_BATTLE] = true },
-    [72] = { [STANCE_BATTLE] = true, [STANCE_BERSERKER] = true },
-    [73] = { [STANCE_DEFENSIVE] = true },
+    [Spec.WarriorArms] = { [STANCE_BATTLE] = true },
+    [Spec.WarriorFury] = { [STANCE_BATTLE] = true, [STANCE_BERSERKER] = true },
+    [Spec.WarriorProtection] = { [STANCE_DEFENSIVE] = true },
 }
 
 -- Only Feral and Balance need a form. Incarnation talents empower the existing
 -- form and keep its stance bar slot, so the base form ID still matches.
 local DRUID_EXPECTED_FORMS = {
-    [102] = 24858, -- Balance: Moonkin Form
-    [103] = 768, -- Feral: Cat Form
+    [Spec.DruidBalance] = 24858, -- Moonkin Form
+    [Spec.DruidFeral] = 768, -- Cat Form
 }
 local DRUID_ALLOWED_FORMS = {}
 for specId, formID in pairs(DRUID_EXPECTED_FORMS) do
@@ -445,10 +448,10 @@ local STANCE_RULES = {
         end,
         castID = function()
             local specId = BR.GameContext.GetPlayerSpecId()
-            if specId == 73 then
+            if specId == Spec.WarriorProtection then
                 return STANCE_DEFENSIVE
             end
-            if specId == 72 and IsPlayerSpellCached(STANCE_BERSERKER) then
+            if specId == Spec.WarriorFury and IsPlayerSpellCached(STANCE_BERSERKER) then
                 return STANCE_BERSERKER
             end
             return STANCE_BATTLE
@@ -850,7 +853,7 @@ local BUFF_TABLES = {
             class = "PALADIN",
             overlayText = L["Overlay.NoLight"],
             groupId = "beacons",
-            requireSpecId = 65, -- Holy only
+            requireSpecId = Spec.PaladinHoly,
             glowDetectable = true,
             excludeSpellID = 200025, -- Hide when Beacon of Virtue is known
             icons = { textures = { 236247 } }, -- Talents replace the spell texture.
@@ -862,7 +865,7 @@ local BUFF_TABLES = {
             class = "PALADIN",
             overlayText = L["Overlay.NoFaith"],
             groupId = "beacons",
-            requireSpecId = 65, -- Holy only
+            requireSpecId = Spec.PaladinHoly,
             glowDetectable = true,
             excludeSpellID = 200025, -- Hide when Beacon of Virtue is known
         },
@@ -872,7 +875,7 @@ local BUFF_TABLES = {
             name = L["Buff.BlisteringScales"],
             class = "EVOKER",
             overlayText = L["Overlay.NoScales"],
-            requireSpecId = 1473, -- Augmentation
+            requireSpecId = Spec.EvokerAugmentation,
         },
         {
             spellID = 974,
@@ -908,7 +911,7 @@ local BUFF_TABLES = {
             name = L["Buff.Timelessness"],
             class = "EVOKER",
             overlayText = L["Overlay.NoTimeless"],
-            requireSpecId = 1473, -- Augmentation
+            requireSpecId = Spec.EvokerAugmentation,
         },
         {
             -- 408233 is the cast spell. It gates the known-spell check and click-to-cast.
@@ -940,7 +943,7 @@ local BUFF_TABLES = {
             name = L["Buff.Attunement"],
             class = "EVOKER",
             overlayText = L["Overlay.NoAttune"],
-            requireSpecId = 1473, -- Augmentation
+            requireSpecId = Spec.EvokerAugmentation,
             requiresSpellID = 403208, -- Attunements talent
         },
         {
@@ -1096,7 +1099,7 @@ local BUFF_TABLES = {
                 if not accepted or not next(accepted) then
                     return nil
                 end
-                local current = BR.BuffState.GetPermanentWeaponEnchantID(16)
+                local current = BR.BuffState.GetPermanentWeaponEnchantID(INVSLOT_MAINHAND)
                 return not accepted[current]
             end,
         },
@@ -1138,7 +1141,7 @@ local BUFF_TABLES = {
                 if not accepted or not next(accepted) then
                     return nil
                 end
-                local current = BR.BuffState.GetPermanentWeaponEnchantID(17)
+                local current = BR.BuffState.GetPermanentWeaponEnchantID(INVSLOT_OFFHAND)
                 return not accepted[current]
             end,
         },
@@ -1183,7 +1186,7 @@ local BUFF_TABLES = {
             class = "SHAMAN",
             overlayText = L["Overlay.NoTG"],
             enchantID = 7528,
-            requireSpecId = 264, -- Restoration
+            requireSpecId = Spec.ShamanRestoration,
             groupId = "shamanImbues",
             customCheck = function()
                 if not IsPlayerSpellCached(457481) then
@@ -1296,7 +1299,10 @@ local BUFF_TABLES = {
             groupId = "pets",
             customCheck = function()
                 -- A Marksmanship hunter uses a pet only with Unbreakable Bond.
-                if BR.GameContext.GetPlayerSpecId() == 254 and not IsPlayerSpellCached(1223323) then
+                if
+                    BR.GameContext.GetPlayerSpecId() == Spec.HunterMarksmanship
+                    and not IsPlayerSpellCached(PET_SPELLS.unbreakableBond)
+                then
                     return nil
                 end
                 return not UnitExists("pet") or UnitIsDead("pet") or nil
@@ -1308,7 +1314,7 @@ local BUFF_TABLES = {
             name = L["Buff.UnholyGhoul"],
             class = "DEATHKNIGHT",
             overlayText = L["Overlay.NoPet"],
-            requireSpecId = 252, -- Unholy
+            requireSpecId = Spec.DeathKnightUnholy,
             groupId = "pets",
             customCheck = function()
                 return not UnitExists("pet")
@@ -1332,7 +1338,7 @@ local BUFF_TABLES = {
             name = L["Buff.WaterElemental"],
             class = "MAGE",
             overlayText = L["Overlay.NoPet"],
-            requireSpecId = 64, -- Frost
+            requireSpecId = Spec.MageFrost,
             requiresSpellID = 31687,
             groupId = "pets",
             customCheck = function()

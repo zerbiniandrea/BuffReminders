@@ -205,8 +205,8 @@ local function GetContentType()
         return "housing"
     end
 
-    -- A delve reports inInstance=false with difficultyID=208.
-    if difficultyID == 208 then
+    -- A delve reports inInstance=false.
+    if difficultyID == BR.Difficulty.Delve then
         instanceCache.contentType = "scenario"
         return "scenario"
     end
@@ -286,7 +286,7 @@ local function GetDifficultyKey()
         end
         return key
     elseif contentType == "scenario" then
-        local key = difficultyID == 208 and "delves" or "others"
+        local key = difficultyID == BR.Difficulty.Delve and "delves" or "others"
         instanceCache.difficultyKey = key
         return key
     elseif contentType == "pvp" then
@@ -332,10 +332,10 @@ function GameContext.IsLegacyInstance()
     return instanceCache.legacyInstance or false
 end
 
----Delves use difficultyID 208. WoW Forever has no delves, so it never reports it.
+---WoW Forever has no delves, so it never reports the delve difficulty.
 ---@return boolean
 function GameContext.IsInDelve()
-    return GetDifficultyID() == 208
+    return GetDifficultyID() == BR.Difficulty.Delve
 end
 
 local function InvalidateInstanceCache()

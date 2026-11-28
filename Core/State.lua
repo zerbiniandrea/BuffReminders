@@ -69,6 +69,7 @@ local GameContext = BR.GameContext
 local GetCurrentContentType = GameContext.GetContentType
 local GetCurrentDifficultyKey = GameContext.GetDifficultyKey
 local GetDifficultyIDCached = GameContext.GetDifficultyID
+local Difficulty = BR.Difficulty
 local IsInCompetitivePvP = GameContext.IsInCompetitivePvP
 local IsAlone = GameContext.IsAlone
 local GetPlayerSpecId = GameContext.GetPlayerSpecId
@@ -791,7 +792,7 @@ local function BuildValidUnitCache()
     -- Other content, for example Legion artifact quests, has allied NPCs that cannot.
     do
         local difficultyID = GetDifficultyIDCached()
-        includeNPCsInCounting = difficultyID == 205 or difficultyID == 208 -- Follower dungeon / Delves
+        includeNPCsInCounting = difficultyID == Difficulty.FollowerDungeon or difficultyID == Difficulty.Delve
     end
 
     local inRaid = IsInRaid()
@@ -3479,9 +3480,6 @@ end
 ---@type fun(): boolean
 BuffState.IsRestricted = BR.Restrictions.AurasRestricted
 
--- The "Decor Duel" brawl is hide-and-seek as furniture. Only its difficulty ID identifies it.
-local DECOR_DUEL_DIFFICULTY_ID = 253
-
 ---@alias HideAllReason "dead"|"decorDuel"|"solo"|"resting"|"combat"|"vehicle"|"mounted"|"legacyInstance"|"leveling"
 
 ---The reason to hide every display frame, or nil to show them. Safe to call every render pass.
@@ -3491,7 +3489,7 @@ function BuffState.GetHideAllReason(db)
     if GameContext.IsDeadOrGhost() then
         return "dead"
     end
-    if GetDifficultyIDCached() == DECOR_DUEL_DIFFICULTY_ID then
+    if GetDifficultyIDCached() == Difficulty.DecorDuel then
         return "decorDuel"
     end
     if db.showOnlyInGroup and IsAlone() then
@@ -3623,13 +3621,13 @@ function BuffState.GetOffHandEnchantID()
 end
 
 ---The imbue on a weapon slot, from the current refresh cycle. Always nil on a client with no imbue slot.
----@param slot number Inventory slot ID (16 = MH, 17 = OH)
+---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
 ---@return number? imbueID
 ---@return number? remaining seconds
 function BuffState.GetWeaponImbue(slot)
     local we = currentWeaponEnchants
     local id, exp
-    if slot == 16 then
+    if slot == INVSLOT_MAINHAND then
         id, exp = we.mainHandImbueID, we.mainHandImbueExpiration
     else
         id, exp = we.offHandImbueID, we.offHandImbueExpiration
@@ -3642,7 +3640,7 @@ end
 local cachedPermanentEnchants = {}
 
 ---Get the permanent enchant ID on a weapon slot (cached)
----@param slot number Inventory slot ID (16 = MH, 17 = OH)
+---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
 ---@return number|nil
 function BuffState.GetPermanentWeaponEnchantID(slot)
     local cached = cachedPermanentEnchants[slot]

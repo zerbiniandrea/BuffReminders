@@ -28,12 +28,12 @@ local function ResolveOffHandType()
     if cachedOffHandType ~= nil then
         return
     end
-    local offhandItemID = GetInventoryItemID("player", 17) -- INVSLOT_OFFHAND
+    local offhandItemID = GetInventoryItemID("player", INVSLOT_OFFHAND)
     if not offhandItemID then
-        -- Right after a loading screen or a swap, slot 17 can read nil for a dual-wielder,
+        -- Right after a loading screen or a swap, the off hand can read nil for a dual-wielder,
         -- and a cached "none" stays wrong for the session. A readable main hand proves
         -- that the inventory is loaded.
-        if GetInventoryItemID("player", 16) then -- INVSLOT_MAINHAND
+        if GetInventoryItemID("player", INVSLOT_MAINHAND) then
             cachedOffHandType = "none"
         end
         return
@@ -43,9 +43,9 @@ local function ResolveOffHandType()
         -- Item data can be unavailable right after a login. The next refresh retries.
         return
     end
-    if itemClassID == 2 then -- Enum.ItemClass.Weapon
+    if itemClassID == Enum.ItemClass.Weapon then
         cachedOffHandType = "weapon"
-    elseif itemClassID == 4 and itemSubClassID == 6 then -- Armor + Shield
+    elseif itemClassID == Enum.ItemClass.Armor and itemSubClassID == Enum.ItemArmorSubclass.Shield then
         cachedOffHandType = "shield"
     else
         cachedOffHandType = "none"
@@ -67,7 +67,7 @@ function BuffState.HasShield()
 end
 
 ---Weapon subclass (Enum.ItemWeaponSubclass) of the item in a weapon slot (cached).
----@param slot number 16 (main hand), 17 (off hand) or 18 (ranged)
+---@param slot number INVSLOT_MAINHAND, INVSLOT_OFFHAND or INVSLOT_RANGED
 ---@return number? subclassID nil when the slot holds no weapon or the item data is not loaded
 function BuffState.GetWeaponSubclass(slot)
     local cached = cachedWeaponSubclass[slot]

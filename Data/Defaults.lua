@@ -2,6 +2,8 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
+local Spec = BR.Spec
+
 -- The default profile of the addon, exported as BR.defaults. Read it directly, not
 -- through a module alias.
 -- enabledBuffs holds only explicit user choices and ships empty. A buff declares its
@@ -108,13 +110,13 @@ BR.defaults = {
 
     -- DK runeforge preferences, keyed by spec ID. A spec with no rune selected shows no reminder.
     dkRunePreferences = {
-        [250] = { mainhand = { [6241] = true } }, -- Blood: Sanguination
-        [251] = {
+        [Spec.DeathKnightBlood] = { mainhand = { [6241] = true } }, -- Sanguination
+        [Spec.DeathKnightFrost] = {
             mainhand = { [3368] = true }, -- 2H: Fallen Crusader
             dw_mainhand = { [3370] = true }, -- DW MH: Razorice
             dw_offhand = { [3368] = true }, -- DW OH: Fallen Crusader
         },
-        [252] = { mainhand = { [6245] = true } }, -- Unholy: Apocalypse
+        [Spec.DeathKnightUnholy] = { mainhand = { [6245] = true } }, -- Apocalypse
     },
 
     -- Rogue poison preferences: ordered list per category, array index = priority (1 = highest).

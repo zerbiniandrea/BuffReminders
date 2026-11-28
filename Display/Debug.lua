@@ -50,10 +50,10 @@ local function PrintRuneDebug()
         end
         return (link:gsub("|", "||"))
     end
-    line("MH link =", escapeLink(GetInventoryItemLink("player", 16)))
-    line("OH link =", escapeLink(GetInventoryItemLink("player", 17)))
-    line("MH permanent enchant =", enchantLabel(BR.BuffState.GetPermanentWeaponEnchantID(16)))
-    line("OH permanent enchant =", enchantLabel(BR.BuffState.GetPermanentWeaponEnchantID(17)))
+    line("MH link =", escapeLink(GetInventoryItemLink("player", INVSLOT_MAINHAND)))
+    line("OH link =", escapeLink(GetInventoryItemLink("player", INVSLOT_OFFHAND)))
+    line("MH permanent enchant =", enchantLabel(BR.BuffState.GetPermanentWeaponEnchantID(INVSLOT_MAINHAND)))
+    line("OH permanent enchant =", enchantLabel(BR.BuffState.GetPermanentWeaponEnchantID(INVSLOT_OFFHAND)))
 
     -- The rune checks ignore temporary enchants. The line is context only.
     local hasMain, _, _, mainID, hasOff, _, _, offID = GetWeaponEnchantInfo()

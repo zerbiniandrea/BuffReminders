@@ -565,7 +565,7 @@ local function ApplyAction(button, action)
 end
 
 ---@param itemID number
----@param slot number? 16 or 17 for a weapon buff, nil otherwise
+---@param slot number? INVSLOT_MAINHAND or INVSLOT_OFFHAND for a weapon buff, nil otherwise
 ---@param tag string? Overrides the dirty-gate namespace
 ---@param unit string? Use target (nil = default targeting)
 ---@return BRSecureAction
@@ -600,13 +600,13 @@ local function MacroAction(tag, macrotext, id)
 end
 
 ---@param frame table The buff frame
----@return number? slot 16 (main hand) or 17 (off hand), or nil
+---@return number? slot INVSLOT_MAINHAND or INVSLOT_OFFHAND, or nil
 local function GetWeaponSlot(frame)
     if frame.key == "weaponBuff" then
-        return 16
+        return INVSLOT_MAINHAND
     end
     if frame.key == "weaponBuffOH" then
-        return 17
+        return INVSLOT_OFFHAND
     end
     return nil
 end
@@ -1467,10 +1467,18 @@ end
 
 local BUFF_KEY_TO_CATEGORY = BR.BUFF_KEY_TO_CATEGORY
 
--- Weapon subclasses (Enum.ItemWeaponSubclass) that each weaponClass accepts.
+-- Weapon subclasses that each weaponClass accepts.
+local WEAPON = Enum.ItemWeaponSubclass
 local WEAPON_CLASS_SUBCLASSES = {
-    edged = { [0] = true, [1] = true, [6] = true, [7] = true, [8] = true, [15] = true },
-    blunt = { [4] = true, [5] = true, [10] = true, [13] = true },
+    edged = {
+        [WEAPON.Axe1H] = true,
+        [WEAPON.Axe2H] = true,
+        [WEAPON.Polearm] = true,
+        [WEAPON.Sword1H] = true,
+        [WEAPON.Sword2H] = true,
+        [WEAPON.Dagger] = true,
+    },
+    blunt = { [WEAPON.Mace1H] = true, [WEAPON.Mace2H] = true, [WEAPON.Staff] = true, [WEAPON.Unarmed] = true },
 }
 
 -- Filtered weapon item list per hand slot. It is rebuilt when the bag scan makes a
@@ -1480,7 +1488,7 @@ local weaponFitCache = {}
 
 ---Drop the items that do not fit the weapon in the hand. The order of the sorted list stays.
 ---@param items table[] Sorted bag scan items of the weapon category
----@param slot number 16 (main hand) or 17 (off hand)
+---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
 ---@return table[]
 local function FilterForWeapon(items, slot)
     local subclass = BR.BuffState.GetWeaponSubclass(slot) or false
@@ -1511,7 +1519,7 @@ local function GetConsumableActionItems(buff)
     end
     RefreshConsumableCache()
     local items = consumableCache[category]
-    local slot = buff.checkWeaponEnchant and 16 or buff.checkWeaponEnchantOH and 17 or nil
+    local slot = buff.checkWeaponEnchant and INVSLOT_MAINHAND or buff.checkWeaponEnchantOH and INVSLOT_OFFHAND or nil
     if items and slot then
         items = FilterForWeapon(items, slot)
     end

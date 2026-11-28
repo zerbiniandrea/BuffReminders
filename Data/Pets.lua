@@ -2,6 +2,7 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 local L = BR.L
+local Spec = BR.Spec
 
 local IsSpellKnown = C_SpellBook.IsSpellKnown
 
@@ -44,6 +45,7 @@ local PET_SPEC_ICONS = {
 local SUMMON_DEMON_FLYOUT = PET_SPELLS.demonFlyout
 local SUMMON_FELHUNTER = 691
 local SUMMON_FELGUARD = PET_SPELLS.felguard
+local UNBREAKABLE_BOND = PET_SPELLS.unbreakableBond
 
 -- Warlock summon spell ID -> short pet name (fallback: full spell name)
 local WARLOCK_PET_NAMES = {
@@ -77,7 +79,11 @@ local GetStablePetInfo = C_StableInfo and C_StableInfo.GetStablePetInfo
 ---@return PetAction[]?
 local function BuildHunterActions()
     -- Marksmanship hunters have no pet without Unbreakable Bond.
-    if BR.GameContext.GetPlayerSpecId() == 254 and not IsSpellKnown(1223323) then
+    if
+        UNBREAKABLE_BOND
+        and BR.GameContext.GetPlayerSpecId() == Spec.HunterMarksmanship
+        and not IsSpellKnown(UNBREAKABLE_BOND)
+    then
         return nil
     end
 
@@ -254,7 +260,7 @@ end
 ---@param preferred number
 ---@return number?
 local function ResolveWarlockGenericIndex(actions, preferred)
-    if SUMMON_FELGUARD and BR.GameContext.GetPlayerSpecId() == 266 then
+    if SUMMON_FELGUARD and BR.GameContext.GetPlayerSpecId() == Spec.WarlockDemonology then
         local idx = IndexOfSpell(actions, SUMMON_FELGUARD)
         if idx then
             return idx

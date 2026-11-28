@@ -79,6 +79,8 @@ read_globals = {
     "GetTrackingTexture",
     "GetPetActionInfo",
     "INVSLOT_RANGED",
+    "INVSLOT_MAINHAND",
+    "INVSLOT_OFFHAND",
     "GetCursorPosition",
     "GetPhysicalScreenSize",
     "GetCurrentKeyBoardFocus",
