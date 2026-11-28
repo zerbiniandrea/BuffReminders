@@ -6,18 +6,16 @@ English is the source language. Every other locale falls back to it.
 strings that it translates. If a locale does not define a key, the addon shows the English
 text. A locale does not have to be complete.
 
-Three locales have real translations: `koKR`, `zhCN`, and `zhTW`. The other seven files are
-empty stubs.
-
-The Language setting on the General page lists only the locales with real translations. A
-locale file goes into the list when it registers its language name in `BR.translatedLocales`,
-in the line above its locale check:
+A locale has a real translation when its file registers its language name in
+`BR.translatedLocales`, in the line above its locale check:
 
 ```lua
 BR.translatedLocales.zhCN = "简体中文"
 ```
 
-If you translate a stub locale, add this line with the name of your language in your language.
+The Language setting on the General page lists only these locales. The other locale files
+are empty stubs, and their registration line is a comment. If you translate a stub locale,
+remove the `--` from this line.
 
 ---
 
@@ -51,8 +49,8 @@ does not have to change.
 
 If the English text changes meaning, the line for that key goes out of the translated files.
 
-This is not a complaint about the translation. No translator was harmed, and the line comes
-back when somebody translates the new text. There are two reasons:
+This is not a complaint about the translation. The line comes back when somebody translates
+the new text. There are two reasons:
 
 - The old translation now says the wrong thing. English replaces it immediately.
 - `make i18n ARGS="<locale>"` lists the keys that a locale does not define, with their
