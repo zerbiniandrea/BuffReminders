@@ -385,6 +385,11 @@ local function BuildLoadoutRulesArray()
     end
 end
 
+BR.CallbackRegistry:RegisterCallback("ProfileChanged", function()
+    BuildCustomBuffArray()
+    BuildLoadoutRulesArray()
+end)
+
 local IsBuffEnabled = function(key)
     return BR.StateHelpers.IsBuffEnabled(key)
 end
@@ -3081,6 +3086,56 @@ local function CreateCustomBuffFrameRuntime(customBuff)
     ResetLayoutSignatures()
 end
 
+---Look up the category of a buff, from its frame or else from BUFF_TABLES.
+---@param key string Buff key or groupId
+---@return string? category
+local function GetCategoryForBuff(key)
+    local frame = buffFrames[key]
+    if frame and frame.buffCategory then
+        return frame.buffCategory
+    end
+    for catName, buffArray in pairs(BUFF_TABLES) do
+        for _, buff in ipairs(buffArray) do
+            if buff.key == key or buff.groupId == key then
+                return catName
+            end
+        end
+    end
+    return nil
+end
+
+---Default position of a detached icon that has none: next to the saved position of its
+---source category, else of the main frame. At the screen center the user cannot find it.
+---@param key string Buff key
+---@return number x, number y
+local function ComputeSmartDetachPosition(key)
+    local DETACH_OFFSET_X, DETACH_OFFSET_Y = 40, -40
+    local db = BR.profile
+    local catSettings = db.categorySettings
+    local category = GetCategoryForBuff(key)
+
+    local sourcePos
+    if category and catSettings and catSettings[category] and catSettings[category].position then
+        sourcePos = catSettings[category].position
+    elseif catSettings and catSettings.main and catSettings.main.position then
+        sourcePos = catSettings.main.position
+    end
+
+    local x = (sourcePos and sourcePos.x or 0) + DETACH_OFFSET_X
+    local y = (sourcePos and sourcePos.y or 0) + DETACH_OFFSET_Y
+    return x, y
+end
+
+-- A detach or a position reset writes an entry without a position, which gets the default.
+BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
+    local key = path:match("^detachedIcons%.([^.]+)")
+    local entry = key and BR.profile.detachedIcons[key]
+    if entry and not entry.position then
+        local x, y = ComputeSmartDetachPosition(key)
+        entry.position = { x = x, y = y }
+    end
+end)
+
 -- Parent each buff frame to its detached container, its split category frame, or the main frame.
 ReparentBuffFrames = function()
     for _, frame in pairs(buffFrames) do
@@ -3106,24 +3161,13 @@ ReparentBuffFrames = function()
             end
         end
     end
-end
-
----Look up the category of a buff, from its frame or else from BUFF_TABLES.
----@param key string Buff key or groupId
----@return string? category
-local function GetCategoryForBuff(key)
-    local frame = buffFrames[key]
-    if frame and frame.buffCategory then
-        return frame.buffCategory
-    end
-    for catName, buffArray in pairs(BUFF_TABLES) do
-        for _, buff in ipairs(buffArray) do
-            if buff.key == key or buff.groupId == key then
-                return catName
-            end
+    -- A reattached icon leaves its detached container behind.
+    local detachedIcons = BR.profile.detachedIcons
+    for detachKey, container in pairs(detachedFrames) do
+        if not (detachedIcons and detachedIcons[detachKey]) then
+            container:Hide()
         end
     end
-    return nil
 end
 
 ---Resolve the display name of a buff or a buff group. Falls back to the raw key.
@@ -3150,71 +3194,6 @@ local function GetBuffDisplayName(key)
         return group.displayName
     end
     return key
-end
-
----Default position of a newly detached icon: the saved position of its source category,
----offset by (40, -40). Falls back to the main position, then to (0, 0). The icon then
----appears near its source, not at the screen center where the user cannot find it.
----@param key string Buff key
----@return number x, number y
-local function ComputeSmartDetachPosition(key)
-    local DETACH_OFFSET_X, DETACH_OFFSET_Y = 40, -40
-    local db = BR.profile
-    local catSettings = db.categorySettings
-    local category = GetCategoryForBuff(key)
-
-    local sourcePos
-    if category and catSettings and catSettings[category] and catSettings[category].position then
-        sourcePos = catSettings[category].position
-    elseif catSettings and catSettings.main and catSettings.main.position then
-        sourcePos = catSettings.main.position
-    end
-
-    local x = (sourcePos and sourcePos.x or 0) + DETACH_OFFSET_X
-    local y = (sourcePos and sourcePos.y or 0) + DETACH_OFFSET_Y
-    return x, y
-end
-
----Detach an individual icon from its container into its own frame.
----@param key string Buff key
-local function DetachIcon(key)
-    local db = BR.profile
-    if not db.detachedIcons then
-        db.detachedIcons = {}
-    end
-    local x, y = ComputeSmartDetachPosition(key)
-    db.detachedIcons[key] = { position = { x = x, y = y } }
-    -- The FramesReparent callback reparents the frames and refreshes the layout.
-    BR.CallbackRegistry:TriggerEvent("FramesReparent")
-end
-
----Reset the position of a detached icon to its default near the source category.
----The other fields of the entry stay.
----@param key string Buff key
-local function ResetDetachedPosition(key)
-    local db = BR.profile
-    if not db.detachedIcons or not db.detachedIcons[key] then
-        return
-    end
-    local x, y = ComputeSmartDetachPosition(key)
-    db.detachedIcons[key].position = { x = x, y = y }
-    BR.CallbackRegistry:TriggerEvent("FramesReparent")
-end
-
----Reattach a detached icon back to its category/main container
----@param key string Buff key
-local function ReattachIcon(key)
-    local db = BR.profile
-    if db.detachedIcons then
-        db.detachedIcons[key] = nil
-        if not next(db.detachedIcons) then
-            db.detachedIcons = nil
-        end
-    end
-    if detachedFrames[key] then
-        detachedFrames[key]:Hide()
-    end
-    BR.CallbackRegistry:TriggerEvent("FramesReparent")
 end
 
 ---Remove the frame of a custom buff that the user deletes at runtime.
@@ -3561,9 +3540,6 @@ BR.Helpers = {
     GetCategorySettings = GetCategorySettings,
     IsCategorySplit = IsCategorySplit,
     IsIconDetached = IsIconDetached,
-    DetachIcon = DetachIcon,
-    ReattachIcon = ReattachIcon,
-    ResetDetachedPosition = ResetDetachedPosition,
     GetCategoryForBuff = GetCategoryForBuff,
     GetBuffDisplayName = GetBuffDisplayName,
     ValidateSpellID = ValidateSpellID,

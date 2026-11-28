@@ -15,8 +15,6 @@ local CreateButton = BR.CreateButton
 local Helpers = BR.Options.Helpers
 
 local IsCategorySplit = BR.Helpers.IsCategorySplit
-local ReattachIcon = BR.Helpers.ReattachIcon
-local ResetDetachedPosition = BR.Helpers.ResetDetachedPosition
 
 local GetCategoryLabels = BR.Options.GetCategoryLabels
 
@@ -308,14 +306,14 @@ local function BuildDetachedTab(frame, contentWidth, onResize)
                 posFS:SetText(pos and string.format("%d \194\183 %d", pos.x or 0, pos.y or 0) or "")
 
                 local returnBtn = CreateButton(row, L["DetachedIcons.Reattach"], function()
-                    ReattachIcon(key)
+                    BR.Config.Set("detachedIcons." .. key, nil)
                     BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
                     Components.RefreshAll()
                 end)
                 returnBtn:SetPoint("RIGHT", -4, 0)
 
                 local resetBtn = CreateButton(row, L["DetachedIcons.ResetPos"], function()
-                    ResetDetachedPosition(key)
+                    BR.Config.Set("detachedIcons." .. key .. ".position", nil)
                     Components.RefreshAll()
                 end)
                 resetBtn:SetPoint("RIGHT", returnBtn, "LEFT", -6, 0)

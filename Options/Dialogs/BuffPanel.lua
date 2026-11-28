@@ -1992,11 +1992,7 @@ local function AddDetachRow(layout, key)
         end,
         tooltip = { title = L["BuffPanel.Detached"], desc = L["BuffPanel.Detached.Desc"] },
         onChange = function(checked)
-            if checked then
-                BR.Helpers.DetachIcon(key)
-            else
-                BR.Helpers.ReattachIcon(key)
-            end
+            BR.Config.Set("detachedIcons." .. key, checked and {} or nil)
             BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
             Components.RefreshAll()
         end,
@@ -2005,7 +2001,7 @@ local function AddDetachRow(layout, key)
     tinsert(bodyHolders, detachHolder)
 
     local resetPosBtn = CreateButton(detachRow, L["DetachedIcons.ResetPos"], function()
-        BR.Helpers.ResetDetachedPosition(key)
+        BR.Config.Set("detachedIcons." .. key .. ".position", nil)
     end)
     resetPosBtn:SetPoint("LEFT", detachHolder.infoIcon or detachHolder.label, "RIGHT", 8, 0)
     resetPosBtn:BindEnabled(function()

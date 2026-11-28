@@ -233,14 +233,7 @@ function BR.Profiles.RefreshAfterProfileChange()
     -- The profile data is complete here, so listeners can read it.
     BR.CallbackRegistry:TriggerEvent("ProfileChanged")
 
-    if BR.Display and BR.Display.BuildCustomBuffArray then
-        BR.Display.BuildCustomBuffArray()
-    end
     BR.GameContext.RebuildGlowRegistry()
-
-    if BR.Display and BR.Display.BuildLoadoutRulesArray then
-        BR.Display.BuildLoadoutRulesArray()
-    end
 
     -- SyncDirectionCache must run before LayoutRefresh.
     if BR.Movers and BR.Movers.SyncDirectionCache then
