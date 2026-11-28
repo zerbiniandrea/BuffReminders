@@ -903,6 +903,7 @@ local SYMBOL_OF_KINGS = 21177
 
 ---@class RankedBuff : StanceChoice, RankSpec
 ---@field blockers number[] The auras exclude each other, so the first one found decides
+---@field renewBlocked fun(unit: string): boolean
 
 -- A rank lands only on a target whose level is at least the rank level minus this span.
 local RANK_LEVEL_SPAN = 10
@@ -913,14 +914,22 @@ local RANK_POINTS = {}
 -- Every single-target rank, in the order of the definitions.
 local SINGLE_TARGET_RANKS = {}
 
----A cast that is not stronger than an aura of the same stat on the target fails:
----"A more powerful spell is already active". The rank is the one that the unit level
+---The blocked checks of a ranked buff. The cast rank is the one that the unit level
 ---accepts, else the highest rank. An aura with unreadable points blocks.
+---castBlocked: a cast that is not stronger than an aura of the same stat on the target
+---fails, "A more powerful spell is already active".
+---renewBlocked: a copy of the buff, single-target or group rank, blocks a renewal by a
+---weaker cast. A cast of equal points renews it.
 ---@param buff RankedBuff
----@return fun(unit: string): boolean
-local function CastBlockedBy(buff)
-    return function(unit)
-        for _, id in ipairs(buff.blockers) do
+---@return fun(unit: string): boolean castBlocked
+---@return fun(unit: string): boolean renewBlocked
+local function RankBlockers(buff)
+    ---@param ids number[]
+    ---@param unit string
+    ---@param equalBlocks boolean
+    ---@return boolean
+    local function Stronger(ids, unit, equalBlocks)
+        for _, id in ipairs(ids) do
             local aura = C_UnitAuras.GetUnitAuraBySpellID(unit, id)
             if aura then
                 local points = BR.Secret.AuraField(aura, "points")
@@ -929,10 +938,16 @@ local function CastBlockedBy(buff)
                     return true
                 end
                 local castID = BR.Ranks.Fit(buff.spellIDs, BR.Secret.Plain(UnitLevel(unit)) or -1)
-                return held >= (RANK_POINTS[castID or buff.spellIDs[1]] or 0)
+                local cast = RANK_POINTS[castID or buff.spellIDs[1]] or 0
+                return held > cast or (equalBlocks and held == cast)
             end
         end
         return false
+    end
+    return function(unit)
+        return Stronger(buff.blockers, unit, true)
+    end, function(unit)
+        return Stronger(buff.auraIDs, unit, false)
     end
 end
 
@@ -955,7 +970,7 @@ local function Ranked(spec)
     spec.spellIDs = spellIDs
     spec.auraIDs = auraIDs
     spec.blockers = spec.blockers or {}
-    spec.castBlocked = CastBlockedBy(spec)
+    spec.castBlocked, spec.renewBlocked = RankBlockers(spec)
     return spec
 end
 
@@ -2036,6 +2051,7 @@ local BUFF_TABLES = {
         {
             spellID = ARCANE_INTELLECT.auraIDs,
             castBlocked = ARCANE_INTELLECT.castBlocked,
+            renewBlocked = ARCANE_INTELLECT.renewBlocked,
             key = "intellect",
             name = L["Buff.ArcaneIntellect"],
             class = "MAGE",
@@ -2058,6 +2074,7 @@ local BUFF_TABLES = {
         {
             spellID = DIVINE_SPIRIT.auraIDs,
             castBlocked = DIVINE_SPIRIT.castBlocked,
+            renewBlocked = DIVINE_SPIRIT.renewBlocked,
             key = "spirit",
             name = L["Buff.DivineSpirit"],
             class = "PRIEST",
@@ -2071,6 +2088,7 @@ local BUFF_TABLES = {
         {
             spellID = MARK_OF_THE_WILD.auraIDs,
             castBlocked = MARK_OF_THE_WILD.castBlocked,
+            renewBlocked = MARK_OF_THE_WILD.renewBlocked,
             key = "versatility",
             name = L["Buff.MarkOfTheWild"],
             class = "DRUID",
@@ -2103,6 +2121,7 @@ local BUFF_TABLES = {
         {
             spellID = POWER_WORD_FORTITUDE.auraIDs,
             castBlocked = POWER_WORD_FORTITUDE.castBlocked,
+            renewBlocked = POWER_WORD_FORTITUDE.renewBlocked,
             key = "stamina",
             name = L["Buff.PowerWordFortitude"],
             class = "PRIEST",

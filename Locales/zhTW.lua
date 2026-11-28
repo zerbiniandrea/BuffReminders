@@ -959,14 +959,9 @@ L["BuffPanel.Tracking.Scope.Desc"] =
 L["BuffPanel.Tracking.Scope.Gathering"] = "只限採集"
 L["BuffPanel.Tracking.Scope.All"] = "全部追蹤"
 L["BuffPanel.GroupCast"] = "自動群體版本 (使用材料)"
-L["BuffPanel.GroupCast.Desc"] =
-    "如果你的隊伍中有足夠多的成員沒有增益效果且在有效範圍內，並且你擁有所需的材料，則左鍵點擊會對你施放群體版本。否則，會施放單體版本。將滑鼠懸停在圖示上即可選擇另一種施法版本。"
 L["BuffPanel.GroupCast.Blessing.Desc"] =
     "如果一個職業中有足夠多的成員缺少相同的祝福，點擊即可施放更強大的版本（需要王者印記）。只有當你將該祝福賦予整個職業時才會發生這種情況。"
 L["BuffPanel.GroupCastMin"] = "群體版本在"
-L["BuffPanel.GroupCastMin.Suffix"] = " 缺少"
-L["BuffPanel.GroupCastMin.Desc"] =
-    "隊伍中或某職業中，有多少成員沒有該增益效果，點擊即可施放群體版本的增益效果：對於強效祝福，則需滿足此條件。所有增益效果適用相同數值。"
 L["DisabledReason.GroupCast"] = '請先啟用「自動群體版本」。'
 L["BuffPanel.PaladinAura.Hint"] =
     "每個內容只能使用一個主要光環。如果其他聖騎士使用了該光環，則使用備用光環。空行可以接受任何光環。抗性光環在生效期間始終有效。"

@@ -93,6 +93,7 @@ local DK_RUNEFORGES = {
 ---@field chatRequestable? boolean Offer "request this buff in chat" on click for players who can't provide it
 ---@field castOnMissing? boolean The cast takes one target: the click casts on a member who lacks the buff
 ---@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail. That unit counts as buffed
+---@field renewBlocked? fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy then gives the caster no warning
 ---@field groupCast? GroupCastRank[] Group ranks that use a reagent, highest first. The user turns them on per buff
 ---@field requiresKnownSpell? boolean Only a player who knows one of the spells sees it, except a chatRequestSpell requester. The talents of other members are unreadable
 ---@field chatRequestSpell? fun(): number? The spell that a player of another class asks for. That player checks only their own aura, out of combat. The chat request names the spell

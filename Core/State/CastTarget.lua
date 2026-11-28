@@ -47,13 +47,27 @@ local function ValidUnitOfRole(role)
     return nil
 end
 
----The player if listed, else the first member in range, else the first member whose
----range is unmeasured. A secret or unchecked range reads as unmeasured.
----@param key string
----@return string? unit nil: the game measured every listed member as out of range
-local function MissingUnit(key)
-    local units = BuffState.GetMissingUnits(key)
-    if not units or not units[1] then
+---The first rank of the buff that the player knows. The ranks share one range.
+---@param buff RaidBuff
+---@return number?
+local function KnownRank(buff)
+    for _, id in ipairs(StateHelpers.AsSpellList(buff.spellID)) do
+        if StateHelpers.IsPlayerSpellCached(id) then
+            return id
+        end
+    end
+    return nil
+end
+
+---The player if listed, else the first missing member in range, else the renewal in
+---range that ends first, else the first missing member whose range is unmeasured.
+---@param buff RaidBuff
+---@return string? unit nil: no member who lacks the buff or needs a renewal is in range
+local function MissingUnit(buff)
+    local units = BuffState.GetMissingUnits(buff.key)
+    local renew = BuffState.GetRenewTargets(buff.key)
+    local renewUnits = renew and renew.units
+    if not units or not (units[1] or (renewUnits and renewUnits[1])) then
         return "player"
     end
     for i = 1, #units do
@@ -61,30 +75,40 @@ local function MissingUnit(key)
             return "player"
         end
     end
+    local spellID = KnownRank(buff)
     local unmeasured
     for i = 1, #units do
-        local inRange, checked = UnitInRange(units[i])
-        if Plain(inRange) == true then
+        local reach = BuffState.CastRange(units[i], spellID)
+        if reach then
             return units[i]
-        end
-        if not unmeasured and Plain(checked) ~= true then
+        elseif reach == nil and not unmeasured then
             unmeasured = units[i]
         end
     end
-    return unmeasured
+    local soonest
+    if renew and renewUnits then
+        local remaining = renew.remaining
+        for i = 1, #renewUnits do
+            local unit = renewUnits[i]
+            if (not soonest or remaining[unit] < remaining[soonest]) and BuffState.CastRange(unit, spellID) == true then
+                soonest = unit
+            end
+        end
+    end
+    return soonest or unmeasured
 end
 
 ---@param buff table
 ---@param category "raid"|"presence"|"targeted"
 ---@return string? unit nil: default targeting
----@return boolean? blocked No valid target: the pin is not in the group, or no member who lacks the buff is in range
+---@return boolean? blocked No valid target: the pin is not in the group, or no member who needs the buff is in range
 function BuffState.GetCastUnit(buff, category)
     local target = BuffTargets.Resolve(buff, category)
     if target == "group" then
         if not buff.castOnMissing then
             return "player"
         end
-        local unit = MissingUnit(buff.key)
+        local unit = MissingUnit(buff)
         if unit then
             return unit
         end

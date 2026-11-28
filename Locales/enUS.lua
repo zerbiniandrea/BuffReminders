@@ -643,6 +643,7 @@ english["Options.Soulstone.HideCooldown.Desc"] =
 english["Options.Soulstone.PinnedTarget"] = "Always cast on"
 english["Tooltip.PinNotInGroup"] = "(not in group)"
 english["Tooltip.NoneInRange"] = "nobody in range"
+english["Tooltip.Subgroup"] = "G%d"
 english["Tooltip.TargetLine"] = "Casts on: %s"
 english["Tooltip.Next"] = "Next:"
 english["Tooltip.ChoiceSpell"] = "· %s"
@@ -997,13 +998,13 @@ english["BuffPanel.Tracking.Racial"] = "Racial"
 english["BuffPanel.Tracking.Class"] = "Class"
 english["BuffPanel.GroupCast"] = "Auto group version (uses a reagent)"
 english["BuffPanel.GroupCast.Desc"] =
-    "If enough members of your party lack the buff and are in range, and you have the reagent, a left click casts the group version on you. Otherwise it casts the single-target version. Hover the icon to pick the other version for one cast."
+    "If enough members in range lack the buff or need a renewal, and you have the reagent, a left click casts the group version. In a raid, it goes to the group with the most of these members. Otherwise it casts the single-target version. Hover the icon to pick the other version for one cast."
 english["BuffPanel.GroupCast.Blessing.Desc"] =
     "If enough members of one class lack the same blessing, a click casts the Greater version (needs Symbol of Kings). Only when you give that blessing to the whole class."
 english["BuffPanel.GroupCastMin"] = "Group version at"
-english["BuffPanel.GroupCastMin.Suffix"] = " missing"
+english["BuffPanel.GroupCastMin.Suffix"] = " members"
 english["BuffPanel.GroupCastMin.Desc"] =
-    "How many members must lack the buff before a click casts the group version: in your party, or in one class for a Greater Blessing. One value for all buffs."
+    "How many members of one group must lack the buff or need a renewal before a click casts the group version. For a Greater Blessing, how many members of one class must lack it. One value for all buffs."
 english["DisabledReason.GroupCast"] = 'Turn on "Auto group version" first.'
 english["BuffPanel.PaladinAura.Hint"] =
     "Main aura per content. If another paladin gives it, you run the backup. An empty row accepts any aura. A resistance aura always counts while it runs."
