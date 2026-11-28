@@ -280,8 +280,8 @@ local function ShowSpellDebug()
                     category,
                     tostring(buff.key),
                     id,
-                    tostring(C_Spell.GetSpellName(id)),
-                    tostring(C_Spell.GetSpellSubtext(id)),
+                    tostring((C_Spell.GetSpellName(id))),
+                    tostring((C_Spell.GetSpellSubtext(id))),
                     tostring(C_SpellBook.IsSpellKnown(id)),
                     levelName,
                     onPlayer
