@@ -88,7 +88,8 @@ local BR = ns
 ---@field driveByEmoteText? string Custom greeting emote. nil = the localized default
 ---@field driveByAllowPvP? boolean Drive-by buffs also offer PvP-flagged targets
 ---@field mageFoodContent? "all"|"dungeon"|"raid"
----@field shamanImbues? table<string, table<string, boolean>> Talent group row -> the imbue that the click casts, at most one (WoW Forever)
+---@field shamanImbues? table<string, table<string, boolean>> Talent group row -> the imbue that the click casts, at
+---most one (WoW Forever)
 ---@field placeAtPlayer? boolean
 ---@field consumableDisplayMode? "icon_only"|"sub_icons"|"expanded"
 ---@field consumableBadgeOnSubIcons? boolean
@@ -110,18 +111,22 @@ local BR = ns
 ---@field petLabelClasses? table<ClassName, boolean>
 ---@field useFelDomination? boolean
 ---@field warlockDemons? table<string, table<string, boolean>> Content row -> allowed demon keys
----@field warlockSacrificeDemons? table<string, table<string, boolean>> Talent group row -> the demon to sacrifice, at most one (WoW Forever)
----@field warlockStones? table<string, table<string, boolean>> Talent group row -> the picked stone, at most one (WoW Forever)
+---@field warlockSacrificeDemons? table<string, table<string, boolean>> Talent group row -> the demon to sacrifice, at
+---most one (WoW Forever)
+---@field warlockStones? table<string, table<string, boolean>> Talent group row -> the picked stone, at most one (WoW
+---Forever)
 ---@field warlockWrongDemon? boolean
 ---@field warriorStances? table<string, table<string, boolean>> Talent group row -> allowed stance keys (WoW Forever)
 ---@field druidForms? table<string, table<string, boolean>> Talent group row -> allowed form keys (WoW Forever)
 ---@field paladinBlessingsByClass? table<string, (string|false)[]> Class token -> blessing keys in priority order
 ---@field paladinBlessingScope? "group"|"self"
 ---@field trackingSpells? table<TrackingKind, table<string, boolean>> Tracking kind -> allowed spell keys (WoW Forever)
----@field paladinAuraOrder? table<string, (string|false)[]> Content row -> aura keys in priority order. An empty row accepts any aura
+---@field paladinAuraOrder? table<string, (string|false)[]> Content row -> aura keys in priority order. An empty row
+---accepts any aura
 ---@field thornsRequest? boolean A tank of another class sees a Thorns request reminder
 ---@field righteousFuryShow? "tank"|"always"
----@field mageArmors? table<string, table<string, boolean>> Content row -> the armor that the icon shows and the click casts, at most one (WoW Forever)
+---@field mageArmors? table<string, table<string, boolean>> Content row -> the armor that the icon shows and the click
+---casts, at most one (WoW Forever)
 ---@field textPositions? table<string, {zone: string, offsetX: number, offsetY: number}>
 ---@field textSizes? table<string, number> Screen pixels
 
@@ -147,7 +152,8 @@ local BR = ns
 ---@field showText? boolean
 ---@field useCustomAppearance? boolean
 ---@field useCustomGlow? boolean
----@field useCustomInteraction? boolean clickable, clickableHighlight and showDescriptionTooltips follow defaults while false
+---@field useCustomInteraction? boolean clickable, clickableHighlight and showDescriptionTooltips follow defaults while
+---false
 ---@field glowType? number
 ---@field glowColor? number[]
 ---@field glowSize? number

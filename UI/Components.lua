@@ -459,7 +459,8 @@ end
 
 ---@class ComponentConfig
 ---@field disabledReason? string|fun(): string Shown on hover while the control is disabled: why, and where to change it
----@field inherited? fun(): boolean True while the value follows the Defaults page: a disabled control keeps the value readable
+---@field inherited? fun(): boolean True while the value follows the Defaults page: a disabled control keeps the value
+---readable
 ---@class SliderConfig : ComponentConfig
 ---@field label string
 ---@field min number
@@ -2272,7 +2273,8 @@ Components.CreateSegmentedBar = CreateSegmentedBar
 ---@field store? VisibilityStore Overrides category
 ---@field onChange fun()
 ---@field noAutoRefresh? boolean Skips the registration in RefreshableComponents
----@field disabledSubToggles? table<string, table<string, {tooltip: TooltipText}>> By diffDbKey, then sub-key: blocked, no clicks
+---@field disabledSubToggles? table<string, table<string, {tooltip: TooltipText}>> By diffDbKey, then sub-key: blocked,
+---no clicks
 
 ---@class VisibilityStore
 ---@field getContent fun(key: string): boolean
@@ -3435,7 +3437,8 @@ end
 ---@field height number
 ---@field readOnly? boolean
 ---@field copyOnly? boolean The text exists for Ctrl+C: typed text reverts, and focus or a click selects all
----@field onCopy? fun() Called on Ctrl+C in a copyOnly area. An addon cannot read the clipboard, so the key press is the only sign
+---@field onCopy? fun() Called on Ctrl+C in a copyOnly area. An addon cannot read the clipboard, so the key press is
+---the only sign
 ---@field onTextChanged? fun(text: string)
 ---@field onFocusGained? fun()
 ---@field onFocusLost? fun()
@@ -3582,7 +3585,8 @@ end
 ---@field labelWidth? number                        Floor for the label column, which grows to fit the grid labels
 ---@field zoomMax? number
 ---@field spacingMin? number                        A negative value lets icons overlap
----@field borderBlocked? fun(): boolean               True when the border does not draw, which disables the border slider
+---@field borderBlocked? fun(): boolean               True when the border does not draw, which disables the border
+---slider
 ---@field borderBlockedReason? string|fun(): string Hover text while `borderBlocked` returns true
 
 ---Count size stepper and color swatch on one row, and the missing label size stepper for the

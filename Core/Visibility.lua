@@ -57,6 +57,7 @@ end
 
 ---Whether a category is visible for the current content type
 ---@param category CategoryName
+---@param skipReadyCheck? boolean True for a caller with its own ready check gate
 ---@return boolean
 local function IsCategoryVisibleForContent(category, skipReadyCheck)
     if GameContext.IsInVehicle() and category ~= "raid" and category ~= "presence" then
@@ -85,7 +86,6 @@ local function IsCategoryVisibleForContent(category, skipReadyCheck)
     if contentType == "pvp" and not GameContext.IsPvPPrepPhase() and visibility.hideInPvPMatch then
         return false
     end
-    -- A caller with its own ready check gate passes skipReadyCheck.
     if not skipReadyCheck then
         local catSettings = db.categorySettings and db.categorySettings[category]
         if catSettings and catSettings.showOnlyOnReadyCheck and not GameContext.IsInReadyCheck() then

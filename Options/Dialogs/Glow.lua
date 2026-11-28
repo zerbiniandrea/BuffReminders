@@ -131,7 +131,8 @@ local activeContainer
 
 -- Show sets the editing context before any widget reads it.
 local currentCategory -- nil = global defaults, string = per-category override
-local currentKind -- "expiring" | "missing"
+---@type GlowKind?
+local currentKind
 local keyPrefix, configPrefix, enableKey, typeFallback
 
 -- ============================================================================

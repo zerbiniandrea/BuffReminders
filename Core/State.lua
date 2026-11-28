@@ -30,7 +30,8 @@ local BR = ns
 ---@field petActions PetActionList?           -- Expanded pet summon actions
 ---@field dynamicIcon number|string|nil      -- Dynamic icon texture override, for example the next poison to cast
 ---@field glowKindOverride GlowKind?
----@field subLabel string?                    -- Wrapping label rendered below the icon (loadout reminders: the set/talent name)
+---@field subLabel string?                    -- Wrapping label rendered below the icon (loadout reminders: the
+---set/talent name)
 ---@field noClick boolean?                    -- The click casts nothing
 
 local ceil = math.ceil
@@ -2201,13 +2202,16 @@ BuffState.CastRange = CastRange
 ---@field known StanceChoice[] Known choices of the grid, read once per refresh
 ---@field wanted table<string, StanceChoice> The choice that each listed member wants
 ---@field classes table<string, string> The class of each listed member
----@field classWant table<string, StanceChoice|false> The choice that every counted member of a class wants. false when they differ
+---@field classWant table<string, StanceChoice|false> The choice that every counted member of a class wants. false when
+---they differ
 ---@field inRange table<string, boolean> Range of each listed member, read once per pick
 ---@field selfWanted StanceChoice? The choice that the player lacks
----@field renewUnits string[] Members whose choice from the player is in its warning window. Filled only when sources are read
+---@field renewUnits string[] Members whose choice from the player is in its warning window. Filled only when sources
+---are read
 ---@field renewChoices table<string, StanceChoice>
 ---@field renewRemaining table<string, number>
----@field foreign table<string, table<string, table|false>> Foreign copies found by a scan, by unit, then choice key. Survives refreshes
+---@field foreign table<string, table<string, table|false>> Foreign copies found by a scan, by unit, then choice key.
+---Survives refreshes
 
 -- By buff key. A classChoices buff fills its state with its missing-units list.
 ---@type table<string, ClassChoiceState>

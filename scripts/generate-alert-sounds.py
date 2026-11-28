@@ -38,16 +38,16 @@ local BR = ns
 -- ============================================================================
 -- ALERT SOUNDS (GENERATED)
 -- ============================================================================
--- The sound library of the client's own alert menu. Regenerate with
--- scripts/generate-alert-sounds.py; do not edit by hand.
+-- The sound library of the alert menu of the client. Regenerate this file with
+-- scripts/generate-alert-sounds.py. Do not edit it by hand.
 --
--- The client offers these as sound kits, and C_UnitAuras.AddAuraSound takes a
--- file, with nothing in between: a kit id registers and then plays silence. So
--- the file id is baked and a kit id is never stored.
+-- The client offers these sounds as sound kits, but C_UnitAuras.AddAuraSound takes
+-- a file. A kit ID registers and then plays silence, so the file stores the file ID
+-- and never a kit ID.
 --
--- Names are not baked. Core/Sounds.lua derives each global string from the key,
--- so the picker reads in the game language and a sound the client dropped
--- disappears from the list on its own.
+-- The file stores no names. The sounds module derives each global string from the
+-- key, so the picker reads in the game language, and a sound that the client drops
+-- leaves the list.
 
 BR.ALERT_SOUNDS = {
 """

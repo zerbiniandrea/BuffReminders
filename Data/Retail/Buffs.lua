@@ -66,7 +66,8 @@ local DK_RUNEFORGES = {
 ---@field textures? number[]                       Static texture IDs (raw artwork).
 ---@field spells?   number[]                       Static spell IDs resolved to textures.
 ---@field dynamic?  fun(): number?                 Runtime override: computed each render.
----@field byRole?   table<RoleType, number>        Runtime override: role -> spell ID. Also drives click-to-cast spell selection.
+---@field byRole?   table<RoleType, number>        Runtime override: role -> spell ID. Also drives click-to-cast spell
+---selection.
 
 ---@class RaidBuff
 ---@field spellID SpellID
@@ -78,18 +79,25 @@ local DK_RUNEFORGES = {
 ---@field icons? IconSpec
 ---@field levelRequired? number
 ---@field playersOnly? boolean Exclude NPCs from the count, for a buff that NPCs have a variant of
----@field npcSpellID? number The entry of spellID that follower NPCs cast. A restricted read needs it only where follower NPCs join the group
+---@field npcSpellID? number The entry of spellID that follower NPCs cast. A restricted read needs it only where
+---follower NPCs join the group
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field castOnMissing? boolean The cast takes one target: the click casts on a member who lacks the buff
----@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail. That unit counts as buffed
----@field renewBlocked? fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy then gives the caster no warning
+---@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail. That unit counts
+---as buffed
+---@field renewBlocked? fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy
+---then gives the caster no warning
 ---@field groupCast? GroupCastRank[] Group ranks that use a reagent, highest first. The user turns them on per buff
----@field requiresKnownSpell? boolean Only a player who knows one of the spells sees it, except a chatRequestSpell requester. The talents of other members are unreadable
----@field chatRequestSpell? fun(): number? The spell that a player of another class asks for. That player checks only their own aura, out of combat. The chat request names the spell
+---@field requiresKnownSpell? boolean Only a player who knows one of the spells sees it, except a chatRequestSpell
+---requester. The talents of other members are unreadable
+---@field chatRequestSpell? fun(): number? The spell that a player of another class asks for. That player checks only
+---their own aura, out of combat. The chat request names the spell
 ---@field visibilityCondition? fun(): boolean Return false to hide the buff
----@field predictedRemaining? fun(): number? Seconds left on the copy of the player while auras read secret. nil: the reminder hides
----@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of the largest class set
+---@field predictedRemaining? fun(): number? Seconds left on the copy of the player while auras read secret. nil: the
+---reminder hides
+---@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of
+---the largest class set
 ---@field target? BuffTarget|fun(): BuffTarget A function reads a user setting. Default "group"
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field infoTooltip? TooltipText
@@ -115,15 +123,19 @@ local DK_RUNEFORGES = {
 ---@field target? BuffTarget Default "anyone"
 ---@field copies? BuffCopies Default "any"
 ---@field pinnedTarget? fun(): string? Name of the target that the user pinned. nil when unset
----@field fallbackRole? RoleType With no pin and no remembered target, the click casts on the first member with this role
+---@field fallbackRole? RoleType With no pin and no remembered target, the click casts on the first member with this
+---role
 ---@field clickItem? fun(): number? Item that the click uses on the cast target. nil: the click casts castSpellID
 ---@field glowDetectable? boolean Use action bar glow as fallback detection when aura API is restricted
 ---@field groupOnly? boolean Only show when in a group (hide when solo)
 ---@field suppressedByEntry? string Hide while the entry with this key shows
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
----@field castReady? fun(isRestricted: boolean): boolean?, number? For a caster of the class. false hides the missing reminder. The number is the seconds until ready
----@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known spell
----@field casterCheck? fun(isRestricted: boolean): string?, boolean? For a player of the class, replaces the group scan. Returns the overlay text (nil = no reminder) and true when a click must cast nothing
+---@field castReady? fun(isRestricted: boolean): boolean?, number? For a caster of the class. false hides the missing
+---reminder. The number is the seconds until ready
+---@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known
+---spell
+---@field casterCheck? fun(isRestricted: boolean): string?, boolean? For a player of the class, replaces the group
+---scan. Returns the overlay text (nil = no reminder) and true when a click must cast nothing
 ---@field choiceOrder? ChoiceOrderGrid The user lists the buff choices per content row. An empty row accepts any
 ---@field clickMacro? fun(spellID: number?): string
 
@@ -150,7 +162,8 @@ local DK_RUNEFORGES = {
 ---@field noExpirationGlow? boolean
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field visibilityCondition? fun(): boolean Return false to hide the buff
----@field castReady? fun(): boolean?, number? For the caster. false hides the missing reminder. The number is the seconds until ready
+---@field castReady? fun(): boolean?, number? For the caster. false hides the missing reminder. The number is the
+---seconds until ready
 
 ---@class SelfBuff
 ---@field spellID? SpellID
@@ -164,8 +177,10 @@ local DK_RUNEFORGES = {
 ---@field enchantDuration? number Full enchant duration in seconds, that sets its warning lead
 ---@field visibilityCondition? fun(): boolean Return false to hide the buff
 ---@field requiresBuffWithEnchant? boolean Require both the enchant and the buff
----@field getExpirationInfo? fun(): number?, number?, number? Remaining seconds, expiring spell ID, full duration (else enchantDuration)
----@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known spell
+---@field getExpirationInfo? fun(): number?, number?, number? Remaining seconds, expiring spell ID, full duration (else
+---enchantDuration)
+---@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known
+---spell
 ---@field clickMacro? fun(spellID: number?): string Macro text of the click. Receives the castable spell ID
 ---@field buffIdOverride? number|number[]
 ---@field requireSpecId? number Show only when the spec of the player has this spec ID
@@ -173,7 +188,8 @@ local DK_RUNEFORGES = {
 ---@field excludeSpellID? number
 ---@field icons? IconSpec
 ---@field infoTooltip? TooltipText
----@field customCheck? fun(isRestricted: boolean): boolean? Replaces the aura check. true = reminder needed, false = satisfied, nil = does not apply
+---@field customCheck? fun(isRestricted: boolean): boolean? Replaces the aura check. true = reminder needed, false =
+---satisfied, nil = does not apply
 ---@field getPetActions? fun(): PetAction[]? Replaces the pet actions of the click
 ---@field petSacrifice? PetSacrifice The player can sacrifice the pet for a buff
 ---@field glowDetectable? boolean Use action bar glow as fallback detection when aura API is restricted
@@ -182,7 +198,8 @@ local DK_RUNEFORGES = {
 ---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
 ---@field tooltipLines? fun(tooltip: table) Adds lines at the end of the description tooltip
 ---@field noClickToCast? boolean Suppress the click-to-cast overlay, for a spell that CastSpellByID cannot toggle
----@field noExpirationGlow? boolean Show only the missing state, never the expiring state (permanent enchants, short buffs)
+---@field noExpirationGlow? boolean Show only the missing state, never the expiring state (permanent enchants, short
+---buffs)
 ---@field skipSpellKnownCheck? boolean Skip the "player knows spell" check (for custom/dynamic entries)
 
 ---A known sacrifice spell hides the reminder while a sacrifice buff is up. If a restricted
@@ -205,7 +222,8 @@ local DK_RUNEFORGES = {
 ---@field checkWeaponEnchantOH? boolean Check if off-hand weapon enchant exists
 ---@field enchantDuration? number Full weapon enchant duration in seconds, that sets its warning lead
 ---@field excludeIfSpellKnown? number[] Hide when the player knows any of these spells
----@field buffIconID? number Any aura with this icon counts as the buff. Detection only: the displayed icon still needs icons.textures
+---@field buffIconID? number Any aura with this icon counts as the buff. Detection only: the displayed icon still needs
+---icons.textures
 ---@field icons? IconSpec
 ---@field itemID? number|number[] Check if player has this item in inventory
 ---@field itemHasCharges? boolean Count charges live: charges change with no bag event to invalidate a cache
@@ -215,13 +233,15 @@ local DK_RUNEFORGES = {
 ---@field infoTooltip? TooltipText
 ---@field visibilityCondition? fun(): boolean Custom function that gates visibility (return false to hide)
 ---@field glowDetectable? boolean Use action bar glow as fallback detection when aura API is restricted
----@field consumableCategory? string Category key in BR.ConsumableData.items for bag scanning (only set when items exist)
+---@field consumableCategory? string Category key in BR.ConsumableData.items for bag scanning (only set when items
+---exist)
 ---@field freeConsumable? boolean Bypass content gates (always show when enabled)
 ---@field suppressedByEntry? string Hide while the entry with this key shows
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
 ---@field showOnInstanceEntry? boolean Only show briefly when entering an instance
 ---@field disabledInCompetitivePvP? boolean Unusable in arenas and rated BGs
----@field ignoresReadyCheckFilter? boolean Ignore the consumable category ready-check-only filter (still respects content gates)
+---@field ignoresReadyCheckFilter? boolean Ignore the consumable category ready-check-only filter (still respects
+---content gates)
 ---@field noExpirationGlow? boolean
 ---@field addedIn? string Version cohort for the what's-new dot
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
@@ -247,7 +267,8 @@ local DK_RUNEFORGES = {
 ---@field castMacro? string Raw macro text of the click
 ---@field itemIDs? number|number[] Items of the reminder: an "item" click uses the first one found, itemGate checks them
 ---@field itemGate? "always"|"equipped"|"bags" When itemIDs show the icon. nil: one is in the bags or equipped
----@field itemCooldownCondition? "offCooldown"|"onCooldown" Gate on the cooldown of the found item. nil: ignore the cooldown
+---@field itemCooldownCondition? "offCooldown"|"onCooldown" Gate on the cooldown of the found item. nil: ignore the
+---cooldown
 ---@field expirationThreshold? number Expiration threshold in minutes. 0 = off
 ---@field loadConditions? LoadConditions Content visibility. nil: show everywhere
 
@@ -265,7 +286,8 @@ local DK_RUNEFORGES = {
 ---@field specID? number Spec binding, for require == "talent" or "loadout"
 ---@field character? string Character binding ("Name - Realm"), for require == "gear" or "loadout"
 ---@field class? ClassName Class of the character that made the rule. It sets the color of the binding label
----@field loadout? { name: string, configID?: number, source?: "tlex" } For require == "loadout". "tlex": a Talent Loadout Ex entry
+---@field loadout? { name: string, configID?: number, source?: "tlex" } For require == "loadout". "tlex": a Talent
+---Loadout Ex entry
 ---@field when? LoadoutWhen nil: everywhere
 ---@field clickToFix? boolean A click equips the set, loads the loadout, or opens the talent UI
 
@@ -364,11 +386,14 @@ local PET_SPELLS = {
 ---@field clusterEnds? table<string, boolean> Rows that end a cluster. A gap follows each one
 
 ---@class ClassChoiceGrid : ChoiceOrderGrid
----@field forClass fun(class: string): StanceChoice[] Known choices of the class list in priority order. The list is reused
+---@field forClass fun(class: string): StanceChoice[] Known choices of the class list in priority order. The list is
+---reused
 
 ---@class SubChoiceRow
----@field pick fun(def: table): number?, string? Spell and unit of the main click. A clickMacroText click ignores them. nil = no cast and no row
----@field others fun(def: table, unit: string, spellID: number): SubChoice[] The other choices for the unit. The list is reused
+---@field pick fun(def: table): number?, string? Spell and unit of the main click. A clickMacroText click ignores them.
+---nil = no cast and no row
+---@field others fun(def: table, unit: string, spellID: number): SubChoice[] The other choices for the unit. The list
+---is reused
 ---@field choiceUnit? fun(def: table): string Target of the choice buttons. nil: the unit of the main click
 
 ---@class SubChoiceItem
@@ -647,7 +672,8 @@ local REPAIR_SOURCES = {
 ---@field visibilityCondition? fun(): boolean?
 ---@field customCheck? fun(isRestricted: boolean): boolean? true shows the reminder
 ---@field countdown? Countdown A running countdown shows the reminder
----@field renewAuraID? number Aura that the chore gives. While customCheck is false, the reminder warns before the aura ends
+---@field renewAuraID? number Aura that the chore gives. While customCheck is false, the reminder warns before the aura
+---ends
 ---@field canRenew? fun(isRestricted: boolean): boolean Gates the warning on whether the player can do the chore now
 ---@field addedIn? string Version cohort for the what's-new dot
 
