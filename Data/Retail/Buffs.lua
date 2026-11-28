@@ -1423,7 +1423,7 @@ local BUFF_TABLES = {
             name = L["Buff.DelveFood"],
             overlayText = L["Overlay.NoFood"],
             groupId = "delveFood",
-            showOnInstanceEntry = true, -- With delveFoodTimer on, the reminder shows only briefly on delve entry.
+            showOnInstanceEntry = true,
             noExpirationGlow = true, -- The 10-minute buff is too short for the expiration thresholds.
             visibilityCondition = function()
                 return BR.GameContext.IsInDelve()

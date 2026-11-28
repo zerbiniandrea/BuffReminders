@@ -338,8 +338,8 @@ local function Show(existingKey, refreshPanelCallback)
     Track(contentDropdown)
 
     -- A scope change rebuilds the children of this container, so the difficulty row
-    -- and the instance list match the selected content. A frame created here at
-    -- runtime renders nothing, so the container exists from build time.
+    -- and the instance list match the selected content. A container recreated on a
+    -- scope change rendered blank, so this one exists from build time.
     local dynTopY = layout:GetY()
     local dynFrame = CreateFrame("Frame", nil, body)
     dynFrame:SetPoint("TOPLEFT", CONTENT_LEFT, dynTopY)
