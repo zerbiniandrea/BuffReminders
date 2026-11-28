@@ -238,6 +238,9 @@ function BR.Profiles.RefreshAfterProfileChange()
         DeepCopyDefault(BR.defaults, BR.profile)
     end
 
+    if not BR.profile.customBuffs then
+        BR.profile.customBuffs = {}
+    end
     if BR.Display and BR.Display.BuildCustomBuffArray then
         BR.Display.BuildCustomBuffArray()
     end
