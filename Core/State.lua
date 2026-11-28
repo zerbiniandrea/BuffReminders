@@ -21,7 +21,6 @@ local BR = ns
 ---@field countText string?                  -- "17/20" for raid buffs, "5m" for expiring consumables
 ---@field overlayText string?                -- "NO\nAURA" for non-raid
 ---@field shouldGlow boolean
----@field rebuffWarning boolean?             -- No code sets this field
 ---@field countdownIcon number?            -- Icon that replaces the reminder icon while the countdown runs
 ---@field countdownExpirationTime number?   -- GetTime()-based end of a live countdown
 ---@field countdownDuration number?         -- Length of the progress sweep that ends with the countdown
@@ -3350,7 +3349,6 @@ function BuffState.Refresh(refreshMode)
             entry.shouldGlow = false
             entry.countText = nil
             entry.overlayText = nil
-            entry.rebuffWarning = nil -- no code sets this field
             entry.countdownIcon = nil
             entry.countdownExpirationTime = nil
             entry.countdownDuration = nil

@@ -4156,19 +4156,6 @@ function Components.VerticalLayout(parent, config)
         currentY = currentY - maxH - (spacing or 0)
     end
 
-    ---Anchors every frame that the layout placed to the parent again, so a sibling anchor that
-    ---the caller set is lost.
-    ---@param dy number Negative moves down
-    function layout:ShiftAllBy(dy)
-        if dy == 0 then
-            return
-        end
-        for _, item in ipairs(items) do
-            item.frame:ClearAllPoints()
-            item.frame:SetPoint("TOPLEFT", parent, "TOPLEFT", item.x, item.y + dy)
-        end
-    end
-
     return layout
 end
 
