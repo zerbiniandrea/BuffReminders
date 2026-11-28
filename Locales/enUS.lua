@@ -722,7 +722,7 @@ english["Options.ClickToCast.Custom.Desc"] =
 english["Options.HoverHighlight.Desc"] = "Show a subtle highlight when hovering over clickable buff icons."
 english["Options.RightClickMenu"] = "Right-click: snooze and settings menu"
 english["Options.RightClickMenu.Desc"] =
-    "Right-click a reminder icon that takes clicks to open a menu. The menu snoozes the reminder, its category, or all reminders, and opens the settings of the reminder. The menu works out of combat only. If this option is off, right-click does the same as left-click."
+    "Right-click a reminder icon that takes clicks to open a menu. The menu snoozes the reminder, its category, or all reminders, ends all snoozes, and opens the settings of the reminder. The menu works out of combat only. If this option is off, right-click does the same as left-click."
 english["Options.SubIconReveal"] = "Show alternatives"
 english["Options.SubIconReveal.Desc"] =
     "Some reminders show small icons for the alternatives. Examples: the other consumables in your bags, other blessings, other tracking, camp features, and the group or single version of a raid buff. With \"On hover\", the icons show while the cursor is on the reminder icon. Click an icon to use that alternative. A click needs \"Click to cast\" on in the category of the reminder (Categories tab). If \"Click to cast\" is off, the consumable icons show your items but do not take clicks, and the other alternatives do not show."
@@ -778,6 +778,7 @@ english["Options.TooltipModifier.Ctrl"] = "Ctrl"
 english["Options.TooltipModifier.Alt"] = "Alt"
 english["Menu.Snooze"] = "Snooze %s"
 english["Menu.SnoozeAll"] = "Snooze all reminders"
+english["Menu.UnsnoozeAll"] = "Unsnooze all reminders"
 english["Menu.AllReminders"] = "All reminders"
 english["Menu.Settings"] = "Settings..."
 english["Options.PetPassiveCombat"] = "Pet passive only in combat"
