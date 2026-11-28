@@ -316,13 +316,13 @@ local cachedPlayerTank = nil
 ---@type table<string, boolean>
 local cachedMainTanks = {}
 
--- Spec cache: playerName -> specId (populated by LibSpecialization callbacks for allies,
--- and by BuildValidUnitCache for the local player via GetPlayerSpecId())
+-- Player name -> spec ID. The player has an entry too, so one lookup serves every member.
+---@type table<string, number>
 local allySpecCache = {}
 
 -- Last class / role seen as a plain value, per group member name. UnitClass and
 -- UnitGroupRolesAssigned return secrets once a unit's identity is secret, so these
--- carry the value across restricted contexts. Pruned with allySpecCache.
+-- carry the value across restricted contexts.
 ---@type table<string, string>
 local allyClassCache = {}
 ---@type table<string, string>
@@ -3996,47 +3996,41 @@ end
 -- ============================================================================
 -- ALLY CACHE PRUNING
 -- ============================================================================
--- Drops spec / class / role for players who left the group. Pruning on the roster
--- event rather than per refresh keeps it out of combat, where a transiently
--- unresolved name can evict a member the class/role fallback still needs.
+-- A name can read unresolved for a moment, and a prune then evicts a member whose class
+-- and role the restricted fallback still needs. So the prune runs on roster events only.
 
-do
-    local rosterFrame = CreateFrame("Frame")
-    BR.Client.RegisterEvent(rosterFrame, "GROUP_ROSTER_UPDATE")
-    rosterFrame:SetScript("OnEvent", function()
-        local currentNames = {}
-        currentNames[playerName] = true
-        if IsInRaid() then
-            for i = 1, GetNumGroupMembers() do
-                local name = GetUnitName("raid" .. i, true)
-                if name then
-                    currentNames[name] = true
-                end
-            end
-        else
-            for i = 1, GetNumGroupMembers() - 1 do
-                local name = GetUnitName("party" .. i, true)
-                if name then
-                    currentNames[name] = true
-                end
+---Drop the spec, class and role of players who left the group. Keeps the entries of current members.
+function BuffState.PruneAllyCaches()
+    local currentNames = {}
+    currentNames[playerName] = true
+    if IsInRaid() then
+        for i = 1, GetNumGroupMembers() do
+            local name = GetUnitName("raid" .. i, true)
+            if name then
+                currentNames[name] = true
             end
         end
-        for _, cache in ipairs(nameKeyedAllyCaches) do
-            for name in pairs(cache) do
-                if not currentNames[name] then
-                    cache[name] = nil
-                end
+    else
+        for i = 1, GetNumGroupMembers() - 1 do
+            local name = GetUnitName("party" .. i, true)
+            if name then
+                currentNames[name] = true
             end
         end
-    end)
+    end
+    for _, cache in ipairs(nameKeyedAllyCaches) do
+        for name in pairs(cache) do
+            if not currentNames[name] then
+                cache[name] = nil
+            end
+        end
+    end
 end
 
 -- ============================================================================
 -- LIBSPECIALIZATION INTEGRATION
 -- ============================================================================
--- Caches ally spec IDs received via LibSpecialization addon comms.
--- When data is unavailable (lib missing, ally not broadcasting), CountMissingBuff
--- falls back to class-based BuffBeneficiaries.
+-- An ally without LibSpecialization reports no spec, so the beneficiary check falls back to the class.
 
 if LibSpec then
     local callbackTable = {}
@@ -4046,7 +4040,7 @@ if LibSpec then
         end
         local oldSpec = allySpecCache[sender]
         if oldSpec == specId then
-            return -- no change
+            return
         end
         allySpecCache[sender] = specId
         -- A known ally's spec change alters beneficiary counts, so ask for a render.
@@ -4100,6 +4094,7 @@ BR.GameContext.RegisterCache("spell", BuffState.InvalidateSpellCache)
 BR.GameContext.RegisterCache("spec", BuffState.InvalidateSpecCache)
 BR.GameContext.RegisterCache("healer", BuffState.InvalidateHealerCache)
 BR.GameContext.RegisterCache("subgroup", BuffState.InvalidateSubgroupCache)
+BR.GameContext.RegisterCache("allies", BuffState.PruneAllyCaches)
 BR.GameContext.RegisterCache("item", BuffState.InvalidateItemCache)
 BR.GameContext.RegisterCache("permanentEnchant", BuffState.InvalidatePermanentEnchantCache)
 BR.GameContext.RegisterCache("loadout", BuffState.InvalidateLoadoutCache)

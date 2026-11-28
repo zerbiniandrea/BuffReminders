@@ -8,7 +8,7 @@ local BR = ns
 -- handler reads fresh values.
 -- RenderRequested asks for the render that a change needs. urgent = true asks for it now.
 
----@alias CacheId "alone"|"ammo"|"auraTrackable"|"consumables"|"contentType"|"durability"|"foreignAura"|"healer"|"item"|"itemCooldown"|"loadout"|"offHand"|"permanentEnchant"|"pet"|"petActions"|"petHappiness"|"repairSource"|"spec"|"spell"|"spellNameMisses"|"spellTextureMisses"|"spellUsable"|"stance"|"subgroup"|"tracking"
+---@alias CacheId "allies"|"alone"|"ammo"|"auraTrackable"|"consumables"|"contentType"|"durability"|"foreignAura"|"healer"|"item"|"itemCooldown"|"loadout"|"offHand"|"permanentEnchant"|"pet"|"petActions"|"petHappiness"|"repairSource"|"spec"|"spell"|"spellNameMisses"|"spellTextureMisses"|"spellUsable"|"stance"|"subgroup"|"tracking"
 
 ---@class GameContextEventSpec
 ---@field caches? CacheId[] Cache ids to clear, in order
@@ -419,7 +419,7 @@ local CONTENT_TYPE = { caches = { "contentType" } }
 ---@type GameContextEventSpec
 local HEALER = { caches = { "healer" } }
 ---@type GameContextEventSpec
-local ROSTER = { caches = { "alone", "healer", "subgroup", "foreignAura" } }
+local ROSTER = { caches = { "allies", "alone", "healer", "subgroup", "foreignAura" } }
 ---@type GameContextEventSpec
 local STANCE = { caches = { "stance" } }
 ---@type GameContextEventSpec
