@@ -421,17 +421,10 @@ local function ImportCustomBuff(str)
         return nil, err
     end
 
-    local db = BR.profile
-    if not db.customBuffs then
-        db.customBuffs = {}
-    end
-
     local key = BR.Helpers.GenerateCustomBuffKey(buff.spellID)
     buff.key = key
-    db.customBuffs[key] = buff
-    db.enabledBuffs[key] = true
-
-    BR.CustomBuffs.CreateRuntime(buff)
+    BR.profile.enabledBuffs[key] = true
+    BR.Config.Set("customBuffs." .. key, buff)
     return key
 end
 

@@ -25,10 +25,6 @@ local ValidateSpellID = BR.Helpers.ValidateSpellID
 local ValidateItemID = BR.Helpers.ValidateItemID
 local GenerateCustomBuffKey = BR.Helpers.GenerateCustomBuffKey
 
-local CreateCustomBuffFrameRuntime = BR.CustomBuffs.CreateRuntime
-local RemoveCustomBuffFrame = BR.CustomBuffs.Remove
-local UpdateCustomBuffFrame = BR.CustomBuffs.UpdateFrame
-
 local tinsert = table.insert
 local ceil, floor, max = math.ceil, math.floor, math.max
 
@@ -388,13 +384,11 @@ StaticPopupDialogs["BUFFREMINDERS_DELETE_CUSTOM"] = {
     button2 = L["Dialog.Cancel"],
     OnAccept = function(_, data)
         if data and data.key then
-            BR.profile.customBuffs[data.key] = nil
             BR.profile.enabledBuffs[data.key] = nil
-            RemoveCustomBuffFrame(data.key)
+            BR.Config.Set("customBuffs." .. data.key, nil)
             if data.refreshPanel then
                 data.refreshPanel()
             end
-            BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
         end
     end,
     timeout = 0,
@@ -1121,13 +1115,7 @@ local function SaveBuff(ctx)
         loadConditions = CollectLoadConditions(ctx.loadConditions),
     }
 
-    BR.profile.customBuffs[key] = customBuff
-
-    if ctx.existingKey then
-        UpdateCustomBuffFrame(key, spellIDValue, displayName)
-    else
-        CreateCustomBuffFrameRuntime(customBuff)
-    end
+    BR.Config.Set("customBuffs." .. key, customBuff)
 
     return true
 end
@@ -1271,7 +1259,6 @@ local function Show(existingKey, refreshPanelCallback)
             if refreshPanelCallback then
                 refreshPanelCallback()
             end
-            BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
         end
     end)
     saveBtn:SetPoint("BOTTOMRIGHT", -MARGIN, 12)

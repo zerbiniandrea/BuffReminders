@@ -3276,28 +3276,35 @@ local function RemoveCustomBuffFrame(key)
     ResetLayoutSignatures()
 end
 
-BR.CustomBuffs = {
-    CreateRuntime = CreateCustomBuffFrameRuntime,
-    Remove = RemoveCustomBuffFrame,
-    UpdateFrame = function(key, spellIDValue, displayName)
-        local frame = buffFrames[key]
-        if frame then
-            frame.displayName = displayName
-            frame.spellIDs = spellIDValue
-            -- The dialog writes a new table to db.customBuffs[key], so the array holds a stale one.
-            BuildCustomBuffArray()
-            GameContext.RebuildGlowRegistry()
-            local customBuff = BR.profile and BR.profile.customBuffs and BR.profile.customBuffs[key]
-            if customBuff then
-                -- The click actions read the new fields through buffDef.
-                frame.buffDef = customBuff
-            end
-            if BR.SecureButtons then
-                BR.SecureButtons.UpdateActionButtons("custom")
-            end
-        end
-    end,
-}
+---Point an existing custom buff frame at its new saved entry.
+---@param frame table
+---@param customBuff CustomBuff
+local function UpdateCustomBuffFrame(frame, customBuff)
+    frame.displayName = customBuff.name
+    frame.spellIDs = customBuff.spellID
+    -- An edit writes a new table to db.customBuffs[key], so the array holds a stale one.
+    BuildCustomBuffArray()
+    GameContext.RebuildGlowRegistry()
+    -- The click actions read the new fields through buffDef.
+    frame.buffDef = customBuff
+    if BR.SecureButtons then
+        BR.SecureButtons.UpdateActionButtons("custom")
+    end
+end
+
+---Create, update or remove the frame of a custom buff, so that it matches the saved entry.
+---@param key string
+local function SyncCustomBuff(key)
+    local customBuff = BR.profile.customBuffs and BR.profile.customBuffs[key]
+    local frame = buffFrames[key]
+    if not customBuff then
+        RemoveCustomBuffFrame(key)
+    elseif frame then
+        UpdateCustomBuffFrame(frame, customBuff)
+    else
+        CreateCustomBuffFrameRuntime(customBuff)
+    end
+end
 
 ---Create a frame for a newly added loadout rule (runtime add from the dialog).
 ---@param rule LoadoutRule
@@ -3484,7 +3491,7 @@ CallbackRegistry:RegisterCallback("LayoutRefresh", function()
     UpdateDisplay()
 end)
 
-CallbackRegistry:RegisterCallback("DisplayRefresh", function()
+local function RefreshDisplay()
     ResetLayoutSignatures()
     InvalidateSortedCategories()
     UpdateDisplay()
@@ -3494,6 +3501,16 @@ CallbackRegistry:RegisterCallback("DisplayRefresh", function()
         BR.SecureButtons.UpdateActionButtons("consumable")
     end
     BR.SecureButtons.RefreshOverlaySpells()
+end
+CallbackRegistry:RegisterCallback("DisplayRefresh", RefreshDisplay)
+
+-- The path names one entry, so only that frame changes.
+CallbackRegistry:RegisterCallback("CustomBuffsChanged", function(_, path)
+    local key = path and path:match("^customBuffs%.([^.]+)")
+    if key then
+        SyncCustomBuff(key)
+    end
+    RefreshDisplay()
 end)
 
 CallbackRegistry:RegisterCallback("VisibilityRefresh", function()
