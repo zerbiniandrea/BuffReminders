@@ -66,18 +66,18 @@ local FEL_DOMINATION_ID = BR.BuffData.petSpells.felDomination
 -- login is not cached, so the next display cycle retries it.
 local felDomMacroCache = {}
 
-local function GetFelDomPetMacro(petSpellID)
-    local cached = felDomMacroCache[petSpellID]
+local function GetFelDomPetMacro(petSpell)
+    local cached = felDomMacroCache[petSpell]
     if cached then
         return cached
     end
     local felDomName = C_Spell.GetSpellName(FEL_DOMINATION_ID)
-    local spellName = BR.GetSpellName(petSpellID)
+    local spellName = BR.GetSpellName(petSpell)
     if not felDomName or not spellName then
         return nil
     end
     local macro = "/cast " .. felDomName .. "\n/cast " .. spellName
-    felDomMacroCache[petSpellID] = macro
+    felDomMacroCache[petSpell] = macro
     return macro
 end
 
@@ -1211,7 +1211,7 @@ local function HookPetSpecIconHover(overlay, frame)
         if not (BR.profile.defaults or {}).petSpecIconOnHover then
             return
         end
-        local specIcon = frame._br_pet_spec_icon
+        local specIcon = frame._br_pet_action and frame._br_pet_action.petSpecIcon
         if specIcon then
             overlay._br_pet_hovering = true
             overlay._br_pet_real_icon = frame.icon:GetTexture()
@@ -1236,7 +1236,7 @@ local function ReapplyPetSpecIconIfHovered(frame)
     if not overlay or not overlay._br_pet_hovering then
         return
     end
-    local specIcon = frame._br_pet_spec_icon
+    local specIcon = frame._br_pet_action and frame._br_pet_action.petSpecIcon
     if specIcon and (BR.profile.defaults or {}).petSpecIconOnHover then
         overlay._br_pet_real_icon = frame.icon:GetTexture()
         frame.icon:SetTexture(specIcon)
@@ -2321,14 +2321,15 @@ local function UpdateExtraFrameOverlays(frame, frameHighlight, db)
         return
     end
     for _, extra in ipairs(frame.extraFrames) do
-        if extra:IsShown() and extra._br_pet_spell then
+        local petSpell = extra._br_pet_action and extra._br_pet_action.spellName
+        if extra:IsShown() and petSpell then
             local eOverlay = extra.clickOverlay or CreateClickOverlay(extra)
-            ApplyAction(eOverlay, PetAction(extra._br_pet_spell, db))
+            ApplyAction(eOverlay, PetAction(petSpell, db))
             eOverlay:EnableMouse(true)
             if eOverlay.highlight then
                 eOverlay.highlight:SetShown(frameHighlight)
             end
-            if extra._br_pet_spec_icon then
+            if extra._br_pet_action.petSpecIcon then
                 HookPetSpecIconHover(eOverlay, extra)
             end
         elseif extra.clickOverlay then
@@ -2457,9 +2458,10 @@ local function ResolveAction(frame, category, db)
         end
     end
 
+    local petSpell = frame._br_pet_action and frame._br_pet_action.spellName
     local castableID
-    if frame._br_pet_spell then
-        castableID = frame._br_pet_spell
+    if petSpell then
+        castableID = petSpell
     elseif category == "custom" then
         local customType, customValue = ResolveCustomClickAction(def)
         if customType == "spell" then
@@ -2477,7 +2479,7 @@ local function ResolveAction(frame, category, db)
         if def and def.clickMacro then
             return ClickMacroAction(def.clickMacro, castableID)
         end
-        if frame._br_pet_spell then
+        if petSpell then
             return PetAction(castableID, db)
         end
         -- The stored unit is the current pick, for the hover highlight. PreClick
@@ -2532,8 +2534,8 @@ local function ResolveDescriptionSubject(frame)
     if frame._br_item then
         return "item", frame._br_item.itemID
     end
-    if frame._br_pet_spellID then
-        return "spell", frame._br_pet_spellID
+    if frame._br_pet_action then
+        return "spell", frame._br_pet_action.spellID
     end
     local def = frame.buffDef
     if not def then
@@ -2707,7 +2709,7 @@ local function UpdateActionButtons(category)
                     if overlay.highlight then
                         overlay.highlight:SetShown(frameHighlight and action.kind ~= "none")
                     end
-                    if frame._br_pet_spec_icon then
+                    if frame._br_pet_action and frame._br_pet_action.petSpecIcon then
                         HookPetSpecIconHover(overlay, frame)
                     end
                 elseif frame.clickOverlay then

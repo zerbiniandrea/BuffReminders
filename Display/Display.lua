@@ -236,11 +236,9 @@ local BR = ns
 ---@field extraFrames? BuffFrame[]
 ---@field isExtraFrame? boolean
 ---@field mainFrame? BuffFrame
----@field _br_pet_spell? string             -- Localized spell name for pet click-to-cast
----@field _br_pet_spellID? number           -- Pet summon spell for the hover tooltip
+---@field _br_pet_action? PetAction
 ---@field _br_item? table                   -- Consumable item an expanded extra frame shows
 ---@field _br_subIcon? boolean             -- A test-mode sub-icon, not a layout frame
----@field _br_pet_spec_icon? number        -- Pet spec ability icon texture for hover swap
 ---@field _br_pet_label_key? string        -- Cache key for pet label updates
 ---@field _br_count_key? string          -- Size setting the count text was last written with
 ---@field _br_textInsetRatio? number      -- Share of the icon size that keeps inside text off the frame art
@@ -2540,9 +2538,7 @@ local function SetupPetExtraFrame(frame, index, action, entry, cachedGlow, frame
     extra.icon:SetTexture(action.icon)
     extra.count:Hide()
     extra.stackCount:Hide()
-    extra._br_pet_spell = action.spellName
-    extra._br_pet_spellID = action.spellID
-    extra._br_pet_spec_icon = action.petSpecIcon
+    extra._br_pet_action = action
     UpdatePetLabels(extra, action)
     BR.SecureButtons.ReapplyPetSpecIconIfHovered(extra)
     extra:Show()
@@ -2558,9 +2554,7 @@ end
 ---@param frameList? table[] List to append extra frames to (for positioning)
 local function ApplyPetDisplayMode(frame, entry, frameList)
     if not entry.petActions or #entry.petActions == 0 or not frame:IsShown() then
-        frame._br_pet_spell = nil
-        frame._br_pet_spellID = nil
-        frame._br_pet_spec_icon = nil
+        frame._br_pet_action = nil
         UpdatePetLabels(frame, nil)
         return
     end
@@ -2579,9 +2573,7 @@ local function ApplyPetDisplayMode(frame, entry, frameList)
         local first = entry.petActions[1]
         frame.icon:SetTexture(first.icon)
         frame.count:Hide()
-        frame._br_pet_spell = first.spellName
-        frame._br_pet_spellID = first.spellID
-        frame._br_pet_spec_icon = first.petSpecIcon
+        frame._br_pet_action = first
         UpdatePetLabels(frame, first)
     else
         local gi = entry.petActions.genericIndex or 1
@@ -2592,9 +2584,7 @@ local function ApplyPetDisplayMode(frame, entry, frameList)
         if texture then
             frame.icon:SetTexture(texture)
         end
-        frame._br_pet_spell = preferredAction and preferredAction.spellName
-        frame._br_pet_spellID = preferredAction and preferredAction.spellID
-        frame._br_pet_spec_icon = preferredAction and preferredAction.petSpecIcon
+        frame._br_pet_action = preferredAction
         UpdatePetLabels(frame, preferredAction)
     end
     BR.SecureButtons.ReapplyPetSpecIconIfHovered(frame)
