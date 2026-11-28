@@ -293,45 +293,46 @@ local function HidePopupFor(key)
     end
 end
 
-local function FinishMoverDrag(mover, catKey)
-    mover.isDragging = false
-    mover:SetScript("OnUpdate", nil)
-    mover:StopMovingOrSizing()
-    local settings = GetCategorySettings(catKey)
-    local direction = settings.growDirection or "CENTER"
+---The saved position of a category mover at its current place. A drag keeps the anchor
+---frame, so the offsets are relative to it. Only the coordinate popup clears an anchor.
+---@return number x
+---@return number y
+---@return string point
+---@return Frame relativeTo
+---@return string relativePoint
+local function CategoryMoverOffsets(mover, catKey)
+    local direction = GetCategorySettings(catKey).growDirection or "CENTER"
     local anchor = DIRECTION_ANCHORS[direction] or "CENTER"
-    local x, y
 
-    -- A drag keeps the anchor frame and saves the offsets relative to it. Only the
-    -- coordinate popup clears an anchor.
     local extFrame, extPoint = ResolveAnchorParent(catKey)
     if extFrame then
         local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][direction] or anchor
-        x, y = AnchoredOffsets(mover, extAnchor, extFrame, extPoint)
+        local x, y = AnchoredOffsets(mover, extAnchor, extFrame, extPoint)
         if x and y then
-            mover:ClearAllPoints()
-            mover:SetPoint(extAnchor, extFrame, extPoint, x, y)
-            SavePosition(catKey, x, y)
-            SyncPopupCoords(catKey, x, y)
-            RestoreContainer(catKey)
-            return
+            return x, y, extAnchor, extFrame, extPoint
         end
     end
 
     -- With no anchor frame, or one with no rect, the offsets are relative to UIParent.
     local px, py = UIParent:GetCenter()
+    local x, y
     local coordFn = ANCHOR_COORD_FN[anchor]
     if coordFn then
         x, y = coordFn(mover, px, py)
-        x = RoundCoord(x)
-        y = RoundCoord(y)
     else -- CENTER
         local cx, cy = mover:GetCenter()
-        x = RoundCoord(cx - px)
-        y = RoundCoord(cy - py)
+        x, y = cx - px, cy - py
     end
+    return RoundCoord(x), RoundCoord(y), anchor, UIParent, "CENTER"
+end
+
+local function FinishMoverDrag(mover, catKey)
+    mover.isDragging = false
+    mover:SetScript("OnUpdate", nil)
+    mover:StopMovingOrSizing()
+    local x, y, point, relativeTo, relativePoint = CategoryMoverOffsets(mover, catKey)
     mover:ClearAllPoints()
-    mover:SetPoint(anchor, UIParent, "CENTER", x, y)
+    mover:SetPoint(point, relativeTo, relativePoint, x, y)
     SavePosition(catKey, x, y)
     SyncPopupCoords(catKey, x, y)
     RestoreContainer(catKey)
@@ -1292,31 +1293,21 @@ local function ShowCoordinatePopup(catKey, mover)
     coordPopup:Show()
 end
 
----Write the live mover position into the popup during a drag. The live values are
----relative to UIParent, also for a display with an anchor frame.
+---Write the live mover position into the popup during a drag, in the coordinates that the drop saves.
 local function UpdatePopupLive(mover, catKey)
     if not coordPopup or not coordPopup:IsShown() then
         return
     end
-    local anchor
-    if IsIconDetached(catKey) then
-        anchor = "CENTER"
-    else
-        local settings = GetCategorySettings(catKey)
-        anchor = DIRECTION_ANCHORS[settings.growDirection or "CENTER"] or "CENTER"
-    end
-    local px, py = UIParent:GetCenter()
     local x, y
-    local coordFn = ANCHOR_COORD_FN[anchor]
-    if coordFn then
-        x, y = coordFn(mover, px, py)
-    else
+    if IsIconDetached(catKey) then
+        local px, py = UIParent:GetCenter()
         local cx, cy = mover:GetCenter()
-        x = cx - px
-        y = cy - py
+        x, y = RoundCoord(cx - px), RoundCoord(cy - py)
+    else
+        x, y = CategoryMoverOffsets(mover, catKey)
     end
-    coordPopup.xEdit:SetText(tostring(RoundCoord(x)))
-    coordPopup.yEdit:SetText(tostring(RoundCoord(y)))
+    coordPopup.xEdit:SetText(tostring(x))
+    coordPopup.yEdit:SetText(tostring(y))
 end
 
 -- The mover has the iconSize of its category, so it covers the icon it positions.
