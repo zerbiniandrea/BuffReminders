@@ -48,7 +48,11 @@ end
 ---@field x? number Start position
 ---@field y? number Start position
 
----@class ToggleConfig
+---@class RowConfig
+---@field holderWidth? number
+---@field labelWidth? number Truncates the label past this width
+
+---@class ToggleConfig : RowConfig
 ---@field disabledReason? string|fun(): string Shown on hover while the control is disabled
 ---@field label string
 ---@field checked? boolean
@@ -56,8 +60,6 @@ end
 ---@field enabled? fun(): boolean
 ---@field onChange fun(checked: boolean)
 ---@field tooltip? TooltipText
----@field holderWidth? number
----@field labelWidth? number Truncates the label past this width
 
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
 local tinsert = table.insert
@@ -984,7 +986,29 @@ local function CreateCheckboxCore(parent, initialChecked, onChange)
     return cb
 end
 
----@class CheckboxConfig : ComponentConfig
+---A fixed width keeps holder.right one column across rows, for widgets that callers anchor there.
+---@param config RowConfig
+---@return table holder
+---@return number width
+local function CreateRow(parent, config)
+    local width = config.holderWidth or 200
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(width, 20)
+    return holder, width
+end
+
+---Truncate the label at config.labelWidth. The label also stops at `space`, the width before
+---holder.right, where the caller anchors other widgets.
+---@param config RowConfig
+---@param space number
+local function FitRowLabel(label, config, space)
+    if config.labelWidth ~= nil then
+        label:SetWidth(max(0, min(config.labelWidth, space)))
+        label:SetJustifyH("LEFT")
+    end
+end
+
+---@class CheckboxConfig : ComponentConfig, RowConfig
 ---@field label string
 ---@field checked? boolean Deprecated, use get
 ---@field get? fun(): boolean Read at build and on Refresh()
@@ -996,8 +1020,6 @@ end
 ---@field warningTooltip? TooltipText Adds a warning icon after the label
 ---@field onRightClick? fun()
 ---@field labelFont? string Font object name
----@field holderWidth? number
----@field labelWidth? number Truncates the label past this width
 
 ---@param parent table
 ---@param config CheckboxConfig
@@ -1013,10 +1035,7 @@ function Components.Checkbox(parent, config)
     local INFO_ICON_GAP = 4
     local labelFont = config.labelFont or "GameFontHighlightSmall"
 
-    -- A fixed width keeps holder.right one column across rows, for widgets that callers anchor there.
-    local holderWidth = config.holderWidth or 200
-    local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(holderWidth, 20)
+    local holder, holderWidth = CreateRow(parent, config)
 
     local cb = CreateCheckboxCore(holder, initialChecked, config.onChange)
     cb:SetPoint("LEFT", 0, 0)
@@ -1041,15 +1060,9 @@ function Components.Checkbox(parent, config)
     holder.labelOffset = labelLeftX
     -- The label start moves with the icon count. A sub-row aligns under the first icon.
     holder.iconOffset = CHECKBOX_W + ICON_SPACING
-    if config.labelWidth ~= nil then
-        -- The label stops before holder.right, where the caller anchors other widgets.
-        local hasInfoIcon = config.infoTooltip or config.warningTooltip
-        local trailing = hasInfoIcon and (INFO_ICON_GAP + INFO_ICON_W) or 0
-        local maxLabelW = holderWidth - labelLeftX - trailing
-        local labelWidth = max(0, min(config.labelWidth, maxLabelW))
-        label:SetWidth(labelWidth)
-        label:SetJustifyH("LEFT")
-    end
+    local hasInfoIcon = config.infoTooltip or config.warningTooltip
+    local trailing = hasInfoIcon and (INFO_ICON_GAP + INFO_ICON_W) or 0
+    FitRowLabel(label, config, holderWidth - labelLeftX - trailing)
     label:SetText(config.label)
     holder.label = label
     SetTextColor(label, Theme.text)
@@ -1266,10 +1279,7 @@ function Components.Toggle(parent, config)
     local TRACK_W = 32
     local LABEL_GAP = 6
 
-    -- A fixed width keeps holder.right one column across rows, for widgets that callers anchor there.
-    local holderWidth = config.holderWidth or 200
-    local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(holderWidth, 20)
+    local holder, holderWidth = CreateRow(parent, config)
 
     local track = CreateFrame("Button", nil, holder)
     track:SetSize(TRACK_W, 16)
@@ -1286,12 +1296,7 @@ function Components.Toggle(parent, config)
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("LEFT", track, "RIGHT", LABEL_GAP, 0)
     label:SetWordWrap(false)
-    if config.labelWidth ~= nil then
-        -- The label stops before holder.right, where the caller anchors other widgets.
-        local maxLabelW = holderWidth - TRACK_W - LABEL_GAP
-        label:SetWidth(max(0, min(config.labelWidth, maxLabelW)))
-        label:SetJustifyH("LEFT")
-    end
+    FitRowLabel(label, config, holderWidth - TRACK_W - LABEL_GAP)
     label:SetText(config.label)
     holder.label = label
     SetTextColor(label, Theme.text)
