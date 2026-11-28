@@ -26,10 +26,8 @@ local ITEM_HEIGHT = BR.Options.Constants.ITEM_HEIGHT
 
 local tinsert = table.insert
 
--- Clickable-link affordance on the trailing link. Plain ASCII ">" renders in
--- every client font - the U+203A chevron is tofu in the CJK/Cyrillic bundled
--- fonts. It stays in code, not in the locale strings, so translators never
--- carry a stray marker.
+-- Plain ASCII, because the bundled CJK and Cyrillic fonts lack the U+203A chevron. The
+-- marker stays out of the locale strings, so translators never carry it.
 local CHEVRON = " >"
 
 -- Trailing link colors by state. Gold when the buff has its own options, orange
@@ -75,7 +73,7 @@ local function OpenPanel(key, displayName, icons, readyCheckOnly, freeConsumable
     }, anchor)
 end
 
--- One state glyph in the trailing cluster. It starts hidden; the sync pass shows it.
+-- One state glyph in the trailing cluster. It starts hidden, and the sync pass shows it.
 local function CreateGlyph(parent, applyTexture, tooltipTitle, tooltipDesc)
     local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(GLYPH_SIZE, GLYPH_SIZE)
@@ -113,8 +111,7 @@ local function CreateBuffRow(
         label = displayName,
         icons = icons,
         infoTooltip = infoTooltip,
-        -- Span the full column so the trailing link (and glyphs) right-align at
-        -- the column edge instead of clustering 200px in from the left.
+        -- The full column width right-aligns the trailing link and glyphs at the column edge.
         holderWidth = rowWidth,
         get = function()
             return BR.StateHelpers.IsBuffEnabled(key)

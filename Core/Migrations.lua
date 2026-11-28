@@ -805,7 +805,7 @@ function BR.Migrations.RunProfile(profile, isImport)
             profile.levelingExpiring = nil
         end,
         -- [66] Consumable sub-icons follow defaults.subIconReveal. A local retail profile
-        -- keeps them always on screen, as before. WoW Forever and an import start on the
+        -- keeps the old look, always on screen. WoW Forever and an import start on the
         -- default. The sub-icon side becomes the global defaults.subIconSide.
         [66] = function()
             local profileDefaults = type(profile.defaults) == "table" and profile.defaults or nil
@@ -1002,7 +1002,7 @@ function BR.Migrations.RunAllProfiles(profiles)
     end
     for name, profile in pairs(profiles) do
         if type(profile) == "table" and (tonumber(profile.dbVersion) or 0) < BR.Migrations.DB_VERSION then
-            -- The handler runs at the error, so the error handler records the migration stack.
+            -- xpcall runs the handler before the stack unwinds, so the report holds the migration stack.
             local ok, result = xpcall(function()
                 local copy = CopyTable(profile)
                 BR.Migrations.RunProfile(copy)

@@ -6,14 +6,13 @@ local L = BR.L
 -- ============================================================================
 -- CHAT REQUEST (definition + resolution)
 -- ============================================================================
--- Single source of truth for "request this buff in chat". A buff is requestable
--- only when its definition in BR.BuffData.buffTables carries `chatRequestable = true`.
+-- A buff is requestable in chat only when its definition in BR.BuffData.buffTables
+-- carries `chatRequestable = true`.
 
 local ChatRequest = {}
 
--- The scan order fixes the order of the results. The virtual categories
--- (custom/loadout) are absent: no UI can flag them, so they never carry
--- `chatRequestable`.
+-- The scan order fixes the order of the results. The virtual categories (custom and
+-- loadout) are absent: no UI can flag them, so they never carry `chatRequestable`.
 local CATEGORY_ORDER = BR.STATIC_CATEGORIES
 
 ---@type table<string, table[]>

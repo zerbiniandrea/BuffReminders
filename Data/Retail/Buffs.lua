@@ -8,15 +8,13 @@ end
 
 local L = BR.L
 
--- Lua stdlib locals
 local min = math.min
 local floor = math.floor
 
--- Only the word is translated; the number and "%" are appended in code so a locale
--- cannot break the icon text with a malformed format specifier.
+-- The locale translates only the word. Code appends the number and "%", so a locale
+-- cannot break the icon text with a bad format specifier.
 local REPAIR_LABEL = L["Overlay.RepairLabel"]
 
--- WoW API locals
 local _, playerClass = UnitClass("player")
 
 -- State and Icons load after this file, so these helpers resolve their target at call time.
@@ -28,30 +26,22 @@ local function IsPlayerSpellCached(spellID)
     return BR.StateHelpers.IsPlayerSpellCached(spellID)
 end
 
--- Secret-safe read helpers (see Core.lua)
 local AuraField = BR.Secret.AuraField
 local Plain = BR.Secret.Plain
 
--- Restriction predicate for the cooldown domain (see Core/Restrictions.lua)
 local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
 -- The global cooldown reads as a cooldown of up to 1.5 s.
 local GLOBAL_COOLDOWN = 1.5
 local GetTime = GetTime
 
 -- ============================================================================
--- BUFF DATA TABLES
--- ============================================================================
--- Loaded after Core.lua so BR namespace is available.
-
--- ============================================================================
 -- DK RUNEFORGE DATA
 -- ============================================================================
--- Permanent enchant IDs parsed from item links (GetInventoryItemLink).
 
 ---@class DKRuneforge
----@field enchantID number Permanent enchant ID from item link
----@field spellID number Spell ID for icon resolution
----@field key string Internal identifier
+---@field enchantID number Permanent enchant ID, parsed from the weapon item link
+---@field spellID number Spell ID for the icon
+---@field key string
 
 ---@type DKRuneforge[]
 local DK_RUNEFORGES = {
@@ -68,8 +58,8 @@ local DK_RUNEFORGES = {
 -- TYPE DEFINITIONS
 -- ============================================================================
 
----Buff icons spec. Sibling-keyed: pick exactly one of `textures`/`spells` for the static
----side, and at most one of `dynamic`/`byRole` for the runtime side. The static side shows
+---Set exactly one of `textures` and `spells` for the static side, and at most one of
+---`dynamic` and `byRole` for the runtime side. The static side shows
 ---in menus and as the default texture of the frame. The runtime side replaces that texture
 ---at render time. When `icons` is absent, `spellID` is the fallback texture.
 ---@class IconSpec
@@ -87,10 +77,10 @@ local DK_RUNEFORGES = {
 ---@field reach BuffReach In a raid, "party" counts only the player's subgroup
 ---@field icons? IconSpec
 ---@field levelRequired? number
----@field playersOnly? boolean Exclude NPCs from the count (e.g. buffs NPCs provide themselves)
+---@field playersOnly? boolean Exclude NPCs from the count, for a buff that NPCs have a variant of
 ---@field npcSpellID? number The entry of spellID that follower NPCs cast. A restricted read needs it only where follower NPCs join the group
----@field defaultEnabled? boolean Ships disabled when false (opt-in); enabled otherwise. Resolved at read time by IsBuffEnabled.
----@field chatRequestable? boolean Offer "request this buff in chat" on click for players who can't provide it
+---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
+---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field castOnMissing? boolean The cast takes one target: the click casts on a member who lacks the buff
 ---@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail. That unit counts as buffed
 ---@field renewBlocked? fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy then gives the caster no warning
@@ -124,13 +114,13 @@ local DK_RUNEFORGES = {
 ---@field showOnInstanceEntry? boolean Also show when entering an instance (not M+)
 ---@field target? BuffTarget Default "anyone"
 ---@field copies? BuffCopies Default "any"
----@field pinnedTarget? fun(): string? User-assigned hard target name, nil when unset (e.g., Soulstone pin)
+---@field pinnedTarget? fun(): string? Name of the target that the user pinned. nil when unset
 ---@field fallbackRole? RoleType With no pin and no remembered target, the click casts on the first member with this role
 ---@field clickItem? fun(): number? Item that the click uses on the cast target. nil: the click casts castSpellID
 ---@field glowDetectable? boolean Use action bar glow as fallback detection when aura API is restricted
 ---@field groupOnly? boolean Only show when in a group (hide when solo)
----@field suppressedByEntry? string Hide when this entry key is already visible (e.g., self buff covers it)
----@field chatRequestable? boolean Offer "request this buff in chat" on click for players who can't provide it
+---@field suppressedByEntry? string Hide while the entry with this key shows
+---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field castReady? fun(isRestricted: boolean): boolean?, number? For a caster of the class. false hides the missing reminder. The number is the seconds until ready
 ---@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known spell
 ---@field casterCheck? fun(isRestricted: boolean): string?, boolean? For a player of the class, replaces the group scan. Returns the overlay text (nil = no reminder) and true when a click must cast nothing
@@ -149,7 +139,7 @@ local DK_RUNEFORGES = {
 ---@field icons? IconSpec
 ---@field requireSpecId? number
 ---@field infoTooltip? TooltipText
----@field defaultEnabled? boolean Ships disabled when false (opt-in); enabled otherwise. Resolved at read time by IsBuffEnabled.
+---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
 ---@field casterBuffId? number Check this buff on the caster instead of scanning group
 ---@field glowDetectable? boolean Use action bar glow as fallback detection when aura API is restricted
 ---@field target? BuffTarget Default "ally"
@@ -158,7 +148,7 @@ local DK_RUNEFORGES = {
 ---@field fallbackRole? RoleType With no remembered target, the click casts on the first member with this role
 ---@field levelRequired? number A caster in the group must have this level to count
 ---@field noExpirationGlow? boolean
----@field chatRequestable? boolean Offer "request this buff in chat" on click for players who can't provide it
+---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field visibilityCondition? fun(): boolean Return false to hide the buff
 ---@field castReady? fun(): boolean?, number? For the caster. false hides the missing reminder. The number is the seconds until ready
 
@@ -169,29 +159,29 @@ local DK_RUNEFORGES = {
 ---@field class? ClassName
 ---@field overlayText string
 ---@field groupId? string
----@field defaultEnabled? boolean Ships disabled when false (opt-in); enabled otherwise. Resolved at read time by IsBuffEnabled.
+---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
 ---@field enchantID? number|table<number, true> One enchant ID, or a set of accepted IDs
 ---@field enchantDuration? number Full enchant duration in seconds, that sets its warning lead
 ---@field visibilityCondition? fun(): boolean Return false to hide the buff
----@field requiresBuffWithEnchant? boolean -- When true, require both enchant AND buff to be present (for Paladin Rites)
----@field getExpirationInfo? fun(): number?, number?, number? -- Remaining seconds, expiring spell ID, full duration (else enchantDuration)
----@field castSpellID? number|number[] -- Click-to-cast spell when different from spellID. A list casts the first known spell
----@field clickMacro? fun(spellID: number?): string -- Macro text override for click-to-cast, receives castable spell ID
+---@field requiresBuffWithEnchant? boolean Require both the enchant and the buff
+---@field getExpirationInfo? fun(): number?, number?, number? Remaining seconds, expiring spell ID, full duration (else enchantDuration)
+---@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known spell
+---@field clickMacro? fun(spellID: number?): string Macro text of the click. Receives the castable spell ID
 ---@field buffIdOverride? number|number[]
----@field requireSpecId? number        -- Only show if player's current spec matches (WoW spec ID)
+---@field requireSpecId? number Show only when the spec of the player has this spec ID
 ---@field requiresSpellID? number
 ---@field excludeSpellID? number
 ---@field icons? IconSpec
 ---@field infoTooltip? TooltipText
 ---@field customCheck? fun(isRestricted: boolean): boolean? Replaces the aura check. true = reminder needed, false = satisfied, nil = does not apply
----@field getPetActions? fun(): PetAction[]?  -- Override pet actions (e.g., wrong pet -> Felguard only)
+---@field getPetActions? fun(): PetAction[]? Replaces the pet actions of the click
 ---@field petSacrifice? PetSacrifice The player can sacrifice the pet for a buff
 ---@field glowDetectable? boolean Use action bar glow as fallback detection when aura API is restricted
 ---@field showWhenPresent? boolean Show when buff IS active (inverts normal "show when missing" logic)
 ---@field overlayTextFn? fun(): string Live overlay text, wins over overlayText
 ---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
 ---@field tooltipLines? fun(tooltip: table) Adds lines at the end of the description tooltip
----@field noClickToCast? boolean Suppress click-to-cast overlay (e.g., CastSpellByID can't toggle this spell)
+---@field noClickToCast? boolean Suppress the click-to-cast overlay, for a spell that CastSpellByID cannot toggle
 ---@field noExpirationGlow? boolean Show only the missing state, never the expiring state (permanent enchants, short buffs)
 ---@field skipSpellKnownCheck? boolean Skip the "player knows spell" check (for custom/dynamic entries)
 
@@ -214,8 +204,8 @@ local DK_RUNEFORGES = {
 ---@field checkWeaponEnchant? boolean Check if any weapon enchant exists (oils, stones, imbues)
 ---@field checkWeaponEnchantOH? boolean Check if off-hand weapon enchant exists
 ---@field enchantDuration? number Full weapon enchant duration in seconds, that sets its warning lead
----@field excludeIfSpellKnown? number[] Don't show if player knows any of these spells
----@field buffIconID? number Detection-only: any aura whose icon matches counts as the buff (e.g., 136000 for food). Does not affect the displayed icon: a buff that detects by icon still needs icons.textures to show it.
+---@field excludeIfSpellKnown? number[] Hide when the player knows any of these spells
+---@field buffIconID? number Any aura with this icon counts as the buff. Detection only: the displayed icon still needs icons.textures
 ---@field icons? IconSpec
 ---@field itemID? number|number[] Check if player has this item in inventory
 ---@field itemHasCharges? boolean Count charges live: charges change with no bag event to invalidate a cache
@@ -227,14 +217,14 @@ local DK_RUNEFORGES = {
 ---@field glowDetectable? boolean Use action bar glow as fallback detection when aura API is restricted
 ---@field consumableCategory? string Category key in BR.ConsumableData.items for bag scanning (only set when items exist)
 ---@field freeConsumable? boolean Bypass content gates (always show when enabled)
----@field suppressedByEntry? string Hide when this entry key is already visible
----@field defaultEnabled? boolean Ships disabled when false (opt-in); enabled otherwise. Resolved at read time by IsBuffEnabled.
+---@field suppressedByEntry? string Hide while the entry with this key shows
+---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
 ---@field showOnInstanceEntry? boolean Only show briefly when entering an instance
 ---@field disabledInCompetitivePvP? boolean Unusable in arenas and rated BGs
 ---@field ignoresReadyCheckFilter? boolean Ignore the consumable category ready-check-only filter (still respects content gates)
 ---@field noExpirationGlow? boolean
 ---@field addedIn? string Version cohort for the what's-new dot
----@field chatRequestable? boolean Offer "request this buff in chat" on click for players who can't provide it (e.g. non-warlock requesting a Healthstone)
+---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field countdown? Countdown Replaces the label while the reminder shows
 
 ---@class BuffGroup
@@ -249,17 +239,17 @@ local DK_RUNEFORGES = {
 ---@field overlayText? string
 ---@field class? ClassName
 ---@field requireSpecId? number
----@field requireSpellKnown? boolean -- Only show if player knows at least one of the tracked spells
----@field showWhenPresent? boolean  -- Show icon when buff IS on player (default: show when missing)
----@field glowMode? "whenGlowing"|"whenNotGlowing"|"disabled"  -- Action bar glow fallback mode: nil/"whenGlowing" = detect when glowing (default), "whenNotGlowing" = detect when NOT glowing, "disabled" = don't track glow
----@field clickAction? ClickAction -- nil: cast the tracked spell
----@field castSpellID? number       -- Spell to cast on click (separate from tracked aura)
----@field castMacro? string         -- Raw macro text for click action
----@field itemIDs? number|number[]  -- Items of the reminder: "item" clicks use the first one found, itemGate checks them
----@field itemGate? "always"|"equipped"|"bags" -- When itemIDs show the icon: nil = one is in the bags or equipped, "always" = no check
----@field itemCooldownCondition? "offCooldown"|"onCooldown" -- Gate visibility on the cooldown of the found item (nil = ignore cooldown)
----@field expirationThreshold? number  -- Per-buff expiration threshold in minutes (0 = off)
----@field loadConditions? LoadConditions  -- Per-buff content visibility (nil = show everywhere)
+---@field requireSpellKnown? boolean Show only when the player knows one of the tracked spells
+---@field showWhenPresent? boolean Show the icon while the buff is on the player
+---@field glowMode? "whenGlowing"|"whenNotGlowing"|"disabled" Action bar glow fallback. nil acts as "whenGlowing"
+---@field clickAction? ClickAction nil: cast the tracked spell
+---@field castSpellID? number Spell that the click casts, when different from the tracked aura
+---@field castMacro? string Raw macro text of the click
+---@field itemIDs? number|number[] Items of the reminder: an "item" click uses the first one found, itemGate checks them
+---@field itemGate? "always"|"equipped"|"bags" When itemIDs show the icon. nil: one is in the bags or equipped
+---@field itemCooldownCondition? "offCooldown"|"onCooldown" Gate on the cooldown of the found item. nil: ignore the cooldown
+---@field expirationThreshold? number Expiration threshold in minutes. 0 = off
+---@field loadConditions? LoadConditions Content visibility. nil: show everywhere
 
 ---User-defined loadout reminder: shows when the player's setup does not match the
 ---rule's expectation for the current content. Stored in BR.profile.loadoutReminders
@@ -267,27 +257,26 @@ local DK_RUNEFORGES = {
 ---@class LoadoutRule
 ---@field key string
 ---@field name string
----@field require "gear"|"talent"|"loadout"  -- which kind of expectation this rule checks
----@field overlayText? string                -- text shown on the reminder icon
----@field icon? number                        -- fileID fallback for the icon (live icon resolved via Loadouts.GetRuleIcon)
----@field gear? { setID: number, name?: string }            -- require == "gear"
----@field spellID? number                                    -- require == "talent" (talent spell)
----@field specID? number                                     -- spec binding: require == "talent" or "loadout"
----@field character? string                                  -- character binding ("Name - Realm"): require == "gear" or "loadout"
----@field class? ClassName                                   -- class of the creating character; drives binding-label color
----@field loadout? { name: string, configID?: number, source?: "tlex" }  -- require == "loadout"; source == "tlex" for Talent Loadout Ex entries
----@field when? LoadoutWhen                    -- content scope + instances; nil = everywhere
----@field clickToFix? boolean                 -- click the icon to equip the set / load the loadout / open the talent UI
+---@field require "gear"|"talent"|"loadout"
+---@field overlayText? string
+---@field icon? number Fallback file ID of the icon, when no live icon resolves
+---@field gear? { setID: number, name?: string } For require == "gear"
+---@field spellID? number Talent spell, for require == "talent"
+---@field specID? number Spec binding, for require == "talent" or "loadout"
+---@field character? string Character binding ("Name - Realm"), for require == "gear" or "loadout"
+---@field class? ClassName Class of the character that made the rule. It sets the color of the binding label
+---@field loadout? { name: string, configID?: number, source?: "tlex" } For require == "loadout". "tlex": a Talent Loadout Ex entry
+---@field when? LoadoutWhen nil: everywhere
+---@field clickToFix? boolean A click equips the set, loads the loadout, or opens the talent UI
 
----Content scope for a loadout rule. `scope` is a player-facing content tier
----(openWorld/dungeon/delve/raid/arena/battleground); `instances` narrows to
----specific dungeons/raids by name (nil/empty = any).
+---Content scope for a loadout rule. `scope` is a content tier that the player sees.
+---`instances` narrows the rule to dungeons or raids by name. nil or empty: any.
 ---@class LoadoutWhen
 ---@field scope? string
 ---@field readyCheckOnly? boolean
 ---@field instances? { id: number, mapID: number?, name: string, kind: string }[]
 
----Check if the player is NOT an Earthen dwarf (they have permanent Well Fed from Ingest Minerals)
+---An Earthen dwarf has a permanent Well Fed buff from Ingest Minerals.
 ---@return boolean
 local function IsNotEarthen()
     if not BR.playerRace then
@@ -450,8 +439,7 @@ local STANCE_RULES = {
     },
 }
 
--- The single source of truth for the default poison order.
--- BR.profile.roguePoisonPreferences overrides it, with a per-entry enabled flag.
+-- BR.profile.roguePoisonPreferences overrides this order, with an enabled flag per entry.
 local DEFAULT_POISON_PREFERENCES = {
     lethal = {
         { spellID = 381664, enabled = true }, -- Amplifying
@@ -484,19 +472,17 @@ local poisonCache = {
     requiredNL = 0,
     knownL = 0,
     knownNL = 0,
-    missingL = nil, ---@type number|nil First missing lethal spell ID (by priority)
-    missingNL = nil, ---@type number|nil First missing non-lethal spell ID (by priority)
-    minRemaining = nil, ---@type number|nil Seconds until soonest-expiring poison
+    missingL = nil, ---@type number|nil First missing lethal spell ID by priority
+    missingNL = nil, ---@type number|nil First missing non-lethal spell ID by priority
+    minRemaining = nil, ---@type number|nil Seconds until the soonest-expiring poison ends
     expiringID = nil, ---@type number|nil Spell ID of the soonest-expiring poison
     nextCastID = nil, ---@type number|nil Spell ID of the next poison to apply
 }
 
--- Reusable scratch arrays: avoid per-frame allocation in the cache refresh path.
 local poisonScratch = { lethal = {}, nonLethal = {} }
 
----Resolve the ordered list of enabled spell IDs for a category from the user's preferences.
----Falls back to the default order if prefs are missing or empty (early load, fresh install).
----Writes into a shared scratch buffer - do not cache the result across calls.
+---Ordered enabled spell IDs of a category. Empty preferences fall back to the default order.
+---The result is a shared scratch list: it is valid only until the next call.
 ---@param category "lethal"|"nonLethal"
 ---@return number[] orderedSpellIDs
 local function GetEnabledPoisons(category)
@@ -519,9 +505,8 @@ local function GetEnabledPoisons(category)
     return out
 end
 
----Single pass over a poison category: counts known/active, finds first missing, tracks min remaining.
----@param poisons number[] Spell ID list in priority order (already filtered to enabled)
----@param now number Current GetTime() value
+---@param poisons number[] Enabled spell IDs in priority order
+---@param now number
 ---@return number active, number known, number|nil missing, number|nil minRemaining, number|nil expiringID
 local function ScanPoisonCategory(poisons, now)
     local active, known, missing = 0, 0, nil
@@ -533,9 +518,8 @@ local function ScanPoisonCategory(poisons, now)
         end
         local auraData = C_UnitAuras.GetUnitAuraBySpellID("player", id)
         if auraData then
-            -- Truthy means the poison is applied (count it) even if the struct is
-            -- a secret value in a restricted context; AuraField yields the timer
-            -- only when the struct and its field are plain.
+            -- A secret struct still means that the poison is applied. AuraField gives
+            -- the timer only when the struct and its field are plain.
             active = active + 1
             local exp = AuraField(auraData, "expirationTime")
             if exp and exp > 0 then
@@ -552,7 +536,7 @@ local function ScanPoisonCategory(poisons, now)
     return active, known, missing, minRem, expID
 end
 
----Refresh the poison cache if stale (once per frame).
+---Safe to call many times per frame: the scan runs once per frame.
 local function RefreshPoisonCache()
     local now = GetTime()
     if poisonCache.time == now then
@@ -570,7 +554,7 @@ local function RefreshPoisonCache()
     poisonCache.missingL = missingL
     poisonCache.missingNL = missingNL
 
-    -- Dragon-Tempered Blades (381801): can have 2 of each, otherwise 1
+    -- Dragon-Tempered Blades (381801) allows 2 poisons of each kind.
     local hasDTB = IsPlayerSpellCached(381801)
     poisonCache.requiredL = min(knownL, hasDTB and 2 or 1)
     poisonCache.requiredNL = min(knownNL, hasDTB and 2 or 1)
@@ -621,16 +605,14 @@ local function GetPoisonExpirationInfo()
     return poisonCache.minRemaining, poisonCache.expiringID
 end
 
----Force the poison cache to recompute on next access. Call after preference changes.
+---Call after a change to the poison preferences.
 function BR.InvalidatePoisonCache()
     poisonCache.time = -1
 end
 
--- Repair sources for the repair reminder's click action, in preference order.
--- Mounts summon a vendor who repairs - the Tundra Mammoth's vendors only buy and
--- sell, so it is deliberately absent. Items repair on the spot and are the path
--- where mounting is blocked. Legacy engineering items can lose their use effect
--- across expansions, so State.lua gates them on usability, not just ownership.
+-- Repair sources of the click, in preference order. The vendors of the Tundra Mammoth
+-- do not repair, so it is absent. Items repair where mounting is blocked. An old
+-- engineering item can lose its use effect, so the click needs a usable item.
 local REPAIR_SOURCES = {
     mounts = {
         122708, -- Grand Expedition Yak (Cousin Slowhands)
@@ -642,28 +624,26 @@ local REPAIR_SOURCES = {
     },
 }
 
--- Utility reminders are chores (drop a table/well, repair), not auras: the utility
--- loop in State.lua gates them on class + customCheck + showOnInstanceEntry +
--- visibilityCondition only, and never aura-tracks or expiration-glows them. Fields
--- are limited to what that loop, the icon resolver, and click-to-cast actually read.
+---A utility reminder is a chore, not an aura. It never tracks an aura and never shows
+---the expiration glow.
 ---@class UtilityBuff
 ---@field key string
 ---@field name string
----@field spellID? SpellID              -- Icon resolution (and click-to-cast fallback)
----@field groupId? string               -- Shared enable/setting key (falls back to key)
----@field class? ClassName              -- Only show to this class
+---@field spellID? SpellID Icon, and the click-to-cast fallback
+---@field groupId? string Shared setting key. Absent: key
+---@field class? ClassName Show only to this class
 ---@field overlayText? string
----@field overlayTextFn? fun(): string  -- Live overlay text, wins over overlayText
+---@field overlayTextFn? fun(): string Live overlay text, wins over overlayText
 ---@field icons? IconSpec
 ---@field infoTooltip? TooltipText
----@field castSpellID? number           -- Spell ID used for click-to-cast (else spellID)
----@field castUnit? string              -- Unit that the click casts on (nil = default targeting)
----@field clickSpell? fun(): number?    -- Spell that the click casts, read at click time. nil casts nothing
----@field clickItem? number             -- Item that the click uses
----@field clickMacroText? fun(): string? -- Macro that the click runs, read at each resolve. nil gives no click
----@field subChoices? SubChoiceRow      -- Choice icons beside the reminder
----@field noClickToCast? boolean        -- Suppress the click-to-cast overlay
----@field showOnInstanceEntry? boolean  -- Only show briefly on dungeon entry (grouped, non-M+)
+---@field castSpellID? number Click-to-cast spell. Absent: spellID
+---@field castUnit? string Unit that the click casts on. nil: default targeting
+---@field clickSpell? fun(): number? Spell that the click casts, read at click time. nil casts nothing
+---@field clickItem? number Item that the click uses
+---@field clickMacroText? fun(): string? Macro that the click runs, read at each resolve. nil gives no click
+---@field subChoices? SubChoiceRow Choice icons beside the reminder
+---@field noClickToCast? boolean Suppress the click-to-cast overlay
+---@field showOnInstanceEntry? boolean Show only briefly on dungeon entry, in a group, outside M+
 ---@field visibilityCondition? fun(): boolean?
 ---@field customCheck? fun(isRestricted: boolean): boolean? true shows the reminder
 ---@field countdown? Countdown A running countdown shows the reminder
@@ -727,7 +707,7 @@ local BUFF_TABLES = {
             class = "EVOKER",
             reach = "raid",
             levelRequired = 30,
-            playersOnly = true, -- NPCs have their own bronze variant (e.g. 432658)
+            playersOnly = true, -- NPCs have their own bronze variant, for example 432658
             chatRequestable = true,
         },
         {
@@ -762,9 +742,7 @@ local BUFF_TABLES = {
     ---@type PresenceBuff[]
     presence = {
         {
-            -- Ignores per-rogue BR.profile.roguePoisonPreferences on purpose: this is the
-            -- raid-wide slow-coverage signal, not a personal-apply reminder. A rogue who
-            -- disables atrophic or numbing locally still sees this when the group has no slow.
+            -- A group-wide slow check, so it ignores the poison preferences of the rogue.
             spellID = { 381637, 5761 },
             key = "atrophicNumbingPoison",
             name = L["Buff.AtrophicNumbingPoison"],
@@ -772,8 +750,8 @@ local BUFF_TABLES = {
             reach = "raid",
             levelRequired = 80,
             overlayText = L["Overlay.NoDrPoison"],
-            groupOnly = true, -- self-buff "roguePoisons" already covers solo
-            suppressedByEntry = "roguePoisons", -- hide when self poison icon is already showing
+            groupOnly = true, -- The "roguePoisons" self buff covers solo play.
+            suppressedByEntry = "roguePoisons",
             chatRequestable = true,
         },
         {
@@ -805,7 +783,7 @@ local BUFF_TABLES = {
                 end
                 local db = BR.profile
                 if not (db.defaults and db.defaults.soulstoneHideCooldown) then
-                    return nil -- Setting off: no opinion, rely on aura presence
+                    return nil -- The setting is off: the aura alone decides.
                 end
                 -- C_Spell.GetSpellCooldown returns secret values when cooldowns are restricted
                 if CooldownsRestricted() then
@@ -849,7 +827,7 @@ local BUFF_TABLES = {
             requireSpecId = 65, -- Holy only
             glowDetectable = true,
             excludeSpellID = 200025, -- Hide when Beacon of Virtue is known
-            icons = { textures = { 236247 } }, -- Force original icon (talents replace the texture)
+            icons = { textures = { 236247 } }, -- Talents replace the spell texture.
         },
         {
             spellID = 156910,
@@ -892,7 +870,7 @@ local BUFF_TABLES = {
         },
         {
             spellID = 474750,
-            casterBuffId = 474754, -- Check this combat-whitelisted buff on the caster instead of scanning group
+            casterBuffId = 474754, -- A NeverSecret buff, readable in combat
             key = "symbioticRelationship",
             name = L["Buff.SymbioticRelationship"],
             class = "DRUID",
@@ -907,16 +885,15 @@ local BUFF_TABLES = {
             requireSpecId = 1473, -- Augmentation
         },
         {
-            -- 408233 is the cast spell (known by the player); 410318 is the link aura applied
-            -- to both the caster and the recipient. The first ID gates IsPlayerSpellCached
-            -- and click-to-cast; the second lets the last-target scan pick up the linked ally.
+            -- 408233 is the cast spell. It gates the known-spell check and click-to-cast.
+            -- 410318 is the link aura on the caster and the recipient. The last-target scan finds it.
             spellID = { 408233, 410318 },
             casterBuffId = 410318,
             key = "weyrnstone",
             name = L["Buff.Weyrnstone"],
             class = "EVOKER",
             overlayText = L["Overlay.NoWeyrnstone"],
-            icons = { spells = { 408233 } }, -- Force the cast-spell icon (avoid duplicate icons from spellID list)
+            icons = { spells = { 408233 } }, -- One icon, not one per spellID entry
         },
     },
     ---@type SelfBuff[]
@@ -930,7 +907,7 @@ local BUFF_TABLES = {
             class = "MAGE",
             overlayText = L["Overlay.NoFamiliar"],
         },
-        -- Evoker Augmentation attunement (Black 403264 / Bronze 403265, player picks one)
+        -- The player picks Black (403264) or Bronze (403265) attunement.
         {
             spellID = { 403264, 403265 },
             key = "evokerAttunement",
@@ -943,24 +920,22 @@ local BUFF_TABLES = {
         {
             spellID = 111400,
             key = "burningRush",
-            defaultEnabled = false, -- opt-in: ships disabled
+            defaultEnabled = false,
             name = L["Buff.BurningRush"],
             class = "WARLOCK",
             overlayText = L["Overlay.BurningRush"],
             showWhenPresent = true,
             noClickToCast = true,
-            glowDetectable = true, -- Action bar glow fallback when aura API is restricted
+            glowDetectable = true,
         },
-        -- Detected via the stance bar so it works in M+/encounters/combat where
-        -- aura queries are restricted.
+        -- The stance bar stays readable where aura reads are restricted.
         {
             key = "druidWrongForm",
-            defaultEnabled = false, -- opt-in: ships disabled
+            defaultEnabled = false,
             name = L["Buff.DruidForm"],
             class = "DRUID",
             overlayText = L["Overlay.WrongForm"],
-            -- icons.spells drives the options panel row; icons.dynamic always wins on the
-            -- frame (customCheck gates display, so the dynamic resolver is always called).
+            -- icons.spells feeds the options row. On the frame, icons.dynamic always wins.
             icons = {
                 spells = { 768, 5487, 24858 }, -- Cat, Bear, Moonkin
                 dynamic = function()
@@ -968,7 +943,7 @@ local BUFF_TABLES = {
                     return expected and GetSpellTextureCached(expected)
                 end,
             },
-            castSpellID = 768, -- Cat Form: baseline-known by all druids, just gates click-to-cast (clickMacro casts the right form)
+            castSpellID = 768, -- Cat Form, known by every druid. clickMacro casts the right form.
             customCheck = function()
                 return BR.BuffState.IsWrongDruidForm()
             end,
@@ -996,7 +971,7 @@ local BUFF_TABLES = {
             class = "PALADIN",
             overlayText = L["Overlay.NoRite"],
             enchantID = 7144,
-            buffIdOverride = 433584, -- Actual buff ID on player
+            buffIdOverride = 433584, -- The buff on the player
             requiresBuffWithEnchant = true,
             clickMacro = function(spellID)
                 return "/cast " .. (BR.GetSpellName(spellID) or "") .. "\n/use 16"
@@ -1010,7 +985,7 @@ local BUFF_TABLES = {
             class = "PALADIN",
             overlayText = L["Overlay.NoRite"],
             enchantID = 7143,
-            buffIdOverride = 433550, -- Actual buff ID on player
+            buffIdOverride = 433550, -- The buff on the player
             requiresBuffWithEnchant = true,
             clickMacro = function(spellID)
                 return "/cast " .. (BR.GetSpellName(spellID) or "") .. "\n/use 16"
@@ -1025,14 +1000,14 @@ local BUFF_TABLES = {
                     return castID and GetSpellTextureCached(castID)
                 end,
             },
-            castSpellID = 315584, -- Instant Poison (baseline, ensures click-to-cast overlay is created)
+            castSpellID = 315584, -- Instant Poison, baseline, so the click-to-cast overlay exists
             key = "roguePoisons",
             name = L["Buff.RoguePoisons"],
             class = "ROGUE",
             overlayText = L["Overlay.ApplyPoison"],
             customCheck = function()
                 RefreshPoisonCache()
-                -- Show nothing when the player knows no poison yet (e.g. low-level rogue)
+                -- A low-level rogue knows no poison yet.
                 if poisonCache.knownL == 0 and poisonCache.knownNL == 0 then
                     return nil
                 end
@@ -1042,7 +1017,7 @@ local BUFF_TABLES = {
             clickMacro = function()
                 local castID = GetNextPoisonCastID()
                 if not castID then
-                    -- Nothing missing - fall back to soonest-expiring poison for re-application
+                    -- Nothing is missing: renew the soonest-expiring poison.
                     local _, expiringID = GetPoisonExpirationInfo()
                     castID = expiringID
                 end
@@ -1052,7 +1027,7 @@ local BUFF_TABLES = {
                 return ""
             end,
         },
-        -- DK Runeforge (Main Hand) - reminder when MH enchant does not match the configured preference
+        -- DK Runeforge, main hand
         {
             icons = {
                 textures = { 237523 }, -- Runeforging icon (menu fallback)
@@ -1066,7 +1041,6 @@ local BUFF_TABLES = {
                     local isDW = BR.BuffState.HasOffHandWeapon()
                     local accepted = specPrefs[isDW and "dw_mainhand" or "mainhand"]
                     if accepted then
-                        -- Iterate in DK_RUNEFORGES order for deterministic icon
                         for _, rune in ipairs(DK_RUNEFORGES) do
                             if accepted[rune.enchantID] then
                                 return GetSpellTextureCached(rune.spellID)
@@ -1100,10 +1074,10 @@ local BUFF_TABLES = {
                 return not accepted[current]
             end,
         },
-        -- DK Runeforge (Off Hand) - only relevant for dual-wield
+        -- DK Runeforge, off hand, for dual-wield only
         {
             icons = {
-                textures = { 237523 }, -- Runeforging icon (same as MH, deduped in options)
+                textures = { 237523 }, -- Runeforging icon. The options show it once for both hands.
                 dynamic = function()
                     local specId = BR.GameContext.GetPlayerSpecId()
                     local prefs = BR.profile.dkRunePreferences
@@ -1142,9 +1116,8 @@ local BUFF_TABLES = {
                 return not accepted[current]
             end,
         },
-        -- Shadowform: detected via the stance bar (works in M+/encounters/combat
-        -- where the aura API is restricted for non-whitelisted spells). Voidform
-        -- shares the same stance slot, so the stance check covers both forms.
+        -- The stance bar stays readable where aura reads are restricted. Voidform
+        -- shares the stance slot of Shadowform, so the check covers both forms.
         {
             key = "shadowform",
             name = L["Buff.Shadowform"],
@@ -1153,7 +1126,7 @@ local BUFF_TABLES = {
             icons = { textures = { 136200 } }, -- spell_shadow_shadowform
             requiresSpellID = BR.SHADOWFORM_SPELL_ID,
             castSpellID = BR.SHADOWFORM_SPELL_ID,
-            noExpirationGlow = true, -- Voidform (short duration) replaces Shadowform; do not warn
+            noExpirationGlow = true, -- The short Voidform replaces Shadowform.
             customCheck = function()
                 return not BR.BuffState.IsShadowFormActive()
             end,
@@ -1206,10 +1179,10 @@ local BUFF_TABLES = {
             groupId = "shamanImbues",
         },
         -- Shaman shields, in alphabetical order.
-        -- With Elemental Orbit: need Earth Shield (passive self-buff)
+        -- With Elemental Orbit: Earth Shield, as a passive self buff
         {
-            spellID = 974, -- Earth Shield (icon comes free from spellID fallback)
-            buffIdOverride = 383648, -- The passive buff to check for
+            spellID = 974, -- Earth Shield
+            buffIdOverride = 383648, -- The passive buff
             key = "earthShieldSelfEO",
             name = L["Buff.EarthShieldSelf"],
             class = "SHAMAN",
@@ -1217,7 +1190,7 @@ local BUFF_TABLES = {
             requiresSpellID = 383010,
             groupId = "shamanShields",
         },
-        -- With Elemental Orbit: need Lightning Shield or Water Shield
+        -- With Elemental Orbit: Lightning Shield or Water Shield
         {
             spellID = { 192106, 52127 },
             key = "waterLightningShieldEO",
@@ -1231,7 +1204,7 @@ local BUFF_TABLES = {
                 byRole = { HEALER = 52127, DAMAGER = 192106, TANK = 192106 },
             },
         },
-        -- Without Elemental Orbit: need either Earth Shield, Lightning Shield, or Water Shield on self
+        -- Without Elemental Orbit: Earth Shield, Lightning Shield, or Water Shield on self
         {
             spellID = { 974, 192106, 52127 },
             key = "shamanShieldBasic",
@@ -1245,21 +1218,17 @@ local BUFF_TABLES = {
                 byRole = { HEALER = 52127, DAMAGER = 192106, TANK = 192106 },
             },
         },
-        -- Warrior wrong stance for spec (Defensive for Prot, Battle/Berserker for Arms/Fury).
-        -- clickMacro dispatches the spec-correct cast at click time.
         {
             key = "warriorWrongStance",
-            defaultEnabled = false, -- opt-in: ships disabled
+            defaultEnabled = false,
             name = L["Buff.WarriorStance"],
             class = "WARRIOR",
             overlayText = L["Overlay.WrongStance"],
-            -- icons.spells drives the options panel row; icons.dynamic always wins on the
-            -- frame (customCheck gates display, so the dynamic resolver is always called).
+            -- icons.spells feeds the options row. On the frame, icons.dynamic always wins.
             icons = {
                 spells = { 386164, 386208, 386196 }, -- Battle, Defensive, Berserker
                 dynamic = function()
-                    -- Show the stance the player is currently in (the wrong one); when
-                    -- unstanced, fall back to the expected-for-spec icon as a hint.
+                    -- The current wrong stance. Without a stance, the expected stance is the hint.
                     local current = BR.BuffState.GetCurrentStanceIcon()
                     if current then
                         return current
@@ -1268,7 +1237,7 @@ local BUFF_TABLES = {
                     return expected and GetSpellTextureCached(expected)
                 end,
             },
-            castSpellID = 386208, -- Defensive Stance: baseline-known by all warriors, just gates click-to-cast (clickMacro casts the right stance)
+            castSpellID = 386208, -- Defensive Stance, known by every warrior. clickMacro casts the right stance.
             customCheck = function()
                 return BR.BuffState.IsWrongWarriorStance()
             end,
@@ -1284,7 +1253,7 @@ local BUFF_TABLES = {
         {
             key = "petPassive",
             name = L["Buff.PetPassive"],
-            -- No class: applies to any class with a pet
+            -- No class: any class with a pet
             overlayText = L["Overlay.PassivePet"],
             icons = { textures = { 132311 } },
             customCheck = function()
@@ -1300,7 +1269,7 @@ local BUFF_TABLES = {
             icons = { textures = { 132161 } },
             groupId = "pets",
             customCheck = function()
-                -- MM Hunters do not use pets without Unbreakable Bond
+                -- A Marksmanship hunter uses a pet only with Unbreakable Bond.
                 if BR.GameContext.GetPlayerSpecId() == 254 and not IsPlayerSpellCached(1223323) then
                     return nil
                 end
@@ -1325,7 +1294,7 @@ local BUFF_TABLES = {
             class = "WARLOCK",
             overlayText = L["Overlay.NoPet"],
             icons = { textures = { 136082 } }, -- Summon Demon flyout icon
-            excludeSpellID = 108503, -- Grimoire of Sacrifice: pet intentionally sacrificed
+            excludeSpellID = 108503, -- Grimoire of Sacrifice consumes the pet
             groupId = "pets",
             customCheck = function()
                 return not UnitExists("pet")
@@ -1350,7 +1319,7 @@ local BUFF_TABLES = {
             class = "WARLOCK",
             overlayText = L["Overlay.WrongPet"],
             icons = { textures = { 136216 } }, -- Felguard icon
-            excludeSpellID = 108503, -- Grimoire of Sacrifice: pet intentionally sacrificed
+            excludeSpellID = 108503, -- Grimoire of Sacrifice consumes the pet
             groupId = "pets",
             customCheck = function()
                 local defaults = BR.profile.defaults
@@ -1370,16 +1339,15 @@ local BUFF_TABLES = {
     loadout = {},
     ---@type ConsumableBuff[]
     consumable = {
-        -- Augment Rune (The War Within + Midnight)
         {
             spellID = {
-                1234969, -- Ethereal Augment Rune (TWW permanent) - highest priority
-                1242347, -- Soulgorged Augment Rune (TWW raid drop) - persists through death
-                453250, -- Crystallized Augment Rune (TWW) - single use
-                393438, -- Draconic Augment Rune (Dragonflight) - legacy
+                1234969, -- Ethereal Augment Rune (TWW, permanent)
+                1242347, -- Soulgorged Augment Rune (TWW raid drop, persists through death)
+                453250, -- Crystallized Augment Rune (TWW, single use)
+                393438, -- Draconic Augment Rune (Dragonflight)
                 1264426, -- Void-Touched Augment Rune (Midnight)
                 1295329, -- Tidesworn Augment Rune (Midnight, CN-only mount vendor reward)
-                347901, -- Veiled Augment Rune (Shadowlands) - legacy
+                347901, -- Veiled Augment Rune (Shadowlands)
             },
             icons = { spells = { 1264426, 1234969 } }, -- Void-Touched (Midnight), Ethereal (TWW permanent)
             key = "rune",
@@ -1389,7 +1357,6 @@ local BUFF_TABLES = {
             consumableCategory = "rune",
             disabledInCompetitivePvP = true,
         },
-        -- Flasks (The War Within + Midnight)
         {
             spellID = {
                 -- The War Within
@@ -1408,7 +1375,7 @@ local BUFF_TABLES = {
             },
             icons = {
                 spells = {
-                    -- Show Midnight flask icons in UI
+                    -- Midnight flasks only
                     1235111, -- Flask of the Shattered Sun (Critical Strike)
                     1235110, -- Flask of the Blood Knights (Haste)
                     1235108, -- Flask of the Magisters (Mastery)
@@ -1423,25 +1390,25 @@ local BUFF_TABLES = {
             consumableCategory = "flask",
             disabledInCompetitivePvP = true,
         },
-        -- Delve Food (only when inside a delve with Brann or Valeera)
+        -- Delve food, from Brann or Valeera inside a delve
         {
             spellID = 442522,
             key = "delveFood",
             name = L["Buff.DelveFood"],
             overlayText = L["Overlay.NoFood"],
             groupId = "delveFood",
-            showOnInstanceEntry = true, -- When delveFoodTimer is enabled, only show for 30s on delve entry
-            noExpirationGlow = true, -- 10-min duration makes standard thresholds meaningless
+            showOnInstanceEntry = true, -- With delveFoodTimer on, the reminder shows only briefly on delve entry.
+            noExpirationGlow = true, -- The 10-minute buff is too short for the expiration thresholds.
             visibilityCondition = function()
                 return BR.GameContext.IsInDelve()
             end,
             disabledInCompetitivePvP = true,
-            ignoresReadyCheckFilter = true, -- always shows in a delve, even with consumable ready-check-only on
+            ignoresReadyCheckFilter = true, -- Shows in a delve also when consumables are ready-check-only.
         },
-        -- Food (all expansions - any aura whose icon is 136000 counts as food)
+        -- Food of every expansion
         {
-            buffIconID = 136000, -- detection: any aura with this icon
-            icons = { textures = { 136000 } }, -- display: same texture, separate concern
+            buffIconID = 136000,
+            icons = { textures = { 136000 } },
             key = "food",
             name = L["Buff.Food"],
             overlayText = L["Overlay.NoFood"],
@@ -1454,7 +1421,7 @@ local BUFF_TABLES = {
             visibilityCondition = IsNotEarthen,
             disabledInCompetitivePvP = true,
         },
-        -- Healthstone (checks inventory, free consumable for warlocks)
+        -- Healthstone, a free consumable from a warlock
         {
             itemID = { 5512, 224464 }, -- Healthstone, Demonic Healthstone
             -- Both stones hold 3 charges and are unique: a new cast refills the
@@ -1469,7 +1436,6 @@ local BUFF_TABLES = {
             groupId = "healthstone",
             icons = { textures = { 538745 } }, -- Healthstone icon
             freeConsumable = true,
-            -- Non-warlocks (no creation spell, none in bag) click to ask a warlock in chat
             chatRequestable = true,
             clickMacro = function()
                 local spellID = (GetNumGroupMembers() > 0 and IsInInstance()) and 29893 or 6201
@@ -1477,16 +1443,13 @@ local BUFF_TABLES = {
                 return "/cast " .. (name or "")
             end,
         },
-        -- Mage food for healers: a mage in the group can conjure it, a healer cannot.
-        -- The click asks the mage in chat. The entry has its own ready-check gate
-        -- (readyCheckOnly, on by default; the drawer's Show toggle switches it to
-        -- Always). It therefore opts out of the shared consumable ready-check filter,
-        -- so that toggle stays the only control. `mageFoodContent` narrows it to
-        -- dungeons or raids.
+        -- Mage food for healers: a mage can conjure it, a healer cannot. The click asks the mage in chat.
+        -- The Show toggle of the drawer controls readyCheckOnly, so the entry ignores the shared
+        -- ready-check filter of the consumables.
         {
             itemID = { 113509 }, -- Conjured Mana Bun
             key = "mageFood",
-            defaultEnabled = false, -- opt-in: ships disabled
+            defaultEnabled = false,
             addedIn = "6.3.0",
             name = L["Buff.MageFood"],
             casterClass = "MAGE",
@@ -1513,9 +1476,9 @@ local BUFF_TABLES = {
                 return BR.GameContext.GetPlayerRole() == "HEALER"
             end,
         },
-        -- Weapon Buffs (oils, stones - but not for classes with imbues)
+        -- Oils and stones, not for a class with imbues
         {
-            checkWeaponEnchant = true, -- Check if any weapon enchant exists
+            checkWeaponEnchant = true,
             key = "weaponBuff",
             name = L["Buff.Weapon"],
             overlayText = L["Overlay.NoWeaponBuff"],
@@ -1536,7 +1499,7 @@ local BUFF_TABLES = {
             end,
             disabledInCompetitivePvP = true,
         },
-        -- Weapon Buff (Off-Hand) - only shown when off-hand slot has a weapon
+        -- Off-hand oils and stones, only with an off-hand weapon
         {
             checkWeaponEnchantOH = true,
             key = "weaponBuffOH",
@@ -1563,13 +1526,13 @@ local BUFF_TABLES = {
     ---@type UtilityBuff[]
     utility = {
         {
-            spellID = 29893, -- Create Soulwell (used for icon resolution)
-            castSpellID = 29893, -- Click-to-cast: Create Soulwell
+            spellID = 29893, -- Create Soulwell
+            castSpellID = 29893,
             key = "soulwell",
             name = L["Buff.CreateSoulwell"],
             class = "WARLOCK",
             overlayText = L["Overlay.DropWell"],
-            showOnInstanceEntry = true, -- Only shows on instance entry
+            showOnInstanceEntry = true,
             infoTooltip = {
                 title = L["Tooltip.InstanceEntryReminder"],
                 desc = L["Tooltip.InstanceEntryReminder.Desc"],
@@ -1588,18 +1551,16 @@ local BUFF_TABLES = {
                 return duration == nil or duration == 0
             end,
         },
-        -- Refreshment table reminder (mage only, instance entry only). Spell 190336
-        -- is smart-cast: it drops a group table in a party/instance and conjures a
-        -- personal stack when solo, so it doubles as both the icon and the click.
+        -- Conjure Refreshment drops a table in a group and conjures a personal stack when solo.
         {
-            spellID = 190336, -- Conjure Refreshment (used for icon resolution)
-            castSpellID = 190336, -- Click-to-cast: smart-drops the refreshment table
+            spellID = 190336, -- Conjure Refreshment
+            castSpellID = 190336,
             key = "refreshmentTable",
             addedIn = "6.3.0",
             name = L["Buff.RefreshmentTable"],
             class = "MAGE",
             overlayText = L["Overlay.DropTable"],
-            showOnInstanceEntry = true, -- Only shows on instance entry
+            showOnInstanceEntry = true,
             infoTooltip = {
                 title = L["Tooltip.InstanceEntryReminder"],
                 desc = L["Tooltip.InstanceEntryReminder.Desc"],
@@ -1628,17 +1589,15 @@ local BUFF_TABLES = {
                 return duration == nil or duration == 0
             end,
         },
-        -- Repair reminder: shows when any equipped item drops below the configured
-        -- durability threshold. Durability is not a tainted read, so no restricted
-        -- gate; the 18-slot scan is memoized in State.lua (cachedLowestDurability).
+        -- Durability is never secret, so the repair reminder needs no restriction gate.
         {
             key = "repairGear",
-            defaultEnabled = false, -- opt-in: ships disabled
+            defaultEnabled = false,
             addedIn = "6.3.0",
             name = L["Buff.RepairGear"],
             icons = { textures = { 1405803 } },
-            overlayText = L["Overlay.Repair"], -- fallback only: overlayTextFn always wins
-            -- floor, not round: 84.9% must never read as the 85% threshold it crossed.
+            overlayText = L["Overlay.Repair"],
+            -- floor, not round: 84.9% must never read as the 85% threshold that it crossed.
             overlayTextFn = function()
                 return REPAIR_LABEL .. "\n" .. floor(BR.BuffState.GetLowestDurability() * 100) .. "%"
             end,

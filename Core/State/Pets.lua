@@ -48,7 +48,6 @@ function BuffState.IsWrongDemonPet()
     return familyID ~= nil and familyID ~= false and not BR.PetHelpers.IsAllowedWarlockFamily(familyID)
 end
 
----Invalidate wrong-pet cache
 function BuffState.InvalidatePetCache()
     cachedPetFamily = nil
 end
@@ -65,7 +64,7 @@ function BuffState.GetPetHappiness()
         else
             local happiness = Plain(GetPetHappiness())
             if type(happiness) ~= "number" then
-                -- Pet data is not resolved yet. Do not cache, so the next Refresh retries.
+                -- Unresolved pet data stays uncached, so the next refresh retries.
                 return nil
             end
             cachedPetHappiness = happiness

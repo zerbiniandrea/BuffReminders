@@ -145,7 +145,7 @@ local function BuildOverlays(ctx, layout)
 
     local labelWidth = ctx.overlayLabelWidth
 
-    -- The zone and the offsets move the pet *name* text only. The family and
+    -- The zone and the offsets move the pet name text only. The family and
     -- spirit-beast lines keep their relative anchors below the name.
     local petLabelOff = {
         get = function()

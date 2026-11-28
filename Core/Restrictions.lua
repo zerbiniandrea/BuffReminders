@@ -66,8 +66,7 @@ function Restrictions.IsAuraSpellTrackable(spellID)
     return result
 end
 
----Clear the per-spell classification cache. Blizzard can reclassify a spell
----in a mid-session hotfix, so the cache resets on PLAYER_ENTERING_WORLD.
+---Clear the per-spell classification cache. A hotfix can reclassify a spell mid-session.
 function Restrictions.InvalidateSpellSecrecyCache()
     spellSecrecyCache = {}
 end

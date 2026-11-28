@@ -235,7 +235,7 @@ local PET_HAPPINESS = {
     class = "HUNTER",
     overlayText = L["Overlay.FeedPet"],
     icons = { textures = { 132165 } }, -- Feed Pet
-    defaultEnabled = false, -- opt-in: a content pet still fights at full damage
+    defaultEnabled = false, -- A content pet still fights at full damage.
     requiresSpellID = FEED_PET,
     castSpellID = FEED_PET,
     customCheck = function()
@@ -1574,7 +1574,7 @@ local function AmmoShots(subclass)
     return 0, total
 end
 
--- Hunters fire ammo all the time; other classes only pull with it.
+-- A hunter fires ammo all the time. Other classes only pull with it.
 ---@return number threshold In ammo, not stacks
 local function AmmoThreshold()
     local defaults = BR.profile.defaults
@@ -2142,7 +2142,7 @@ local BUFF_TABLES = {
             icons = { spells = { 10958 } },
             castOnMissing = true,
             groupCast = { { spellID = 27683, reagent = 17029 } },
-            defaultEnabled = false, -- opt-in: only shadow damage fights want it
+            defaultEnabled = false, -- Only fights with shadow damage need it.
             chatRequestable = true,
         },
     },
@@ -2254,7 +2254,7 @@ local BUFF_TABLES = {
             buffIdOverride = SKYBORNE_AURAS,
             getExpirationInfo = SkyborneAuraExpiration,
             key = "skyborneAttunement",
-            defaultEnabled = false, -- opt-in: ships disabled
+            defaultEnabled = false,
             name = L["Buff.SkyborneAttunement"],
             overlayText = L["Overlay.FindLeyline"],
             icons = {
@@ -2315,7 +2315,7 @@ local BUFF_TABLES = {
         -- The stance bar stays readable in combat, so this reminder works there.
         {
             key = "druidWrongForm",
-            defaultEnabled = false, -- opt-in: ships disabled
+            defaultEnabled = false,
             name = L["Buff.DruidForm"],
             class = "DRUID",
             overlayText = L["Overlay.WrongForm"],
@@ -2506,7 +2506,7 @@ local BUFF_TABLES = {
         -- The stance bar stays readable in combat, so this reminder works there.
         {
             key = "warriorWrongStance",
-            defaultEnabled = false, -- opt-in: ships disabled
+            defaultEnabled = false,
             name = L["Buff.WarriorStance"],
             class = "WARRIOR",
             overlayText = L["Overlay.WrongStance"],
@@ -2712,7 +2712,7 @@ local BUFF_TABLES = {
             casterClass = "WARLOCK",
             overlayText = L["Overlay.NoSoulstone"],
             icons = { spells = { 693 } }, -- Create Soulstone (Minor)
-            defaultEnabled = false, -- opt-in: ships disabled
+            defaultEnabled = false,
             suppressedByEntry = "soulstone", -- the Soulstone click creates a stone too
             visibilityCondition = function()
                 return playerClass == "WARLOCK" and HighestKnownSpell(CREATE_SOULSTONE) ~= nil
@@ -2806,7 +2806,7 @@ local BUFF_TABLES = {
         -- spellID gives the click overlay a known spell. PreClick replaces it with the pick.
         {
             key = "driveByBuffs",
-            defaultEnabled = false, -- opt-in: casts on strangers
+            defaultEnabled = false, -- The click casts on strangers.
             name = L["Buff.DriveByBuffs"],
             spellID = SINGLE_TARGET_RANKS,
             icons = {
@@ -2901,7 +2901,7 @@ local BUFF_TABLES = {
         },
         {
             key = "repairGear",
-            defaultEnabled = false, -- opt-in: ships disabled
+            defaultEnabled = false,
             name = L["Buff.RepairGear"],
             icons = { textures = { 136241 } }, -- Trade_BlackSmithing
             overlayText = L["Overlay.Repair"],

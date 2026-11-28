@@ -10,7 +10,6 @@ local L = BR.L
 -- restricts.
 -- ============================================================================
 
--- Lua stdlib locals (avoid repeated global lookups in hot paths)
 local floor, max = math.floor, math.max
 local tsort = table.sort
 local wipe = wipe
@@ -411,7 +410,7 @@ local function MacroText(action)
 end
 
 ---Copy the scratch action into the button's own table, which SameAction reads on
----the next cycle. The table is created once per button and reused.
+---the next cycle.
 ---@param button table
 ---@param action BRSecureAction
 local function StoreAction(button, action)
@@ -648,7 +647,7 @@ end
 local ICON_HOVER_ATLAS = "UI-HUD-ActionBar-IconFrame-Mouseover"
 
 ---Match the hover highlight of a click overlay to the icon style. The Blizzard
----style gets the action-button hover art over its frame art; the flat style, or
+---style gets the action-button hover art over its frame art. The flat style, or
 ---a missing atlas, keeps the square highlight.
 local function StyleOverlayHighlight(overlay)
     local highlight = overlay.highlight
@@ -1225,7 +1224,7 @@ local BADGE_COLORS = {
     [L["Badge.Cauldron"]] = { r = 0.4, g = 0.7, b = 1 },
 }
 
----@param item string? A BR.TextPositions.SizedItems key; nil uses the shared base
+---@param item string? A BR.TextPositions.SizedItems key, or nil for the shared base
 ---@return number fontSize Screen pixels
 local function ComputeConsumableFontSize(item)
     return BR.TextPositions.GetSizePixels(item)
@@ -1501,7 +1500,7 @@ local function FilterForWeapon(items, slot)
 end
 
 ---@param buff table The buff definition table
----@return table[]? items Array of { itemID, count, icon } sorted by count desc, or nil
+---@return table[]? items Bag scan items in click order, or nil when the bags hold none
 local function GetConsumableActionItems(buff)
     if not buff then
         return nil
@@ -1813,8 +1812,8 @@ local function HideSecureFramesForCatKey(catKey)
         return
     end
     for frame in pairs(secureHostFrames) do
-        -- A detached icon matches on its own buff key - or its groupId, since
-        -- grouped buffs store detach state under the group key.
+        -- A detached icon matches on its buff key or its groupId, because a grouped
+        -- buff stores its detach state under the group key.
         local effectiveCat = GetEffectiveCategory(frame)
         local groupId = frame.buffDef and frame.buffDef.groupId
         if effectiveCat == catKey or frame.key == catKey or groupId == catKey then
@@ -1931,7 +1930,6 @@ local function SyncSecureButtons()
     local outlineFlag = BR.DisplayFonts.GetOutline()
     local ApplyFont = BR.DisplayFonts.ApplyPixels
     for frame in pairs(secureHostFrames) do
-        -- Sync click overlay
         local overlay = frame.clickOverlay
         if overlay then
             local clickable = IsCategoryClickable(frame.buffCategory)

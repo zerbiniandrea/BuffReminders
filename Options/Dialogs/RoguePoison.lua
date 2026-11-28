@@ -50,8 +50,8 @@ local function EnsureRoguePoisonPrefs()
     return prefs
 end
 
--- Reuse the dropdown chevron texture: rotate +90 deg for up, -90 deg for down. Vertex
--- color tracks state (idle / hover / disabled) to match Dropdown styling.
+-- The arrow is the dropdown chevron, rotated. Its vertex color follows the state, as
+-- in Dropdown.
 local function CreateArrowButton(parent, direction, tooltipTitle, onClick)
     local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(14, 14)
@@ -163,9 +163,8 @@ local function BuildInline(parent, opts)
         local row = CreateFrame("Frame", nil, parent)
         row:SetSize(colWidth - 8, ROW_HEIGHT - 2)
 
-        -- Assign to a local first: C_Spell.GetSpellTexture can return more than
-        -- one value. `{ f() }` as the final table-constructor expression expands
-        -- ALL of them, and each value renders one icon.
+        -- C_Spell.GetSpellTexture can return more than one value, and `{ f() }`
+        -- expands each of them into an icon. The local keeps only the first.
         local spellIcon = C_Spell.GetSpellTexture(entry.spellID)
         local holder = Components.Checkbox(row, {
             label = BR.GetSpellName(entry.spellID) or tostring(entry.spellID),
@@ -248,13 +247,12 @@ local function BuildInline(parent, opts)
             rows[category] = newRows
             Reposition(category)
         end
-        -- ApplyChange re-syncs every refreshable (poison checkboxes + the row).
         ApplyChange()
     end
 
     local rowsBottom = rowsTop - maxRows * ROW_HEIGHT
 
-    -- CreateButton auto-sizes to its text (height 22); just anchor it.
+    -- CreateButton sizes itself to its text, at the height RESET_HEIGHT.
     local resetBtn = CreateButton(parent, L["Options.PoisonReset"], ResetToDefaults)
     resetBtn:SetPoint("TOPLEFT", x, rowsBottom - RESET_GAP)
 

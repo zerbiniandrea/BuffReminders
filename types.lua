@@ -1,8 +1,7 @@
 ---@meta
--- Type definitions for LuaLS (lua-language-server)
--- This file is NOT loaded by WoW - it's only used for type checking during development
+-- Type definitions for LuaLS. WoW does not load this file.
 
--- WoW API types (stubs with commonly used methods)
+-- Stubs of the WoW API types that the addon uses.
 ---@class Frame
 ---@field Show fun(self: Frame)
 ---@field Hide fun(self: Frame)
@@ -16,8 +15,7 @@
 ---@class Button: Frame
 
 -- Anything that carries a font: Font objects, FontStrings, EditBoxes.
--- The SetFont return value can lie at login - Display/Fonts.lua owns the
--- verified-apply logic.
+-- At login, SetFont can return true without applying the font.
 ---@class FontInstance
 ---@field SetFont fun(self: FontInstance, font: string, size: number, flags?: string): boolean
 ---@field GetFont fun(self: FontInstance): string?, number?, string?

@@ -11,23 +11,16 @@ local Plain = BR.Secret.Plain
 local HasItemInBags = BR.StateHelpers.HasItemInBags
 local REPAIR_SOURCES = BR.BuffData.repairSources
 
--- Off-hand slot type cache (invalidated on equipment/spec change)
--- Populated together from a single GetInventoryItemID + GetItemInfoInstant call
-local cachedOffHandType = nil -- nil = not yet checked, "weapon" | "shield" | "none"
+local cachedOffHandType = nil -- nil = unresolved, "weapon" | "shield" | "none"
 
 -- Weapon subclass per hand slot, false for no weapon. Cleared with the off-hand cache.
 ---@type table<number, number|false>
 local cachedWeaponSubclass = {}
 
--- Lowest equipped-item durability ratio (0-1). The 18-slot scan is a read-only
--- lookup whose answer only changes on durability / equipment events, so it is
--- memoized and reused on the fallback ticker instead of re-scanned every refresh.
 ---@type number|nil
 local cachedLowestDurability = nil
 
--- Resolved repair click sources (mount to summon / item to use). Mount collection
--- and bag contents only change on their own events, so the pair is resolved once.
--- Only ever holds a positive answer (see GetRepairSources).
+-- Holds only a positive answer.
 ---@type { mountSpellID: number?, mountID: number?, itemID: number? }|nil
 local cachedRepairSources = nil
 
@@ -37,13 +30,9 @@ local function ResolveOffHandType()
     end
     local offhandItemID = GetInventoryItemID("player", 17) -- INVSLOT_OFFHAND
     if not offhandItemID then
-        -- Trust an empty off-hand only when inventory data is loaded. Right after
-        -- a loading screen or an equipment swap, slot 17 can transiently read nil
-        -- for a real dual-wielder. A cached "none" then poisons the rest of the
-        -- session (dual-wielder read as two-handed -> wrong rune bucket). The main
-        -- hand is always equipped, so a readable MH means inventory is loaded and a
-        -- nil off-hand is truly empty. If MH is also nil, leave the cache unset so
-        -- the next refresh retries.
+        -- Right after a loading screen or a swap, slot 17 can read nil for a dual-wielder,
+        -- and a cached "none" stays wrong for the session. A readable main hand proves
+        -- that the inventory is loaded.
         if GetInventoryItemID("player", 16) then -- INVSLOT_MAINHAND
             cachedOffHandType = "none"
         end
@@ -51,9 +40,7 @@ local function ResolveOffHandType()
     end
     local _, _, _, _, _, itemClassID, itemSubClassID = C_Item.GetItemInfoInstant(offhandItemID)
     if not itemClassID then
-        -- Item data is not available yet (intermittent right after login/reload).
-        -- Leave the cache unset so the next refresh retries. A stale "none" here
-        -- poisons the session and makes a dual-wielder read as two-handed.
+        -- Item data can be unavailable right after a login. The next refresh retries.
         return
     end
     if itemClassID == 2 then -- Enum.ItemClass.Weapon
@@ -99,14 +86,12 @@ function BuffState.GetWeaponSubclass(slot)
     return cachedWeaponSubclass[slot] or nil
 end
 
----Invalidate the off-hand weapon/shield and weapon subclass caches
 function BuffState.InvalidateOffHandCache()
     cachedOffHandType = nil
     wipe(cachedWeaponSubclass)
 end
 
----Lowest equipped-item durability ratio (0-1; 1 when nothing is damaged), cached.
----Slots without durability (neck/rings/trinkets/shirt/tabard) return nil and are skipped.
+---Lowest durability ratio of the equipped items, from 0 to 1. 1 when nothing is damaged.
 ---@return number
 function BuffState.GetLowestDurability()
     if cachedLowestDurability ~= nil then
@@ -133,14 +118,12 @@ function BuffState.GetLowestDurability()
     return lowest
 end
 
----Invalidate the durability cache
 function BuffState.InvalidateDurabilityCache()
     cachedLowestDurability = nil
 end
 
----Best repair sources for the repair reminder's click action: a collected repair
----mount and/or a usable repair item. Both answers only change on collection and
----bag events, so the resolved pair is memoized.
+---Repair sources for the click of the repair reminder: a collected repair mount, a
+---usable repair item, or both.
 ---@return { mountSpellID: number?, mountID: number?, itemID: number? }
 function BuffState.GetRepairSources()
     if cachedRepairSources then
@@ -160,9 +143,8 @@ function BuffState.GetRepairSources()
     end
     for _, itemID in ipairs(REPAIR_SOURCES.items) do
         if HasItemInBags(itemID) then
-            -- A retired use effect must not arm a dead click, so ownership is not
-            -- enough. An unreadable verdict means the item info is not cached yet;
-            -- ownership decides then.
+            -- A retired use effect must not arm a dead click. If the item info is not
+            -- cached yet, ownership decides.
             local ok, usable = pcall(C_Item.IsUsableItem, itemID)
             if not ok or usable ~= false then
                 sources.itemID = itemID
@@ -180,10 +162,8 @@ function BuffState.GetRepairSources()
 end
 
 ---Whether the collected repair mount can be summoned where the player stands.
----The `[outdoors]` macro conditional cannot answer this: an outdoor area that
----blocks mounts still reads as outdoors, so the click spends nothing. The mount
----journal knows the real restriction. The answer follows the subzone, so it is
----never cached - the macro that reads it is rebuilt on every zone change.
+---The `[outdoors]` macro conditional also matches an outdoor area that blocks mounts.
+---The answer follows the subzone, so it is not cached.
 ---@return boolean
 function BuffState.IsRepairMountUsable()
     local mountID = BuffState.GetRepairSources().mountID
@@ -193,7 +173,6 @@ function BuffState.IsRepairMountUsable()
     return C_MountJournal.GetMountUsabilityByID(mountID, IsIndoors()) == true
 end
 
----Invalidate the repair source cache
 function BuffState.InvalidateRepairSourceCache()
     cachedRepairSources = nil
 end

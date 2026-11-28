@@ -23,12 +23,12 @@ local LayoutSeparator = BR.Options.Helpers.LayoutSeparator
 ---@class GlowParamSpec
 ---@field kind "slider"|"checkbox" Selects Components.Slider or Components.Checkbox
 ---@field labelKey string Suffix of the "Options.Glow." locale key
----@field key string Bare setting suffix; K() prefixes it with "glow" or "missingGlow"
+---@field key string Setting suffix that K() prefixes with "glow" or "missingGlow"
 ---@field default number|boolean
 ---@field min? number
 ---@field max? number
 ---@field step? number
----@field fmt? string printf string for the slider value; omit for integer rendering
+---@field fmt? string printf format of the slider value, nil = an integer
 
 ---@type table<integer, GlowParamSpec[]>
 local GLOW_SCHEMA = {
@@ -114,11 +114,11 @@ local PREVIEW_KEY = "BR_adv_preview"
 -- ============================================================================
 -- SINGLETON STATE
 -- ============================================================================
--- WoW frames are never garbage-collected, so the dialog is built once and reused.
--- The editing context lives in mutable upvalues that every widget closure reads
--- live, so Show() re-points the context instead of rebuilding frames.
+-- The game never frees a frame, so the module builds the dialog one time. Every
+-- widget closure reads the editing context from mutable upvalues, so Show()
+-- re-points the context and keeps the frames.
 
-local Show -- forward declaration
+local Show
 
 local panel
 local titleFS, expiringTab, missingTab, enableHolder, typeHolder
@@ -129,7 +129,7 @@ local DYNAMIC_START_Y
 local typeContainers = {}
 local activeContainer
 
--- Current editing context (set by Show before anything reads it).
+-- Show sets the editing context before any widget reads it.
 local currentCategory -- nil = global defaults, string = per-category override
 local currentKind -- "expiring" | "missing"
 local keyPrefix, configPrefix, enableKey, typeFallback
@@ -138,7 +138,7 @@ local keyPrefix, configPrefix, enableKey, typeFallback
 -- CONTEXT HELPERS (read the mutable upvalues above)
 -- ============================================================================
 
----@param suffix string e.g. "Type" -> "glowType" or "missingGlowType"
+---@param suffix string For example, "Type" -> "glowType" or "missingGlowType"
 local function K(suffix)
     return keyPrefix .. suffix
 end
@@ -218,8 +218,8 @@ end
 -- DYNAMIC (PER-TYPE) CONTENT
 -- ============================================================================
 
--- Values are wired through readKey/writeKey, so the same container serves every
--- kind and category; only the displayed values change.
+-- Widgets read and write through readKey and writeKey, so one container serves
+-- every kind and category.
 local function BuildTypeContainer(typeIdx)
     local container = CreateFrame("Frame", nil, panel)
     container:SetAllPoints(panel)

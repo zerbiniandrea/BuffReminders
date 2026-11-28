@@ -5,10 +5,8 @@ local BR = ns
 -- ============================================================================
 -- BUFF PAGE SECTION: Free Consumables (consumable category only)
 -- ============================================================================
--- Sub-section appended to the consumable Visibility block: a toggle that
--- overrides the normal visibility for buffs that do not require an item, plus
--- its own W/S/D/R picker. _Template.lua composes it as the last Visibility
--- subsection when category=="consumable".
+-- A Visibility subsection: a toggle that overrides the normal visibility of the buffs
+-- that need no item, with its own W/S/D/R picker.
 
 local L = BR.L
 local Components = BR.Components

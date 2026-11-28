@@ -2,17 +2,16 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- The addon's entire default config. Pure data, exported as BR.defaults - the
--- single source; read it directly, no module-namespaced alias.
--- enabledBuffs holds only explicit user choices; it ships empty. A buff's
--- ship default is declared on the buff definition itself (`defaultEnabled = false`
--- for opt-in buffs) and resolved at read time by StateHelpers.IsBuffEnabled - no
--- migration and no per-profile seeding needed for new off-by-default buffs.
+-- The default profile of the addon, exported as BR.defaults. Read it directly, not
+-- through a module alias.
+-- enabledBuffs holds only explicit user choices and ships empty. A buff declares its
+-- default on its definition (`defaultEnabled = false`), and StateHelpers.IsBuffEnabled
+-- resolves it at read time, so a new off-by-default buff needs no migration.
 
 ---@alias BuffTrackingMode "all"|"my_buffs"|"personal"|"self_only"|"smart"
 
 ---@class ExternalsSettings
----@field useCustomAppearance boolean False = the appearance keys inherit from the global `defaults` (BR.GetExternalSetting)
+---@field useCustomAppearance boolean False = the appearance keys inherit from the global `defaults`
 ---@field position CategoryPosition
 ---@field anchorFrame? string Frame name; nil = screen placement, as for the categories
 ---@field anchorPoint? string
@@ -80,8 +79,7 @@ local BR = ns
 ---@type BRProfile
 BR.defaults = {
     enabledBuffs = {},
-    -- User-defined loadout reminders (talent / loadout / equipment-set mismatch),
-    -- keyed by generated rule key.
+    -- User loadout reminders for a talent, a talent loadout, or an equipment set, by rule key.
     loadoutReminders = {},
     showOnlyInGroup = false,
     hideWhileResting = false,
@@ -101,15 +99,14 @@ BR.defaults = {
     showMissingCountOnly = false,
     petPassiveOnlyInCombat = false,
     bronzeHideInCombat = false,
-    druidIgnoreTravelForm = true, -- hide the wrong-form reminder while traveling/mounted
+    druidIgnoreTravelForm = true, -- hide the wrong form reminder in travel form or on a mount
     optionsPanelZoom = 100, -- percent
     showLoginMessages = true,
     requestBuffInChat = true,
     chatRequestCooldown = true,
     chatRequestMessages = {},
 
-    -- DK runeforge preferences, keyed by spec ID.
-    -- No runes selected = no reminder for that spec (implicit disable)
+    -- DK runeforge preferences, keyed by spec ID. A spec with no rune selected shows no reminder.
     dkRunePreferences = {
         [250] = { mainhand = { [6241] = true } }, -- Blood: Sanguination
         [251] = {
@@ -128,10 +125,8 @@ BR.defaults = {
         hide = true,
     },
 
-    -- Externals: a present-based display, the inverse of the reminder pipeline.
-    -- Rendered by Blizzard via an AuraContainer, so it works for auras the addon is
-    -- not allowed to read. Purely additive schema - the AceDB defaults seed it,
-    -- so no migration is needed.
+    -- Externals: a display of present auras, the inverse of the reminder pipeline. The
+    -- game renders it through an AuraContainer, so it shows auras that the addon cannot read.
     externals = {
         -- Countdown size and direction have no `defaults` counterpart, so they
         -- always come from this table, even while the appearance inherits.
@@ -146,7 +141,7 @@ BR.defaults = {
         showSwipe = true,
         growDirection = "RIGHT",
         -- The game draws the tooltip, so it names the aura the addon cannot read.
-        -- Off keeps the icons out of the mouse's way.
+        -- Off by default, so the icons do not catch the mouse.
         showTooltips = false,
         showCasterName = false,
         casterNameSize = 12,
@@ -160,12 +155,12 @@ BR.defaults = {
         custom = {},
     },
 
-    -- Global defaults (inherited by categories unless overridden)
+    -- Global defaults. A category inherits them unless it overrides them.
     ---@type DefaultSettings
     defaults = {
         -- Appearance
         iconSize = 64,
-        -- iconWidth: nil = same as iconSize (square). Set explicitly for non-square icons.
+        -- iconWidth is absent: nil means the same as iconSize.
         -- Text sizes count screen pixels.
         countTextSize = BR.ByClient({ retail = 20, forever = 20 }),
         missingTextSize = BR.ByClient({ retail = 12, forever = 13 }), -- "NO X" labels
@@ -176,7 +171,7 @@ BR.defaults = {
         textAlpha = 1,
         textColor = { 1, 1, 1 },
         spacing = BR.ByClient({ retail = 8, forever = 4 }), -- px
-        iconZoom = 0, -- percentage (additional zoom on top of base TEXCOORD_INSET crop)
+        iconZoom = 0, -- percent, on top of the TEXCOORD_INSET crop
         borderSize = 2,
         growDirection = "CENTER", -- "LEFT", "CENTER", "RIGHT", "UP", "DOWN"
         iconStyle = BR.ByClient({ retail = "modern", forever = "blizzard" }),
@@ -185,7 +180,7 @@ BR.defaults = {
         showMissingGlow = false,
         expirationThreshold = BR.ByClient({ retail = 15, forever = 5 }), -- minutes
         expirationShare = 25, -- percent of a buff duration, capped by expirationThreshold
-        preKeyThreshold = 0, -- minutes (0 = off); used in M0 before inserting a keystone
+        preKeyThreshold = 0, -- minutes (0 = off), in a Mythic 0 dungeon before a keystone starts
         glowType = 2, -- BR.Glow.Type: Pixel=1, AutoCast=2, Border=3, Proc=4 (expiring default)
         glowSize = 2,
         showConsumablesWithoutItems = true,
@@ -205,7 +200,7 @@ BR.defaults = {
         healthstoneVisibility = "readyCheck",
         healthstoneThreshold = 1,
         healthstoneLowStock = false,
-        repairThreshold = 20, -- percent; repair reminder shows below this durability
+        repairThreshold = 20, -- percent: the repair reminder shows below this durability
         repairHideInCombat = true,
         reagentThresholds = {}, -- WoW Forever
         reagentRestedOnly = true,
@@ -215,12 +210,12 @@ BR.defaults = {
         ammoThresholdShots = 20, -- other classes: the ammo reminder shows below this many shots
         groupCastMin = 2, -- group members who lack a buff before the click casts its group version
         driveByGreeting = "none",
-        -- driveByWhisper, driveByEmoteText: absent - nil means the localized default text
+        -- driveByWhisper and driveByEmoteText are absent: nil means the localized default text.
         driveByEmote = "WAVE",
         driveByAllowPvP = false,
         soulstoneVisibility = BR.SOULSTONE_DEFAULT_VISIBILITY,
         soulstoneHideCooldown = BR.ByClient({ retail = false, forever = true }),
-        -- soulstonePinnedTarget: deliberately absent - nil means "no pin" (set via BuffPanel drawer)
+        -- soulstonePinnedTarget is absent: nil means no pin.
         consumableDisplayMode = "sub_icons",
         itemTextSize = BR.ByClient({ retail = 15, forever = 16 }),
         consumableBadgeOnSubIcons = false,
@@ -320,7 +315,7 @@ BR.defaults = {
                 pvp = { false, false },
             },
         }),
-        -- thornsRequest: absent - nil means off
+        -- thornsRequest is absent: nil means off.
         righteousFuryShow = BR.ByClient({ retail = BR.NONE, forever = "tank" }),
         -- The armor that the icon shows and a click casts in each content row (WoW Forever), at most one.
         mageArmors = BR.ByClient({
@@ -332,21 +327,15 @@ BR.defaults = {
                 pvp = { ice = true },
             },
         }),
-        -- Per-text-item size override in screen pixels. An
-        -- absent key follows itemTextSize.
+        -- Size override of each text item in screen pixels. An absent key follows itemTextSize.
         textSizes = {},
-        -- Per-text-item placement (zone + pixel nudge). See Core/TextPositions.lua
-        -- for zone constants. Defaults preserve the prior hard-coded anchors so
-        -- existing users see no visual change until they edit a value.
+        -- Placement of each text item: a zone plus a pixel nudge.
         textPositions = {
             count = { zone = "INSIDE_C", offsetX = 0, offsetY = 0 },
             stackCount = { zone = "INSIDE_BR", offsetX = 0, offsetY = 0 },
             statLabel = { zone = "INSIDE_TL", offsetX = 0, offsetY = 0 },
             badge = { zone = "INSIDE_L", offsetX = 0, offsetY = 0 },
             buffReminder = { zone = "BELOW_C", offsetX = 0, offsetY = 0 },
-            -- petLabel: BELOW_C baseline is dy=-4; prior hard-coded anchor was
-            -- dy=-2, so a +2 offsetY keeps the visual identical for users who
-            -- never touch this setting.
             petLabel = { zone = "BELOW_C", offsetX = 0, offsetY = 2 },
         },
     },
@@ -460,7 +449,7 @@ BR.defaults = {
     categorySettings = {
         main = {
             position = { point = "CENTER", x = 0, y = 200 },
-            -- main frame always uses defaults for appearance/behavior
+            -- The main frame always uses the global defaults for appearance and behavior.
         },
         raid = {
             position = { point = "CENTER", x = 0, y = 260 },

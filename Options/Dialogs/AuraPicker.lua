@@ -592,7 +592,7 @@ local function EnsureShell()
     return shell
 end
 
----@param unit? string Unit token; nil = player
+---@param unit? string Unit token, nil = player
 ---@param onPick? fun(spellID: number) nil = click puts the ID in the copy field
 local function Show(unit, onPick)
     EnsureShell()

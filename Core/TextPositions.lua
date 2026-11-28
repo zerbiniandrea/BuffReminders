@@ -5,23 +5,17 @@ local BR = ns
 -- ============================================================================
 -- TEXT POSITIONS
 -- ============================================================================
--- Resolves per-text-item placement on buff icons. A "zone" is one of fifteen
--- semantic positions (5 vertical bands x 3 horizontal columns), plus an
--- optional pixel nudge. Display sites must call Apply() instead of SetPoint,
--- so the user can re-arrange overlapping text from Options.
+-- Resolves the placement of each text item on a buff icon: a zone of ZONES plus an
+-- optional pixel nudge. Display code must anchor through Apply(), not SetPoint, so
+-- the user can move overlapping text in the options.
 --
--- Icon-overlay items also carry an optional size in screen pixels, in
--- defaults.textSizes[item].
---
--- Storage is global only. Each item has exactly one realistic consumer, so
--- there is no per-category override.
+-- Storage is global only. Each item has one consumer, so no category override exists.
 
 BR.TextPositions = {}
 
 -- Each zone holds the SetPoint args plus a baseline nudge that keeps the text
 -- off the icon edge. The user offset adds to that nudge.
 local ZONES = {
-    -- INSIDE: anchored to a point of the icon itself (inset by a few pixels)
     INSIDE_TL = { point = "TOPLEFT", relPoint = "TOPLEFT", dx = 2, dy = -2, inside = true },
     INSIDE_T = { point = "TOP", relPoint = "TOP", dx = 0, dy = -2, inside = true },
     INSIDE_TR = { point = "TOPRIGHT", relPoint = "TOPRIGHT", dx = -2, dy = -2, inside = true },
@@ -31,11 +25,9 @@ local ZONES = {
     INSIDE_BL = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", dx = 2, dy = 2, inside = true },
     INSIDE_B = { point = "BOTTOM", relPoint = "BOTTOM", dx = 0, dy = 2, inside = true },
     INSIDE_BR = { point = "BOTTOMRIGHT", relPoint = "BOTTOMRIGHT", dx = -2, dy = 2, inside = true },
-    -- ABOVE: text's bottom edge anchored to icon's top
     ABOVE_L = { point = "BOTTOMLEFT", relPoint = "TOPLEFT", dx = 0, dy = 4 },
     ABOVE_C = { point = "BOTTOM", relPoint = "TOP", dx = 0, dy = 4 },
     ABOVE_R = { point = "BOTTOMRIGHT", relPoint = "TOPRIGHT", dx = 0, dy = 4 },
-    -- BELOW: text's top edge anchored to icon's bottom
     BELOW_L = { point = "TOPLEFT", relPoint = "BOTTOMLEFT", dx = 0, dy = -4 },
     BELOW_C = { point = "TOP", relPoint = "BOTTOM", dx = 0, dy = -4 },
     BELOW_R = { point = "TOPRIGHT", relPoint = "BOTTOMRIGHT", dx = 0, dy = -4 },
@@ -58,13 +50,12 @@ BR.TextPositions.Items = {
     "statLabel",
     "badge",
     "stackCount",
-    "petLabel", -- anchors the pet name; the family and extra stack sit below it
+    "petLabel", -- Anchors the pet name. The family and the extra stack sit below it.
 }
 
--- Two-axis decomposition of zone names. The UI presents "Vertical" and
--- "Align" dropdowns instead of a 5x3 picker widget. The zone strings are
--- asymmetric ("INSIDE_T" = top-center, "INSIDE_TL" = top-left); the maps below
--- hide that from callers.
+-- The UI picks a zone with a "Vertical" and an "Align" dropdown. The zone names are
+-- not symmetric ("INSIDE_T" is top center, "INSIDE_TL" is top left), so the maps below
+-- hide them from callers.
 
 BR.TextPositions.VERTICAL_OPTIONS = {
     { value = "ABOVE", labelKey = "Options.TextPositions.Vertical.Above" },
@@ -105,8 +96,8 @@ function BR.TextPositions.ToVA(zone)
     return va.vertical, va.align
 end
 
----Recompose a zone string from (vertical, align). Falls back to INSIDE_C on
----missing/unknown axis values.
+---Recompose a zone string from (vertical, align). Falls back to INSIDE_C for a
+---missing or unknown axis value.
 ---@param vertical string
 ---@param align string
 ---@return string zone
@@ -185,8 +176,8 @@ function BR.TextPositions.Get(item)
     return DEFAULT_ZONES[item] or "INSIDE_C", 0, 0
 end
 
----Anchor a FontString (or texture) using a zone + user nudge.
----@param region table The Region (FontString/Texture) to anchor
+---Anchor a region to a zone of the icon, plus the user nudge.
+---@param region table A FontString or a Texture
 ---@param frame table The parent icon frame
 ---@param zone string Zone name (see ZONES)
 ---@param offsetX number?

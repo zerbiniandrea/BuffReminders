@@ -7,8 +7,6 @@ if BR.CLIENT ~= BR.ClientType.Retail then
 end
 local L = BR.L
 
--- Lookup tables of known consumable item IDs, keyed by consumable type.
-
 ---@class ConsumableItemInfo
 ---@field label? string Stat abbreviation drawn on the icon
 ---@field badge? string Bottom-left overlay text
@@ -188,7 +186,7 @@ local ITEMS = {
         [275267] = { label = L["Label.Feast"], badge = L["Badge.Hearty"], placed = true }, -- Hearty Amani Cornucopia
         [275268] = { label = L["Label.Feast"], badge = L["Badge.Hearty"], placed = true }, -- Hearty Loa's Gathering
         [275269] = { label = L["Label.Feast"], badge = L["Badge.Hearty"], placed = true }, -- Hearty Feast of Knowledge
-        -- Recovery-only (no Well Fed buff, just health/mana restore). Not tracked, listed here for reference.
+        -- Recovery food without a Well Fed buff. The addon does not track it.
         -- [260264] = true, -- Quel'Danas Rations
         -- [260275] = true, -- Mukleech Curry
         -- [260276] = true, -- Akil'stew
@@ -260,7 +258,6 @@ local ITEMS = {
         [241318] = { badge = L["Badge.Cauldron"], priority = 2, placed = true }, -- Cauldron of Sin'dorei Flasks (quality 2)
         [241319] = { badge = L["Badge.Cauldron"], priority = 2, placed = true }, -- Cauldron of Sin'dorei Flasks
     },
-    -- Rune order: Midnight > TWW > Dragonflight > Shadowlands
     rune = {
         -- Tidesworn is conjured and free, so it spends before Void-Touched
         [274797] = { priority = 1 }, -- Tidesworn Augment Rune (Midnight, CN-only)

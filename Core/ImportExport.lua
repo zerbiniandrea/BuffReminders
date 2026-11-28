@@ -8,20 +8,17 @@ local BR = ns
 
 local LibDeflate = LibStub:GetLibrary("LibDeflate")
 
--- Prefix scheme: !BR_<TAG>_<payload> where TAG is one or more letters.
--- Legacy strings (!BR_<base64>) have no tag; standard base64 never contains '_',
--- so the tagged-pattern match is unambiguous. Neither does the print encoding
--- (a-z A-Z 0-9 and parentheses), so a tag of more than one letter stays
--- unambiguous too: the payload holds no second '_' for the greedy match to eat.
+-- Prefix scheme: !BR_<TAG>_<payload>, with a tag of one or more letters. A legacy
+-- string (!BR_<base64>) has no tag. Neither base64 nor the print encoding contains
+-- '_', so the greedy tag match cannot eat into the payload.
 local LEGACY_PREFIX = "!BR_"
 local COMPRESSED_PREFIX = "!BR_C_"
 local CUSTOM_BUFF_PREFIX = "!BR_CB_"
 local TAG_PATTERN = "^!BR_(%a+)_(.*)$"
 local DEFLATE_CONFIG = { level = 9 }
 
--- Shareable profile settings with no entry in BR.defaults. A profile string carries
--- these keys too, and an import replaces them. Runtime memory (rememberedConsumables)
--- stays local.
+-- Shareable profile keys with no entry in BR.defaults. An import replaces them too.
+-- rememberedConsumables is runtime memory and stays local.
 local EXTRA_PROFILE_KEYS = {
     "customBuffs",
     "detachedIcons",
@@ -53,9 +50,7 @@ local function DeepCopy(orig)
     return copy
 end
 
--- Detect the format of a prefixed import string.
--- Returns (payload, tag) or (nil, nil) if the prefix is missing. The caller
--- resolves the tag through TAGS; "" is the legacy untagged form.
+-- Returns (payload, tag), or nil if the prefix is missing. The tag "" is the legacy untagged form.
 local function StripPrefix(str)
     local tag, payload = str:match(TAG_PATTERN)
     if tag then
@@ -67,8 +62,7 @@ local function StripPrefix(str)
     return nil, nil
 end
 
--- Serialize a Lua table to a deflate-compressed, print-encoded payload (no prefix).
--- On failure, returns nil and the error text.
+-- Returns a deflate-compressed, print-encoded payload without a prefix, or nil and the error text.
 local function SerializeTable(tbl)
     local success, cbor = pcall(C_EncodingUtil.SerializeCBOR, tbl)
     if not success then
@@ -81,7 +75,6 @@ local function SerializeTable(tbl)
     return LibDeflate:EncodeForPrint(compressed)
 end
 
--- Deserialize a prefixed import string back to a Lua table.
 -- expectedKind rejects a valid string that carries the wrong kind of data.
 local function DeserializeTable(str, expectedKind)
     if not str or str:trim() == "" then
@@ -128,7 +121,7 @@ local function DeserializeTable(str, expectedKind)
     return data
 end
 
--- If sourceProfile is provided, exports from that table instead of the active profile.
+-- sourceProfile defaults to the active profile.
 local function ExportSettings(sourceProfile)
     local defaults = BR.defaults
     local prof = sourceProfile or BR.profile
@@ -172,9 +165,7 @@ local function ImportSettings(prefixedStr)
         return false, "Invalid data: migration failed (" .. tostring(migrateErr) .. ")"
     end
 
-    -- Wipe all exportable keys first so import is a full replacement, not a merge.
-    -- This ensures keys present in the current profile but absent from the import
-    -- string are cleared (e.g. old customBuffs, disabled enabledBuffs entries).
+    -- An import is a full replacement, so a key that the string leaves out is cleared.
     for key in pairs(defaults) do
         if key ~= "minimap" then
             BR.profile[key] = nil
@@ -194,13 +185,12 @@ end
 -- ============================================================================
 -- SINGLE CUSTOM BUFF
 -- ============================================================================
--- A custom buff is self-contained, so one entry travels on its own. The stored
--- key never travels with it: an import assigns a fresh key, which keeps the
--- imported entry separate from whatever the profile already holds.
+-- One custom buff travels on its own. The stored key stays behind: an import
+-- assigns a new key, so the entry stays separate from the entries of the profile.
 --
 -- An import string is untrusted input. Only the fields listed here reach the
--- profile, each one checked against the value domain its editor writes. That
--- matters most for castMacro: a click action runs what the string carries.
+-- profile, each one checked against the values that its editor writes. A click
+-- action runs castMacro as the string gives it.
 
 local floor = math.floor
 local strtrim = strtrim
@@ -449,19 +439,17 @@ end
 -- PUBLIC API (for external addon integration)
 -- ============================================================================
 
---- PUBLIC API - used by Wago UI and other external addons. Do not remove or rename.
---- Export settings to a prefixed string that can be imported by other addons.
---- If profileKey is nil or matches the active profile, exports the active profile.
---- Otherwise reads from AceDB's raw saved variables.
---- @param profileKey string|nil Optional profile name to export
---- @return string|nil Encoded settings string with !BR_C_ prefix, or nil on error
---- @return string|nil Error message if export failed
+--- PUBLIC API for Wago UI and other external addons. Do not remove or rename.
+--- A profileKey other than the active profile exports the raw saved profile.
+--- @param profileKey string|nil Profile name to export
+--- @return string|nil Settings string with the !BR_C_ prefix, or nil on error
+--- @return string|nil Error message
 function BuffReminders:Export(profileKey)
     local sourceProfile
     if profileKey and BR.aceDB and profileKey ~= BR.aceDB:GetCurrentProfile() then
         local rawProfile = BR.aceDB.sv and BR.aceDB.sv.profiles and BR.aceDB.sv.profiles[profileKey]
         if rawProfile then
-            -- Wrap raw SV table with defaults so unset keys resolve the same as the active profile
+            -- The defaults fill the unset keys, as AceDB does for the active profile.
             local profileDefaults = BR.aceDB.defaults and BR.aceDB.defaults.profile
             if profileDefaults then
                 sourceProfile = setmetatable({}, {
@@ -477,28 +465,25 @@ function BuffReminders:Export(profileKey)
                 sourceProfile = rawProfile
             end
         end
-        -- If rawProfile is nil, sourceProfile stays nil -> exports active profile (backward compat)
+        -- An unknown profileKey exports the active profile.
     end
 
     return ExportSettings(sourceProfile)
 end
 
---- PUBLIC API - used by Wago UI and other external addons. Do not remove or rename.
---- Import settings from a prefixed string. Accepts both legacy (!BR_) and compressed
---- (!BR_C_) formats; the format is detected from the prefix tag.
---- If profileKey is provided, creates or switches to that profile before applying.
+--- PUBLIC API for Wago UI and other external addons. Do not remove or rename.
+--- Accepts the legacy (!BR_) and the compressed (!BR_C_) formats.
+--- A profileKey creates or switches to that profile before the import.
 --- @param importString string The encoded settings string
---- @param profileKey string|nil Optional profile name to import into
---- @return boolean success Whether the import succeeded
---- @return string|nil error Error message if import failed
+--- @param profileKey string|nil Profile name to import into
+--- @return boolean success
+--- @return string|nil error Error message
 function BuffReminders:Import(importString, profileKey)
     if not importString or type(importString) ~= "string" then
         return false, "Invalid import string"
     end
 
-    -- Validate the prefix before any profile mutation so a malformed string, or
-    -- one that carries a single custom buff, cannot create or switch profiles as
-    -- a side effect.
+    -- The prefix check runs first, so a malformed or custom-buff string cannot create or switch a profile.
     local _, tag = StripPrefix(importString)
     local spec = tag and TAGS[tag]
     if not spec then
@@ -508,8 +493,7 @@ function BuffReminders:Import(importString, profileKey)
         return false, "Wrong string type: expected profile, got " .. spec.kind
     end
 
-    -- BatchOperation suppresses the intermediate refresh from SetProfile, so one
-    -- RefreshAfterProfileChange runs after the data is applied.
+    -- BatchOperation suppresses the refresh of SetProfile, so one refresh runs after the import.
     local importSuccess, importErr
     BR.Profiles.BatchOperation(function()
         -- AceDB:SetProfile creates the profile if it does not exist.
@@ -525,11 +509,10 @@ function BuffReminders:Import(importString, profileKey)
     return true
 end
 
---- PUBLIC API - Decode an import string without applying it.
---- Accepts both legacy (!BR_) and compressed (!BR_C_) formats.
+--- PUBLIC API - Decode a profile string without applying it.
 --- @param importString string The encoded settings string
---- @return table|nil data Decoded settings table, or nil on error
---- @return string|nil error Error message if decode failed
+--- @return table|nil data Decoded settings, or nil on error
+--- @return string|nil error Error message
 function BuffReminders:DecodeProfileString(importString)
     if not importString or type(importString) ~= "string" then
         return nil, "Invalid import string"
@@ -570,7 +553,7 @@ function BuffReminders:GetProfileKeys()
     return result
 end
 
---- PUBLIC API - Return the key of the currently active profile.
+--- PUBLIC API - Return the key of the active profile.
 --- @return string
 function BuffReminders:GetCurrentProfileKey()
     return BR.Profiles.GetActiveProfileName()
@@ -586,7 +569,7 @@ function BuffReminders:SetProfile(profileKey)
 end
 
 -- ============================================================================
--- WagoUI Pack API (thin wrappers matching expected method names)
+-- WagoUI Pack API: the method names that the pack expects
 -- ============================================================================
 
 function BuffReminders:ExportProfile(profileKey)

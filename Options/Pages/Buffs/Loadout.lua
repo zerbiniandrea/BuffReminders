@@ -9,15 +9,8 @@ end
 -- ============================================================================
 -- LOADOUT REMINDERS PAGE
 -- ============================================================================
--- List of user-defined loadout reminders, one row per rule. Add and edit open
--- BR.Options.Dialogs.LoadoutReminder.Show.
---
--- Built on the shared BR.Options.Helpers.ListEditor skeleton: rows flow in the
--- page's own scroll container, with no nested scroll box. This page supplies
--- only the data source (getItems) and the row content (fillRow).
---
--- Display styling for the loadout category lives on the Categories page's
--- Loadout tab. This page is only the rule-list editor.
+-- The rule-list editor of the loadout reminders. The styling of the category is on its
+-- Categories tab.
 
 local L = BR.L
 local Components = BR.Components
@@ -149,7 +142,6 @@ local function FillRowBody(body, key, rule, onEdit, onDelete)
     end
 end
 
--- Sorted {key, rule} list of the user's loadout reminders, alphabetized by name.
 local function GetSortedRules()
     local rules = BR.profile.loadoutReminders or {}
     local items = {}

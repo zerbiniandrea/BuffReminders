@@ -5,12 +5,8 @@ local BR = ns
 -- ============================================================================
 -- CATEGORIES PAGE (tab strip)
 -- ============================================================================
--- One surface for per-category display configuration. Each tab composes its
--- sections through _Template.lua. The Custom and Loadout tabs carry only the
--- styling sections, because their list editors are separate sidebar pages.
---
--- A tab body is built on first activation and then cached. A tab switch toggles
--- visibility and re-syncs the components with RefreshAll.
+-- Each tab composes its sections through _Template.lua. A tab body builds on its first
+-- activation and stays. A tab switch toggles visibility and calls RefreshAll.
 
 local L = BR.L
 local Components = BR.Components
@@ -19,11 +15,9 @@ local COL_PADDING = BR.Options.Constants.COL_PADDING
 local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 local SCROLLBAR_WIDTH = BR.Options.Constants.SCROLLBAR_WIDTH
 
--- Externals is not in CATEGORY_ORDER - that list drives frame creation, default
--- seeding and the visibility matrix, none of which apply to a Blizzard-rendered
--- container. It is appended here so its appearance still lives where every other
--- category's does, and its tab body comes from a standalone section rather than
--- the shared template.
+-- Externals is not in CATEGORY_ORDER, because no consumer of that list applies to a
+-- Blizzard-rendered container.
+-- Its tab body is a standalone section, not the shared template.
 local EXTERNALS_TAB = "externals"
 local TAB_CATEGORIES = {}
 for _, cat in ipairs(BR.AVAILABLE_CATEGORIES) do
@@ -38,8 +32,7 @@ local TAB_GAP = 4
 local ARROW_W = 16
 -- Bottom padding the terminal appearance section leaves under the tab body.
 local APPEARANCE_PADDING = 16
--- How far below the content top the tab strip sits (positive magnitude, matching
--- every other page's top padding). PAGE_TOP_PADDING is negative, so negate it.
+-- Distance of the tab strip below the content top. PAGE_TOP_PADDING is negative.
 local STRIP_TOP = -PAGE_TOP_PADDING
 
 local ARROW_IDLE = { 0.7, 0.7, 0.7, 1 }
@@ -119,8 +112,8 @@ local function Build(content, scrollFrame)
         frame:SetPoint("TOPLEFT", 0, -(STRIP_TOP + TAB_STRIP_H))
         frame:SetSize(contentWidth, 400)
 
-        -- This section IS the tab body. It keeps the same terminal-section
-        -- contract: it sizes the tab frame, then it notifies the page.
+        -- This section is the whole tab body. Like the last template section, it sizes
+        -- the tab frame and then notifies the page.
         if cat == EXTERNALS_TAB then
             local layout = Components.VerticalLayout(frame, { x = COL_PADDING, y = PAGE_TOP_PADDING })
             BR.Options.BuffSections.ExternalsAppearance({
@@ -160,14 +153,9 @@ local function Build(content, scrollFrame)
         UpdatePageHeight()
     end
 
-    -- Sticky tab strip. The parent is the scroll viewport, not the scrolling
-    -- content child, so the strip stays pinned to the top while the tab body
-    -- scrolls under it. An opaque mask that matches the panel body hides the
-    -- content behind the tabs, and the strip sits above the scroll child so it
-    -- paints on top. The content child reserves STRIP_TOP + TAB_STRIP_H of top
-    -- padding, so no content starts hidden under the strip. The right edge stops
-    -- short by the scrollbar column, which the content is inset by, so the mask
-    -- never paints over the scrollbar and never blocks its clicks.
+    -- The strip parents to the scroll viewport, so it stays pinned while the tab body
+    -- scrolls under it. The right edge stops before the scrollbar column, so the mask
+    -- never covers the scrollbar or blocks its clicks.
     local strip = CreateFrame("Frame", nil, scrollFrame)
     strip:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
     strip:SetPoint("TOPRIGHT", scrollFrame, "TOPRIGHT", -SCROLLBAR_WIDTH, 0)
@@ -176,7 +164,7 @@ local function Build(content, scrollFrame)
 
     local mask = strip:CreateTexture(nil, "BACKGROUND")
     mask:SetAllPoints(strip)
-    -- The mask hides content that scrolls under the strip, so it matches the panel body.
+    -- An opaque mask in the panel body color hides the content under the strip.
     BR.SetThemeColorTexture(mask, BR.Theme.stripMask)
 
     -- Translated labels can make the row wider than the strip. Then the row
@@ -202,7 +190,7 @@ local function Build(content, scrollFrame)
         tabRights[cat] = rowWidth
         tabHeight = tab:GetHeight()
         if cat == EXTERNALS_TAB then
-            -- A corner badge: the tab padding is too narrow for a dot after the text.
+            -- A corner badge, because the tab padding is too narrow for a dot after the text.
             local dot = BR.Options.WhatsNew.AttachDot(tab.text, "externals.casterName")
             dot:ClearAllPoints()
             dot:SetSize(8, 8)

@@ -82,11 +82,10 @@ local function IsCategoryVisibleForContent(category, skipReadyCheck)
             return false
         end
     end
-    -- Hide category when PvP match is active (past prep phase)
     if contentType == "pvp" and not GameContext.IsPvPPrepPhase() and visibility.hideInPvPMatch then
         return false
     end
-    -- Per-category ready check filter (skipped when caller handles ready check independently)
+    -- A caller with its own ready check gate passes skipReadyCheck.
     if not skipReadyCheck then
         local catSettings = db.categorySettings and db.categorySettings[category]
         if catSettings and catSettings.showOnlyOnReadyCheck and not GameContext.IsInReadyCheck() then
@@ -106,7 +105,7 @@ local function IsCustomBuffVisibleForContent(buff)
     local lc = buff.loadConditions
     if not lc then
         return true
-    end -- nil = show everywhere
+    end
 
     local contentType = GetCurrentContentType()
     if lc[contentType] == false then
@@ -139,11 +138,9 @@ local function IsCustomBuffVisibleForContent(buff)
     return true
 end
 
--- Loadout rule "scope" -> the content type its content must equal. Gear/talents
--- lock once a key or match starts, so scope is just the content bucket (no
--- per-difficulty granularity). "dungeon" covers every dungeon difficulty incl.
--- Mythic+; arena/battleground both live under "pvp" and split on instance type;
--- "delve" lives under "scenario" and splits on difficulty key.
+-- Loadout rule scope -> the required content type. Gear and talents lock once a key or
+-- a match starts, so a scope has no difficulty filter. Arena and battleground share
+-- "pvp", and delve shares "scenario", so these scopes also match the difficulty key.
 local LOADOUT_SCOPE_CONTENT = {
     openWorld = "openWorld",
     raid = "raid",
@@ -153,10 +150,7 @@ local LOADOUT_SCOPE_CONTENT = {
     battleground = "pvp",
 }
 
----Whether a loadout rule is visible for the current content. Rules store a
----player-facing `scope` (openWorld / dungeon / delve / raid / arena / battleground) plus an optional
----instance allow-list and a `readyCheckOnly` gate. Scope captures intent directly,
----so there is no deny-list to infer.
+---Whether the `scope` and the `readyCheckOnly` gate of a loadout rule allow the current content.
 ---@param rule LoadoutRule
 ---@return boolean
 local function IsLoadoutRuleVisibleForContent(rule)
@@ -178,8 +172,6 @@ local function IsLoadoutRuleVisibleForContent(rule)
         if GetCurrentContentType() ~= needContent then
             return false
         end
-        -- Arena and battleground share the "pvp" content type; split on diff key.
-        -- Delves share the "scenario" content type with Torghast etc.; split too.
         if scope == "arena" then
             if GetCurrentDifficultyKey() ~= "arena" then
                 return false
@@ -203,7 +195,7 @@ local function IsLoadoutRuleVisibleForContent(rule)
 end
 
 ---Whether a free consumable is visible under its override visibility settings
----@param db table Database settings
+---@param db table The profile
 ---@return boolean
 local function IsFreeConsumableVisible(db)
     if GameContext.IsInVehicle() then
@@ -225,7 +217,7 @@ local function IsFreeConsumableVisible(db)
             return false
         end
     end
-    -- PvP match hiding follows the consumable category's setting
+    -- The PvP match toggle of the consumable category applies.
     if contentType == "pvp" and not GameContext.IsPvPPrepPhase() then
         local catVis = db.categoryVisibility and db.categoryVisibility.consumable
         if catVis and catVis.hideInPvPMatch then

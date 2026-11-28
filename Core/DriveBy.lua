@@ -132,7 +132,7 @@ local function TargetHasAura(auraIDs)
     return state ~= NO_AURA, state == OWN_AURA
 end
 
----An aura on the target makes the cast fail.
+---True when an aura on the target makes the cast fail.
 ---@param castBlocked? fun(unit: string): boolean
 ---@return boolean
 local function TargetBlocked(castBlocked)

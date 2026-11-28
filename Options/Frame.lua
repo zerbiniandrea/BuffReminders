@@ -5,10 +5,7 @@ local BR = ns
 -- ============================================================================
 -- OPTIONS PANEL SHELL
 -- ============================================================================
--- Builds the panel chrome and a sidebar nav that lazily builds and swaps page
--- content.
---
--- Each page is registered as BR.Options.Pages.<id> = { title, Build = fn(content), showMasqueBanner = bool }.
+-- The panel chrome and a sidebar nav that builds a page on its first visit.
 -- The header search box filters the SEARCH_PAGE_ID page through its Search(text) function.
 
 local max, min = math.max, math.min
@@ -95,9 +92,8 @@ local function CreateNewProfile(name)
     if name == "" then
         return
     end
-    -- New profiles start blank: SetProfile on a fresh name creates an empty
-    -- profile and fires OnProfileChanged -> RefreshAfterProfileChange, which
-    -- fills in defaults. No CopyProfile, so it does not clone the current one.
+    -- SetProfile on a new name creates an empty profile, which the defaults fill.
+    -- The new profile does not copy the current one.
     BR.aceDB:SetProfile(name)
     if BR.Options.RefreshProfileDropdown then
         BR.Options.RefreshProfileDropdown()
@@ -191,9 +187,7 @@ local function CreateSidebarGroupHeader(parent, text)
     return header
 end
 
--- A small red notification dot pinned to the right of a sidebar label (page
--- button or group header). It stays hidden until unacknowledged new features
--- exist.
+-- The what's-new dot right of a sidebar label. It starts hidden.
 local NOTIFY_DOT_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\dot.tga"
 local NOTIFY_DOT_COLOR = { 0.88, 0.42, 0.40 }
 local function AttachNotificationDot(anchorLabel)
@@ -416,14 +410,13 @@ local function CreateOptionsPanel()
     })
     panel:Hide()
 
-    -- EditBox tracker so panel-wide hide clears focus. Components owns the
-    -- pruning; every edit box a factory builds lands here, dialogs included.
+    -- Every edit box that a factory builds lands here, in dialogs too, so a panel hide clears focus.
     local panelEditBoxes = {}
     Components.SetEditBoxesRef(panelEditBoxes)
     panel:SetScript("OnHide", function()
         Components.ClearEditBoxFocus()
         BR.HideOptionsTooltip()
-        -- A panel close acknowledges this release's additions. Persist first,
+        -- A panel close acknowledges the additions of this release. Persist first,
         -- then recompute the snapshot, so the next open shows no dots.
         BR.Options.WhatsNew.MarkSeen()
         BR.Options.WhatsNew.Refresh()
@@ -609,8 +602,6 @@ local function CreateOptionsPanel()
     -- ====================================================================
     -- CONTENT AREA
     -- ====================================================================
-    -- Each page gets its own ScrollableContainer. The page content is built
-    -- lazily, on the first navigation to that page.
     local contentArea = CreateFrame("Frame", nil, panel)
     contentArea:SetPoint("TOPLEFT", headerSep, "BOTTOMLEFT", SIDEBAR_WIDTH + 6, 0)
     contentArea:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -COL_PADDING + 4, PANEL_BOTTOM_MARGIN)
@@ -619,7 +610,6 @@ local function CreateOptionsPanel()
     local pageBuilt = {} -- pageId -> bool
     local activePageId = nil
 
-    -- Banner (Masque) - only visible on pages that flag showMasqueBanner.
     local masqueBanner
     local UpdateBannerLayout
 
@@ -726,14 +716,14 @@ local function CreateOptionsPanel()
                     sidebarButtons[pageId] = btn
                     pageDots[pageId] = AttachNotificationDot(btn.label)
                     sidebarY = sidebarY - 24
-                    -- Pre-create the page container so masque banner refresh / page-show events work.
+                    -- ActivatePage shows and builds only pages that have a container.
                     CreatePageContainer(pageId)
                     if not firstPageId then
                         firstPageId = pageId
                     end
                 end
             end
-            sidebarY = sidebarY - 6 -- group gap
+            sidebarY = sidebarY - 6
         end
     end
 
@@ -783,8 +773,8 @@ local function CreateOptionsPanel()
     -- ====================================================================
     -- Both are global mode toggles, so they stay reachable from every page.
     local FOOTER_WIDTH = SIDEBAR_WIDTH - 24
-    local FOOTER_PAD = 10 -- symmetric gap above the cluster (below the divider) and below it (to the sidebar edge)
-    local UNLOCK_ACCENT = { 0.95, 0.55, 0.2 } -- orange = "edit mode", matching the anchor hint banner
+    local FOOTER_PAD = 10 -- gap from the toggles up to the divider and down to the sidebar edge
+    local UNLOCK_ACCENT = { 0.95, 0.55, 0.2 } -- the orange of the anchor hint banner
 
     local testToggle = CreateFooterToggle(sidebar, {
         accent = BR.Colors.Accent,
@@ -884,8 +874,6 @@ local function ShowOptions()
         optionsPanel = CreateOptionsPanel()
     end
     if not optionsPanel:IsShown() then
-        -- The panel's OnShow calls Components.RefreshAll(), which re-syncs the
-        -- Lock and Test footer toggles. No explicit refresh is needed here.
         optionsPanel:Show()
     end
 end

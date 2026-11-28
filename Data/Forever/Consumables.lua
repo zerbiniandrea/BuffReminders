@@ -6,7 +6,7 @@ if BR.CLIENT ~= BR.ClientType.Forever then
     return
 end
 
--- Food items list every food of every level that gives a food buff.
+-- The food list holds every food of any level that gives a food buff.
 ---@type table<string, table<number, ConsumableItemInfo|boolean>>
 local ITEMS = {
     food = {

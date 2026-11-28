@@ -15,39 +15,29 @@ local _, playerClass = UnitClass("player")
 local STANCE_RULES = BR.BuffData.stanceRules
 local NO_STANCE = BR.NO_STANCE
 
--- Priest shadow forms. Shadowform is the only stance shadow priests can take;
--- Voidform is a temporary aura that visually replaces it. The stance bar API
--- works in restricted contexts (combat/encounter/M+) where aura queries fail
--- for non-whitelisted spells, so the stance bar is read directly.
+-- Voidform is a temporary form that takes the stance bar slot of Shadowform.
 local SHADOWFORM = BR.SHADOWFORM_SPELL_ID
 local VOIDFORM = 194249
 
--- Travel-family shapeshift form IDs (GetShapeshiftFormID): ground Travel and
--- Mount Form both report 3, Aquatic reports 4, Flight reports 27. Every variant
--- shares spell 783 except Mount Form (210053), so this table keys off the engine
--- form category instead of the spell. That covers any Mount Form appearance
--- variant. None of these collide with combat forms (Cat 1, Bear 5, Dire Bear 8, Moonkin 31).
--- Used to suppress the wrong-form reminder during travel.
+-- GetShapeshiftFormID values of the travel family. The table keys on the form ID,
+-- because Mount Form (210053) has its own spell and every other variant shares 783.
 local DRUID_TRAVEL_FORM_IDS = {
     [3] = true, -- ground Travel Form + Mount Form
     [4] = true, -- Aquatic Form
     [27] = true, -- Flight Form
 }
 
--- Shapeshift/stance cache: the active stance and the derived priest shadowform
--- and stance icon values, all invalidated together by InvalidateStanceCache.
--- `false` on a field = computed and absent; nil = not yet computed.
+-- `false` on a field = computed and absent, nil = not yet computed.
 ---@class StanceCache
 ---@field currentStanceIcon number|false|nil  -- false = unstanced
 ---@field shadowFormActive boolean|nil
----@field activeSpellID number|false|nil        -- false = unstanced; nil = not computed / transient
+---@field activeSpellID number|false|nil        -- false = unstanced, nil = not computed or transient
 ---@field barSpells table<number, true>|nil      -- spell IDs of the stance bar slots
 ---@type StanceCache
 local stanceCache = {}
 
----Resolve the active stance's spell ID, or nil if unstanced/unresolved (cached).
----Unstanced (form 0) is a stable result and cached as `false`; a form set but
----with unresolved spell data is a transient load state left uncached to retry.
+---Spell ID of the active stance, or nil if unstanced or unresolved. A form with
+---unresolved spell data is a transient load state and stays uncached.
 ---@return number?
 local function GetActiveStanceSpellID()
     if stanceCache.activeSpellID ~= nil then
@@ -149,9 +139,8 @@ function BuffState.GetCurrentStanceIcon()
     return stanceCache.currentStanceIcon or nil
 end
 
----Whether the priest is currently in Shadowform (or Voidform, which lives in
----the same stance bar slot). Cached. Reliable in restricted contexts because
----the stance API is unaffected by combat/encounter/M+ aura restrictions.
+---Whether the priest is in Shadowform or Voidform. Safe to call in restricted
+---contexts, because the aura restrictions do not apply to the stance API.
 ---@return boolean
 function BuffState.IsShadowFormActive()
     if stanceCache.shadowFormActive ~= nil then
@@ -163,8 +152,7 @@ function BuffState.IsShadowFormActive()
     end
     local activeSpellID = GetActiveStanceSpellID()
     if not activeSpellID then
-        -- Form 0 = no shadowform (cache). A non-zero form with unresolved spell
-        -- data is a transient load state: return the safe default and retry.
+        -- A form with unresolved spell data reads as Shadowform until it resolves.
         if GetShapeshiftForm() == 0 then
             stanceCache.shadowFormActive = false
             return false
@@ -200,7 +188,6 @@ function BuffState.GetExpectedDruidFormID()
     return STANCE_RULES.DRUID.castID()
 end
 
----Invalidate all stance caches (active stance, stance icon, priest shadowform).
 function BuffState.InvalidateStanceCache()
     wipe(stanceCache)
 end

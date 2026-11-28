@@ -161,10 +161,7 @@ GameContext.GetPlayerRole = GetPlayerRole
 -- INSTANCE CONTEXT
 -- ============================================================================
 
--- Instance/content context cache: everything derived from the current zone lives
--- in ONE table because it all shares one lifecycle. Fields populate lazily and
--- InvalidateInstanceCache clears the whole table with a single wipe, so a
--- newly added derived field can never be forgotten in the invalidator.
+-- Each value derived from the current zone shares one lifecycle, so one wipe clears them all.
 ---@class InstanceCache
 ---@field contentType ContentType?
 ---@field instanceType string?   -- raw WoW instanceType
@@ -173,8 +170,8 @@ GameContext.GetPlayerRole = GetPlayerRole
 ---@field instanceID number?     -- GetInstanceInfo instanceID
 ---@field activeChallenge number? -- active challenge map ID (keystone)
 ---@field difficultyKey string?  -- mapped difficulty key (only valid keys are cached)
----@field competitivePvP boolean? -- arena or rated BG
----@field legacyInstance boolean? -- legacy loot mode (populated with contentType)
+---@field competitivePvP boolean? -- arena or rated battleground
+---@field legacyInstance boolean? -- legacy loot mode, set with contentType
 local instanceCache = {}
 
 local CONTENT_DIFFICULTY_TABLES = BR.BuffData.instanceContent.difficultyIDs
@@ -185,10 +182,8 @@ local function GetContentType()
         return instanceCache.contentType
     end
 
-    -- Stash the raw GetInstanceInfo identity for reuse - same lifecycle, cleared
-    -- together in InvalidateInstanceCache. The identity fields freeze with the
-    -- content type: a transient nil name at populate time relies on the post-load
-    -- invalidation events to repopulate.
+    -- The identity fields freeze with the content type. A transient nil name waits for
+    -- the post-load invalidation events.
     local instName, _, difficultyID, _, _, _, _, instanceID = GetInstanceInfo()
     instanceCache.instanceName = instName
     instanceCache.instanceID = instanceID
@@ -198,7 +193,7 @@ local function GetContentType()
             and C_ChallengeMode.GetActiveChallengeMapID()
         or nil
 
-    -- Check housing before instance type (housing zones can report as instanced)
+    -- A housing zone can report as instanced.
     if
         C_Housing
         and (
@@ -210,8 +205,7 @@ local function GetContentType()
         return "housing"
     end
 
-    -- Delves report inInstance=false but instanceType="scenario" and difficultyID=208;
-    -- check difficultyID first so they are correctly classified as scenarios.
+    -- A delve reports inInstance=false with difficultyID=208.
     if difficultyID == 208 then
         instanceCache.contentType = "scenario"
         return "scenario"
@@ -219,10 +213,8 @@ local function GetContentType()
 
     local inInstance, instanceType = IsInInstance()
     instanceCache.instanceType = instanceType
-    -- A difficultyID of 0 inside an instance is a transient loading-screen read
-    -- (GetDifficultyKey relies on retrying until it resolves); leave it
-    -- uncached so GetDifficultyID re-reads live until real data arrives.
-    -- Open world legitimately reports 0 and keeps the cached value.
+    -- Inside an instance, a difficultyID of 0 is a transient loading-screen read. It stays
+    -- uncached, so GetDifficultyID reads it live until it resolves. The open world reports 0.
     if inInstance and difficultyID == 0 then
         instanceCache.difficultyID = nil
     end
@@ -247,9 +239,8 @@ local function GetContentType()
     return contentType
 end
 
----Raw difficultyID from GetInstanceInfo, cached alongside the content type
----(nil cache = not yet computed, or a transient in-instance 0 left unresolved;
----GetInstanceInfo itself never returns nil here).
+---Raw difficultyID from GetInstanceInfo. A nil cache means not yet read, or a transient 0
+---inside an instance.
 ---@return number
 local function GetDifficultyID()
     local id = instanceCache.difficultyID
@@ -257,8 +248,7 @@ local function GetDifficultyID()
         GetContentType() -- populates instanceCache.difficultyID (unless transient)
         id = instanceCache.difficultyID
         if id == nil then
-            -- Content type already cached while the difficulty read was still
-            -- transient: retry live until it resolves, then cache.
+            -- The content type is cached, but the difficulty read was transient.
             id = select(3, GetInstanceInfo())
             if id ~= 0 then
                 instanceCache.difficultyID = id
@@ -268,8 +258,7 @@ local function GetDifficultyID()
     return id or 0
 end
 
----Instance identity from GetInstanceInfo plus the active challenge map ID,
----cached alongside the content type (used by loadout instance filters).
+---Instance identity from GetInstanceInfo and the active challenge map ID, cached with the content type.
 ---@return string? name
 ---@return number? instanceID
 ---@return number? activeChallengeMapID
@@ -280,10 +269,9 @@ function GameContext.GetInstanceContext()
     return instanceCache.instanceName, instanceCache.instanceID, instanceCache.activeChallenge
 end
 
----Get the current difficulty key (cached)
----Only caches valid keys; returns nil (retried next call) if the API returns
----an unmapped difficultyID (e.g. 0 during a loading transition).
----@return string? difficultyKey or nil if not in a dungeon/raid or unknown difficulty
+---Only a mapped difficultyID is cached. An unmapped one, for example 0 on a loading screen,
+---returns nil and reads again on the next call.
+---@return string? difficultyKey nil for content without difficulty keys or for an unmapped difficulty
 local function GetDifficultyKey()
     if instanceCache.difficultyKey ~= nil then
         return instanceCache.difficultyKey
@@ -309,8 +297,6 @@ local function GetDifficultyKey()
     return nil
 end
 
----Check if the player is in competitive PvP (arena or rated battleground)
----Consumables flagged disabledInCompetitivePvP are hidden here.
 ---@return boolean
 local function IsInCompetitivePvP()
     if instanceCache.competitivePvP ~= nil then
@@ -326,8 +312,6 @@ local function IsInCompetitivePvP()
     return result
 end
 
----Check if the current zone qualifies for dungeon entry triggers
----(grouped dungeons only, excluding M+ and follower dungeons)
 ---@return boolean
 local function ShouldTriggerDungeonEntry()
     if IsAlone() then
@@ -340,7 +324,6 @@ local function ShouldTriggerDungeonEntry()
     return diffKey ~= "mythicPlus" and diffKey ~= "follower"
 end
 
----Check if the current instance is legacy content (cached alongside content type)
 ---@return boolean
 function GameContext.IsLegacyInstance()
     if instanceCache.legacyInstance == nil then
@@ -665,7 +648,6 @@ local EVENT_HANDLERS = {
     end,
 }
 
--- Each list is in alphabetical order of the cache ids.
 ---@type table<string, CacheId[]>
 local cachesByEvent = {}
 do

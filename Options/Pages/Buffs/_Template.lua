@@ -5,23 +5,12 @@ local BR = ns
 -- ============================================================================
 -- BUFF PAGE TEMPLATE (orchestrator)
 -- ============================================================================
--- Builds a per-category page by composing display sections in a fixed order.
--- This is the only builder for a category tab, so every tab gets the same top
--- padding and the same section rhythm. The caller declares a category and
--- optional resize hooks; the template decides which sections that category gets.
--- Per-category branches inside a section (raid-only / pet-only / consumable-only
--- widgets) live in that section file, not here.
---
--- The order answers one question per section: what the reminder shows, when it
--- shows, where it sits, how it looks, what is drawn on it, how it glows, and
--- what the mouse does. A category leaves out a section that has nothing for it,
--- but never moves one.
---
--- The template renders only "how this category displays". Per-buff toggling
--- lives on the All Buffs page.
---
--- Each section is a separate file because Lua 5.1 caps a closure at 60 upvalues.
--- One combined builder crosses that ceiling.
+-- The only builder of a category tab, so every tab gets the same top padding and section
+-- rhythm. The template picks the sections of a category. A per-category branch goes in
+-- the section file.
+-- The order answers one question per section: what the reminder shows, when it shows,
+-- where it sits, how it looks, what is drawn on it, how it glows, and what the mouse does.
+-- Each section is a separate file, because Lua 5.1 caps a closure at 60 upvalues.
 
 local Components = BR.Components
 
@@ -88,8 +77,7 @@ function Template.Build(content, scrollFrame, category, opts)
         Sections.ItemDisplay(ctx, layout)
     end
 
-    -- The user-authored categories carry styling only. Their entry lists and
-    -- per-entry config live on their own sidebar pages and dialogs.
+    -- The user-authored categories carry styling only. Their entry lists have their own pages.
     if not userAuthored then
         Sections.Visibility(ctx, layout)
         if HasExpiration(category) then

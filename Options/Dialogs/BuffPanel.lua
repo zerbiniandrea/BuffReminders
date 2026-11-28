@@ -5,14 +5,13 @@ local BR = ns
 -- ============================================================================
 -- PER-BUFF SETTINGS: DRAWER + EDITOR
 -- ============================================================================
--- Opened from an All Buffs row link. There are two surfaces.
---   * DRAWER - a popover anchored beside the row. It holds Sound, Detach, Show
---     where it applies, plus the buff's small special controls inline.
---   * EDITOR - a focused panel for the two buffs whose special section is a
---     full editor (poison priority columns, runeforge-per-spec tabs).
--- Enable is on neither surface: the All Buffs row checkbox owns it.
--- Chrome is built once, the body per open. Teardown must unregister every
--- holder that the body created. The drawer dismisses on click-away or ESC.
+-- An All Buffs row link opens one of two surfaces. The drawer is a popover
+-- beside the row with the small settings of the buff. The editor is a focused
+-- panel for a special section that is a full
+-- editor. Neither surface holds Enable, because the row checkbox owns it.
+-- The module builds the chrome one time and the body per open. Teardown must
+-- unregister every holder that the body created. Click-away or ESC dismisses
+-- the drawer.
 
 local L = BR.L
 local Components = BR.Components
@@ -132,7 +131,6 @@ local SHOW_MODELS = {
     end,
 }
 
--- Drawer / editor geometry.
 local DRAWER_W = 300
 local DRAWER_BODY_X = 14
 local DRAWER_BODY_TOP = 40
@@ -1867,8 +1865,8 @@ end
 
 -- ---- Shared row builders (write into the active `body` surface) ---------------
 
----The drawer takes a sound model rather than a buff key, so the Externals rows
----can reuse the row with their own storage.
+---The drawer takes a sound model, not a buff key, so a caller with its own
+---storage can reuse the row.
 ---@param key string
 ---@return table
 local function MakeBuffSoundModel(key)
@@ -2090,10 +2088,9 @@ local function EnsureDrawer()
     if drawer then
         return
     end
-    -- Click-away catcher: a transparent full-screen frame just under the drawer.
-    -- A click anywhere outside the drawer lands here and dismisses it. Kept at
-    -- the default (low) frame level so the sound dropdown's menu, which opens at
-    -- a higher level, stays clickable.
+    -- A click outside the drawer lands on this full-screen frame and dismisses
+    -- the drawer. The frame keeps the default frame level, so the menu of the
+    -- sound dropdown, at a higher level, stays clickable.
     catcher = CreateFrame("Frame", nil, UIParent)
     catcher:SetAllPoints(UIParent)
     catcher:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -2162,13 +2159,12 @@ local function EnsureDrawer()
     end)
 end
 
----Open the drawer with a body built by `fill`. Header, sizing and the slide-in
----are the same for every caller; only the body differs.
+---Open the drawer with a body built by `fill`, under the shared header.
 ---@param title string
 ---@param icon number|string|nil
 ---@param anchor? table Frame to anchor the drawer beside
 ---@param fill fun(layout: table, body: table, width: number, relayout: fun())
----@param width? number Card width; defaults to the one the per-buff cards use
+---@param width? number Card width, nil = the width of the per-buff cards
 local function OpenDrawer(title, icon, anchor, fill, width)
     EnsureDrawer()
     TearDownDrawerBody()
@@ -2278,8 +2274,7 @@ local function Show(info, anchor)
     end)
 end
 
----Open a sound-only drawer. Used by the Externals rows, whose entries have no
----other per-entry setting.
+---Open a sound-only drawer for an entry that has no other setting.
 ---@param info table { title, icon, model }
 ---@param anchor? table Frame to anchor the drawer beside (the row's glyph)
 local function ShowSound(info, anchor)
@@ -2291,8 +2286,7 @@ end
 BR.Options.Dialogs.BuffPanel = {
     Show = Show,
     ShowSound = ShowSound,
-    ---Open the drawer with a body of the caller's own. The Externals page uses this
-    ---for its custom entries, whose drawer holds more than a sound.
+    ---Open the drawer with a body of the caller's own, for an entry with more than a sound.
     OpenDrawer = OpenDrawer,
     HideDrawer = HideDrawer,
     ---Add the shared sound row to a drawer body. Valid only inside an OpenDrawer

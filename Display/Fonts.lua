@@ -20,7 +20,6 @@ local max = math.max
 -- file for its own UI, so a fallback to it always applies.
 local CLIENT_FONT = STANDARD_TEXT_FONT
 
--- Resolved from saved settings by Resolve().
 local fontPath = STANDARD_TEXT_FONT
 
 -- "NONE" in saved settings maps to "" at the WoW API level.
@@ -29,7 +28,7 @@ local outlineFlag = "OUTLINE"
 ---One verified font apply on any FontInstance. The return value of SetFont
 ---is ignored: fontstrings can return `true` without a real apply, and Font
 ---objects return nothing. Only a GetFont read-back that matches the request
----counts as success. Outline flags are not compared - the client reformats
+---counts as success. Outline flags are not compared, because the client reformats
 ---the flags string. The size tolerance allows a client that rounds a fractional height.
 ---@param target FontInstance any Font object, fontstring, or edit box
 ---@param path string
@@ -47,7 +46,7 @@ end
 -- Shared Font objects, keyed by (outline, size). Each size gets its own
 -- object because SetTextScale sizing snaps to discrete steps. Unit sizes round
 -- to a tenth and pixel sizes to a whole pixel, so the set stays small.
--- healthy = the configured face passed a verified apply on the object.
+-- An object is healthy when the configured face passed a verified apply on it.
 local fontObjects = {} ---@type table<string, Font>
 local objectSize = {} ---@type table<string, number>
 -- Screen pixels of a pixel-sized object. Its height in UI units follows the UI scale.
@@ -202,7 +201,7 @@ end
 ---fallback.
 ---@param fs FontString|EditBox any FontInstance
 ---@param size number font height, rounded to a tenth here
----@param outline? string overrides the shared outlineFlag (e.g. "" for edit boxes)
+---@param outline? string overrides the shared outlineFlag, for example "" for edit boxes
 ---@return boolean healthy true when the configured face is on the shared object
 local function Apply(fs, size, outline)
     outline = outline or outlineFlag

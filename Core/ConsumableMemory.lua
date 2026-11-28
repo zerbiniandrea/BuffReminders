@@ -66,10 +66,10 @@ end
 -- ============================================================================
 
 ---Remember a consumable spell for the current spec.
----@param specId number? Player's current specialization ID
----@param category string Consumable category (e.g., "flask", "food", "weapon")
----@param spellID number The spell ID to remember
----@param updateOnly? boolean When true, only update an existing entry (never create new spec/category memory)
+---@param specId number?
+---@param category string
+---@param spellID number
+---@param updateOnly? boolean When true, only update an existing entry of the spec and category
 local function Remember(specId, category, spellID, updateOnly)
     specId = MemoryKey(specId)
     if not specId or not category or not spellID then
@@ -95,9 +95,9 @@ local function Remember(specId, category, spellID, updateOnly)
 end
 
 ---Get the remembered spell ID for a category and spec.
----@param specId number? Player's current specialization ID
----@param category string Consumable category
----@return number? spellID The remembered spell ID, or nil
+---@param specId number?
+---@param category string
+---@return number? spellID
 local function GetRemembered(specId, category)
     specId = MemoryKey(specId)
     if not specId then
@@ -111,9 +111,9 @@ end
 -- CLICK-TO-CAST REMEMBER (PostClick path)
 -- ============================================================================
 
----Remember a consumable that was clicked via the addon's action buttons.
----@param itemID number? The item that was clicked
----@param buffFrame table? The buff frame the click originated from
+---Remember a consumable that the player clicked on an addon action button.
+---@param itemID number?
+---@param buffFrame table?
 local function RememberChoice(itemID, buffFrame)
     if not itemID or not buffFrame or buffFrame.buffCategory ~= "consumable" then
         return
@@ -135,18 +135,15 @@ local function RememberChoice(itemID, buffFrame)
 end
 
 -- ============================================================================
--- COUNT-DELTA TRACKING (food and weapon enchants used outside addon)
+-- COUNT-DELTA TRACKING (food and weapon enchants used outside the addon)
 -- ============================================================================
 
--- Detects which item was consumed by comparing counts between bag scans.
 ---@type table<string, table<number, { count: number, useSpellID: number? }>>
 local previousCounts = {}
 
----Detect consumed food/weapon items by comparing current buckets with previous counts.
----Remembers the consumed item's spell for the current spec.
----Only "food" and "weapon" apply. State.lua handles the spell-based consumables.
+---Remember the use spell of each food or weapon item whose count dropped since the last snapshot.
 ---@param buckets table Current bag scan buckets: category -> { [itemID] = { count, useSpellID, ... } }
----@param specId number? Player's current specialization ID
+---@param specId number?
 local function DetectConsumedItems(buckets, specId)
     specId = MemoryKey(specId)
     if not specId then
@@ -160,7 +157,7 @@ local function DetectConsumedItems(buckets, specId)
                     local newBucket = buckets[category] and buckets[category][itemID]
                     local newCount = newBucket and newBucket.count or 0
                     if newCount < old.count then
-                        -- Food: only remember if player is eating (skip vendoring/discarding)
+                        -- A food count drop outside of eating is a sale or a discard.
                         if category ~= "food" or isEating then
                             Remember(specId, category, old.useSpellID)
                         end
@@ -171,8 +168,7 @@ local function DetectConsumedItems(buckets, specId)
     end
 end
 
----Update the count snapshot from current bag scan buckets (for next delta comparison).
----Reuses existing tables to reduce GC pressure.
+---Store the counts for the next DetectConsumedItems. The snapshot tables are reused to limit garbage.
 ---@param buckets table Current bag scan buckets: category -> { [itemID] = { count, useSpellID, ... } }
 local function SnapshotCounts(buckets)
     for category, catTable in pairs(previousCounts) do

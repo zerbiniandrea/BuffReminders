@@ -5,10 +5,9 @@ local BR = ns
 -- ============================================================================
 -- LAYOUT PAGE
 -- ============================================================================
--- One surface for everything spatial, behind a tab strip: the cross-category
--- stacking order, one row per detached icon, and the custom anchor-target
--- list (its editor lives in CustomAnchors.lua). The frame lock lives in the
--- sidebar footer; anchor assignment lives in the mover coordinate popup.
+-- Everything spatial, behind a tab strip: the stacking order of the categories, one row
+-- per detached icon, and the custom anchor-target list. The frame lock is in the sidebar
+-- footer, and anchor assignment is in the mover coordinate popup.
 
 local L = BR.L
 local Components = BR.Components
@@ -43,15 +42,13 @@ local ORDER_ARROW_H = 18
 local ORDER_ARROW_GAP = 4
 local ORDER_ARROW_TEX_SIZE = 10
 
----Read a category's effective priority (saved value or default).
 local function GetPriority(category)
     local catDefaults = BR.defaults.categorySettings[category]
     return GetCategorySetting(category, "priority", catDefaults and catDefaults.priority or 99)
 end
 
----Categories that participate in the combined-frame ordering, sorted by
----priority (ascending). Ties fall back to the declared ALL_CATEGORIES order
----to keep the sort stable across renders.
+---The categories of the combined frame, by priority. A tie keeps the ALL_CATEGORIES order,
+---because table.sort is not stable.
 local function GetCombinedOrder()
     local list = {}
     for _, cat in ipairs(ALL_CATEGORIES) do
@@ -99,8 +96,7 @@ local function MoveCategory(category, delta)
     end
 end
 
----Small textured arrow button (same chevron texture + rotation trick the
----Dropdown component uses, so it renders reliably across locales).
+---Arrow button with the rotated chevron texture of the Dropdown component, which renders in every locale.
 ---@param parent table
 ---@param direction "up"|"down"
 ---@param onClick fun()
@@ -179,8 +175,7 @@ end
 ---The combined-frame ordering list. A split category has its own frame, so it
 ---does not appear here.
 local function BuildDisplayOrderList(parent, contentWidth)
-    -- Budget height for all categories so the sections below stay anchored
-    -- when splits change.
+    -- The height fits every category, so the sections below stay in place when splits change.
     local containerHeight = #ALL_CATEGORIES * ORDER_ROW_H
 
     local container = CreateFrame("Frame", nil, parent)
@@ -252,8 +247,7 @@ end
 
 local ROW_H = 26
 local TAB_STRIP_H = 26
--- How far below the content top the tab strip sits (positive magnitude,
--- matching every other page's top padding). PAGE_TOP_PADDING is negative.
+-- Distance of the tab strip below the content top. PAGE_TOP_PADDING is negative.
 local STRIP_TOP = -PAGE_TOP_PADDING
 local TAB_BOTTOM_PADDING = 16
 
@@ -405,9 +399,7 @@ local function Build(content, scrollFrame)
         UpdatePageHeight()
     end
 
-    -- Sticky tab strip: the parent is the scroll viewport, so the strip stays
-    -- pinned while the tab body scrolls under it. The opaque mask hides the
-    -- content that slides behind the strip.
+    -- The strip parents to the scroll viewport, so it stays pinned while the tab body scrolls under it.
     local strip = CreateFrame("Frame", nil, scrollFrame)
     strip:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
     strip:SetPoint("TOPRIGHT", scrollFrame, "TOPRIGHT", -SCROLLBAR_WIDTH, 0)
@@ -416,7 +408,7 @@ local function Build(content, scrollFrame)
 
     local mask = strip:CreateTexture(nil, "BACKGROUND")
     mask:SetAllPoints(strip)
-    -- The mask hides content that scrolls under the strip, so it matches the panel body.
+    -- An opaque mask in the panel body color hides the content under the strip.
     BR.SetThemeColorTexture(mask, BR.Theme.stripMask)
 
     local prev, firstTab

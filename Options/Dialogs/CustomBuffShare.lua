@@ -9,9 +9,9 @@ local BR = ns
 -- Import decodes before it commits and shows what the string adds, because a
 -- click action can carry a macro that runs on the importing player's character.
 --
--- The shell and both bodies are built one time and reused: a frame is never
--- destroyed, so a panel rebuilt per open would accumulate for the session. The
--- two bodies share the shell and only one of them is ever shown.
+-- The game never destroys a frame, so the module builds the shell and both
+-- bodies one time. A panel rebuilt per open accumulates for the session. The two
+-- bodies share the shell, and only one of them shows at a time.
 --
 -- The dialog opens over the custom buff editor, so its frame level sits above
 -- the shared dialog level.
@@ -128,9 +128,9 @@ local function DescribeAction(buff)
 end
 
 -- The box exists only while a string decodes, so the dialog stays a paste box
--- until there is something to describe. It grows to fit: a macro of several
--- lines is exactly what the reader must see in full, so nothing here clips it.
--- Fit() returns the new height and the caller resizes the dialog around it.
+-- until there is something to describe. The box grows to fit, because the reader
+-- must see a macro of several lines in full. Fit() returns the new height, and
+-- the caller resizes the dialog around it.
 local function CreatePreview(parent)
     local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     box:SetSize(CONTENT_W, BOX_PAD * 2 + PREVIEW_ICON)

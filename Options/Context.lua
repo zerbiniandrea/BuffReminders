@@ -2,8 +2,7 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Namespace scaffold for Options/ modules. Must load before any Options/Dialogs/* or
--- Options/Pages/* file so they can populate their slots.
+-- Must load before every Options/Dialogs and Options/Pages file, which fill these tables.
 BR.Options = BR.Options or {}
 BR.Options.Dialogs = BR.Options.Dialogs or {}
 BR.Options.Pages = BR.Options.Pages or {}
@@ -20,44 +19,39 @@ BR.Options.Constants = {
     PANEL_HEIGHT = 670,
     SIDEBAR_WIDTH = 160,
     SIDEBAR_X = 14,
-    CONTENT_TOP_OFFSET = 48, -- Y offset from panel top to content top (below the single-row header bar)
-    PANEL_BOTTOM_MARGIN = 14, -- breathing room between the content/sidebar and the panel's bottom edge
-    -- Used for both the page-internal x-inset (where headers + content start
-    -- inside each scrollable page) and the panel chrome's right margin.
+    CONTENT_TOP_OFFSET = 48, -- y offset of the content top, below the header bar
+    PANEL_BOTTOM_MARGIN = 14,
+    -- The x inset of page content and the right margin of the panel chrome.
     -- 28 aligns the panel title with the sidebar button labels.
     COL_PADDING = 28,
     SECTION_SPACING = 12,
     ITEM_HEIGHT = 22,
-    ROW_HOVER_ALPHA = 0.04, -- white tint a list row paints under the pointer
+    ROW_HOVER_ALPHA = 0.04, -- white tint of a list row under the pointer
     SCROLLBAR_WIDTH = 24,
-    COMPONENT_GAP = 6, -- standard gap between components
-    SECTION_GAP = 8, -- gap before/after section boundaries
-    BEFORE_HEADER_GAP = 16, -- between the previous section's last item and a section header
+    COMPONENT_GAP = 6,
+    SECTION_GAP = 8,
+    BEFORE_HEADER_GAP = 16, -- between the last item of a section and the next section header
     DROPDOWN_EXTRA = 8, -- extra clearance after a dropdown, except the last row of a group
     DEPENDENT_INDENT = 16, -- x indent of a control under the checkbox that gates it
-    PAGE_TOP_PADDING = -16, -- y offset where each page's top VerticalLayout cursor starts
+    PAGE_TOP_PADDING = -16, -- start y of the top VerticalLayout of a page
 
-    -- Dialog shell metrics. A dialog declares its own width; these cover the
-    -- chrome Helpers.CreateDialog draws around it.
-    DIALOG_MARGIN = 16, -- inner padding for dialog content
-    DIALOG_TITLE_TOP = -12, -- y offset of the dialog title FontString from TOP
-    DIALOG_CLOSE_SIZE = 22, -- close-button square size
-    DIALOG_CLOSE_INSET = -5, -- close-button TOPRIGHT inset (x and y)
-    DIALOG_ICON_SIZE = 18, -- optional header icon square
-    DIALOG_MIN_HEIGHT = 80, -- height a dialog starts at before its body sizes it
-    DIALOG_LEVEL = 200, -- frame level used by all dialogs
+    -- A dialog declares its own width. These metrics cover the chrome that Helpers.CreateDialog draws.
+    DIALOG_MARGIN = 16,
+    DIALOG_TITLE_TOP = -12, -- y offset of the dialog title from TOP
+    DIALOG_CLOSE_SIZE = 22,
+    DIALOG_CLOSE_INSET = -5, -- x and y inset of the close button from TOPRIGHT
+    DIALOG_ICON_SIZE = 18,
+    DIALOG_MIN_HEIGHT = 80, -- height of a dialog before its body sizes it
+    DIALOG_LEVEL = 200,
 }
 
 -- ============================================================================
 -- LOADOUT SCOPES
 -- ============================================================================
 
--- Where a loadout rule applies, in the order the scope dropdown lists them.
--- These are player-facing content tiers. A key insert or a match start locks
--- gear and talents, so per-difficulty granularity adds nothing. Arena and
--- Battleground are separate tiers because their setups differ. Dungeon covers
--- every difficulty, including M+. Open World and Delve allow free swaps, so a
--- reminder to restore the everyday build stays usable there.
+-- Content tiers where a loadout rule applies, in dropdown order. A key insert or a match
+-- start locks gear and talents, so no scope splits by difficulty. Dungeon covers every
+-- difficulty, including M+. Arena and Battleground are separate, because their setups differ.
 ---@type { value: string, labelKey: string }[]
 BR.Options.LoadoutScopes = {
     { value = "openWorld", labelKey = "Loadout.Scope.OpenWorld" },
@@ -78,23 +72,18 @@ end
 -- ============================================================================
 -- SIDEBAR GROUPS / PAGE ORDER
 -- ============================================================================
--- Declarative sidebar layout. Each entry: { id, titleKey, pages }.
--- Frame.lua iterates this list to render the sidebar; pages register themselves
--- on BR.Options.Pages.<id> so the IDs here must match.
-
+-- A page ID must match the key that the page registers on BR.Options.Pages.
 -- Each group answers one user question:
---   Buffs & Reminders - WHAT do I track? (per-buff enable + the user editors)
---   Appearance        - HOW does it look? (global defaults + per-category overrides)
---   Display           - WHEN/WHERE does it show? (hide rules + tracking on the
---                       Visibility page, lock/order/frames on the Layout page)
---   Alerts            - HOW am I told? (sounds, chat requests)
---   Addon Settings    - the addon itself: misc meta toggles (General) + profiles
+--   Buffs & Reminders: WHAT do I track?
+--   Appearance:        HOW does it look?
+--   Display:           WHEN and WHERE does it show?
+--   Alerts:            HOW am I told?
+--   Addon Settings:    the addon itself
 BR.Options.Groups = {
     {
         id = "buffs",
         titleKey = "Sidebar.Buffs",
-        -- Externals last: the pages before it configure reminders for MISSING
-        -- buffs. Externals is the inverse - the buffs the player RECEIVES.
+        -- Externals goes last, because it tracks buffs that the player receives, not missing buffs.
         pages = { "allBuffs", "custom", "loadout", "externals" },
     },
     {
@@ -136,18 +125,12 @@ local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 local Theme = BR.Theme
 local TITLE_COLOR_CODE = BR.TITLE_COLOR_CODE
 
--- Section header: gold text + thin gold accent line beneath, spanning the
--- content area's width.
---
--- The helper owns the vertical rhythm:
---   * It adds BEFORE_HEADER_GAP before each section after the first.
---   * It resets layout x to COL_PADDING, so the header and the accent line
---     span the full content width after a prior section indented content.
---   * It sets layout x to COL_PADDING + CONTENT_INDENT after the header, so
---     later content nests under the accent line. A caller can override this
---     with layout:SetX.
--- The first call on a layout skips the before-gap. The negative y the caller
--- gave to VerticalLayout supplies the space above the first section.
+-- The section header owns the vertical rhythm:
+--   * It adds BEFORE_HEADER_GAP before every header but the first. The start y of the
+--     VerticalLayout supplies the space above the first one.
+--   * It resets layout x to COL_PADDING, so the accent line spans the full content width.
+--   * It sets layout x to COL_PADDING + CONTENT_INDENT after the header, so later content
+--     nests under the accent line. A caller can override this with layout:SetX.
 local BORDER_R, BORDER_G, BORDER_B = unpack(BR.Colors.Border)
 local SEP_OFFSET = 4
 local SEP_HEIGHT = 1
@@ -197,10 +180,8 @@ function Helpers.LayoutSectionHeader(layout, parent, text)
     return header
 end
 
--- Compact gold subsection header: smaller than LayoutSectionHeader, no accent
--- line, for a nested sub-block under an existing section header. Pinned at the
--- layout's current x, so the caller's indent stays. It owns the space above it, so
--- every subsection boundary is the same height. Callers add no space before it.
+-- Compact header with no accent line, at the current layout x. It adds the space above
+-- itself, so every subsection boundary has the same height. A caller adds no space before it.
 function Helpers.LayoutSubsectionHeader(layout, parent, text)
     layout:Space(SECTION_GAP)
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -213,9 +194,8 @@ function Helpers.LayoutSubsectionHeader(layout, parent, text)
     return header
 end
 
--- Subsection note: like LayoutSectionNote, but it anchors at the layout's
--- current x. The right margin is COL_PADDING from the parent edge, so wrapped
--- text stays inside the panel. Use it under a LayoutSubsectionHeader.
+-- Like LayoutSectionNote, but anchored at the current layout x. Use it under a
+-- LayoutSubsectionHeader.
 function Helpers.LayoutSubsectionNote(layout, parent, text)
     local note = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     note:SetJustifyH("LEFT")
@@ -235,10 +215,8 @@ function Helpers.LayoutSubsectionNote(layout, parent, text)
     return note
 end
 
--- Section / page description text. Renders gray italic GameFontDisableSmall.
--- Anchored at COL_PADDING (full content width), so the note aligns with the
--- section header above it and does not nest under the accent line. The helper
--- keeps the layout x cursor, so later controls stay nested under the section.
+-- Anchored at COL_PADDING, so the note aligns with the section header and does not nest
+-- under it. The layout x stays unchanged, so later controls stay nested.
 function Helpers.LayoutSectionNote(layout, parent, text)
     local note = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     note:SetJustifyH("LEFT")
@@ -281,7 +259,7 @@ end
 ---@param color number[]
 function Helpers.PaintParts(parts, color)
     for _, part in ipairs(parts) do
-        -- A file texture takes a tint; a color texture or line takes the color itself.
+        -- A file texture takes a tint. A color texture or a line takes the color itself.
         if part._br_tint then
             part:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
         else
@@ -469,9 +447,7 @@ end
 -- ============================================================================
 -- TEXT ROWS
 -- ============================================================================
--- One row per text element on an icon, read left to right: label, position,
--- then Size and the X and Y offsets, each labeled where it stands. Rows of one element type
--- share their label width, so their controls line up.
+-- Rows of one element type share their label width, so their controls line up.
 
 local TEXT_ROW_HEIGHT = 26
 local TEXT_ROW_ZONE_V_W = 92
@@ -664,11 +640,7 @@ end
 -- ============================================================================
 -- LIST EDITOR
 -- ============================================================================
--- Shared skeleton for the entry-list editor pages. Each page declares only its
--- row content and its data source.
--- Rows flow directly in the page's own scroll container. Do not nest a scroll
--- box inside a page. The Add button sits at the top, so it stays reachable when
--- the list grows.
+-- The Add button sits above the list, so it stays reachable when the list grows.
 
 local LIST_ADD_BUTTON_HEIGHT = 22
 local LIST_ROW_HOVER_ALPHA = BR.Options.Constants.ROW_HOVER_ALPHA
@@ -694,8 +666,7 @@ local function DefaultListRow(parent)
     return row
 end
 
----Build a list-editor page body. Returns the Render function (already invoked
----once and wired to refresh when the page is shown).
+---Builds a list-editor page body. The returned render has run one time and reruns when the page shows.
 ---@param content table Page content frame (scroll child)
 ---@param scrollFrame table Page ScrollableContainer (for GetContentWidth)
 ---@param config table {
@@ -704,7 +675,7 @@ end
 ---  warning?    string   - caution note (amber) under the note (omit for none)
 ---  addLabel    string   - Add button label
 ---  addWidth?   number   - Add button width (default 160)
----  onAdd       function(render) - opens the editor dialog; pass render as its refresh cb
+---  onAdd       function(render) - opens the editor dialog, with render as its refresh callback
 ---  secondaryButton? table {label, width?, onClick(render)} - button right of Add
 ---  rowHeight   number   - fixed row height in px
 ---  emptyText   string   - placeholder shown when the list is empty
@@ -730,8 +701,7 @@ function Helpers.ListEditor(content, scrollFrame, config)
     local rowHeight = config.rowHeight
     local createRow = config.createRow or DefaultListRow
 
-    -- Add button above the list; the page's own scroll handles overflow.
-    local Render -- forward decl; onAdd + fillRow callbacks reference it
+    local Render
     local addBtn = BR.CreateButton(content, config.addLabel, function()
         config.onAdd(Render)
     end)
@@ -826,18 +796,9 @@ end
 -- ============================================================================
 -- CATEGORY SETTINGS HELPERS
 -- ============================================================================
---
--- Sections read `categorySettings[category].X` with nil-safe fallbacks and write
--- back through `BR.Config.Set("categorySettings." .. category .. ".X", val)`.
--- The helpers below collapse those idioms.
---
--- `BR.Config.Set` auto-creates the intermediate tables on its path. A Set call
--- needs no ensure-block for db.categorySettings or db.categorySettings[category].
---
--- These helpers do not inherit, because most option widgets want the literal
--- category value. For an inheritance-aware read (a category falls back to
--- db.defaults when useCustomAppearance is off), use
--- `BR.Config.GetCategorySetting`.
+-- These helpers read the literal category value, with no inheritance. For a read that
+-- falls back to db.defaults, use BR.Config.GetCategorySetting.
+-- BR.Config.Set creates the intermediate tables on its path.
 
 ---Read categorySettings[category][key] with a nil-safe fallback.
 function Helpers.GetCategorySetting(category, key, default)
@@ -874,14 +835,8 @@ end
 -- ============================================================================
 -- ROOT-PROFILE & DEFAULTS GETTERS / SETTERS
 -- ============================================================================
---
--- Two more flavors of the same idiom for the other two flat-key namespaces:
---   * Profile keys live at BR.profile.<key>.
---   * Defaults keys live at BR.profile.defaults.<key>.
---
--- Use them only when the read is a plain truthy or equality check. If the
--- onChange has side effects, keep the explicit closure, so the side effects stay
--- visible at the call site.
+-- Use these only for a plain truthy or equality read. If an onChange has side effects,
+-- write an explicit closure, so the call site shows them.
 
 ---Read a root profile key (BR.profile[key]) with a fallback default.
 function Helpers.GetProfileSetting(key, default)
@@ -929,8 +884,7 @@ function Helpers.MakeDefaultsSetter(key)
     end
 end
 
--- AddCloseButton draws the flat close-x every panel and dialog shares. Blizzard's
--- UIPanelCloseButton does not match the addon chrome, so no frame uses it.
+---The close button of every panel and dialog. UIPanelCloseButton does not match the addon chrome.
 ---@param parent table
 ---@param onClick? function defaults to parent:Hide()
 ---@return table button
@@ -949,20 +903,12 @@ end
 -- DIALOG SHELL HELPERS
 -- ============================================================================
 
--- CreateDialog owns the lifecycle a reusable dialog needs, so no caller has to
--- repeat it. A frame is never destroyed, so the shell is built on the first open
--- and kept for the session; the body is replaced on each open and released on
--- close. Releasing matters as much as reusing: every component a body builds
--- registers itself, and RefreshAll only drops a holder whose parent is nil.
---
--- Track every component holder the body creates. Anything untracked keeps
--- answering :Refresh() out of a dialog the user already closed.
---
--- Use it for a dialog whose body differs per invocation. A dialog whose bodies
--- are fixed in structure can build each one time and toggle between them, which
--- releases nothing because nothing is ever discarded.
+-- For a dialog whose body differs per open. A frame is never destroyed, so the shell
+-- builds on the first open and stays. The body is replaced on each open and released on close.
+-- Every component registers itself, and RefreshAll drops a holder only when its parent is nil.
+-- So the caller must Track every holder of the body, or the holder refreshes after the close.
 ---@class DialogController
----@field dialog table? panel frame; nil until the first Open
+---@field dialog table? panel frame, nil until the first Open
 ---@field Open fun(self: table, titleText?: string): table, table body, dialog
 ---@field Track fun(self: table, holder: table): table
 ---@field SetIcon fun(self: table, texture: string|number|nil)
@@ -971,11 +917,11 @@ end
 ---@param config table {
 ---  name       string  - global frame name
 ---  width      number  - panel width
----  height?    number  - initial panel height (a caller that sizes per open may omit)
+---  height?    number  - initial panel height (a caller that sizes per open can omit it)
 ---  level?     number  - frame level (default DIALOG_LEVEL)
 ---  strata?    string
 ---  titleY?    number  - title offset from TOP (default DIALOG_TITLE_TOP)
----  icon?      boolean - reserve a header icon; set it per open with :SetIcon
+---  icon?      boolean - reserve a header icon, set per open with :SetIcon
 ---  bodyInset? table   - {x, y} TOPLEFT inset for the body (default: fills the panel)
 ---  onTearDown? function - runs before the body is released, for a caller that
 ---                         keeps its own per-open state instead of :Track
@@ -1096,7 +1042,7 @@ end
 -- PAGE CONTEXT
 -- ============================================================================
 
--- Shared category labels for buff pages (built lazily so BR.L is populated).
+-- Built on first use, after BR.L holds the locale strings.
 local categoryLabelsCache = nil
 local function GetCategoryLabels()
     if categoryLabelsCache then

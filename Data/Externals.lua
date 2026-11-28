@@ -2,16 +2,13 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- The external defensives and buffs shown by Display/AuraTracker.lua, plus the
--- accessors every consumer of that feature needs. Loads before Display and Options,
--- so both can alias the accessors at file scope. The curated list below is only
--- half the set: BR.GetExternalEntries merges the player's own entries onto it, and
--- that accessor - never BR.EXTERNALS - is what consumers walk.
+-- The external defensives and buffs that the aura tracker shows, and the
+-- accessors of that feature. Loads before Display and Options, so both can alias the
+-- accessors at file scope. Consumers walk BR.GetExternalEntries, never BR.EXTERNALS,
+-- because only the accessor adds the player's own entries.
 --
--- Every entry is a HELPFUL aura on the player, which is the only shape Blizzard
--- permits spell-ID filtering for - "spell ID matching is only permitted for helpful
--- buffs on assistable units". A harmful aura on yourself can never be tracked, so
--- this list is buffs-you-receive by construction.
+-- Every entry is a helpful aura on the player, because the client permits a spell ID
+-- filter only for helpful buffs on assistable units. A harmful aura cannot be tracked.
 --
 -- An entry is named after its first spell, so the label is the client's own.
 
@@ -109,7 +106,7 @@ BR.EXTERNALS = {
         key = "timeSpiral", -- Evoker
         section = "movement",
         spellIDs = {
-            375234, -- Time Spiral itself; the rest are its per-class movement buffs
+            375234, -- Time Spiral itself. The rest are its movement buffs for each class.
             375226,
             375229,
             375230,
@@ -134,8 +131,8 @@ BR.EXTERNALS = {
     { key = "prescience", section = "augmentation", spellIDs = { 410089 }, defaultSound = false }, -- Evoker
 }
 
----The live externals settings table. Single accessor for every consumer, so the
----pre-seeding fallback can never diverge between the engine and the options pages.
+---The live externals settings table, or the defaults before the profile loads. Every
+---consumer reads it here, so the engine and the options pages share one fallback.
 ---@return table
 function BR.GetExternalSettings()
     return BR.profile and BR.profile.externals or BR.defaults.externals
@@ -165,7 +162,7 @@ local INHERITED_KEYS = {
 }
 
 ---Effective value for one externals setting, with inheritance from the global
----defaults - the externals counterpart of BR.Config.GetCategorySetting.
+---defaults. The externals counterpart of BR.Config.GetCategorySetting.
 ---@param key string
 ---@return any
 function BR.GetExternalSetting(key)
@@ -240,8 +237,7 @@ local tsort = table.sort
 local type = type
 
 ---Every entry the addon knows: the curated list first, then the player's own,
----sorted by label. Rebuilt on each call, because the callers run on settings
----changes and world events - a cache here adds only a way to go stale.
+---sorted by label.
 ---@return ExternalEntry[]
 function BR.GetExternalEntries()
     local custom = BR.GetExternalSettings().custom

@@ -127,7 +127,7 @@ local BR = ns
 
 ---@class CategorySetting
 ---@field position CategoryPosition
----@field anchorFrame? string Frame name the category anchors to; nil = screen
+---@field anchorFrame? string Frame name the category anchors to. nil: the screen
 ---@field anchorPoint? string
 ---@field iconSize? number
 ---@field iconWidth? number
@@ -137,7 +137,7 @@ local BR = ns
 ---@field textAlpha? number
 ---@field textColor? number[]
 ---@field spacing? number
----@field layoutDirection? string Growth direction of a split frame; nil follows defaults.growDirection
+---@field layoutDirection? string Growth direction of a split frame. nil follows defaults.growDirection
 ---@field iconZoom? number
 ---@field borderSize? number
 ---@field showExpirationGlow? boolean
@@ -185,9 +185,7 @@ local BR = ns
 ---@field showDescriptionTooltips? boolean Loadout ignores it
 ---@field priority? number
 
---- All category settings must be defined here. When adding a new category:
---- 1. Add it to CategoryName alias in Core.lua
---- 2. Add a field here with the same name
+---A new category needs a field here and a member of the CategoryName alias in Core.lua.
 ---@class AllCategorySettings
 ---@field main CategorySetting
 ---@field raid CategorySetting
@@ -251,7 +249,6 @@ local BR = ns
 ---@field countdownSweep? table           -- Cooldown frame
 ---@field countdownTextHost? table        -- Carrier that keeps the texts above countdownSweep
 
--- Lua stdlib locals (avoid repeated global lookups in hot paths)
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
 local random = math.random
@@ -260,27 +257,23 @@ local tinsert, tremove, tsort, tconcat = table.insert, table.remove, table.sort,
 local L = BR.L
 local GameContext = BR.GameContext
 
--- Shared constants (from Core.lua)
 local DEFAULT_BORDER_SIZE = BR.DEFAULT_BORDER_SIZE
 local DEFAULT_ICON_ZOOM = BR.DEFAULT_ICON_ZOOM
 local TEXCOORD_INSET = BR.TEXCOORD_INSET
 local GetAspectCropInsets = BR.GetAspectCropInsets
 
--- WoW API locals
 local PlaySoundFile = PlaySoundFile
 
--- Shared display font (Display/Fonts.lua), aliased for hot render paths
 local DisplayFonts = BR.DisplayFonts
 local Pixels = BR.Pixels
 local ApplyFont = DisplayFonts.ApplyPixels
 local GetFontPath = DisplayFonts.GetFontPath
 local GetOutline = DisplayFonts.GetOutline
 
--- Masque integration (optional)
 local Masque = LibStub("Masque", true)
 local masqueGroup = Masque and Masque:Group("BuffReminders")
 
--- Global API table for external addon integration
+-- The public API table for other addons.
 BuffReminders = {}
 
 local BUFF_TABLES = BR.BuffData.buffTables
@@ -290,7 +283,7 @@ local SelfBuffs = BUFF_TABLES.self
 local CustomBuffs = BUFF_TABLES.custom
 local LoadoutRules = BUFF_TABLES.loadout
 
--- Build buff key -> setting key mapping (resolves individual keys to groupId when grouped)
+-- A grouped buff stores its settings under its groupId.
 local buffKeyToSettingKey = {}
 for _, category in ipairs(BR.STATIC_CATEGORIES) do
     for _, buff in ipairs(BUFF_TABLES[category]) do
@@ -349,7 +342,7 @@ local function ValidateItemID(itemID)
     return name ~= nil, name, iconID
 end
 
----Rebuild BUFF_TABLES.custom from db.customBuffs (preserves table identity via wipe)
+---Rebuild BUFF_TABLES.custom from db.customBuffs. The table keeps its identity.
 local function BuildCustomBuffArray()
     local db = BR.profile
     wipe(CustomBuffs)
@@ -366,13 +359,11 @@ local function BuildCustomBuffArray()
     end
 end
 
----Rebuild BUFF_TABLES.loadout from db.loadoutReminders (preserves table identity via wipe).
----Icons are resolved live (entry.dynamicIcon each refresh, GetRuleIcon in the list)
----rather than cached onto the rule, so nothing derived leaks into SavedVariables.
+---Rebuild BUFF_TABLES.loadout from db.loadoutReminders. The table keeps its identity.
+---Icons resolve at render time and never go onto a rule, so no derived value lands in SavedVariables.
 local function BuildLoadoutRulesArray()
     local db = BR.profile
-    -- The rule set itself changed (reload / profile switch / set rename): the cached
-    -- per-rule satisfied/icon verdicts can now be keyed to stale definitions.
+    -- The cached per-rule verdicts can belong to the definitions of the previous rule set.
     BR.BuffState.InvalidateLoadoutCache()
     wipe(LoadoutRules)
     if not db or not db.loadoutReminders or not BR.IsCategoryAvailable("loadout") then
@@ -405,7 +396,7 @@ local buffFrames = {}
 local buffFramesByCategory = {}
 local updateTicker
 local testMode = false
-local eventFrame -- forward declaration; created later in file
+local eventFrame
 
 ---@class TestModeData
 ---@field fakeTotal number Total group size for fake counts
@@ -415,13 +406,13 @@ local eventFrame -- forward declaration; created later in file
 ---@type TestModeData?
 local testModeData = nil
 ---@type ClassName?
-local playerClass = nil -- Cached player class, set once on init
+local playerClass = nil -- Set once at init
 
--- Dirty flag system: events set dirty=true, OnUpdate checks flag with throttle
+-- Events set the dirty flag, and a throttled OnUpdate renders it.
 local dirty = false
 local dirtyMode = "full"
 local lastUpdateTime = 0
-local MIN_UPDATE_INTERVAL = 0.5 -- seconds between actual updates
+local MIN_UPDATE_INTERVAL = 0.5 -- Seconds
 
 ---Track a buff frame in both the flat table and the per-category index
 ---@param key string
@@ -455,8 +446,8 @@ local function SetDirty(mode)
     end
 end
 
--- Buff state only depends on the player, their pet, and real group-member units.
--- Ignore raidpet/partypet/nameplate aura traffic; pet-heavy specs can generate a lot of it.
+-- Buff state depends only on the player, the pet, and group-member units. Pet-heavy
+-- specs cause much raidpet, partypet and nameplate aura traffic.
 ---@param unit string?
 ---@return boolean
 local function IsTrackedDisplayUnit(unit)
@@ -485,18 +476,16 @@ local function UpdateAuraEventRegistration()
 end
 
 local categoryFrames = {}
-local detachedFrames = {} -- Per-icon detached container frames (shown when an icon is detached)
-local CATEGORIES = BR.CATEGORY_ORDER -- canonical list from Core.lua
+local detachedFrames = {} -- Per-icon containers of detached icons
+local CATEGORIES = BR.CATEGORY_ORDER
 
--- Track previously visible frame keys for selective hiding
 local previouslyVisibleKeys = {} ---@type table<string, boolean>
 
--- Sound alert state: suppress on first cycle after load/test-toggle to avoid login spam
+-- The first cycle after a load or a test mode toggle plays no sound, so login stays silent.
 local suppressSound = true
 local soundPlayedThisCycle = {} ---@type table<string, boolean>
 
--- Layout signature tracking for skip-redundant-positioning
--- Signatures are concatenated visible frame keys; if unchanged, skip repositioning
+-- A layout signature joins the visible frame keys. An unchanged signature skips the repositioning.
 local lastMainSignature = ""
 local lastSplitSignatures = {} ---@type table<string, string>
 BR.CATEGORY_LABELS = {
@@ -521,7 +510,7 @@ for _, category in ipairs(CATEGORIES) do
     end
 end
 
--- Early init of BR.Display for split modules (populated further below and in InitializeFrames)
+-- Created early, so that the split modules can add to it.
 BR.Display = BR.Display or {}
 
 ---Check if a category is split into its own frame
@@ -586,14 +575,13 @@ local function BuildCategorySettings(category)
             iconZoom = globalDefaults.iconZoom or 0,
             borderSize = globalDefaults.borderSize or 2,
             growDirection = globalDefaults.growDirection or "CENTER",
-            showBuffReminder = false, -- main uses per-frame logic based on buff's actual category
+            showBuffReminder = false, -- Main decides per frame, from the category of the buff
         }
     end
 
     local result = {}
     local defaultCatSettings = defaults.categorySettings[category] or {}
 
-    -- Position is always category-specific
     result.position = catSettings and catSettings.position
         or defaultCatSettings.position
         or { point = "CENTER", x = 0, y = 0 }
@@ -601,8 +589,8 @@ local function BuildCategorySettings(category)
 
     local useCustomAppearance = catSettings and catSettings.useCustomAppearance
     if useCustomAppearance then
-        -- Fall back to code defaults, NOT the user's global defaults: a custom-appearance
-        -- category stays independent from later Global Defaults changes. The options panel
+        -- Fall back to code defaults, not to the global defaults: a custom-appearance
+        -- category stays independent of later Global Defaults changes. The options panel
         -- copies the current defaults when useCustomAppearance turns on.
         result.iconSize = (catSettings and catSettings.iconSize) or 64
         result.iconWidth = catSettings and catSettings.iconWidth
@@ -630,7 +618,7 @@ local function BuildCategorySettings(category)
     -- appearance override says.
     result.growDirection = (catSettings and catSettings.layoutDirection) or globalDefaults.growDirection or "CENTER"
 
-    -- BUFF! text: direct per-category for raid only
+    -- Only the raid category shows the BUFF! text, with its own toggle and no inheritance.
     if category == "raid" then
         result.showBuffReminder = not catSettings or catSettings.showBuffReminder ~= false
     else
@@ -640,15 +628,10 @@ local function BuildCategorySettings(category)
     return result
 end
 
--- Memo for BuildCategorySettings: it builds a fresh ~15-field table per call but
--- is invoked per frame in render paths (font sizing, secure sync, positioning).
--- Wiped at the start of every UpdateDisplay / UpdateVisuals; config changes reach
--- one of those through the refresh events. Readers that run BEFORE the refresh
--- events after an out-of-band settings swap (profile switch / import) must wipe
--- explicitly via BR.Display.InvalidateCategorySettingsCache - see
--- Profiles.RefreshAfterProfileChange, whose SyncDirectionCache otherwise seeds
--- direction guards from the previous profile's memoized values.
--- Callers treat the returned table as read-only.
+-- Memo for BuildCategorySettings, which render paths call per frame. UpdateDisplay and
+-- UpdateVisuals wipe it at their start. After a profile switch or an import, a reader
+-- that runs before the refresh events must call BR.Display.InvalidateCategorySettingsCache
+-- first. Callers must treat the returned table as read-only.
 local categorySettingsCache = {} ---@type table<string, table>
 
 ---Get settings for a category with inheritance from defaults (memoized)
@@ -663,8 +646,8 @@ local function GetCategorySettings(category)
     return settings
 end
 
----Drop all memoized category settings (for out-of-band settings swaps that read
----settings before the refresh events fire, e.g. profile switch / import)
+---Drop all memoized category settings. Call it after a profile switch or an import,
+---before a settings read that precedes the refresh events.
 BR.Display.InvalidateCategorySettingsCache = function()
     wipe(categorySettingsCache)
 end
@@ -694,8 +677,8 @@ local function ShouldShowText(category)
 end
 
 ---The count fontstring multiplexes three kinds of text: missing-buff labels ("NO X"),
----group counts ("17/20"), and live countdowns. Countdowns are duration context that
----always render; only labels and counts are governed by the per-category showText toggle.
+---group counts ("17/20"), and live countdowns. Countdowns always render. The per-category
+---showText toggle governs only labels and counts.
 ---@param entry BuffStateEntry
 ---@return boolean
 local function IsCountdownText(entry)
@@ -737,7 +720,7 @@ local IsCountdownEntry = BR.StateHelpers.IsCountdownEntry
 local GetBuffIcons = BR.Icons.GetBuffIcons
 local ResolveFrameTexture = BR.Icons.ResolveFrameTexture
 
----A cosmetic override (e.g. warlock green fire on Burning Rush) is missing from the
+---A cosmetic override, for example warlock green fire on Burning Rush, is missing from the
 ---spell texture read at login, so the cached texture must be read again.
 ---@param spellID number
 local function InvalidateBuffIconBySpellID(spellID)
@@ -763,11 +746,10 @@ local function InvalidateBuffIconBySpellID(spellID)
     SetDirty()
 end
 
--- Forward declarations
 local UpdateDisplay, ToggleTestMode
 local ResetLayoutSignatures
 
--- Reusable tables for UpdateDisplay (wiped each cycle to avoid per-call allocation)
+-- UpdateDisplay wipes and reuses these tables on each cycle.
 local reusableVisibleKeys = {} ---@type table<string, boolean>
 local reusableMainBuffs = {}
 local reusableDetachedSink = {} -- Throw-away target for detached consumable post-processing
@@ -803,11 +785,11 @@ local function UsesBlizzardIconStyle()
     return style == "blizzard" and not BR.Masque.IsActive()
 end
 
--- Per-render-cycle cache for glow settings (avoids repeated DB reads)
+-- Glow settings, filled once per render cycle.
 local expiringGlowCache = {} ---@type table<string, table>
 local missingGlowCache = {} ---@type table<string, table>
 
--- Prefixed key lists per glow type that BuildAdvancedParams reads (hoisted to avoid per-call allocation)
+-- Prefixed key lists per glow type that BuildAdvancedParams reads.
 local GLOW_ADVANCED_KEYS = {
     [BR.Glow.Type.Pixel] = {
         glow = { "glowPixelLines", "glowPixelFrequency", "glowPixelLength" },
@@ -827,8 +809,7 @@ local GLOW_ADVANCED_KEYS = {
     },
 }
 
----Get cached glow settings for a category and glow kind (populated once per render cycle)
----Glow style reads from per-category overrides when useCustomGlow is enabled, otherwise from defaults.
+---Get the glow settings for a category and glow kind, read once per render cycle.
 ---@param category string
 ---@param kind GlowKind
 ---@return table
@@ -852,7 +833,6 @@ local function GetCachedGlowSettings(category, kind)
     local xOff = GetSetting(category, prefix .. "XOffset") or 0
     local yOff = GetSetting(category, prefix .. "YOffset") or 0
 
-    -- Only fetch the keys the resolved glow type needs.
     local params
     local keySet = GLOW_ADVANCED_KEYS[typeIndex]
     local keys = keySet and keySet[prefix]
@@ -881,7 +861,7 @@ end
 ---@param overlayText? string
 ---@param shouldGlow? boolean
 ---@param cachedGlow? {typeIndex: number, color: number[], size: number}
----@return boolean true (for anyVisible chaining)
+---@return boolean visible Always true, so anyVisible can chain the result
 local function ShowTextFrame(frame, overlayText, shouldGlow, cachedGlow)
     frame.stackCount:Hide()
     if frame.statLabel then
@@ -909,18 +889,18 @@ end
 -- names wrap. A single word that is too long is truncated.
 local SUBLABEL_WIDTH_FACTOR = 1.1
 
--- Anchor point for each growth direction (anchor is the fixed point, icons grow away from it)
+-- The fixed anchor point for each growth direction. Icons grow away from it.
 local DIRECTION_ANCHORS = {
-    LEFT = "RIGHT", -- grow left: anchor on right, icons expand leftward
-    RIGHT = "LEFT", -- grow right: anchor on left, icons expand rightward
+    LEFT = "RIGHT",
+    RIGHT = "LEFT",
     UP = "BOTTOM",
     DOWN = "TOP",
     CENTER = "CENTER",
 }
 BR.DIRECTION_ANCHORS = DIRECTION_ANCHORS
 
--- Compound anchor for external-frame anchoring: combines opposite(extPoint) on cross-axis
--- with growth direction anchor on main-axis. Same-axis conflicts: growth direction wins.
+-- Anchor on an external frame: the opposite of the external point on the cross axis, and the
+-- growth direction anchor on the main axis. If both fall on one axis, the growth direction wins.
 local EXT_DIRECTION_ANCHORS = {
     TOP = { LEFT = "BOTTOMRIGHT", RIGHT = "BOTTOMLEFT", UP = "BOTTOM", DOWN = "TOP", CENTER = "BOTTOM" },
     BOTTOM = { LEFT = "TOPRIGHT", RIGHT = "TOPLEFT", UP = "BOTTOM", DOWN = "TOP", CENTER = "TOP" },
@@ -946,7 +926,7 @@ local EXT_DIRECTION_ANCHORS = {
 }
 BR.EXT_DIRECTION_ANCHORS = EXT_DIRECTION_ANCHORS
 
--- Resolve an external anchor parent frame for a category (returns nil if not set or invalid)
+-- Returns nil when the category has no valid external anchor frame.
 local function ResolveAnchorParent(catKey)
     local db = BR.profile
     local catSettings = db.categorySettings and db.categorySettings[catKey]
@@ -974,14 +954,13 @@ end
 local function CreateDetachedFrame(key)
     local pos = GetDetachedPosition(key)
     local frame = CreateFrame("Frame", "BuffReminders_Detached_" .. key, UIParent)
-    frame:SetSize(64, 64) -- sized dynamically by PositionDetachedIcon
+    frame:SetSize(64, 64) -- PositionDetachedIcon sets the real size
     frame:SetPoint("CENTER", UIParent, "CENTER", pos.x or 0, pos.y or 0)
     frame:EnableMouse(false)
     frame:Hide()
     return frame
 end
 
--- Create a category frame for grouped display mode
 local function CreateCategoryFrame(category)
     local db = BR.profile
     local catSettings = db.categorySettings and db.categorySettings[category] or defaults.categorySettings[category]
@@ -1087,7 +1066,7 @@ function BLIZZARD_ICON_ART.StyleItemCooldown(cd, artFrame)
     cd:SetDrawBling(not actionLook)
 end
 
--- Create icon and border textures on a buff frame (no positioning - call UpdateIconStyling after)
+-- The textures get no position. Call UpdateIconStyling after this.
 local function CreateIconTextures(frame, texture)
     frame.icon = frame:CreateTexture(nil, "ARTWORK")
     frame.icon:SetAllPoints()
@@ -1133,18 +1112,17 @@ local function SetBlizzardIconArt(frame, shown, iconWidth, iconHeight)
     end
 end
 
--- Apply icon zoom and border sizing (single source of truth for Masque vs native styling)
+-- Apply icon zoom and border sizing, for Masque and for the native style.
 local function UpdateIconStyling(frame, catSettings)
     if BR.Masque.IsActive() then
-        -- Masque controls styling; hide the native border (Masque manages its own textures via ReSkin)
+        -- Masque draws its own textures through ReSkin.
         frame.border:Hide()
         SetBlizzardIconArt(frame, false)
         frame._br_borderInset = 0
         frame._br_artBorder = 0
         return
     end
-    -- When Masque is loaded but disabled, hide textures it created (Backdrop, Shadow, Gloss, etc.)
-    -- that linger with a default Blizzard look. Skip the loop entirely if Masque was never loaded.
+    -- A loaded but disabled Masque leaves its textures behind, for example Backdrop and Gloss.
     if masqueGroup then
         for _, region in next, { frame:GetRegions() } do
             if
@@ -1158,7 +1136,7 @@ local function UpdateIconStyling(frame, catSettings)
             end
         end
     end
-    -- Restore native state (Masque changes icon anchors, border texture/draw layer/alpha when skinning)
+    -- A Masque skin changes the icon anchors and the border texture, draw layer and alpha.
     frame.border:SetDrawLayer("BACKGROUND")
     frame.border:SetAlpha(1)
     frame.border:SetColorTexture(0, 0, 0, 1)
@@ -1193,7 +1171,6 @@ local function UpdateIconStyling(frame, catSettings)
     frame.icon:SetTexCoord(xInset, 1 - xInset, yInset, 1 - yInset)
 end
 
--- Map buff key -> consumable category (derived from the buff definitions)
 local BUFF_KEY_TO_CATEGORY = BR.BUFF_KEY_TO_CATEGORY
 
 ---True when the category shows a tooltip on hover. A loadout frame owns its mouse.
@@ -1259,18 +1236,13 @@ end
 BR.Display.ShowHoverTooltip = ShowHoverTooltip
 BR.Display.EndHoverTooltip = EndHoverTooltip
 
--- Lock state is session-only: frames start locked on every login/reload and the
--- unlocked state is never persisted. A user cannot accidentally leave anchor
--- handles showing across sessions.
+-- Session-only: the frames start locked after each login or reload, so the anchor handles
+-- never stay visible across sessions.
 local frameLocked = true
 
--- Apply mouse interactivity to a buff icon frame. Icons are always click-through
--- (dragging is handled by anchor handles; click-to-cast/chat-requests live on the
--- secure overlays that float above the icon). A frame gets hover events ONLY
--- when its category opted in to the description tooltip - otherwise it stays fully
--- click-through so the world beneath (camera drag, unit clicks) is reachable.
--- Re-called from UpdateVisuals so toggling showDescriptionTooltips takes effect live.
--- While the frames are unlocked, every icon is click-through.
+-- An icon takes no clicks: the anchor handles drag, and the secure overlays above the icon
+-- take the clicks. A frame gets hover events only when its category shows the description
+-- tooltip, so the world beneath stays reachable. Unlocked frames take no mouse at all.
 local function ApplyBuffFrameMouse(frame, category)
     -- WireLoadoutFrameClick owns the scripts of a loadout frame.
     if category == "loadout" then
@@ -1315,7 +1287,7 @@ local function CreateBuffFrame(buff, category)
     frame.buffDef = buff
 
     local db = BR.profile
-    -- Use effective category for initial sizing (UpdateVisuals + PositionMainContainer apply final sizes)
+    -- Initial size only. UpdateVisuals and PositionMainContainer apply the final sizes.
     local effectiveCat = (category and (IsCategorySplit(category) or BR.Config.HasCustomAppearance(category)))
             and category
         or "main"
@@ -1326,7 +1298,7 @@ local function CreateBuffFrame(buff, category)
 
     CreateIconTextures(frame, ResolveFrameTexture(frame))
 
-    -- Register with Masque - provide Normal texture so skins like Caith can style it
+    -- Skins such as Caith style the Normal texture.
     if masqueGroup then
         masqueGroup:AddButton(frame, {
             Icon = frame.icon,
@@ -1336,7 +1308,6 @@ local function CreateBuffFrame(buff, category)
 
     UpdateIconStyling(frame, catSettings)
 
-    -- Count text (font size scales with icon size, updated in UpdateVisuals)
     local textColor = catSettings.textColor or { 1, 1, 1 }
     local textAlpha = catSettings.textAlpha or 1
     frame.count = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
@@ -1347,7 +1318,6 @@ local function CreateBuffFrame(buff, category)
     frame.count:SetTextColor(textColor[1], textColor[2], textColor[3], textAlpha)
     ApplyFont(frame.count, catSettings.countTextSize)
 
-    -- Stack count (bottom-right by default; user-positionable via textPositions)
     frame.stackCount = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     do
         local sz, sx, sy = BR.TextPositions.Get("stackCount")
@@ -1357,7 +1327,7 @@ local function CreateBuffFrame(buff, category)
 
     frame:SetAlpha(catSettings.iconAlpha or 1)
 
-    -- "BUFF!" text for the class that provides this buff (raid buffs only)
+    -- The "BUFF!" text shows for the class that provides a raid buff.
     frame.isPlayerBuff = (playerClass == buff.class)
     if frame.isPlayerBuff and category == "raid" then
         frame.buffText = frame:CreateFontString(nil, "OVERLAY")
@@ -1397,7 +1367,7 @@ end
 -- visual structure as the main buff frame (icon, border, stackCount, Masque).
 ---@param frame table The main consumable buff frame
 ---@param index number 1-based index for the extra frame
----@return table extra The extra frame (shown/hidden by caller)
+---@return table extra The extra frame. The caller shows or hides it.
 local function GetOrCreateExtraFrame(frame, index)
     if not frame.extraFrames then
         frame.extraFrames = {}
@@ -1430,7 +1400,7 @@ local function GetOrCreateExtraFrame(frame, index)
 
     UpdateIconStyling(extra, catSettings)
 
-    -- Stack count: matches main frame's per-category zone so split icons line up
+    -- The zone of the main frame, so that the split icons line up.
     extra.stackCount = extra:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     do
         local sz, sx, sy = BR.TextPositions.Get("stackCount")
@@ -1438,7 +1408,7 @@ local function GetOrCreateExtraFrame(frame, index)
     end
     extra.stackCount:Hide()
 
-    -- Count text (for consistency, though expanded frames mainly use stackCount)
+    -- Expanded frames mostly show stackCount.
     local textColor = catSettings.textColor or { 1, 1, 1 }
     local textAlpha = catSettings.textAlpha or 1
     extra.count = extra:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
@@ -1479,7 +1449,7 @@ local function PositionFramesInContainer(container, frames, iconWidth, iconHeigh
     end
 end
 
--- Build a sorted category list by priority (cached, invalidated on config change)
+-- Categories sorted by priority. A config change clears the cache.
 local cachedSortedCategories = nil
 
 local function InvalidateSortedCategories()
@@ -1572,7 +1542,6 @@ local function PositionMainContainer(mainFrameBuffs)
     local db = BR.profile
 
     if #mainFrameBuffs > 0 then
-        -- Skip repositioning if the same frames are visible in the same order
         local sig = BuildLayoutSignature(mainFrameBuffs)
         if sig == lastMainSignature then
             return
@@ -1621,7 +1590,7 @@ local function PositionMainContainer(mainFrameBuffs)
             mainFrame:SetSize(max(totalMain, maxWidth), maxHeight)
         end
 
-        -- Re-anchor based on growth direction so first icon stays at anchor position
+        -- The growth direction anchor keeps the first icon at the anchor position.
         local anchor = DIRECTION_ANCHORS[direction] or "CENTER"
         local pos = (db.categorySettings and db.categorySettings.main and db.categorySettings.main.position)
             or db.position
@@ -1650,7 +1619,6 @@ local function PositionSplitCategory(category, frames)
     end
 
     if #frames > 0 then
-        -- Skip repositioning if the same frames are visible in the same order
         local sig = BuildLayoutSignature(frames)
         if sig == (lastSplitSignatures[category] or "") then
             return
@@ -1703,7 +1671,7 @@ local function PositionSplitCategories(visibleByCategory)
             if IsCategorySplit(category) then
                 local entries = visibleByCategory[category]
                 if not entries or #entries == 0 then
-                    -- No visible buffs: still position (mover handles visibility)
+                    -- An empty category still gets a position. The mover owns its visibility.
                     PositionSplitCategory(category, {})
                 end
             else
@@ -1733,7 +1701,7 @@ local function PositionDetachedIcon(key, frame)
         end
     end
 
-    -- Size the container to fit all visible frames (stacked horizontally)
+    -- The visible frames stack horizontally.
     local spacing = totalFrames > 1 and Pixels.Snap(catSettings.spacing or defaults.defaults.spacing, container, true)
         or 0
     local totalWidth = totalFrames * iconWidth + (totalFrames - 1) * spacing
@@ -1763,8 +1731,8 @@ local function PositionDetachedIcon(key, frame)
     container:Show()
 end
 
---- Generate fake state entries for test mode, populating BR.BuffState.entries
---- and BR.BuffState.visibleByCategory so UpdateDisplay can render via the normal pipeline.
+---Generate fake state entries for test mode, so that UpdateDisplay renders them through
+---the normal pipeline.
 local function GenerateTestEntries()
     assert(testModeData, "GenerateTestEntries called with nil testModeData")
 
@@ -1836,20 +1804,18 @@ local function GenerateTestEntries()
                         end
                     end
                 else
-                    -- consumable, presence, targeted, self, custom, loadout, utility
                     entry.displayType = "text"
                     entry.overlayText = buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText
                     entry.shouldGlow = missGlowEnabled
 
-                    -- Loadout rules resolve their icon live (no persisted icons table);
-                    -- the eval loop sets dynamicIcon + subLabel in real display, so mirror
-                    -- that here or the test-mode preview shows a blank icon and no name.
+                    -- A loadout rule has no saved icon. The real evaluation sets dynamicIcon
+                    -- and subLabel, so the preview must set them too.
                     if category == "loadout" then
                         entry.dynamicIcon = BR.Loadouts.GetRuleIcon(buff)
                         entry.subLabel = buff.name
                     end
 
-                    -- Show first buff as expiring to preview expiration countdown
+                    -- The first buff previews the expiration countdown.
                     if threshold > 0 and not buff.noExpirationGlow and not expiringShown then
                         entry.displayType = "expiring"
                         entry.countText = FormatRemainingTime(testRemaining)
@@ -1886,14 +1852,13 @@ local function GenerateTestEntries()
     end
 end
 
--- Toggle test mode - returns true if test mode is now ON, false if OFF
+-- Returns true when test mode is on after the toggle.
 ToggleTestMode = function()
     if testMode then
         testMode = false
         testModeData = nil
-        -- Clear all glows, hide test labels, and hide ALL frames (including extra frames)
-        -- so UpdateDisplay starts from a clean slate. Without this, frames shown during
-        -- test mode but not tracked in previouslyVisibleKeys linger as orphans.
+        -- previouslyVisibleKeys lacks the frames that test mode showed, so UpdateDisplay
+        -- would leave them visible.
         for _, frame in pairs(buffFrames) do
             SetExpirationGlow(frame, false)
             frame:Hide()
@@ -1904,17 +1869,15 @@ ToggleTestMode = function()
             end
         end
         wipe(previouslyVisibleKeys)
-        suppressSound = true -- Prevent sound spam when exiting test mode
-        -- Reset layout signatures so positioning runs fresh
+        suppressSound = true
         lastMainSignature = ""
         wipe(lastSplitSignatures)
         BR.CallbackRegistry:TriggerEvent("TestModeChanged", false)
         UpdateDisplay()
         return false
     else
-        -- Seed fake values BEFORE setting testMode = true, so that if initialization
-        -- errors (e.g. random(1,0) when threshold is 0), testMode stays false and
-        -- the OnUpdate handler will not call GenerateTestEntries with nil testModeData.
+        -- Seed the fake values before testMode turns true. If the seed throws, testMode stays
+        -- false, and OnUpdate never calls GenerateTestEntries with nil testModeData.
         local db = BR.profile
         local threshold = max(1, (db.defaults and db.defaults.expirationThreshold) or 15)
         local data = {
@@ -1947,12 +1910,9 @@ local function HideAllDisplayFrames()
         container:Hide()
     end
     wipe(previouslyVisibleKeys)
-    -- Reset layout signatures so next PositionMainContainer/PositionSplitCategory always
-    -- runs fresh. Without this, if the signature matches a previous value, positioning
-    -- returns early without calling mainFrame:Show(), leaving frames invisible.
+    -- A matching signature returns before the Show call, so the hidden frames would stay hidden.
     lastMainSignature = ""
     wipe(lastSplitSignatures)
-    -- Also hide individual buff frames
     for _, frame in pairs(buffFrames) do
         frame:Hide()
         if frame.extraFrames then
@@ -1964,10 +1924,10 @@ local function HideAllDisplayFrames()
     BR.SecureButtons.HideAllSecureFrames()
 end
 
----Apply consumable overlays (stat label top-left, badge/quality bottom-left) to a frame.
+---Apply the consumable overlays to a frame: the stat label, the badge and the quality icon.
 ---@param frame table
 ---@param item table Bucket item with .statLabel, .badge, and .qualityAtlas fields
----@param iconSize number? Icon art width the overlay sizes derive from (from the frame width if nil)
+---@param iconSize number? Icon art width for the overlay sizes. Nil reads it from the frame.
 local function ApplyConsumableOverlays(frame, item, iconSize)
     if not item.statLabel and not item.badge and not item.qualityAtlas then
         return
@@ -1989,7 +1949,7 @@ local function ApplyConsumableOverlays(frame, item, iconSize)
     elseif frame.statLabel then
         frame.statLabel:Hide()
     end
-    -- Quality atlas icon (crafted quality tier) - bottom-left corner
+    -- The crafted quality tier, in the bottom-left corner.
     if item.qualityAtlas then
         if not frame.qualityIcon then
             local holder = CreateFrame("Frame", nil, frame)
@@ -2007,7 +1967,7 @@ local function ApplyConsumableOverlays(frame, item, iconSize)
     elseif frame.qualityIcon then
         frame.qualityIcon:Hide()
     end
-    -- Text badge (e.g. "F" fleeting, "H" hearty) - default middle-left; user-positionable
+    -- A text badge, for example "F" for fleeting or "H" for hearty.
     if item.badge then
         local bc = BR.SecureButtons.BADGE_COLORS[item.badge]
         if bc then
@@ -2103,8 +2063,8 @@ local function ClearConsumableOverlays(frame)
     end
 end
 
--- Set icon desaturation and dimming for consumable frames without bag items.
--- Tracks state to skip redundant WoW API calls on hot render paths.
+-- Desaturate and dim the icon of a consumable frame without bag items. Safe to call
+-- every render pass.
 local function SetIconDesaturated(icon, desaturate)
     if icon._br_desaturated == desaturate then
         return
@@ -2203,9 +2163,6 @@ local function ResolveConsumableFrame(frame)
     return false
 end
 
--- Render a single visible entry into its frame using the appropriate display type.
--- Returns true if the frame was shown, false if it was skipped (e.g. consumable
--- with no bag items and showConsumablesWithoutItems off).
 local function ShouldShowBuffText()
     local raidCs = BR.profile.categorySettings and BR.profile.categorySettings.raid
     if raidCs and raidCs.showBuffReminder == false then
@@ -2214,8 +2171,10 @@ local function ShouldShowBuffText()
     return testMode or not BR.GameContext.IsAlone()
 end
 
+-- Returns false when the frame stays hidden, for example a consumable without bag items
+-- while showConsumablesWithoutItems is off.
 local function RenderVisibleEntry(frame, entry)
-    -- Clear consumable overlays at the start of each render (re-applied by relevant paths below)
+    -- The paths below apply the overlays again.
     ClearConsumableOverlays(frame)
     if frame.buffText then
         frame.buffText:SetShown(ShouldShowBuffText())
@@ -2223,8 +2182,7 @@ local function RenderVisibleEntry(frame, entry)
 
     frame.stackCount:Hide()
 
-    -- State provides these fields as a snapshot, so the display
-    -- never reads a live flag that can change mid-cycle.
+    -- These fields are a State snapshot, so no flag can change in the middle of a cycle.
     local expTime = entry.countdownExpirationTime
     if expTime then
         SetIconDesaturated(frame.icon, false)
@@ -2288,7 +2246,6 @@ local function RenderVisibleEntry(frame, entry)
         frame.count:Show()
         frame:Show()
         SetExpirationGlow(frame, entry.shouldGlow, cachedGlow)
-        -- Show consumable stat label for expiring consumables (resolve from cached items)
         if entry.displayType == "expiring" and BUFF_KEY_TO_CATEGORY[frame.key] then
             local items = GetCachedItems(frame)
             -- The icon must show the item the click uses. The bag sort puts the item
@@ -2306,7 +2263,6 @@ local function RenderVisibleEntry(frame, entry)
             end
         end
     else -- "text"
-        -- Consumables with bag scan support: show actual item from bags
         if BUFF_KEY_TO_CATEGORY[frame.key] then
             local result = ResolveConsumableFrame(frame)
             if result == "items" then
@@ -2332,8 +2288,8 @@ local function RenderVisibleEntry(frame, entry)
         frame.stackCount:Show()
     end
 
-    -- Loadout reminders: the icon shows the "what is wrong" tag; frame.subLabel
-    -- shows the set or talent name below the icon.
+    -- On a loadout reminder, the icon shows what is wrong, and frame.subLabel shows the
+    -- set or talent name.
     if frame.subLabel then
         if entry.category == "loadout" and entry.subLabel and ShouldShowText(frame.buffCategory) then
             frame.subLabel:SetText(entry.subLabel)
@@ -2343,8 +2299,7 @@ local function RenderVisibleEntry(frame, entry)
         end
     end
 
-    -- Per-category text visibility (uses buff's actual category, not effective/main).
-    -- Countdowns always stay (see IsCountdownText); labels and counts respect the toggle.
+    -- The text toggle reads the own category of the buff, not the effective category.
     if not ShouldShowText(frame.buffCategory) and not IsCountdownText(entry) then
         frame.count:Hide()
         frame.stackCount:Hide()
@@ -2359,7 +2314,7 @@ end
 ---@param frameList table[] List to append extra frames to (for positioning)
 ---@param parentFrame Frame Parent for extra frames
 local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
-    -- Always clean up leftover extra frames first (prevents orphans on state transitions)
+    -- Hide the extra frames first, so a state change leaves no orphan.
     if frame.extraFrames then
         for _, extra in ipairs(frame.extraFrames) do
             extra:Hide()
@@ -2367,7 +2322,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
     end
 
     -- Every variant fans out when the buff is fully gone. An expiring buff fans out
-    -- only the other qualities of the stat it refreshes; food being eaten keeps one icon.
+    -- only the other qualities of the stat it refreshes. A meal in progress keeps one icon.
     local expiring = entry.displayType == "expiring"
     if (entry.displayType ~= "text" and not expiring) or entry.countdownExpirationTime then
         BR.SecureButtons.SetItemRow(frame, nil)
@@ -2385,7 +2340,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
 
     if displayMode == "sub_icons" then
         if testMode and items and #items > 1 then
-            -- Test mode: render visual-only sub-icon frames (no secure buttons)
+            -- Test mode draws plain sub-icon frames, without secure buttons.
             local iconSize = ArtSize(frame)
             local size, spacing = BR.SubIcons.Metrics(iconSize)
             size, spacing = Pixels.Snap(size, frame), Pixels.Snap(spacing, frame)
@@ -2427,7 +2382,6 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
             BR.SecureButtons.SetItemRow(frame, items, 2)
         end
     else
-        -- Not sub_icons: hide any leftover sub-icon buttons
         BR.SecureButtons.SetItemRow(frame, nil)
         if displayMode == "expanded" and items and #items > 1 then
             local cachedGlow = entry.category
@@ -2457,7 +2411,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
                 end
                 extra:Show()
                 SetExpirationGlow(extra, entry.shouldGlow, cachedGlow)
-                -- Apply consumable overlays (clear first to handle toggle-off)
+                -- Clear first, so that the overlays go away when the text toggle turns off.
                 ClearConsumableOverlays(extra)
                 if showText then
                     ApplyConsumableOverlays(extra, items[i], expandedSize)
@@ -2468,8 +2422,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
     end
 end
 
----Show or hide pet name/family labels below a frame.
----Skips redundant work if the action and scale have not changed.
+---Show or hide the pet name and family labels below a frame. Safe to call every render pass.
 ---@param frame BuffFrame
 ---@param petAction PetAction?
 local function UpdatePetLabels(frame, petAction)
@@ -2598,7 +2551,6 @@ local function ApplyPetDisplayMode(frame, entry, frameList)
 
     local petMode = (BR.profile.defaults or {}).petDisplayMode or "generic"
 
-    -- Set up main frame icon and click-to-cast target
     if petMode == "expanded" then
         local first = entry.petActions[1]
         frame.icon:SetTexture(first.icon)
@@ -2714,12 +2666,10 @@ function BR.Display.OpenReminderMenu(owner, frame)
     end)
 end
 
--- Play per-buff sound alert when an icon first appears.
--- buffSounds is passed in from UpdateDisplay to avoid repeated BR.profile lookups.
+-- Play the sound of a buff when its icon first appears.
 local function TryPlayBuffSound(key, buffSounds)
-    -- Resolve grouped buff keys (e.g. "beaconOfFaith" -> "beacons")
     local settingKey = buffKeyToSettingKey[key] or key
-    -- Deduplicate: do not play the same group sound twice in one cycle
+    -- A group sound plays once per cycle.
     if soundPlayedThisCycle[settingKey] then
         return
     end
@@ -2733,18 +2683,17 @@ local function TryPlayBuffSound(key, buffSounds)
     end
 end
 
--- One armed timer for the next time-driven display change computed by
--- State.Refresh (text minute tick, threshold crossing, weapon enchant
--- expiry). Out of restricted contexts this replaces fast polling; the slow
--- safety tick in StartUpdates bounds anything the refresh did not see.
+-- One armed timer for the next time-driven display change that State.Refresh computes,
+-- for example a minute tick of a text, a threshold crossing, or a weapon enchant expiry.
+-- Out of restricted contexts, it replaces fast polling. The slow safety tick in
+-- StartUpdates bounds any change that the refresh missed.
 local nextChangeTimer, nextChangeAt
 local function ArmNextChangeTimer(refreshMode)
     local delay = BR.BuffState.GetNextTimedChange()
     local now = GetTime()
-    -- Group refreshes recompute only group categories, so their candidate set
-    -- is incomplete: keep an earlier alarm from the last full refresh and only
-    -- tighten. An early alarm is harmless (one extra refresh); a late one is
-    -- stale text.
+    -- A group refresh recomputes only the group categories, so its candidate set is
+    -- incomplete. It keeps an earlier alarm of the last full refresh and only tightens it.
+    -- An early alarm costs one extra refresh. A late alarm leaves stale text.
     if refreshMode == "group" and nextChangeAt and (not delay or now + delay >= nextChangeAt) then
         return
     end
@@ -2775,7 +2724,7 @@ UpdateDisplay = function(refreshMode)
     refreshMode = refreshMode or "full"
     local groupOnly = refreshMode == "group"
 
-    -- Clear per-cycle caches (before early exits)
+    -- Clear the per-cycle caches before any early return.
     wipe(categorySettingsCache)
     if not groupOnly then
         wipe(expiringGlowCache)
@@ -2796,16 +2745,13 @@ UpdateDisplay = function(refreshMode)
             return
         end
 
-        -- PvP/Arena and M+ restrict the aura API, but the normal display path still
-        -- runs. State.lua treats PvP the same as M+ for aura restriction.
-
         BR.BuffState.Refresh(refreshMode)
     end
 
     local visibleByCategory = BR.BuffState.visibleByCategory
     local anyVisible = false
 
-    -- Cache buffSounds once per cycle; nil when suppressed or empty (skips all sound checks)
+    -- nil skips every sound check of the cycle.
     local buffSounds = (not testMode and not suppressSound) and BR.profile.buffSounds or nil
     if buffSounds and not next(buffSounds) then
         buffSounds = nil
@@ -2826,7 +2772,6 @@ UpdateDisplay = function(refreshMode)
             anyVisible = true
 
             if IsCategorySplit(category) then
-                -- Render + position this split category directly
                 local frames = {}
                 for _, entry in ipairs(entries) do
                     local frame = buffFrames[entry.key]
@@ -2869,7 +2814,6 @@ UpdateDisplay = function(refreshMode)
                 end
                 PositionSplitCategory(category, frames)
             else
-                -- Render, collect for main container
                 for _, entry in ipairs(entries) do
                     local frame = buffFrames[entry.key]
                     if frame then
@@ -2911,7 +2855,6 @@ UpdateDisplay = function(refreshMode)
         end
     end
 
-    -- Selectively hide frames that were visible last cycle but are not now
     for key in pairs(previouslyVisibleKeys) do
         if not reusableVisibleKeys[key] then
             local frame = buffFrames[key]
@@ -2929,8 +2872,7 @@ UpdateDisplay = function(refreshMode)
                 end
                 local detachKey = GetDetachKey(key)
                 if detachedFrames[detachKey] then
-                    -- Grouped buffs share one container; keep it when another
-                    -- member of the group is still visible.
+                    -- Grouped buffs share one container. It stays while another member is visible.
                     local containerInUse = false
                     for visibleKey in pairs(reusableVisibleKeys) do
                         if GetDetachKey(visibleKey) == detachKey then
@@ -2953,7 +2895,6 @@ UpdateDisplay = function(refreshMode)
 
     PositionMainContainer(reusableMainBuffs)
 
-    -- Handle split category frames with no visible buffs
     PositionSplitCategories(visibleByCategory)
 
     if not anyVisible then
@@ -2961,13 +2902,12 @@ UpdateDisplay = function(refreshMode)
     end
     BR.Movers.UpdateAnchor()
 
-    -- Skip secure frame sync in test mode (secure frames are hidden)
+    -- Test mode hides the secure frames.
     if not testMode then
         ArmNextChangeTimer(refreshMode)
         BR.SecureButtons.ScheduleSecureSync()
 
-        -- Sync click overlays on expanded extra frames (they are created above but
-        -- UpdateActionButtons is the only place that wires up their click overlays).
+        -- Only UpdateActionButtons wires the click overlays of the expanded extra frames.
         if not groupOnly and not InCombatLockdown() then
             local displayMode = (BR.profile.defaults or {}).consumableDisplayMode
             local resolveConsumables = displayMode == "expanded"
@@ -3003,11 +2943,10 @@ local function StartUpdates()
     if updateTicker then
         updateTicker:Cancel()
     end
-    -- Fallback ticker. In restricted contexts secret group payloads make aura
-    -- events unreadable, so poll at full 3s cadence there. Everywhere else the
-    -- armed next-change timer owns time-driven updates and this only fires a
-    -- slow safety refresh. (NewTicker passes the ticker object to its callback,
-    -- so wrap SetDirty - a table arg corrupts dirtyMode.)
+    -- In restricted contexts, secret group payloads make the aura events unreadable, so
+    -- the ticker refreshes on every tick. Elsewhere, the armed next-change timer owns the
+    -- time-driven updates, and the ticker fires only a slow safety refresh.
+    -- NewTicker passes the ticker to its callback, and a table argument corrupts dirtyMode.
     local safetyTicks = 0
     updateTicker = C_Timer.NewTicker(3, function()
         safetyTicks = safetyTicks + 1
@@ -3036,12 +2975,10 @@ local function StartUpdates()
     UpdateDisplay("full")
 end
 
--- Forward declaration for ReparentBuffFrames (defined after InitializeFrames)
 local ReparentBuffFrames
 
--- Loadout reminders are fixed by a plain (insecure) click: equipping a gear set
--- or opening the talent UI are not protected actions out of combat, so they do not
--- need a SecureActionButton overlay like the click-to-cast categories do.
+-- A plain click fixes a loadout reminder. Out of combat, a gear set equip and the talent
+-- UI are not protected actions, so the frame needs no secure overlay.
 local function WireLoadoutFrameClick(frame)
     frame:SetScript("OnMouseUp", function(self, button)
         local db = BR.profile
@@ -3059,7 +2996,7 @@ local function WireLoadoutFrameClick(frame)
             BR.LoadoutActions.ApplyFix(rule)
         end
     end)
-    -- Mouseover highlight, matching the click-to-cast overlay (no opt-in).
+    -- The highlight matches the click-to-cast overlay and needs no opt-in.
     if not frame.loadoutHighlight then
         local highlight = frame:CreateTexture(nil, "HIGHLIGHT")
         highlight:SetAllPoints(frame.icon)
@@ -3105,10 +3042,8 @@ local function InitializeFrames()
     BR.Display.frames = buffFrames
     BR.Display.framesByCategory = buffFramesByCategory
 
-    -- Create mover frames (shown when unlocked for drag positioning)
     BR.Movers.Initialize()
 
-    -- Create buff frames for all categories (including custom, populated by BuildCustomBuffArray)
     for category, buffArray in pairs(BUFF_TABLES) do
         for _, buff in ipairs(buffArray) do
             local frame = CreateBuffFrame(buff, category)
@@ -3124,7 +3059,7 @@ local function InitializeFrames()
     mainFrame:Hide()
 end
 
----Create a frame for a newly added custom buff (called at runtime when adding buffs)
+---Create the frame of a custom buff that the user adds at runtime.
 ---@param customBuff CustomBuff
 local function CreateCustomBuffFrameRuntime(customBuff)
     if not mainFrame then
@@ -3137,11 +3072,11 @@ local function CreateCustomBuffFrameRuntime(customBuff)
     if BR.SecureButtons then
         BR.SecureButtons.UpdateActionButtons("custom")
     end
-    -- Force layout recalculation so the caller's UpdateDisplay() repositions
+    -- The next UpdateDisplay of the caller then repositions every frame.
     ResetLayoutSignatures()
 end
 
--- Reparent all buff frames to appropriate parent based on split/detached status
+-- Parent each buff frame to its detached container, its split category frame, or the main frame.
 ReparentBuffFrames = function()
     for _, frame in pairs(buffFrames) do
         local key = frame.key
@@ -3168,9 +3103,7 @@ ReparentBuffFrames = function()
     end
 end
 
----Look up which category a buff belongs to. Prefers the live frame's
----buffCategory, falls back to walking BUFF_TABLES (which includes the custom
----array rebuilt at runtime).
+---Look up the category of a buff, from its frame or else from BUFF_TABLES.
 ---@param key string Buff key or groupId
 ---@return string? category
 local function GetCategoryForBuff(key)
@@ -3188,8 +3121,7 @@ local function GetCategoryForBuff(key)
     return nil
 end
 
----Resolve a user-facing display name for a buff or buff group.
----Walks: live frame -> custom buffs -> BUFF_TABLES -> BuffGroups -> raw key.
+---Resolve the display name of a buff or a buff group. Falls back to the raw key.
 ---@param key string Buff key or groupId
 ---@return string
 local function GetBuffDisplayName(key)
@@ -3215,10 +3147,9 @@ local function GetBuffDisplayName(key)
     return key
 end
 
----Compute a sensible default position for a newly-detached icon: the source
----category's saved CENTER-anchored position offset by (40, -40). Falls back
----to the main frame's saved position, then to (0, 0). Keeps detached icons
----from teleporting to absolute screen center where users cannot find them.
+---Default position of a newly detached icon: the saved position of its source category,
+---offset by (40, -40). Falls back to the main position, then to (0, 0). The icon then
+---appears near its source, not at the screen center where the user cannot find it.
 ---@param key string Buff key
 ---@return number x, number y
 local function ComputeSmartDetachPosition(key)
@@ -3252,8 +3183,8 @@ local function DetachIcon(key)
     BR.CallbackRegistry:TriggerEvent("FramesReparent")
 end
 
----Reset a detached icon's position back to the smart default (source
----category + offset). Preserves any other fields on the entry.
+---Reset the position of a detached icon to its default near the source category.
+---The other fields of the entry stay.
 ---@param key string Buff key
 local function ResetDetachedPosition(key)
     local db = BR.profile
@@ -3281,12 +3212,12 @@ local function ReattachIcon(key)
     BR.CallbackRegistry:TriggerEvent("FramesReparent")
 end
 
----Remove a custom buff frame (called at runtime when deleting buffs)
+---Remove the frame of a custom buff that the user deletes at runtime.
 ---@param key string
 local function RemoveCustomBuffFrame(key)
     local frame = buffFrames[key]
     if frame then
-        -- Clean up click overlay (unregister state driver before hiding)
+        -- Unregister the state driver before the hide.
         if frame.clickOverlay and not InCombatLockdown() then
             UnregisterStateDriver(frame.clickOverlay, "visibility")
             frame.clickOverlay:EnableMouse(false)
@@ -3300,7 +3231,7 @@ local function RemoveCustomBuffFrame(key)
             end
             frame.actionButtons = nil
         end
-        -- Clean up extra frames and their overlays (prevents orphaned secure frames)
+        -- The extra frames carry secure overlays too, so they must go with the frame.
         if frame.extraFrames and not InCombatLockdown() then
             for _, extra in ipairs(frame.extraFrames) do
                 if extra.clickOverlay then
@@ -3316,9 +3247,8 @@ local function RemoveCustomBuffFrame(key)
         frame:Hide()
         frame:SetParent(nil)
         UnregisterBuffFrame(key)
-        -- Drop from the secure-host set, but ONLY when the secure children were
-        -- actually torn down above: an in-combat deletion leaves a live orphaned
-        -- overlay that the next SyncSecureButtons must still find and hide.
+        -- Drop the frame from the secure-host set only when its secure children are gone. An
+        -- in-combat deletion leaves a live overlay that the next SyncSecureButtons must hide.
         if not InCombatLockdown() then
             BR.SecureButtons.UnregisterSecureHost(frame)
         end
@@ -3337,7 +3267,7 @@ local function RemoveCustomBuffFrame(key)
         end
     end
     GameContext.RebuildGlowRegistry()
-    -- Force layout recalculation so the caller's UpdateDisplay() reclaims the slot
+    -- The next UpdateDisplay of the caller then reclaims the slot.
     ResetLayoutSignatures()
 end
 
@@ -3349,12 +3279,12 @@ BR.CustomBuffs = {
         if frame then
             frame.displayName = displayName
             frame.spellIDs = spellIDValue
-            -- Rebuild array (dialog creates a new object for db.customBuffs[key], staling the old ref)
+            -- The dialog writes a new table to db.customBuffs[key], so the array holds a stale one.
             BuildCustomBuffArray()
             GameContext.RebuildGlowRegistry()
             local customBuff = BR.profile and BR.profile.customBuffs and BR.profile.customBuffs[key]
             if customBuff then
-                -- Update frame's buffDef reference so click actions pick up new fields
+                -- The click actions read the new fields through buffDef.
                 frame.buffDef = customBuff
             end
             if BR.SecureButtons then
@@ -3367,8 +3297,8 @@ BR.CustomBuffs = {
 ---Create a frame for a newly added loadout rule (runtime add from the dialog).
 ---@param rule LoadoutRule
 local function CreateLoadoutRuleFrameRuntime(rule)
-    -- Drop any cached verdict for this key: an edited rule reuses its key but can
-    -- now require a different set/talent/loadout (invalidate before the mainFrame guard).
+    -- An edited rule keeps its key but can require another set, talent or loadout. The
+    -- invalidation must run before the mainFrame guard.
     BR.BuffState.InvalidateLoadoutCache()
     if not mainFrame then
         return
@@ -3377,9 +3307,8 @@ local function CreateLoadoutRuleFrameRuntime(rule)
     RegisterBuffFrame(rule.key, frame, "loadout")
     WireLoadoutFrameClick(frame)
     tinsert(LoadoutRules, rule)
-    -- Keep the runtime array in the same key order BuildLoadoutRulesArray produces
-    -- on reload, so an added/edited rule's display order does not drift mid-session
-    -- (State derives sortOrder from this array's index).
+    -- State derives sortOrder from the array index, so the array keeps the key order of
+    -- BuildLoadoutRulesArray. The display order then matches the order after a reload.
     tsort(LoadoutRules, function(a, b)
         return a.key < b.key
     end)
@@ -3418,7 +3347,7 @@ BR.LoadoutReminders = {
     RebuildArray = BuildLoadoutRulesArray,
 }
 
--- Update icon sizes and text (called when settings change)
+-- Update the icon sizes and the texts after a settings change.
 local function UpdateVisuals()
     wipe(categorySettingsCache)
     for _, frame in pairs(buffFrames) do
@@ -3429,12 +3358,9 @@ local function UpdateVisuals()
         frame:SetSize(width, size)
         -- Before the text anchors: the icon style sets their inset.
         UpdateIconStyling(frame, catSettings)
-        -- Re-apply at the scale the current text was written with, not a guess:
-        -- a frame showing a "NO X" label must not be resized to count scale.
+        -- The size key of the current text, so that a "NO X" label keeps the label size.
         ApplyFont(frame.count, GetFrameFontSize(frame, frame._br_count_key or COUNT_TEXT_KEY))
 
-        -- Re-anchor text overlays on every VisualsRefresh so config changes
-        -- take effect immediately.
         do
             local cz, cx, cy = BR.TextPositions.Get("count")
             BR.TextPositions.Apply(frame.count, frame, cz, cx, cy)
@@ -3450,7 +3376,6 @@ local function UpdateVisuals()
 
         frame:SetAlpha(catSettings.iconAlpha or 1)
 
-        -- Consumable overlay font/size + reposition (per-category zones)
         if frame.statLabel or frame.badgeLabel or frame.qualityIcon then
             local artSize = ArtSize(frame)
             if frame.statLabel then
@@ -3492,8 +3417,6 @@ local function UpdateVisuals()
             BR.TextPositions.Apply(frame.subLabel, frame, lz, lx, ly)
         end
 
-        -- Re-apply mouse state so toggling the description tooltips
-        -- switches between hover-enabled and fully click-through without /reload.
         ApplyBuffFrameMouse(frame, frame.buffCategory)
 
         if not ShouldShowText(frame.buffCategory) then
@@ -3501,7 +3424,6 @@ local function UpdateVisuals()
             ClearConsumableOverlays(frame)
         end
 
-        -- Update extra frames (expanded consumable display mode)
         if frame.extraFrames then
             for _, extra in ipairs(frame.extraFrames) do
                 extra:SetSize(width, size)
@@ -3528,13 +3450,12 @@ end
 
 local CallbackRegistry = BR.CallbackRegistry
 
----Reset layout signatures so next UpdateDisplay forces repositioning
+---Reset the layout signatures, so that the next UpdateDisplay repositions every frame.
 ResetLayoutSignatures = function()
     lastMainSignature = ""
     wipe(lastSplitSignatures)
 end
 
--- Visual changes (icon size, zoom, border, text visibility, font)
 CallbackRegistry:RegisterCallback("VisualsRefresh", function()
     DisplayFonts.Resolve()
     ResetLayoutSignatures()
@@ -3549,9 +3470,8 @@ CallbackRegistry:RegisterCallback("VisualsRefresh", function()
     end
 end)
 
--- Layout changes (spacing, grow direction)
 CallbackRegistry:RegisterCallback("LayoutRefresh", function()
-    -- If growth direction changed, convert saved positions so frames stay in place
+    -- A growth direction change converts the saved positions, so the frames stay in place.
     BR.Movers.ConvertDirectionPositions()
     ResetLayoutSignatures()
     InvalidateSortedCategories()
@@ -3559,7 +3479,6 @@ CallbackRegistry:RegisterCallback("LayoutRefresh", function()
     UpdateDisplay()
 end)
 
--- Display changes (enabled buffs, visibility settings, consumable display mode)
 CallbackRegistry:RegisterCallback("DisplayRefresh", function()
     ResetLayoutSignatures()
     InvalidateSortedCategories()
@@ -3572,7 +3491,6 @@ CallbackRegistry:RegisterCallback("DisplayRefresh", function()
     BR.SecureButtons.RefreshOverlaySpells()
 end)
 
--- Visibility toggles (hide-when, show-only-in-group, pet passive)
 CallbackRegistry:RegisterCallback("VisibilityRefresh", function()
     UpdateDisplay()
 end)
@@ -3585,7 +3503,6 @@ CallbackRegistry:RegisterCallback("RenderRequested", function(_, urgent)
     end
 end)
 
--- Structural changes (split categories)
 CallbackRegistry:RegisterCallback("FramesReparent", function()
     ResetLayoutSignatures()
     InvalidateSortedCategories()
@@ -3593,8 +3510,7 @@ CallbackRegistry:RegisterCallback("FramesReparent", function()
     UpdateVisuals()
 end)
 
--- Masque skin change callback - restore native styling when Masque is disabled.
--- Deferred because Masque modifies button regions after it fires the callback.
+-- Masque changes the button regions after it fires its callback, so the restyle waits one frame.
 if masqueGroup then
     masqueGroup:RegisterCallback(function()
         C_Timer.After(0, function()
@@ -3670,7 +3586,7 @@ BR.Display.IsTestMode = function()
     return testMode
 end
 BR.Display.ResetCategoryFramePosition = function(category, x, y)
-    -- Clear any external anchor so the frame returns to default UIParent positioning
+    -- The reset also drops the external anchor.
     local db = BR.profile
     if db.categorySettings and db.categorySettings[category] then
         db.categorySettings[category].anchorFrame = nil
@@ -3771,9 +3687,8 @@ SLASH_BUFFREMINDERS1 = "/br"
 SLASH_BUFFREMINDERS2 = "/buffreminders"
 SlashCmdList["BUFFREMINDERS"] = SlashHandler
 
--- Event handler (ADDON_LOADED is owned by Core/Bootstrap.lua)
 eventFrame = CreateFrame("Frame")
-UpdateAuraEventRegistration() -- UNIT_AURA: narrow or broad by combat/group state
+UpdateAuraEventRegistration()
 
 -- The repair macro branches on whether the repair mount can be summoned here, and
 -- that answer follows the subzone. Subzone crossings are frequent, so the secure
@@ -3789,7 +3704,6 @@ local function RefreshRepairAction()
     BR.SecureButtons.UpdateActionButtons("utility")
 end
 
--- Event handlers keyed by event name.
 local eventHandlers = {}
 
 eventHandlers.PLAYER_ENTERING_WORLD = function()
@@ -3810,9 +3724,8 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
                 BR.SecureButtons.UpdateActionButtons(cat)
             end
         end
-        -- Re-resolve icons for spells with cosmetic overrides that are not
-        -- applied yet at login (e.g. warlock green fire on Burning Rush).
-        -- Covers built-in self buff and custom buffs at the same spellID.
+        -- The client applies some cosmetic overrides after login, for example warlock green
+        -- fire on Burning Rush. The resolve also covers a custom buff with the same spell ID.
         C_Timer.After(2, function()
             for _, def in ipairs(SelfBuffs) do
                 if def.key == "burningRush" then
@@ -3824,8 +3737,7 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
     end
     -- The first action-button setup above can scan the bags, so this clear must come after it.
     GameContext.Invalidate("consumables")
-    -- Instance entry can flip IsInGroup(2) without firing GROUP_ROSTER_UPDATE
-    -- (e.g. solo dungeon entry); refresh chat-request prefix here too.
+    -- An instance entry, for example a solo dungeon, can flip IsInGroup(2) without GROUP_ROSTER_UPDATE.
     BR.SecureButtons.RefreshChatRequestMacros()
     -- IsIndoors() still answers for the old zone while the loading screen runs, so
     -- the repair macro waits for the zone to settle.
@@ -3834,7 +3746,7 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
     if not GameContext.IsInCombat() then
         StartUpdates()
     end
-    -- Delayed update to catch glow events that fire after reload
+    -- Glow events can fire after a reload.
     C_Timer.After(0.5, SetDirty)
     C_Timer.After(1.5, BR.Icons.PreFillIconCaches)
 end
@@ -3855,16 +3767,15 @@ eventHandlers.ZONE_CHANGED_INDOORS = RefreshRepairAction
 eventHandlers.GROUP_ROSTER_UPDATE = function()
     UpdateAuraEventRegistration()
     SetDirty("group")
-    -- Refresh chat-request macrotext so prefix tracks party<->raid<->instance
-    -- transitions. A rebuild in PreClick is too late: the secure dispatcher can
-    -- read the old macrotext before the write propagates, and send to the wrong
-    -- channel.
+    -- The chat-request prefix follows the party, raid and instance transitions. A rebuild in
+    -- PreClick comes too late: the secure dispatcher can read the old macrotext and send to
+    -- the wrong channel.
     BR.SecureButtons.RefreshChatRequestMacros()
 end
 eventHandlers.GROUP_FORMED = eventHandlers.GROUP_ROSTER_UPDATE
 
--- Roles can change without the roster changing (someone re-assigns their role),
--- which flips whether the refreshment-table reminder shows.
+-- A role can change without a roster change, and the roles decide whether the
+-- refreshment-table reminder shows.
 eventHandlers.PLAYER_ROLES_ASSIGNED = function()
     SetDirty("group")
 end
@@ -3907,10 +3818,9 @@ eventHandlers.UNIT_AURA = function(arg1, arg2)
     elseif arg1 == "pet" then
         SetDirty("full")
     elseif BR.BuffState.GroupAuraUpdateMatters(arg1, arg2) then
-        -- Group aura churn is filtered against the tracked spell set: most
-        -- payloads (HoTs, procs, debuffs) cannot affect the display and skip the
-        -- rescan entirely. The 3s fallback ticker bounds anything the filter
-        -- cannot see (secret values, unrecordable instance IDs).
+        -- Most group payloads, for example HoTs, procs and debuffs, cannot affect the display
+        -- and skip the rescan. The 3-second fallback ticker bounds what the filter cannot
+        -- see: secret values and unrecordable instance IDs.
         SetDirty("group")
     end
 end
@@ -3950,10 +3860,9 @@ eventHandlers.PLAYER_DIFFICULTY_CHANGED = function()
     SetDirty()
 end
 
--- Keystone lifecycle changes the active challenge map ID (and difficulty) without
--- a loading screen; the cached instance context (loadout instance filters,
--- difficulty key) must repopulate. Belt-and-suspenders alongside
--- PLAYER_DIFFICULTY_CHANGED, which is not guaranteed to fire for every member.
+-- A keystone changes the challenge map ID and the difficulty without a loading screen,
+-- so the cached instance context must refill. PLAYER_DIFFICULTY_CHANGED does not fire
+-- for every member.
 eventHandlers.CHALLENGE_MODE_START = function()
     SetDirty()
 end
@@ -3964,7 +3873,7 @@ eventHandlers.PVP_MATCH_STATE_CHANGED = function()
     SetDirty()
 end
 
--- GameContext updates the state for these events; Display only requests the render.
+-- GameContext updates the state for these events. Display only requests the render.
 -- SetDirty cannot be the handler: it takes the first event argument as its mode.
 eventHandlers.PLAYER_UPDATE_RESTING = function()
     SetDirty()
@@ -3981,7 +3890,7 @@ eventHandlers.PLAYER_SPECIALIZATION_CHANGED = function(arg1)
         return
     end
     BR.SecureButtons.RefreshOverlaySpells()
-    UpdateDisplay() -- immediate feedback
+    UpdateDisplay()
     -- Spells can become available shortly after a spec swap. An external loadout addon
     -- rebuilds its list after a short delay, so the loadout verdicts clear again too.
     C_Timer.After(0.5, function()
@@ -4032,9 +3941,7 @@ eventHandlers.UPDATE_INVENTORY_DURABILITY = function()
 end
 
 eventHandlers.EQUIPMENT_SETS_CHANGED = function()
-    -- A saved equipment set changed (created / equipped / renamed): re-evaluate
-    -- loadout reminders. Icons can change too, so rebuild the rule array
-    -- (BuildLoadoutRulesArray invalidates the loadout cache).
+    -- A set icon can change too, so the rule array rebuilds. The rebuild clears the loadout cache.
     BuildLoadoutRulesArray()
     SetDirty()
 end

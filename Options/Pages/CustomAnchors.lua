@@ -23,8 +23,7 @@ local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 local strtrim = strtrim
 local wipe = wipe
 
----Build the tab body. Every rebuild sets the frame height. BuildTab then calls
----onResize, so the page can grow or shrink the scroll content.
+---Every rebuild sets the frame height and calls onResize, so the page can resize its scroll content.
 local function BuildTab(frame, contentWidth, onResize)
     local layout = Components.VerticalLayout(frame, { x = COL_PADDING, y = PAGE_TOP_PADDING })
 

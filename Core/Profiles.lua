@@ -8,10 +8,8 @@ local BR = ns
 
 BR.Profiles = {}
 
--- Queue for combat-deferred profile switch
 local pendingSwitch = nil
 
--- When true, OnProfileEvent skips RefreshAfterProfileChange.
 local suppressRefresh = false
 
 -- The UI scale is final only after login: UI addons set it at PLAYER_LOGIN.
@@ -30,8 +28,7 @@ end
 -- INITIALIZATION
 -- ============================================================================
 
----Initialize AceDB and the profile proxy
----@param aceDefaults table AceDB defaults table with profile/global keys
+---@param aceDefaults table AceDB defaults with `profile` and `global` keys
 function BR.Profiles.Initialize(aceDefaults)
     BR.aceDB = LibStub("AceDB-3.0"):New("BuffRemindersDB", aceDefaults, true)
     -- LibDualSpec can switch profiles inside EnhanceDatabase, so this callback must register first.
@@ -63,7 +60,6 @@ end
 -- PROFILE EVENT HANDLER
 -- ============================================================================
 
----Called by AceDB when the active profile changes (switch, copy, reset)
 function BR.Profiles.OnProfileEvent()
     if suppressRefresh then
         return
@@ -91,7 +87,7 @@ function BR.Profiles.BatchOperation(fn)
     if ok then
         BR.Profiles.RefreshAfterProfileChange()
     else
-        -- Refresh also on failure to keep the state consistent, then propagate the error
+        -- A failed fn can leave a partial change, so the refresh runs before the error propagates.
         BR.Profiles.RefreshAfterProfileChange()
         error(err, 2)
     end
@@ -101,7 +97,6 @@ end
 -- PROFILE CRUD (delegates to AceDB)
 -- ============================================================================
 
----Get the active profile name
 ---@return string
 function BR.Profiles.GetActiveProfileName()
     if not BR.aceDB then
@@ -110,7 +105,6 @@ function BR.Profiles.GetActiveProfileName()
     return BR.aceDB:GetCurrentProfile()
 end
 
----List all profile names (sorted)
 ---@return string[]
 function BR.Profiles.ListProfiles()
     if not BR.aceDB then
@@ -122,7 +116,7 @@ function BR.Profiles.ListProfiles()
     return profiles
 end
 
----Switch to a different profile (queues if in combat)
+---In combat, the switch waits until combat ends.
 ---@param name string Profile name
 ---@return boolean success
 function BR.Profiles.SwitchProfile(name)
@@ -138,7 +132,7 @@ function BR.Profiles.SwitchProfile(name)
     return true
 end
 
----Copy another profile's settings into the active profile
+---Overwrite the active profile with a copy of the source profile.
 ---@param sourceName string Source profile name
 ---@return boolean success
 function BR.Profiles.CopyProfile(sourceName)
@@ -146,7 +140,6 @@ function BR.Profiles.CopyProfile(sourceName)
     return true
 end
 
----Delete a profile
 ---@param name string Profile name to delete
 ---@return boolean success
 function BR.Profiles.DeleteProfile(name)
@@ -154,7 +147,6 @@ function BR.Profiles.DeleteProfile(name)
     return true
 end
 
----Reset the active profile to defaults
 ---@return boolean success
 function BR.Profiles.ResetProfile()
     BR.aceDB:ResetProfile() -- fires OnProfileReset -> RefreshAfterProfileChange
@@ -165,7 +157,6 @@ end
 -- PER-SPEC PROFILES (LibDualSpec)
 -- ============================================================================
 
----Check if per-spec profiles are enabled
 ---@return boolean
 function BR.Profiles.IsPerSpecEnabled()
     if not BR.aceDB or not BR.aceDB.IsDualSpecEnabled then
@@ -174,7 +165,6 @@ function BR.Profiles.IsPerSpecEnabled()
     return BR.aceDB:IsDualSpecEnabled()
 end
 
----Enable or disable per-spec profiles
 ---@param enabled boolean
 function BR.Profiles.SetPerSpecEnabled(enabled)
     if not BR.aceDB or not BR.aceDB.SetDualSpecEnabled then
@@ -183,7 +173,6 @@ function BR.Profiles.SetPerSpecEnabled(enabled)
     BR.aceDB:SetDualSpecEnabled(enabled)
 end
 
----Get the profile assigned to a specific spec
 ---@param specIndex number
 ---@return string
 function BR.Profiles.GetSpecProfile(specIndex)
@@ -193,7 +182,6 @@ function BR.Profiles.GetSpecProfile(specIndex)
     return BR.aceDB:GetDualSpecProfile(specIndex) or BR.Profiles.GetActiveProfileName()
 end
 
----Set the profile for a specific spec
 ---@param specIndex number
 ---@param profileName string
 function BR.Profiles.SetSpecProfile(specIndex, profileName)
@@ -213,7 +201,7 @@ end
 local function DeepCopyDefault(source, target)
     for k, v in pairs(source) do
         if k == "minimap" then -- luacheck: ignore 542
-            -- minimap lives in the AceDB global, not in the profile
+            -- minimap lives in the AceDB global, not in the profile.
         elseif target[k] == nil then
             if type(v) == "table" then
                 target[k] = {}
@@ -227,7 +215,7 @@ local function DeepCopyDefault(source, target)
     end
 end
 
----Full display refresh after profile data changes (switch, copy, reset, import).
+---Rebuild the display after a profile switch, copy, reset or import.
 function BR.Profiles.RefreshAfterProfileChange()
     -- A switched, copied or imported profile can hold a pending conversion.
     ApplyPendingTextScale()
@@ -250,10 +238,8 @@ function BR.Profiles.RefreshAfterProfileChange()
         BR.Display.BuildLoadoutRulesArray()
     end
 
-    -- No refresh event fired yet, so the category-settings memo can still hold the
-    -- PREVIOUS profile's values. Wipe it before SyncDirectionCache reads the grow
-    -- directions through it. If not, the LayoutRefresh below sees a spurious
-    -- direction change and corrupts the new profile's positions.
+    -- The category-settings memo still holds the previous profile here. If SyncDirectionCache
+    -- reads it, LayoutRefresh sees a false direction change and corrupts the positions.
     if BR.Display and BR.Display.InvalidateCategorySettingsCache then
         BR.Display.InvalidateCategorySettingsCache()
     end
@@ -268,9 +254,7 @@ function BR.Profiles.RefreshAfterProfileChange()
     registry:TriggerEvent("VisualsRefresh")
     registry:TriggerEvent("LayoutRefresh")
     registry:TriggerEvent("DisplayRefresh")
-    -- ExternalsRefresh is explicit here. The externals VisualsRefresh subscription
-    -- only propagates font changes, but the enabled flag, entry set, position and
-    -- sizing are all per-profile.
+    -- The externals handle VisualsRefresh only for fonts, and their other settings are per profile.
     registry:TriggerEvent("ExternalsRefresh")
 
     -- The remembered items and the legacy filter can differ between profiles.

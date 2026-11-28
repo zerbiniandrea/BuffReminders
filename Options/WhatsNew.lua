@@ -5,19 +5,16 @@ local BR = ns
 -- ============================================================================
 -- WHAT'S-NEW NOTIFICATION DOTS
 -- ============================================================================
--- Dots that point the user at features from a release that the user did not
--- acknowledge yet. A `cohort` is an opaque label. `BR.aceDB.global.seenVersions`
--- is the set of acknowledged cohorts. A cohort is new only when that set does
--- not hold it. No code compares versions, so the @project-version@ package token
--- and prerelease suffixes stay safe.
---
--- This module owns state and lifecycle only. Each dot is drawn where its UI lives.
+-- Dots for the features of a release that the user did not acknowledge yet. A cohort is
+-- an opaque label, new while `BR.aceDB.global.seenVersions` does not hold it. No code
+-- compares versions, so the @project-version@ token and prerelease suffixes stay safe.
+-- The module owns state and lifecycle only. Each dot is drawn where its UI lives.
 
 BR.Options.WhatsNew = {}
 local WhatsNew = BR.Options.WhatsNew
 
 ---@class WhatsNewEntry
----@field cohort string Opaque release label; membership in the seen-set decides "new"
+---@field cohort string Opaque release label, new while the seen-set does not hold it
 ---@field pageId? string Sidebar page that gets a dot, and its group header
 ---@field key? string Row or control that gets a dot
 
@@ -55,8 +52,7 @@ local function ForEachEntry(fn)
     end
 end
 
--- Recompute the session snapshot from the persisted seen-set. Call it at panel
--- build and at panel hide, so each open shows the latest acknowledged cohorts.
+-- Recomputes the session snapshot from the persisted seen-set.
 function WhatsNew.Refresh()
     wipe(unseenItems)
     wipe(unseenPages)
@@ -135,9 +131,8 @@ function WhatsNew.MarkSeen()
     pending = false
 end
 
--- Testing helper for /br shownew. Cohort labels stay in the data forever. A
--- clear of the full seen-set brings back every cohort at once, so Unsee removes
--- one cohort only.
+-- For /br shownew. Cohort labels stay in the data, so a clear of the whole seen-set
+-- brings back every cohort. Unsee removes one cohort only.
 function WhatsNew.GetCohorts()
     local counts = {}
     ForEachEntry(function(entry)

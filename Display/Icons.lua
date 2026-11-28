@@ -5,8 +5,7 @@ local BR = ns
 -- ============================================================================
 -- ICON / TEXTURE RESOLUTION
 -- ============================================================================
--- Single source of truth for "given a buff def, what texture(s) represent it".
--- Resolution and caching only. This module never touches a frame.
+-- Resolves the textures that represent a buff def. This module never touches a frame.
 
 local tinsert = table.insert
 
@@ -17,7 +16,7 @@ local spellTextureCache = {}
 -- Weak keys: custom buff defs are SavedVariables tables, so the cache must not be a field on them.
 local buffIconsCache = setmetatable({}, { __mode = "k" })
 
----Resolve a spell ID to its texture, with caching. Returns nil if the API cannot resolve it yet.
+---Resolve a spell ID to its texture. Returns nil if the API cannot resolve it yet.
 ---A miss stays cached until a spell data event clears the misses.
 ---@param id number
 ---@return number? textureID
@@ -64,7 +63,7 @@ local function GetBuffTexture(spellID)
 end
 
 ---Resolve the static portion of an `icons` spec into a list of texture IDs.
----Caller owns dedup.
+---The caller removes duplicates.
 ---@param icons IconSpec?
 ---@param add fun(t: number?)
 local function ResolveStaticIcons(icons, add)
@@ -85,8 +84,8 @@ end
 ---Resolve the static icon list for a buff, cached per buff def. Spell textures
 ---can return nil during early load, before spell data settles. An empty result stays
 ---uncached, so the first read after a spell data event resolves it again.
----@param buff table Any buff def (RaidBuff, SelfBuff, ConsumableBuff, CustomBuff, ...)
----@return number[] textures (may be empty)
+---@param buff table Any buff def, custom buffs included
+---@return number[] textures can be empty
 local function GetBuffIcons(buff)
     local cached = buffIconsCache[buff]
     if cached then
@@ -127,8 +126,8 @@ local function PreFillIconCaches()
     end
 end
 
----Resolve the role-dependent texture for a buff at render time. Caller has already
----verified `def.icons.byRole` is present.
+---Resolve the role-dependent texture for a buff at render time. The caller must make
+---sure that `def.icons.byRole` is present.
 ---@param def table buff def
 ---@return number? textureID
 local function ResolveRoleTexture(def)

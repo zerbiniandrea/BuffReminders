@@ -9,14 +9,12 @@ end
 -- ============================================================================
 -- EXTERNALS PAGE (selection)
 -- ============================================================================
--- "Which received buffs do I want to see". Appearance lives on the Externals tab of
--- the Categories page, matching every other category.
---
--- The ticked set is the switch: there is no separate enable toggle, so a first tick
--- starts the display.
---
--- Rows repaint through one page-wide function, not per widget: a section toggle and
--- a row checkbox each change what the other must show.
+-- The received buffs that the player wants to see. Their appearance is on the Externals
+-- tab of the Categories page.
+-- The ticked set is the switch. No separate enable toggle exists, so the first tick starts
+-- the display.
+-- Rows repaint through one page-wide function, because a section toggle and a row checkbox
+-- each change what the other shows.
 
 local L = BR.L
 local Components = BR.Components
@@ -34,9 +32,8 @@ local format = string.format
 
 local GOLD = { 1, 0.8, 0 }
 
--- Section rhythm, matched to the Reminders page. That page clears a note between
--- header and rows; there is none here, so this gap is its header-to-note gap plus
--- room for the header's own descenders.
+-- The header-to-note gap of the Reminders page, plus room for the header descenders.
+-- This page has no note between a header and its rows.
 local HEADER_TO_ROWS_GAP = 22
 local ROW_INDENT = 6
 local INTER_SECTION_GAP = 10
@@ -44,9 +41,8 @@ local INTER_SECTION_GAP = 10
 local ICON_SIZE = 16
 local FALLBACK_ICON = 134400
 
--- Slate tints matching the All Buffs rows. GLYPH_UNSET marks a tracked row that
--- stays silent. It stays at full alpha: a dim on top of it drops the marker under
--- the contrast a control needs.
+-- The slate tints of the All Buffs rows. GLYPH_UNSET marks a tracked row that stays
+-- silent. It stays at full alpha, because a dim drops it under the contrast of a control.
 local GLYPH_IDLE = { 0.62, 0.70, 0.75 }
 local GLYPH_HOVER = { 0.85, 0.92, 0.97 }
 local GLYPH_UNSET = { 0.42, 0.42, 0.46 }
@@ -54,19 +50,17 @@ local GLYPH_SIZE = 13
 local GLYPH_GAP = 6
 local SOUND_ATLAS = "chatframe-button-icon-voicechat"
 
--- The link width is fixed: a link that appears under the pointer must not move the
--- buff name, so the name is clamped against the reserve whether the link shows or
--- not. The reserve stays narrow, so a longer sound name is clipped and the tooltip
--- carries the full name.
+-- A link that appears under the pointer must not move the buff name, so the name clamps
+-- against this fixed reserve whether the link shows or not. A longer sound name clips,
+-- and the tooltip carries the full name.
 local LINK_RESERVE = 66
 local LINK_HEIGHT = 14
 local GLYPH_TO_LINK_GAP = 7
 local LINK_IDLE = { 0.55, 0.55, 0.58 }
 local ROW_HOVER_ALPHA = BR.Options.Constants.ROW_HOVER_ALPHA
 
--- Clickable-link marker. Plain ASCII ">" so it renders in every client font - the
--- U+203A chevron is tofu in the bundled CJK faces. Kept in code so translators
--- never carry a stray marker.
+-- Plain ASCII, because the bundled CJK fonts lack the U+203A chevron. The marker stays
+-- out of the locale strings, so translators never carry it.
 local CHEVRON = " >"
 local CHEVRON_WIDTH = 10
 
@@ -115,8 +109,7 @@ local function BuildSoundModel(GetEntry)
             if not entry then
                 return
             end
-            -- The sentinel is stored on purpose: at entry level nil already means
-            -- "inherit", so silence needs a value of its own.
+            -- At entry level nil means "inherit", so silence needs a stored value of its own.
             BR.Config.Set(Path(entry), value)
         end,
         override = {
@@ -134,8 +127,8 @@ local function BuildSoundModel(GetEntry)
                     BR.Config.Set(Path(entry), nil)
                     return
                 end
-                -- Snapshot what the row plays today: the override then changes
-                -- nothing until the player picks another sound.
+                -- Store the current sound, so the override changes nothing until the
+                -- player picks another sound.
                 BR.Config.Set(Path(entry), BR.GetExternalEntrySound(entry) or BR.Sounds.NO_SOUND)
             end,
             effective = function()
@@ -149,10 +142,9 @@ local function BuildSoundModel(GetEntry)
     }
 end
 
----Pointer feedback for one row: the faint strip the list-editor pages paint, plus
----the reveal of a trailing link that only shows under the pointer. A row that wants
----a tooltip of its own sets `row.ShowTip`. Exposes `row.HoverIn` so a child that
----takes the pointer can light the row it sits on.
+---Pointer feedback for one row: the hover strip of the list-editor pages and the reveal
+---of a trailing link. A row sets `row.ShowTip` for a tooltip of its own. A child that
+---takes the pointer calls `row.HoverIn` to light the row.
 ---@param row table
 local function AddRowHover(row)
     row:EnableMouse(true)
@@ -171,9 +163,8 @@ local function AddRowHover(row)
         end
     end
 
-    -- A child of the row takes the pointer and fires OnLeave on the row, and the
-    -- pointer can then leave the row straight from that child - the row never hears
-    -- a second OnLeave and stays lit. The watcher clears the row on its own.
+    -- A child that takes the pointer fires OnLeave on the row. If the pointer then leaves
+    -- from that child, the row gets no second OnLeave. So the watcher clears the row.
     local function Watch(self)
         if self:IsMouseOver() then
             return
@@ -202,9 +193,8 @@ local function AddRowHover(row)
     row:SetScript("OnHide", Clear)
 end
 
----A small text link. `SetFixedWidth` pins it to one width so a row can clamp its
----label against the reserve whether the link shows or not; a link left unpinned
----sizes to its text.
+---A small text link. `SetFixedWidth` pins its width, so a row can clamp its label
+---against the reserve whether the link shows or not. An unpinned link sizes to its text.
 ---@param parent Frame
 ---@param color number[]
 ---@param onClick function
@@ -284,13 +274,10 @@ local function CreateLink(parent, color, onClick)
     return btn
 end
 
----The sound controls for one row. The glyph reports state and takes no clicks; the
----link is the door, matching the All Buffs rows where gold trailing text opens the
----settings and slate glyphs only report. Both read the entry through a getter,
----because a pooled row serves a different entry on every render. A row that already
----carries a link of its own passes `withLink` false and keeps the glyph alone.
----Returns the glyph, which exposes Update() to repaint the pair and holds the link
----on `.link` for the row to anchor.
+---The sound controls for one row. As on the All Buffs rows, the glyph only reports and
+---the link opens the settings. Both read the entry through a getter, because a pooled
+---row serves a different entry on every render. A row with a link of its own passes
+---`withLink` false. The glyph has Update() to repaint the pair, and `.link` holds the link.
 ---@param row table
 ---@param GetEntry fun(): ExternalEntry?
 ---@param withLink? boolean
@@ -309,8 +296,8 @@ local function CreateSoundControls(row, GetEntry, withLink)
         return enabled ~= nil and enabled[entry.key] == true
     end
 
-    ---The name this row plays, or nil when it stays silent - which includes the
-    ---case where an earlier entry already registered every one of its spell IDs.
+    ---The name this row plays, or nil when it stays silent. An earlier entry that holds
+    ---every spell ID of this row also silences it.
     local function PlayingLabel()
         local entry = GetEntry()
         if not entry or BR.FindExternalSoundOwner(entry) then
@@ -381,8 +368,8 @@ local function CreateSoundControls(row, GetEntry, withLink)
         if not tracked then
             return
         end
-        -- Gold and always shown marks the row that overrides the page sound; the
-        -- muted one only reports what it inherits, so it stays a hover reveal.
+        -- A gold link that always shows marks a row that overrides the page sound. The
+        -- muted link only reports the inherited sound, so it shows on hover.
         local overridden = BR.IsExternalSoundOverridden(GetEntry().key)
         link.persistent = overridden
         link:SetIdleColor(overridden and GOLD or LINK_IDLE)
@@ -456,7 +443,7 @@ local function CreateSectionToggle(parent, entries)
     btn:SetScript("OnClick", function()
         local settings = Settings()
         settings.entries = settings.entries or {}
-        -- nil rather than false: keeps SavedVariables free of dead keys.
+        -- nil, not false, keeps dead keys out of the SavedVariables.
         local track = not btn.tracksAll or nil
         for _, entry in ipairs(entries) do
             settings.entries[entry.key] = track
@@ -498,7 +485,7 @@ local function RenderRow(parent, x, y, entry, rowWidth, ctx)
         onChange = function(checked)
             local settings = Settings()
             settings.entries = settings.entries or {}
-            -- nil rather than false: keeps SavedVariables free of dead keys.
+            -- nil, not false, keeps dead keys out of the SavedVariables.
             settings.entries[key] = checked or nil
             ctx.Repaint()
             BR.CallbackRegistry:TriggerEvent("ExternalsRefresh")
@@ -556,8 +543,8 @@ end
 -- ============================================================================
 -- THE PLAYER'S OWN ENTRIES
 -- ============================================================================
--- The buff shortcut list reads the player's auras, which return nothing during a
--- restricted context, so its empty state names that cause as well as the plain one.
+-- The buff shortcut list reads the player auras, which return nothing in a restricted
+-- context. So its empty state names that cause as well as the plain one.
 --
 -- A duplicate spell ID is allowed. The display packs duplicates into one icon, and
 -- the sound engine gives each ID to one entry.
@@ -779,10 +766,8 @@ local function DeleteEntry(key, OnChanged)
     OnChanged()
 end
 
----One spell ID an entry already holds: its icon, its name, its number, and a remove
----button. Static text, not a field. The number identifies the row, and a column of
----edit boxes reads as a form rather than a list. A wrong ID is corrected by adding
----the right one and removing this one.
+---One spell ID of an entry: its icon, its name, its number, and a remove button. The
+---number is static text, because a column of edit boxes reads as a form, not a list.
 ---@param body table Card body
 ---@param width number
 ---@param spellID number
@@ -930,10 +915,8 @@ end
 
 ---The card for one of the player's entries: a row per spell ID, then name, sound and
 ---delete. Anchored to the row that opened it, so the list never moves under the
----pointer. Every field applies on Enter and on focus loss, like the rest of the
----panel - there is no Save button to leave unpressed.
----
----A card sizes itself once per open, so a change to the number of rows reopens it.
+---pointer. Every field applies on Enter and on focus loss, like the rest of the panel.
+---A card sizes itself one time per open, so a change to the number of rows reopens it.
 ---@param key string
 ---@param anchor table Row widget the card opens beside
 ---@param OnChanged function
@@ -1137,7 +1120,7 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx)
                 end
                 local settings = Settings()
                 settings.entries = settings.entries or {}
-                -- nil rather than false: keeps SavedVariables free of dead keys.
+                -- nil, not false, keeps dead keys out of the SavedVariables.
                 settings.entries[entry.key] = checked or nil
                 ctx.Repaint()
                 BR.CallbackRegistry:TriggerEvent("ExternalsRefresh")
@@ -1411,7 +1394,6 @@ BR.Options.Pages.externals = {
     Build = Build,
 }
 
--- Cohort 6.4.0 marks the page itself, 6.7.0 the player's own entries. Static
--- Register (not a provider) because nothing here finishes populating later.
+-- 6.4.0 marks the page, 6.7.0 the entries of the player. Nothing here fills late, so no provider is needed.
 BR.Options.WhatsNew.Register({ cohort = "6.4.0", pageId = "externals" })
 BR.Options.WhatsNew.Register({ cohort = "6.7.0", pageId = "externals" })

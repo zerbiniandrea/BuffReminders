@@ -25,13 +25,10 @@ local Enum = Enum
 
 local Loadouts = BR.Loadouts
 
--- The talent UI's loadout dropdown reflects the spec's "last selected saved config".
--- That stamp only sticks after the config commits. A swap that changes points returns
--- LoadInProgress and runs the "Changing Talents" cast. A stamp before that commit is
--- lost: the talent frame re-derives the dropdown on commit and shows the OLD loadout.
--- So the in-progress case defers the stamp to the next TRAIT_CONFIG_UPDATED. A
--- generation token and a timeout stop a pending stamp from landing on an unrelated
--- later commit when the cast never completes.
+-- The talent loadout dropdown shows the last selected saved config of the spec. A stamp
+-- before the config commits is lost, so a LoadInProgress swap defers the stamp to the
+-- next TRAIT_CONFIG_UPDATED. A generation token and a timeout drop a pending stamp when
+-- the cast never completes, so it cannot land on an unrelated later commit.
 local dropdownSyncFrame = CreateFrame("Frame")
 local pendingSync
 local syncGen = 0
@@ -41,11 +38,9 @@ local function StampLastSelected(specID, configID)
         -- A failure here leaves only the dropdown label stale. The loadout itself is applied.
         pcall(C_ClassTalents.UpdateLastSelectedSavedConfigID, specID, configID)
     end
-    -- Blizzard bug: an ALREADY-OPEN talent frame does not re-read the last-selected
-    -- config after an API change, so its loadout dropdown keeps the previous set until
-    -- /reload. If the frame is loaded, nudge its dropdown with the same SetSelectionID
-    -- the UI uses internally. PlayerSpellsFrame is load-on-demand and nil until the
-    -- first open; an unloaded dropdown reads fresh on the next open.
+    -- A talent frame that is already open does not read the last selected config again
+    -- after an API change, so the module sets its dropdown. PlayerSpellsFrame is nil
+    -- until the first open, and the dropdown reads the new config on that open.
     local tab = PlayerSpellsFrame and PlayerSpellsFrame.TalentsFrame
     local dropdown = tab and tab.LoadSystem
     if dropdown and dropdown.SetSelectionID then
@@ -109,7 +104,7 @@ local function LoadWoWLoadout(rule)
     if result == Enum.LoadConfigResult.LoadInProgress then
         QueueDropdownSync(specID, configID)
     else
-        StampLastSelected(specID, configID) -- Ready / NoChangesNecessary: applied synchronously
+        StampLastSelected(specID, configID) -- Ready and NoChangesNecessary apply synchronously.
     end
     return true
 end
@@ -151,8 +146,8 @@ function LoadoutActions.ApplyFix(rule)
             return
         end
     end
-    -- talent / external loadout / unresolved: open the talent UI so the user
-    -- finishes by hand.
+    -- A talent rule, a Talent Loadout Ex loadout, or a failed load opens the talent UI
+    -- for a manual fix.
     local ok, opened = pcall(OpenTalentUI)
     if not (ok and opened) then
         print("|cff00ccffBuffReminders:|r " .. BR.L["Loadout.OpenTalentsFailed"])

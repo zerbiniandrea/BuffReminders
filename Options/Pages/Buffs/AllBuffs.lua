@@ -5,13 +5,9 @@ local BR = ns
 -- ============================================================================
 -- ALL BUFFS PAGE (control panel)
 -- ============================================================================
--- The single surface for "what does this addon track, and which of those do I
--- use". Each static category renders in two columns as a section header, a note,
--- and the shared per-buff row factory. Custom buffs and loadout reminders keep
--- their own list-editor pages, because the user defines them in a dialog.
---
--- The Categories page owns display configuration for each category. The per-buff
--- list does not appear there.
+-- Each static category renders as a section header, a note, and the shared buff rows,
+-- in two columns. Custom buffs and loadout reminders have their own list-editor pages,
+-- because the user defines them in a dialog.
 
 local L = BR.L
 
@@ -21,17 +17,11 @@ local COL_PADDING = BR.Options.Constants.COL_PADDING
 local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 local ITEM_HEIGHT = BR.Options.Constants.ITEM_HEIGHT
 
--- Vertical gap between header text and the description below it. The gap must
--- keep the header descenders (g/p/y) clear of the note's caps.
+-- Keeps the header descenders (g, p, y) clear of the note caps.
 local HEADER_TO_NOTE_GAP = 15
--- Vertical gap between the description and the first row checkbox below it.
--- Includes the note's own visual height plus breathing room.
+-- Includes the visual height of the note.
 local NOTE_TO_ROWS_GAP = 16
--- Rows nest under each section header, matching the indent pattern that
--- LayoutSectionHeader applies to content beneath an accent line on every
--- other page.
 local ROW_INDENT = 6
--- Vertical gap between the last row of one section and the next header.
 local INTER_SECTION_GAP = 10
 -- While a search hides the notes, rows follow the header directly. The gap keeps the header descenders clear.
 local HEADER_TO_ROWS_GAP = 20
@@ -214,8 +204,7 @@ local function Build(content, scrollFrame)
     local colWidth = math.floor((contentWidth - COL_PADDING * 3) / 2)
     local xs = { COL_PADDING, COL_PADDING + colWidth + COL_PADDING }
 
-    -- Rows start ROW_INDENT in from the column's left edge; span the rest of
-    -- the column so the "Settings" link lands on the column's right edge.
+    -- A row spans the column after ROW_INDENT, so the "Settings" link lands on the right edge of the column.
     local rowWidth = colWidth - ROW_INDENT
     local Render = BR.Options.BuffRow.Render
     ---@type AllBuffsSection[]
@@ -270,9 +259,8 @@ BR.Options.Pages.allBuffs = {
     end,
 }
 
--- Every buff with an `addedIn` cohort is a what's-new source. This is a provider,
--- not a static Register, because BUFF_TABLES.custom and BUFF_TABLES.loadout fill
--- at ADDON_LOADED, after this file loads.
+-- A provider, because BUFF_TABLES.custom and BUFF_TABLES.loadout fill at ADDON_LOADED,
+-- after this file loads.
 BR.Options.WhatsNew.RegisterProvider(function()
     local entries = {}
     for _, arr in pairs(BUFF_TABLES) do

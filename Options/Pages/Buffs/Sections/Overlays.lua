@@ -5,10 +5,10 @@ local BR = ns
 -- ============================================================================
 -- BUFF PAGE SECTION: Text & overlays
 -- ============================================================================
--- What the icon draws: the main text (a count like 17/20, or a label like NO
--- PET), then one row per text element of the category. The per-category rows live in the raid, pet and item section files.
--- Every row starts with its label in one shared column, so no row reads as the
--- parent of the rows below it.
+-- What the icon draws: the main text (a count like 17/20, or a label like NO PET), then
+-- one row per text element of the category. The raid, pet and item section files hold
+-- the rows of their categories. Every row starts with its label in one shared column,
+-- so no row reads as the parent of the rows below it.
 
 local L = BR.L
 local Components = BR.Components

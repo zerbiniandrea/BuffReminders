@@ -2,8 +2,8 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Classes that benefit from each buff (fallback when spec is unknown)
--- nil = everyone benefits, otherwise only listed classes are counted
+-- Classes that benefit from each buff, for a unit with no known spec. A buff with no
+-- entry benefits every class.
 BR.BuffBeneficiaries = {
     intellect = {
         MAGE = true,
@@ -26,16 +26,14 @@ BR.BuffBeneficiaries = {
         DEMONHUNTER = true,
         SHAMAN = true,
     },
-    -- stamina, versatility, skyfury, bronze = everyone benefits (nil)
 }
 
 -- Hunters use mana on WoW Forever. Spirit helps the same mana users.
 BR.BuffBeneficiaries.intellect.HUNTER = BR.ByClient({ retail = BR.NONE, forever = true })
 BR.BuffBeneficiaries.spirit = BR.ByClient({ retail = BR.NONE, forever = BR.BuffBeneficiaries.intellect })
 
--- Specs that benefit from each buff (used when spec ID is known via LibSpecialization)
--- nil = everyone benefits (same as BuffBeneficiaries)
--- When a unit's spec is known, this takes priority over the class-based BuffBeneficiaries table.
+-- Specs that benefit from each buff. For a unit with a known spec, this table overrides
+-- BuffBeneficiaries. A buff with no entry benefits every spec.
 BR.SpecBeneficiaries = {
     intellect = {
         [62] = true,
@@ -81,5 +79,4 @@ BR.SpecBeneficiaries = {
         [66] = true,
         [70] = true, -- Paladin: Protection, Retribution
     },
-    -- stamina, versatility, skyfury, bronze = everyone benefits (nil)
 }

@@ -5,16 +5,10 @@ local BR = ns
 -- ============================================================================
 -- BUFF PAGE SECTIONS: Appearance and Glow
 -- ============================================================================
--- Two independently-overridable sections, each headed by an Override checkbox
--- with a live state label. While a section inherits, its controls stay VISIBLE
--- and show the live global default values: the labels dim, the values stay
--- readable, because they apply.
--- If Override goes on, the addon snapshots the current effective values into
--- the category, so the display does not jump. If Override goes off, the stored
--- values stay dormant for a later re-enable.
---
--- Appearance override = useCustomAppearance; Glow override = useCustomGlow.
--- The two flags are independent (Core.lua GetCategorySetting).
+-- Two sections with separate overrides: Appearance (useCustomAppearance) and Glow
+-- (useCustomGlow). If Override goes on, the addon copies the current effective values
+-- into the category, so the display does not jump. If Override goes off, the stored
+-- values stay for a later override.
 
 local L = BR.L
 local Components = BR.Components

@@ -115,9 +115,6 @@ local function Build(content)
     LayoutSectionNote(layout, content, L["Options.GlobalDefaults.Note"])
     layout:Space(SECTION_GAP)
 
-    -- ========================================================================
-    -- EXPIRATION
-    -- ========================================================================
     LayoutSectionHeader(layout, content, L["Options.ExpirationReminder"])
 
     local thresholdLW = Components.MeasureSharedLabelWidth({
@@ -229,9 +226,6 @@ local function Build(content)
         layout:Add(preKeyThresholdHolder, nil, COMPONENT_GAP)
     end
 
-    -- ========================================================================
-    -- LAYOUT
-    -- ========================================================================
     LayoutSectionHeader(layout, content, L["Options.Layout"])
 
     local defDirHolder = Components.DirectionButtons(content, {
@@ -240,9 +234,6 @@ local function Build(content)
     })
     layout:Add(defDirHolder, nil, COMPONENT_GAP)
 
-    -- ========================================================================
-    -- APPEARANCE
-    -- ========================================================================
     LayoutSectionHeader(layout, content, L["Options.Appearance"])
 
     local function isDefDimensionsLinked()
@@ -300,7 +291,7 @@ local function Build(content)
     layout:Add(defGrid.frame, defGrid.height, COMPONENT_GAP)
     local labelWidth = defGrid.labelWidth
 
-    -- One stored value; the label names the art that the client draws.
+    -- One stored value. The label names the art that the client draws.
     local blizzardStyleLabel =
         BR.ByClient({ retail = L["Options.IconStyle.Blizzard"], forever = L["Options.IconStyle.Forever"] })
     local iconStyleHolder = Components.Dropdown(content, {
@@ -405,9 +396,6 @@ local function Build(content)
     })
     slugOutlineHolder:SetPoint("LEFT", defOutlineHolder, "RIGHT", 2, 0)
 
-    -- ========================================================================
-    -- TEXT & OVERLAYS
-    -- ========================================================================
     -- The main text has no Size column: Appearance > Text sets its size.
     LayoutSectionHeader(layout, content, L["Options.TextOverlays"])
 
@@ -444,9 +432,6 @@ local function Build(content)
         },
     })
 
-    -- ========================================================================
-    -- GLOW
-    -- ========================================================================
     LayoutSectionHeader(layout, content, L["Options.Glow"])
 
     local function readDefault(key, default)
@@ -489,9 +474,6 @@ local function Build(content)
     AddGlowRow(L["Options.ExpiringGlow"], L["Options.ExpiringGlow.Desc"], "showExpirationGlow", "expiring")
     AddGlowRow(L["Options.MissingGlow"], L["Options.MissingGlow.Desc"], "showMissingGlow", "missing")
 
-    -- ========================================================================
-    -- INTERACTION
-    -- ========================================================================
     local interactionHeader = LayoutSectionHeader(layout, content, L["Options.Interaction"])
     BR.Options.WhatsNew.AttachDot(interactionHeader, "defaults.interaction")
 

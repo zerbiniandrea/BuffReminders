@@ -5,14 +5,11 @@ local BR = ns
 -- ============================================================================
 -- BUFF PAGE SECTION: Layout
 -- ============================================================================
--- One row: the split-frame toggle, then the growth direction and the
--- reset-position button. Both apply to a split frame only, so they hide, not dim,
--- while the category is not split. Cross-category display ordering lives on the
--- Defaults page (single ordered list across all non-split categories) since
--- priority is inherently a global decision.
---
--- The direction is its own inherited key: nil follows the Defaults page,
--- independent of the Appearance override.
+-- One row: the split-frame toggle, then the growth direction and the reset-position
+-- button. Both apply to a split frame only, so they hide, not dim, while the category
+-- is not split. The stacking order of the categories is on the Layout page.
+-- The direction inherits on its own: nil follows the Defaults page, independent of the
+-- Appearance override.
 
 local L = BR.L
 local Components = BR.Components

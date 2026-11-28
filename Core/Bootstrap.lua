@@ -7,10 +7,7 @@ local L = BR.L
 -- ============================================================================
 -- ADDON BOOTSTRAP
 -- ============================================================================
--- Runs once on ADDON_LOADED: SavedVariables/AceDB setup, versioned migrations,
--- default seeding, and options/minimap registration. Owns its own event frame,
--- because each module owns the events it consumes. Loads after Display.lua, so
--- the BR.Display.* builder and registration helpers exist.
+-- Must load after Display.lua, because ADDON_LOADED calls the BR.Display.* builders.
 
 local defaults = BR.defaults
 local CATEGORIES = BR.CATEGORY_ORDER
@@ -165,7 +162,6 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
             glob.casterNameNoticeShown = true
             print("|cff00ccffBuffReminders:|r " .. L["Display.LoginCasterName"])
         end
-        -- An existing user learns about the right-click menu one time only.
         if BR.profile.showLoginMessages ~= false and not glob.reminderMenuNoticeShown then
             glob.reminderMenuNoticeShown = true
             print("|cff00ccffBuffReminders:|r " .. L["Display.LoginSnooze"])

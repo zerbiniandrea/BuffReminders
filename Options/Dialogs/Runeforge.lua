@@ -31,7 +31,6 @@ local TABS_TO_CONTENT_GAP = 10
 local DW_LABEL_HEIGHT = 18
 local RUNE_LABEL_FONT = "GameFontHighlight"
 
--- Rune icon textures resolved once (cached across builds).
 local cachedRuneIcons = nil
 local function GetRuneIcons()
     if cachedRuneIcons then

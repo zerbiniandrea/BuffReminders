@@ -37,7 +37,7 @@ local IsAddOnRestrictionActive = C_RestrictedActions and C_RestrictedActions.IsA
 
 local RESTRICTION = Enum.AddOnRestrictionType
 local TRIGGER_ADDED = Enum.UnitAuraSoundTrigger and Enum.UnitAuraSoundTrigger.Added or 0
--- Same channel the addon plays its reminder sounds on (Display.lua).
+-- The channel of the reminder sounds.
 local CHANNEL = "Master"
 
 local Settings = BR.GetExternalSettings
@@ -53,7 +53,7 @@ local active = {}
 -- Set when a registration was refused, so the lift watcher retries.
 local pending = false
 
----True while a registration is refused. An encounter blocks it outright; a
+---True while a registration is refused. An encounter blocks it outright. A
 ---keystone run blocks it once combat starts.
 ---@return boolean
 local function IsRestricted()

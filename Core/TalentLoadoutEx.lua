@@ -27,10 +27,8 @@ local C_AddOns = C_AddOns
 local C_ClassTalents = C_ClassTalents
 local C_Traits = C_Traits
 
--- Whether the addon is installed and exposes its API. Memoized once positive: an
--- addon cannot unload mid-session. Re-probed while absent, because its load order
--- relative to BuffReminders is not guaranteed. An early probe must not poison the
--- result into skipping forever.
+-- Memoized once true, because an addon cannot unload. Probed again while false,
+-- because the addon can load after BuffReminders.
 local available = false
 local function IsAvailable()
     if available then
@@ -60,9 +58,8 @@ local function ResolveTalentTreeReady()
     return treeInfo ~= nil and treeInfo.ID ~= nil
 end
 
----Whether the addon holds a loaded-loadout list that can be trusted. It builds
----that list from the talent frame's export string, so a frame that reports no
----tree yields an empty list. See the READINESS note at the top of the file.
+---True when the loaded list of the addon can be trusted. The addon builds the list
+---from the export string of the talent frame, so a frame with no tree gives an empty list.
 ---@return boolean
 local function IsReady()
     ---@diagnostic disable-next-line: undefined-field
@@ -94,10 +91,9 @@ function TalentLoadoutEx.EnsureReady()
     loadRequested = ok and loaded or false
 end
 
--- Resolve the stored loadout list for the current class + spec. The addon keys its
--- saved variables account-wide by class token + spec INDEX (not spec ID). Returns
--- nil when the addon is absent or has nothing saved for this spec. Callers wrap
--- this in pcall.
+-- The stored loadout list of the current class and spec. The addon keys its saved
+-- variables by class token and spec index, not by spec ID. Returns nil when the addon
+-- is absent or has nothing saved for this spec. Callers wrap this in pcall.
 local function GetSpecTable()
     -- The addon's saved variables carry the same name as this module's namespace.
     ---@diagnostic disable-next-line: undefined-field
@@ -131,9 +127,8 @@ local function ResolveLoadoutIcon(name)
     return data and data.icon or nil
 end
 
----Live-resolve a loadout's icon by name. The icon is a fileID number or an
----atlas/path string. Returns nil when the addon is absent or the name is not
----found, so callers fall back to their own icon.
+---The live icon of a loadout by name: a fileID number, or an atlas or path string.
+---Returns nil when the addon is absent or the name is not found.
 ---@param name string?
 ---@return number|string?
 function TalentLoadoutEx.GetLoadoutIcon(name)
@@ -145,9 +140,8 @@ function TalentLoadoutEx.GetLoadoutIcon(name)
 end
 
 local function ResolveLoadoutActive(name)
-    -- GetLoadedData() varargs the loadouts the addon holds as loaded. It diffs each
-    -- stored talent string against the active config. The pack makes the result
-    -- scannable, and stays empty when the addon computes none.
+    -- GetLoadedData() returns as varargs each stored loadout whose talent string
+    -- matches the active config.
     ---@diagnostic disable-next-line: undefined-field
     local loaded = { _G.TLX.GetLoadedData() }
     for _, data in ipairs(loaded) do
@@ -158,11 +152,9 @@ local function ResolveLoadoutActive(name)
     return false
 end
 
--- Second opinion for a negative answer: the active config serialized to an import
--- string. An exact match with the stored string proves the loadout is active while
--- the addon's list still holds the previous build. The reverse does not hold - an
--- imported build keeps the string it came with, so a mismatch decides nothing and
--- the addon's answer stands.
+-- Second opinion for a negative answer: an exact match of the import string of the
+-- active config proves the loadout active while the list of the addon is stale. An
+-- imported build keeps its original string, so a mismatch proves nothing.
 local function ResolveLoadoutActiveByString(name)
     local data = FindData(name)
     if not data or not data.text then
@@ -175,8 +167,7 @@ local function ResolveLoadoutActiveByString(name)
     return C_Traits.GenerateImportString(configID) == data.text
 end
 
----Whether the named loadout (matched within the current spec) is the one now
----loaded.
+---True when the named loadout of the current spec is loaded.
 ---The second return value reports whether the answer is settled. An unsettled
 ---answer reads as active, so an addon that cannot answer yet raises no reminder,
 ---and callers must not cache it.
@@ -202,9 +193,8 @@ function TalentLoadoutEx.IsLoadoutActive(name)
     return (ok and matched) or false, true
 end
 
----List the loadouts saved for the current class + spec. Group headers (entries
----without a `.text` talent string) are skipped. Returns an empty list when the
----addon is absent, so a picker self-gates on its presence.
+---List the loadouts saved for the current class and spec, without the group headers
+---(entries with no `.text` talent string). Returns an empty list when the addon is absent.
 ---@return { name: string, icon: number|string? }[]
 function TalentLoadoutEx.ListLoadouts()
     local out = {}

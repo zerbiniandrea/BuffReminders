@@ -4,8 +4,8 @@ local BR = ns
 
 -- On-demand diagnostics for bug reports. Each command prints the raw values that
 -- feed one check, so a user can paste the output into an issue. The commands are
--- intentionally not localized. Loads after Display.lua and reads BR.Display at
--- call time.
+-- intentionally not localized. The file must load after Display.lua, because it adds
+-- its commands to BR.Display.
 
 -- Diagnostic for the DK "Wrong Rune" false-positive reports: every value that
 -- feeds the dkRuneMH / dkRuneOH checks.
@@ -32,7 +32,6 @@ local function PrintRuneDebug()
     -- The visibility lines below read the entries of a fresh refresh.
     BR.BuffState.Refresh("full")
 
-    -- Enchant name lookup by enchantID from the runeforge table.
     local runeByEnchant = {}
     for _, rune in ipairs(BR.BuffData.dkRuneforges) do
         runeByEnchant[rune.enchantID] = BR.GetSpellName(rune.spellID) or rune.key
@@ -44,10 +43,7 @@ local function PrintRuneDebug()
         return tostring(id) .. " (" .. (runeByEnchant[id] or "UNKNOWN - not in DK_RUNEFORGES") .. ")"
     end
 
-    -- Raw item links + the value the addon actually parses/uses. Escape the pipe
-    -- codes (| -> ||) so the link prints as copyable literal text instead of
-    -- rendering as a clickable [Item Name], which drops the enchant payload
-    -- when the user pastes the output.
+    -- An escaped link prints as literal text. A clickable link drops the enchant payload on paste.
     local function escapeLink(link)
         if not link then
             return "nil"
@@ -59,11 +55,10 @@ local function PrintRuneDebug()
     line("MH permanent enchant =", enchantLabel(BR.BuffState.GetPermanentWeaponEnchantID(16)))
     line("OH permanent enchant =", enchantLabel(BR.BuffState.GetPermanentWeaponEnchantID(17)))
 
-    -- Temporary weapon enchants (oils/imbues) for completeness - not used by rune check.
+    -- The rune checks ignore temporary enchants. The line is context only.
     local hasMain, _, _, mainID, hasOff, _, _, offID = GetWeaponEnchantInfo()
     line("temp enchant MH =", tostring(hasMain), tostring(mainID), "| OH =", tostring(hasOff), tostring(offID))
 
-    -- Configured preference buckets for this spec.
     local prefs = BR.profile.dkRunePreferences
     local specPrefs = prefs and specId and prefs[specId]
     local function dumpBucket(name, bucket)
@@ -85,7 +80,6 @@ local function PrintRuneDebug()
         dumpBucket("dw_offhand", specPrefs.dw_offhand)
     end
 
-    -- Which bucket the MH check resolves to, and the verdict of each check.
     line("MH check uses bucket:", hasOH and "dw_mainhand" or "mainhand (2H)")
     local mhEntry = BR.BuffState.entries and BR.BuffState.entries.dkRuneMH
     local ohEntry = BR.BuffState.entries and BR.BuffState.entries.dkRuneOH
@@ -93,10 +87,9 @@ local function PrintRuneDebug()
     line("dkRuneOH visible =", tostring(ohEntry and ohEntry.visible))
 end
 
--- Diagnostic for restriction detection: the C_Secrets answers, plus the
--- classification-vs-live-read cross-check for one spell. Paste target for
--- false-"missing" reports; the cross-check is the API-lie detector that
--- justifies an OVERRIDE_NOT_TRACKABLE entry.
+-- Diagnostic for false "missing" reports: the C_Secrets answers, and for one spell a
+-- cross-check of its secrecy class against a live read. Only a mismatch in this
+-- cross-check justifies an OVERRIDE_NOT_TRACKABLE entry.
 
 local SECRECY_LEVEL_NAMES = { [0] = "NeverSecret", [1] = "AlwaysSecret", [2] = "ContextuallySecret" }
 
@@ -176,8 +169,7 @@ local function PrintSecretDebug(arg)
         return
     end
 
-    -- Cross-check: classification against a real read. A non-nil aura table
-    -- proves presence - table identity is never secret.
+    -- A non-nil aura table proves presence, because table identity is never secret.
     local level
     local okLevel, rawLevel = pcall(S.GetSpellAuraSecrecy, id)
     if okLevel and not issecretvalue(rawLevel) then
@@ -291,9 +283,8 @@ local function ShowCopyWindow(text)
     spellDebugWindow.area:HighlightText()
 end
 
--- One row per spell ID that a buff check queries, then the cast spell, for every buff of
--- the active client: its role, whether the client and the player know the spell, its aura
--- secrecy, whether the player has the aura, and whether the buff is trackable here.
+-- Opens a copy window with one row per spell ID that a buff check queries, for every buff
+-- of the active client.
 local function ShowSpellDebug()
     local S = C_Secrets
     local _, class = UnitClass("player")

@@ -5,13 +5,10 @@ local BR = ns
 -- ============================================================================
 -- VISIBILITY PAGE
 -- ============================================================================
--- "What do I see?" - the global gating rules for when the panel hides plus the
--- buff tracking mode that controls which auras count as missing. Per-category
--- content visibility (W/S/D/R) lives on each category's own tab (Categories
--- page), not here.
---
--- The Hide When list shows the showOnlyInGroup key as a "When alone" entry.
--- The key keeps its meaning: checked = show only in group = hide when alone.
+-- The global hide rules and the buff tracking mode, which decides the auras that count
+-- as missing. The content visibility of each category is on its Categories tab.
+-- The Hide When list shows the showOnlyInGroup key as a "When alone" entry. A checked
+-- key still means "show only in a group", that is, hide when alone.
 
 local L = BR.L
 local Components = BR.Components
