@@ -18,7 +18,7 @@ local function PrintRuneDebug()
     local _, class = UnitClass("player")
     line("class =", tostring(class))
 
-    local specId = BR.StateHelpers.GetPlayerSpecId()
+    local specId = BR.GameContext.GetPlayerSpecId()
     local specName
     if specId then
         specName = select(2, GetSpecializationInfoByID(specId))

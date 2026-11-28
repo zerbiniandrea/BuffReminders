@@ -76,6 +76,7 @@ local GetCurrentDifficultyKey = GameContext.GetDifficultyKey
 local GetDifficultyIDCached = GameContext.GetDifficultyID
 local IsInCompetitivePvP = GameContext.IsInCompetitivePvP
 local IsAlone = GameContext.IsAlone
+local GetPlayerSpecId = GameContext.GetPlayerSpecId
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
 local IsCustomBuffVisibleForContent = BR.Visibility.IsCustomBuffVisibleForContent
 local IsLoadoutRuleVisibleForContent = BR.Visibility.IsLoadoutRuleVisibleForContent
@@ -228,15 +229,6 @@ end
 -- Talent/spell knowledge cache
 local cachedSpellKnowledge = {}
 
--- Spec ID cache
-local cachedSpecId = nil
-
--- Active talent group cache
-local cachedSpecGroup = nil
-
--- Player role cache
-local cachedPlayerRole = nil
-
 -- Item ownership cache
 ---@type table<string, table<number, boolean>>
 local cachedItemOwnership = {}
@@ -307,8 +299,6 @@ end
 ---@type {unit: string, class: string?, isPlayer: boolean, name: string?, isPhased: boolean, inPlayerParty: boolean}[]
 local currentValidUnits = {}
 
--- Whether any group member is assigned HEALER (nil = not computed this session yet).
-local cachedHealerInGroup = nil
 -- Whether the player is a tank (nil = not read since the last role event).
 ---@type boolean?
 local cachedPlayerTank = nil
@@ -592,37 +582,6 @@ local function GetRaidSubgroups()
     -- A secret roster read leaves the player's subgroup unknown, so the next refresh reads again
     raidSubgroupsValid = raidSubgroups.player ~= nil
     return raidSubgroups
-end
-
----Get the player's current spec ID (cached)
----@return number?
-local function GetPlayerSpecId()
-    if cachedSpecId then
-        return cachedSpecId
-    end
-    cachedSpecId = BR.Client.GetSpecID()
-    return cachedSpecId
-end
-
----@return number groupIndex 1 or 2
-local function GetPlayerSpecGroup()
-    if not cachedSpecGroup then
-        cachedSpecGroup = C_SpecializationInfo.GetActiveSpecGroup()
-    end
-    return cachedSpecGroup
-end
-
----Get the player's current role (cached)
----@return RoleType?
-local function GetPlayerRole()
-    if cachedPlayerRole then
-        return cachedPlayerRole
-    end
-    local _, specIndex = BR.Client.GetSpecID()
-    if specIndex then
-        cachedPlayerRole = GetSpecializationRole(specIndex)
-    end
-    return cachedPlayerRole
 end
 
 ---Whether a raid marks the unit as Main Tank. A secret answer reads as false and stays uncached.
@@ -3665,31 +3624,6 @@ function BuffState.GetHideAllReason(db)
     return nil
 end
 
----Whether any group member is assigned the HEALER role (cached; invalidated on
----roster / role-assignment events). The scan only runs outside restricted
----contexts, where roles read as plain values. The Plain guard covers a future
----caller that runs inside one.
----@return boolean
-function BuffState.HasHealerInGroup()
-    if cachedHealerInGroup ~= nil then
-        return cachedHealerInGroup
-    end
-    local result = false
-    local num = GetNumGroupMembers()
-    if num > 1 then
-        local inRaid = IsInRaid()
-        for i = 1, num do
-            local unit = inRaid and ("raid" .. i) or (i == 1 and "player" or "party" .. (i - 1))
-            if UnitExists(unit) and Plain(UnitGroupRolesAssigned(unit)) == "HEALER" then
-                result = true
-                break
-            end
-        end
-    end
-    cachedHealerInGroup = result
-    return result
-end
-
 ---Whether an added aura is one the addon tracks on group members. A secret
 ---spellId (non-whitelisted aura in a restricted context) reads as nil and is
 ---treated as not-tracked - fail-closed (a secret spellId cannot be a whitelisted
@@ -3779,16 +3713,7 @@ function BuffState.InvalidateAuraTrackableCache()
     BR.Restrictions.InvalidateSpellSecrecyCache()
 end
 
----Invalidate spec ID cache
-function BuffState.InvalidateSpecCache()
-    cachedSpecId = nil
-    cachedSpecGroup = nil
-    cachedPlayerRole = nil
-end
-
----Invalidate group-healer cache
-function BuffState.InvalidateHealerCache()
-    cachedHealerInGroup = nil
+function BuffState.InvalidateTankCache()
     wipe(cachedMainTanks)
     local wasTank = cachedPlayerTank
     cachedPlayerTank = nil
@@ -3802,15 +3727,8 @@ function BuffState.InvalidateSubgroupCache()
     raidSubgroupsValid = false
 end
 
----Get the player's current role (cached, invalidated on spec change)
----@return RoleType?
-BuffState.GetPlayerRole = GetPlayerRole
-
----Invalidate spell knowledge cache
 function BuffState.InvalidateSpellCache()
     cachedSpellKnowledge = {}
-    cachedSpecId = nil
-    cachedPlayerRole = nil
 end
 
 ---Get the cached off-hand enchant ID from the current refresh cycle
@@ -4052,8 +3970,6 @@ end
 
 -- Utility functions the display layer uses.
 BR.StateHelpers = {
-    GetPlayerSpecId = GetPlayerSpecId,
-    GetPlayerSpecGroup = GetPlayerSpecGroup,
     FormatRemainingTime = FormatRemainingTime,
     AuraLead = Lead.Of,
     FormatCountdownTime = FormatCountdownTime,
@@ -4091,8 +4007,7 @@ BR.BuffState = BuffState
 
 BR.GameContext.RegisterCache("auraTrackable", BuffState.InvalidateAuraTrackableCache)
 BR.GameContext.RegisterCache("spell", BuffState.InvalidateSpellCache)
-BR.GameContext.RegisterCache("spec", BuffState.InvalidateSpecCache)
-BR.GameContext.RegisterCache("healer", BuffState.InvalidateHealerCache)
+BR.GameContext.RegisterCache("tank", BuffState.InvalidateTankCache)
 BR.GameContext.RegisterCache("subgroup", BuffState.InvalidateSubgroupCache)
 BR.GameContext.RegisterCache("allies", BuffState.PruneAllyCaches)
 BR.GameContext.RegisterCache("item", BuffState.InvalidateItemCache)

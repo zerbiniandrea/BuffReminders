@@ -20,11 +20,10 @@ end
 local Loadouts = {}
 
 local TalentLoadoutEx = BR.TalentLoadoutEx
+local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
 
 local IsSpellInSpellBook = C_SpellBook.IsSpellInSpellBook
 local IsSpellKnown = C_SpellBook.IsSpellKnown
-local GetSpecialization = GetSpecialization
-local GetSpecializationInfo = GetSpecializationInfo
 local GetSpecializationInfoByID = GetSpecializationInfoByID
 local UnitName = UnitName
 local GetRealmName = GetRealmName
@@ -38,28 +37,10 @@ local DEFAULT_TALENT_ICON = 133741 -- inv_misc_book_09: generic talent/loadout b
 local DEFAULT_GEAR_ICON = 7539422 -- ui-transmog-showequippedgear: fallback for sets with no icon
 local QUESTION_MARK_ICON = 134400
 
--- Bodies stay at file scope, not inline `pcall(function() ... end)`, so the
--- refresh-path callers below do not allocate a closure per rule per refresh.
-local function ResolveCurrentSpecID()
-    local idx = GetSpecialization()
-    if not idx then
-        return 0
-    end
-    return (GetSpecializationInfo(idx)) or 0
-end
-
----Resolve the player's current spec ID (0 if none / not yet available).
----Prefers State's cached spec, so the per-rule refresh gating reuses one value
----instead of one spec API query per rule. Falls back to a live query while
----BR.StateHelpers is absent: Loadouts loads before State.
+---The player's spec ID, or 0 before the spec loads.
 ---@return number
 local function GetCurrentSpecID()
-    local helpers = BR.StateHelpers
-    if helpers and helpers.GetPlayerSpecId then
-        return helpers.GetPlayerSpecId() or 0
-    end
-    local ok, specID = pcall(ResolveCurrentSpecID)
-    return (ok and specID) or 0
+    return GetPlayerSpecId() or 0
 end
 Loadouts.GetCurrentSpecID = GetCurrentSpecID
 
@@ -166,6 +147,8 @@ end
 -- Requirement checks (return true == player is already correctly set up)
 -- ----------------------------------------------------------------------------
 
+-- Bodies stay at file scope, not inline `pcall(function() ... end)`, so the
+-- refresh-path callers do not allocate a closure per rule per refresh.
 local function ResolveTalentKnown(spellID)
     return IsSpellInSpellBook(spellID, nil, true) or IsSpellKnown(spellID)
 end

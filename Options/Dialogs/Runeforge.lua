@@ -59,7 +59,7 @@ end
 -- Tab to open on each build: the player's current spec. Frost splits into
 -- dual-wield and two-handed.
 local function DefaultTabKey()
-    local specId = BR.StateHelpers.GetPlayerSpecId()
+    local specId = BR.GameContext.GetPlayerSpecId()
     if specId == 251 then
         return BR.BuffState.HasOffHandWeapon() and "frostdw" or "frost2h"
     elseif specId == 252 then

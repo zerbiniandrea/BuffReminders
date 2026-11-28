@@ -8,7 +8,7 @@ local BR = ns
 -- handler reads fresh values.
 -- RenderRequested asks for the render that a change needs. urgent = true asks for it now.
 
----@alias CacheId "allies"|"alone"|"ammo"|"auraTrackable"|"consumables"|"contentType"|"durability"|"foreignAura"|"healer"|"item"|"itemCooldown"|"loadout"|"offHand"|"permanentEnchant"|"pet"|"petActions"|"petHappiness"|"repairSource"|"spec"|"spell"|"spellNameMisses"|"spellTextureMisses"|"spellUsable"|"stance"|"subgroup"|"tracking"
+---@alias CacheId "allies"|"alone"|"ammo"|"auraTrackable"|"consumables"|"contentType"|"durability"|"foreignAura"|"healer"|"item"|"itemCooldown"|"loadout"|"offHand"|"permanentEnchant"|"pet"|"petActions"|"petHappiness"|"repairSource"|"spec"|"spell"|"spellNameMisses"|"spellTextureMisses"|"spellUsable"|"stance"|"subgroup"|"tank"|"tracking"
 
 ---@class GameContextEventSpec
 ---@field caches? CacheId[] Cache ids to clear, in order
@@ -44,6 +44,7 @@ local SOULWELL_SPELL_IDS = { [29893] = true, [6201] = true } -- Create Soulwell,
 
 local _, playerClass = UnitClass("player")
 local IsSpellOverlayed = C_SpellActivationOverlay and C_SpellActivationOverlay.IsSpellOverlayed
+local Plain = BR.Secret.Plain
 
 ---@class GlowRegistryEntry
 ---@field buff table
@@ -79,7 +80,89 @@ local function InvalidateAloneCache()
     cachedIsAlone = nil
 end
 
+---@type boolean?
+local cachedHealerInGroup = nil
+
+---Whether any group member has the HEALER role. Roles read as plain values outside restricted
+---contexts only, so a secret role reads as no healer.
+---@return boolean
+local function HasHealerInGroup()
+    if cachedHealerInGroup ~= nil then
+        return cachedHealerInGroup
+    end
+    local result = false
+    local num = GetNumGroupMembers()
+    if num > 1 then
+        local inRaid = IsInRaid()
+        for i = 1, num do
+            local unit = inRaid and ("raid" .. i) or (i == 1 and "player" or "party" .. (i - 1))
+            if UnitExists(unit) and Plain(UnitGroupRolesAssigned(unit)) == "HEALER" then
+                result = true
+                break
+            end
+        end
+    end
+    cachedHealerInGroup = result
+    return result
+end
+
+local function InvalidateHealerCache()
+    cachedHealerInGroup = nil
+end
+
 GameContext.IsAlone = IsAlone
+GameContext.HasHealerInGroup = HasHealerInGroup
+
+-- ============================================================================
+-- SPECIALIZATION
+-- ============================================================================
+
+-- A nil answer stays uncached, because the spec reads nil until it loads.
+---@type number?
+local cachedSpecId = nil
+---@type number?
+local cachedSpecGroup = nil
+---@type RoleType?
+local cachedPlayerRole = nil
+
+---The player's spec ID. Always nil on WoW Forever.
+---@return number?
+local function GetPlayerSpecId()
+    if not cachedSpecId then
+        cachedSpecId = BR.Client.GetSpecID()
+    end
+    return cachedSpecId
+end
+
+---@return number groupIndex 1 or 2
+local function GetPlayerSpecGroup()
+    if not cachedSpecGroup then
+        cachedSpecGroup = C_SpecializationInfo.GetActiveSpecGroup()
+    end
+    return cachedSpecGroup
+end
+
+---The role of the player's spec. Always nil on WoW Forever.
+---@return RoleType?
+local function GetPlayerRole()
+    if not cachedPlayerRole then
+        local _, specIndex = BR.Client.GetSpecID()
+        if specIndex then
+            cachedPlayerRole = GetSpecializationRole(specIndex)
+        end
+    end
+    return cachedPlayerRole
+end
+
+local function InvalidateSpecCache()
+    cachedSpecId = nil
+    cachedSpecGroup = nil
+    cachedPlayerRole = nil
+end
+
+GameContext.GetPlayerSpecId = GetPlayerSpecId
+GameContext.GetPlayerSpecGroup = GetPlayerSpecGroup
+GameContext.GetPlayerRole = GetPlayerRole
 
 -- ============================================================================
 -- INSTANCE CONTEXT
@@ -413,13 +496,13 @@ local function PruneGlowingSpells()
 end
 
 ---@type CacheId[]
-local SPELL_SET = { "spell", "pet", "stance", "loadout", "petActions" }
+local SPELL_SET = { "spell", "spec", "pet", "stance", "loadout", "petActions" }
 ---@type GameContextEventSpec
 local CONTENT_TYPE = { caches = { "contentType" } }
 ---@type GameContextEventSpec
-local HEALER = { caches = { "healer" } }
+local ROLES = { caches = { "healer", "tank" } }
 ---@type GameContextEventSpec
-local ROSTER = { caches = { "allies", "alone", "healer", "subgroup", "foreignAura" } }
+local ROSTER = { caches = { "allies", "alone", "healer", "tank", "subgroup", "foreignAura" } }
 ---@type GameContextEventSpec
 local STANCE = { caches = { "stance" } }
 ---@type GameContextEventSpec
@@ -541,7 +624,7 @@ local EVENT_CACHES = {
     },
     GROUP_ROSTER_UPDATE = ROSTER,
     GROUP_FORMED = ROSTER,
-    PLAYER_ROLES_ASSIGNED = HEALER,
+    PLAYER_ROLES_ASSIGNED = ROLES,
     UNIT_PET = { playerOnly = true, caches = { "pet", "petHappiness" } },
     UNIT_HAPPINESS = PET_HAPPINESS,
     MINIMAP_UPDATE_TRACKING = TRACKING,
@@ -576,6 +659,7 @@ local EVENT_CACHES = {
     SPELLS_CHANGED = {
         caches = {
             "spell",
+            "spec",
             "pet",
             "stance",
             "loadout",
@@ -646,6 +730,8 @@ end
 GameContext.RegisterCache("spellNameMisses", BR.ClearSpellNameMisses)
 GameContext.RegisterCache("contentType", InvalidateInstanceCache)
 GameContext.RegisterCache("alone", InvalidateAloneCache)
+GameContext.RegisterCache("healer", InvalidateHealerCache)
+GameContext.RegisterCache("spec", InvalidateSpecCache)
 
 ---Clear one cache. An unknown id is a programming error.
 ---@param id CacheId

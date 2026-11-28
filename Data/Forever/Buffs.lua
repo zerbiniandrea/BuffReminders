@@ -319,7 +319,7 @@ end
 ---Row of a talent group grid for the active talent group.
 ---@return string
 local function TalentGroupRow()
-    return "spec" .. BR.StateHelpers.GetPlayerSpecGroup()
+    return "spec" .. BR.GameContext.GetPlayerSpecGroup()
 end
 
 ---Known demon of the first choice that a grid allows in a row.

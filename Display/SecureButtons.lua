@@ -99,7 +99,7 @@ local function GetActionSpellID(buff)
     end
     -- Prefer the role spell so the cast matches the icon the player sees.
     if not buff.castSpellID and buff.icons and buff.icons.byRole then
-        local role = BR.BuffState.GetPlayerRole()
+        local role = BR.GameContext.GetPlayerRole()
         local roleSpell = role and buff.icons.byRole[role]
         if roleSpell and IsSpellKnown(roleSpell) then
             return roleSpell
@@ -1319,7 +1319,7 @@ local function RefreshConsumableCache()
         return
     end
 
-    local specId = BR.StateHelpers and BR.StateHelpers.GetPlayerSpecId()
+    local specId = BR.GameContext.GetPlayerSpecId()
     local itemSets = BR.ConsumableData.items
     local defs = BR.profile and BR.profile.defaults or {}
     local hideLegacy = defs.hideLegacyConsumables ~= false

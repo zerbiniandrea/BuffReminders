@@ -425,10 +425,10 @@ end
 local STANCE_RULES = {
     WARRIOR = {
         allowed = function()
-            return WARRIOR_EXPECTED_STANCES[BR.StateHelpers.GetPlayerSpecId()]
+            return WARRIOR_EXPECTED_STANCES[BR.GameContext.GetPlayerSpecId()]
         end,
         castID = function()
-            local specId = BR.StateHelpers.GetPlayerSpecId()
+            local specId = BR.GameContext.GetPlayerSpecId()
             if specId == 73 then
                 return STANCE_DEFENSIVE
             end
@@ -440,10 +440,10 @@ local STANCE_RULES = {
     },
     DRUID = {
         allowed = function()
-            return DRUID_ALLOWED_FORMS[BR.StateHelpers.GetPlayerSpecId()]
+            return DRUID_ALLOWED_FORMS[BR.GameContext.GetPlayerSpecId()]
         end,
         castID = function()
-            return DRUID_EXPECTED_FORMS[BR.StateHelpers.GetPlayerSpecId()]
+            return DRUID_EXPECTED_FORMS[BR.GameContext.GetPlayerSpecId()]
         end,
     },
 }
@@ -1055,7 +1055,7 @@ local BUFF_TABLES = {
             icons = {
                 textures = { 237523 }, -- Runeforging icon (menu fallback)
                 dynamic = function()
-                    local specId = BR.StateHelpers.GetPlayerSpecId()
+                    local specId = BR.GameContext.GetPlayerSpecId()
                     local prefs = BR.profile.dkRunePreferences
                     local specPrefs = prefs and prefs[specId]
                     if not specPrefs then
@@ -1083,7 +1083,7 @@ local BUFF_TABLES = {
                 if BR.BuffState.IsRestricted() then
                     return nil
                 end
-                local specId = BR.StateHelpers.GetPlayerSpecId()
+                local specId = BR.GameContext.GetPlayerSpecId()
                 local prefs = BR.profile.dkRunePreferences
                 local specPrefs = prefs and prefs[specId]
                 if not specPrefs then
@@ -1103,7 +1103,7 @@ local BUFF_TABLES = {
             icons = {
                 textures = { 237523 }, -- Runeforging icon (same as MH, deduped in options)
                 dynamic = function()
-                    local specId = BR.StateHelpers.GetPlayerSpecId()
+                    local specId = BR.GameContext.GetPlayerSpecId()
                     local prefs = BR.profile.dkRunePreferences
                     local specPrefs = prefs and prefs[specId]
                     local accepted = specPrefs and specPrefs.dw_offhand
@@ -1126,7 +1126,7 @@ local BUFF_TABLES = {
                 if BR.BuffState.IsRestricted() or not BR.BuffState.HasOffHandWeapon() then
                     return nil
                 end
-                local specId = BR.StateHelpers.GetPlayerSpecId()
+                local specId = BR.GameContext.GetPlayerSpecId()
                 local prefs = BR.profile.dkRunePreferences
                 local specPrefs = prefs and prefs[specId]
                 if not specPrefs then
@@ -1299,7 +1299,7 @@ local BUFF_TABLES = {
             groupId = "pets",
             customCheck = function()
                 -- MM Hunters do not use pets without Unbreakable Bond
-                if BR.StateHelpers.GetPlayerSpecId() == 254 and not IsPlayerSpellCached(1223323) then
+                if BR.GameContext.GetPlayerSpecId() == 254 and not IsPlayerSpellCached(1223323) then
                     return nil
                 end
                 return not UnitExists("pet") or UnitIsDead("pet") or nil
@@ -1508,7 +1508,7 @@ local BUFF_TABLES = {
                 elseif filter == "raid" and ct ~= "raid" then
                     return false
                 end
-                return BR.BuffState.GetPlayerRole() == "HEALER"
+                return BR.GameContext.GetPlayerRole() == "HEALER"
             end,
         },
         -- Weapon Buffs (oils, stones - but not for classes with imbues)
@@ -1611,7 +1611,7 @@ local BUFF_TABLES = {
                 end
                 -- Only mana users drink from the table, so the reminder needs a healer
                 -- in the party.
-                if not BR.BuffState.HasHealerInGroup() then
+                if not BR.GameContext.HasHealerInGroup() then
                     return false
                 end
                 -- C_Spell.GetSpellCooldown returns secret values when cooldowns are restricted

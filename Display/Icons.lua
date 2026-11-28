@@ -10,7 +10,7 @@ local BR = ns
 
 local tinsert = table.insert
 
-local GetPlayerRole = BR.BuffState.GetPlayerRole
+local GetPlayerRole = BR.GameContext.GetPlayerRole
 
 local spellTextureCache = {}
 

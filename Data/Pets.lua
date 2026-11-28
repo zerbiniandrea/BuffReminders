@@ -77,7 +77,7 @@ local GetStablePetInfo = C_StableInfo and C_StableInfo.GetStablePetInfo
 ---@return PetAction[]?
 local function BuildHunterActions()
     -- Marksmanship hunters have no pet without Unbreakable Bond.
-    if BR.StateHelpers.GetPlayerSpecId() == 254 and not IsSpellKnown(1223323) then
+    if BR.GameContext.GetPlayerSpecId() == 254 and not IsSpellKnown(1223323) then
         return nil
     end
 
@@ -254,7 +254,7 @@ end
 ---@param preferred number
 ---@return number?
 local function ResolveWarlockGenericIndex(actions, preferred)
-    if SUMMON_FELGUARD and BR.StateHelpers.GetPlayerSpecId() == 266 then
+    if SUMMON_FELGUARD and BR.GameContext.GetPlayerSpecId() == 266 then
         local idx = IndexOfSpell(actions, SUMMON_FELGUARD)
         if idx then
             return idx
