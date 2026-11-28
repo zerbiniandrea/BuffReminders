@@ -647,12 +647,16 @@ local function ValidatePath(segments)
         if segments[2] == "textPositions" and #segments == 4 then
             return true, "VisualsRefresh"
         end
-        -- defaults.textSizes.<item>; nil clears the override
+        -- defaults.textSizes.<item>. A nil value clears the override.
         if segments[2] == "textSizes" and #segments == 3 then
             return true, "VisualsRefresh"
         end
-        -- defaults.reagentThresholds.<reagent>; nil restores the reagent default
+        -- defaults.reagentThresholds.<reagent>. A nil value restores the reagent default.
         if segments[2] == "reagentThresholds" and #segments == 3 then
+            return true, "DisplayRefresh"
+        end
+        -- defaults.petLabelClasses.<class>. A nil value shows the label.
+        if segments[2] == "petLabelClasses" and #segments == 3 then
             return true, "DisplayRefresh"
         end
         -- defaults.<grid>.<row>.<choice>

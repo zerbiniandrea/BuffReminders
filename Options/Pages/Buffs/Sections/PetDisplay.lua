@@ -13,8 +13,6 @@ local Components = BR.Components
 
 local TEXCOORD_INSET = BR.TEXCOORD_INSET
 
-local UpdateDisplay = BR.Display.Update
-
 local Helpers = BR.Options.Helpers
 local LayoutSectionHeader = Helpers.LayoutSectionHeader
 
@@ -240,12 +238,7 @@ local function BuildOverlays(ctx, layout)
                 return isClassShown(class.key)
             end,
             onChange = function(checked)
-                local defaults = BR.profile.defaults
-                if not defaults.petLabelClasses then
-                    defaults.petLabelClasses = { HUNTER = true, WARLOCK = true, DEATHKNIGHT = true, MAGE = true }
-                end
-                defaults.petLabelClasses[class.key] = checked
-                UpdateDisplay()
+                BR.Config.Set("defaults.petLabelClasses." .. class.key, checked)
             end,
         })
         if previous then
