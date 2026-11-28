@@ -17,6 +17,8 @@ local IsBuffEnabled = StateHelpers.IsBuffEnabled
 local Plain = BR.Secret.Plain
 local AuraField = BR.Secret.AuraField
 local BuffBeneficiaries = BR.BuffBeneficiaries
+local ClassChoices = BR.ClassChoices
+local ChoiceCopy = ClassChoices.Copy
 local GetUnitAuraBySpellID = C_UnitAuras.GetUnitAuraBySpellID
 
 local RANK_LEVELS = BR.SPELL_RANKS.levels
@@ -151,6 +153,20 @@ local function TargetCanTake(buff)
     return not TargetHasAura(StateHelpers.AsSpellList(buff.spellID)) and not TargetBlocked(buff.castBlocked)
 end
 
+---A ChoiceRead of the target. A choice with no rank for the target level reads as blocked.
+---@param choice StanceChoice
+---@return ChoiceCopy
+local function ReadTargetCopy(_, choice)
+    local has, own = TargetHasAura(choice.auraIDs or choice.spellIDs)
+    if has then
+        return own and ChoiceCopy.Own or ChoiceCopy.Other
+    end
+    if TargetBlocked(choice.castBlocked) or not FitRank(choice.spellIDs, target.level) then
+        return ChoiceCopy.Blocked
+    end
+    return ChoiceCopy.None
+end
+
 ---@param beneficiaryKey string
 ---@param class string
 ---@return boolean
@@ -176,20 +192,11 @@ local function Pick()
     for _, buff in ipairs(candidates) do
         local spellID
         if buff.classChoices then
-            -- The target gets the first choice of its class list that no other caster
-            -- gives. A choice from the player stops the search, because a new choice
-            -- from the player replaces it.
-            for _, choice in ipairs(buff.classChoices.forClass(current.class)) do
-                local has, own = TargetHasAura(choice.auraIDs or choice.spellIDs)
-                if own then
-                    break
-                end
-                if not has and not TargetBlocked(choice.castBlocked) then
-                    spellID = FitRank(choice.spellIDs, current.level)
-                    if spellID then
-                        break
-                    end
-                end
+            local grid = buff.classChoices
+            local choice, has =
+                ClassChoices.Wanted("target", grid.forClass(current.class), grid.choices, ReadTargetCopy)
+            if choice and not has then
+                spellID = FitRank(choice.spellIDs, current.level)
             end
         elseif TargetBenefits(buff.key, current.class) and TargetCanTake(buff) then
             spellID = FitRank(StateHelpers.AsSpellList(buff.spellID), current.level)
@@ -242,16 +249,7 @@ local function Others(mainSpellID)
     end
     for _, buff in ipairs(candidates) do
         if buff.classChoices then
-            for _, choice in ipairs(buff.classChoices.choices) do
-                if
-                    not Contains(choice.spellIDs, mainSpellID)
-                    and not TargetHasAura(choice.auraIDs or choice.spellIDs)
-                    and not TargetBlocked(choice.castBlocked)
-                    and FitRank(choice.spellIDs, current.level)
-                then
-                    others[#others + 1] = choice.spellIDs
-                end
-            end
+            ClassChoices.Others("target", buff.classChoices.choices, mainSpellID, ReadTargetCopy, nil, others)
         else
             local ranks = rankLists[buff]
             if not Contains(ranks, mainSpellID) and TargetCanTake(buff) and FitRank(ranks, current.level) then

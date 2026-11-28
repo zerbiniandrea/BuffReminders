@@ -1629,26 +1629,31 @@ local function UnitHasAnyAura(unit, auraIDs)
     return false
 end
 
----Every known blessing except the one that the main click casts and the ones that
----the unit has from any paladin or cannot take. The class lists do not apply, so the
----row can override them. A blessing needs a rank that the level of the unit accepts.
+---A ChoiceRead of a group member, with the unit level as ctx. The row needs only
+---the absent blessings, so a copy from any paladin reads as Other. A blessing with
+---no rank for the level reads as Blocked.
+---@param unit string
+---@param choice StanceChoice
+---@param level number
+---@return ChoiceCopy
+local function ReadMemberBlessing(unit, choice, level)
+    local Copy = BR.ClassChoices.Copy
+    if UnitHasAnyAura(unit, choice.auraIDs) then
+        return Copy.Other
+    end
+    if choice.castBlocked(unit) or not BR.Ranks.Fit(choice.spellIDs, level) then
+        return Copy.Blocked
+    end
+    return Copy.None
+end
+
 ---@param unit string
 ---@param spellID number
 ---@return number[][]
 local function OtherBlessings(_, unit, spellID)
     wipe(otherBlessings)
-    local main = BLESSING_BY_SPELL[spellID]
     local level = BR.Secret.Plain(UnitLevel(unit)) or -1
-    for _, choice in ipairs(PALADIN_BLESSINGS) do
-        if
-            choice ~= main
-            and BR.Ranks.Fit(choice.spellIDs, level)
-            and not UnitHasAnyAura(unit, choice.auraIDs)
-            and not choice.castBlocked(unit)
-        then
-            otherBlessings[#otherBlessings + 1] = choice.spellIDs
-        end
-    end
+    BR.ClassChoices.Others(unit, PALADIN_BLESSINGS, spellID, ReadMemberBlessing, level, otherBlessings)
     return otherBlessings
 end
 
@@ -2023,7 +2028,7 @@ local BUFF_TABLES = {
             groupCast = MARK_OF_THE_WILD.groupCast,
             chatRequestable = true,
         },
-        -- Each member gets the blessing of their class list in the options grid.
+        -- A member wants the blessing of their class list, unless they have one from the player.
         {
             spellID = ALL_BLESSING_IDS,
             key = "paladinBlessing",

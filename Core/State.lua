@@ -422,6 +422,8 @@ local AuraField = BR.Secret.AuraField
 local AuraByIndex = BR.Secret.AuraByIndex
 local AuraByInstanceID = BR.Secret.AuraByInstanceID
 
+local ClassChoices = BR.ClassChoices
+
 -- The per-slot enchant list exists only on a client where one weapon holds a
 -- temporary enchant and an imbue together. The legacy GetWeaponEnchantInfo
 -- reports only the imbue then. Nil on a client without the list.
@@ -2267,6 +2269,7 @@ end
 ---@class ClassChoiceState
 ---@field missing number Members who lack their choice at the last refresh
 ---@field lists table<string, StanceChoice[]> Known choices of each class list, read once per refresh
+---@field known StanceChoice[] Known choices of the grid, read once per refresh
 ---@field wanted table<string, StanceChoice> The choice that each listed member wants
 ---@field classes table<string, string> The class of each listed member
 ---@field classWant table<string, StanceChoice|false> The choice that every counted member of a class wants. false when they differ
@@ -2281,73 +2284,84 @@ end
 ---@type table<string, ClassChoiceState>
 local classChoiceStates = {}
 
----The first choice of the list that no other caster gives the unit. Without a
----source read, a choice on the unit counts as cast by the player.
 ---@param unit string
----@param choices StanceChoice[]
----@param readSources boolean Only out of combat, because source reads need plain aura data
+---@param choice StanceChoice
+---@return ChoiceCopy
+local function AbsentChoiceCopy(unit, choice)
+    return (choice.castBlocked and choice.castBlocked(unit)) and ClassChoices.Copy.Blocked or ClassChoices.Copy.None
+end
+
+---A ChoiceRead with a source read. The same choice from two casters does not stack,
+---so a foreign instance covers the unit, also when the player's own instance is present.
+---@param unit string
+---@param choice StanceChoice
 ---@param memo? table<string, table<string, table|false>> Scan results by unit, then choice key. nil = no scan, because no other caster is in the group
----@return StanceChoice? wanted nil when other casters give every choice, or the unit cannot take it
----@return boolean has The unit has the wanted choice from the player
+---@return ChoiceCopy
 ---@return number? remaining
 ---@return number? duration
-local function WantedChoice(unit, choices, readSources, memo)
-    for i = 1, #choices do
-        local choice = choices[i]
-        local auraIDs = choice.auraIDs or choice.spellIDs
-        local has, remaining, sourceUnit, duration = UnitHasBuff(unit, auraIDs)
-        if not has then
-            -- A choice that the unit cannot take passes to the next one, as a foreign copy does.
-            if not (choice.castBlocked and choice.castBlocked(unit)) then
-                return choice, false
+local function ReadChoiceCopy(unit, choice, memo)
+    local auraIDs = choice.auraIDs or choice.spellIDs
+    local has, remaining, sourceUnit, duration = UnitHasBuff(unit, auraIDs)
+    if not has then
+        return AbsentChoiceCopy(unit, choice)
+    end
+    if not (sourceUnit and Plain(UnitIsUnit(sourceUnit, "player")) == true) then
+        return ClassChoices.Copy.Other
+    end
+    -- GetUnitAuraBySpellID returns one instance, so only a scan finds a second one.
+    -- A caster outside the group reads as a nil source on that one instance.
+    local foreign = false ---@type table|false
+    local unitMemo = memo and memo[unit]
+    local known = unitMemo and unitMemo[choice.key]
+    if known ~= nil then
+        foreign = known
+    elseif memo then
+        local index = 1
+        local aura = AuraByIndex(unit, index, "HELPFUL")
+        while aura do
+            local source = AuraField(aura, "sourceUnit")
+            if
+                AuraMatchesSpellIDs(aura, nil, auraIDs)
+                and not (source and Plain(UnitIsUnit(source, "player")) == true)
+            then
+                foreign = aura
+                break
             end
-        elseif not readSources then
-            return choice, true, remaining, duration
-        elseif sourceUnit and Plain(UnitIsUnit(sourceUnit, "player")) == true then
-            -- The same choice from two casters does not stack, so a foreign instance
-            -- covers the unit, also when the player's own instance is present.
-            -- GetUnitAuraBySpellID returns one instance, so only a scan finds a second one.
-            -- A caster outside the group reads as a nil source on that one instance.
-            local foreign = false ---@type table|false
-            local unitMemo = memo and memo[unit]
-            local known = unitMemo and unitMemo[choice.key]
-            if known ~= nil then
-                foreign = known
-            elseif memo then
-                local index = 1
-                local aura = AuraByIndex(unit, index, "HELPFUL")
-                while aura do
-                    local source = AuraField(aura, "sourceUnit")
-                    if
-                        AuraMatchesSpellIDs(aura, nil, auraIDs)
-                        and not (source and Plain(UnitIsUnit(source, "player")) == true)
-                    then
-                        foreign = aura
-                        break
-                    end
-                    index = index + 1
-                    aura = AuraByIndex(unit, index, "HELPFUL")
-                end
-                -- The player gets no group UNIT_AURA, which clears an entry, so the
-                -- player is scanned on each refresh.
-                if unit ~= "player" and Plain(UnitIsUnit(unit, "player")) ~= true then
-                    if not unitMemo then
-                        unitMemo = {}
-                        memo[unit] = unitMemo
-                    end
-                    unitMemo[choice.key] = foreign
-                end
+            index = index + 1
+            aura = AuraByIndex(unit, index, "HELPFUL")
+        end
+        -- The player gets no group UNIT_AURA, which clears an entry, so the
+        -- player is scanned on each refresh.
+        if unit ~= "player" and Plain(UnitIsUnit(unit, "player")) ~= true then
+            if not unitMemo then
+                unitMemo = {}
+                memo[unit] = unitMemo
             end
-            if not foreign then
-                return choice, true, remaining, duration
-            end
-            -- The removal of the foreign copy must refresh the group.
-            if unit ~= "player" then
-                RecordAuraInstance(unit, foreign)
-            end
+            unitMemo[choice.key] = foreign
         end
     end
-    return nil, false
+    if not foreign then
+        return ClassChoices.Copy.Own, remaining, duration
+    end
+    -- The removal of the foreign copy must refresh the group.
+    if unit ~= "player" then
+        RecordAuraInstance(unit, foreign)
+    end
+    return ClassChoices.Copy.Other
+end
+
+---A ChoiceRead without a source read: a choice on the unit counts as cast by the player.
+---@param unit string
+---@param choice StanceChoice
+---@return ChoiceCopy
+---@return number? remaining
+---@return number? duration
+local function ReadChoicePresence(unit, choice)
+    local has, remaining, _, duration = UnitHasBuff(unit, choice.auraIDs or choice.spellIDs)
+    if has then
+        return ClassChoices.Copy.Own, remaining, duration
+    end
+    return AbsentChoiceCopy(unit, choice)
 end
 
 ---Count the group members who lack the choice that they want from the player.
@@ -2374,11 +2388,13 @@ local function CountMissingClassChoice(buff, playerOnly, threshold, floor, missi
         wipe(state.renewUnits)
         wipe(state.renewChoices)
         wipe(state.renewRemaining)
+        wipe(state.known)
         state.selfWanted = nil
     else
         state = {
             missing = 0,
             lists = {},
+            known = {},
             wanted = {},
             classes = {},
             classWant = {},
@@ -2408,6 +2424,13 @@ local function CountMissingClassChoice(buff, playerOnly, threshold, floor, missi
         end
     end
     local memo = readSources and casters > 1 and state.foreign or nil
+    local read = readSources and ReadChoiceCopy or ReadChoicePresence
+    local all = state.known
+    for _, choice in ipairs(buff.classChoices.choices) do
+        if buff.classChoices.castID(choice) then
+            all[#all + 1] = choice
+        end
+    end
     for _, data in ipairs(currentValidUnits) do
         local class = data.class
         local isSelf = data.unit == "player" or (selfOnly and Plain(UnitIsUnit(data.unit, "player")) == true)
@@ -2423,7 +2446,7 @@ local function CountMissingClassChoice(buff, playerOnly, threshold, floor, missi
                 lists[class] = choices
             end
             if #choices > 0 then
-                local choice, has, remaining, duration = WantedChoice(data.unit, choices, readSources, memo)
+                local choice, has, remaining, duration = ClassChoices.Wanted(data.unit, choices, all, read, memo)
                 -- A phased member cannot receive a cast, so a gap on them does not count.
                 if not (data.isPhased and choice and not has) then
                     total = total + 1

@@ -69,6 +69,7 @@ Core\TalentLoadoutEx.lua
 Core\Loadouts.lua
 Core\LoadoutActions.lua
 Core\Visibility.lua
+Core\ClassChoices.lua
 Core\State.lua
 Core\State\Stances.lua
 Core\State\Pets.lua
