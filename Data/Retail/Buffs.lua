@@ -88,6 +88,7 @@ local DK_RUNEFORGES = {
 ---@field icons? IconSpec
 ---@field levelRequired? number
 ---@field playersOnly? boolean Exclude NPCs from the count (e.g. buffs NPCs provide themselves)
+---@field npcSpellID? number The entry of spellID that follower NPCs cast. A restricted read needs it only where follower NPCs join the group
 ---@field defaultEnabled? boolean Ships disabled when false (opt-in); enabled otherwise. Resolved at read time by IsBuffEnabled.
 ---@field chatRequestable? boolean Offer "request this buff in chat" on click for players who can't provide it
 ---@field castOnMissing? boolean The cast takes one target: the click casts on a member who lacks the buff
@@ -683,13 +684,14 @@ local BUFF_TABLES = {
     raid = {
         {
             spellID = { 1459, 432778 },
+            npcSpellID = 432778,
             key = "intellect",
             name = L["Buff.ArcaneIntellect"],
             class = "MAGE",
             reach = "raid",
             levelRequired = 8,
             chatRequestable = true,
-        }, -- 432778 = NPC version
+        },
         {
             spellID = 6673,
             key = "attackPower",
@@ -726,13 +728,14 @@ local BUFF_TABLES = {
         },
         {
             spellID = { 1126, 432661 },
+            npcSpellID = 432661,
             key = "versatility",
             name = L["Buff.MarkOfTheWild"],
             class = "DRUID",
             reach = "raid",
             levelRequired = 10,
             chatRequestable = true,
-        }, -- 432661 = NPC version
+        },
         {
             spellID = 21562,
             key = "stamina",

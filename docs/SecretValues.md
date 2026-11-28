@@ -72,6 +72,11 @@ every other spell it returns plain `nil`, even when the aura is present (measure
 secret struct). That `nil` is indistinguishable from "aura not present". A non-nil aura
 table proves presence: table identity is never secret.
 
+**NPC copies of raid buffs.** Measured on 12.1.5: the copies that follower NPCs cast of
+Arcane Intellect (432778) and Mark of the Wild (432661) classify as `ContextuallySecret`.
+The player casts (1459, 1126) are `NeverSecret`. In a restricted context, a member who
+carries only the NPC copy reads as missing.
+
 **Aura enumeration.** `GetAuraDataByIndex` and `GetAuraDataByAuraInstanceID` throw while
 `ShouldAurasBeSecret()` is true. This is a call error, not a secret return, so
 `issecretvalue` cannot guard it - only `pcall` can.

@@ -347,7 +347,7 @@ local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
 
 ---Determine if a buff's detection method works in aura-restricted contexts (combat + M+ keystones).
 ---Non-aura detection (weapon enchants, inventory checks) is always safe.
----Aura-based detection requires every queried spell ID to classify as never secret.
+---Aura-based detection requires every queried spell ID except npcSpellID to classify as never secret.
 ---@param buff table Any buff table entry (RaidBuff, SelfBuff, ConsumableBuff, etc.)
 ---@return boolean
 local function ComputeAuraTrackable(buff)
@@ -380,7 +380,7 @@ local function ComputeAuraTrackable(buff)
         return IsAuraSpellTrackable(idsToCheck)
     end
     for _, id in ipairs(idsToCheck) do
-        if not IsAuraSpellTrackable(id) then
+        if id ~= buff.npcSpellID and not IsAuraSpellTrackable(id) then
             return false
         end
     end
@@ -399,12 +399,16 @@ local auraTrackableCache = setmetatable({}, { __mode = "k" })
 ---@param buff table Any buff table entry (RaidBuff, SelfBuff, ConsumableBuff, etc.)
 ---@return boolean
 local function IsAuraTrackable(buff)
-    local cached = auraTrackableCache[buff]
-    if cached ~= nil then
-        return cached
+    local result = auraTrackableCache[buff]
+    if result == nil then
+        result = ComputeAuraTrackable(buff)
+        auraTrackableCache[buff] = result
     end
-    local result = ComputeAuraTrackable(buff)
-    auraTrackableCache[buff] = result
+    -- Outside follower content, no member can carry the NPC copy, so its secrecy does not matter.
+    local npcID = buff.npcSpellID
+    if result and npcID and includeNPCsInCounting then
+        return IsAuraSpellTrackable(npcID)
+    end
     return result
 end
 
