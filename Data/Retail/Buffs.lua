@@ -97,6 +97,7 @@ local DK_RUNEFORGES = {
 ---@field requiresKnownSpell? boolean Only a player who knows one of the spells sees it, except a chatRequestSpell requester. The talents of other members are unreadable
 ---@field chatRequestSpell? fun(): number? The spell that a player of another class asks for. That player checks only their own aura, out of combat. The chat request names the spell
 ---@field visibilityCondition? fun(): boolean Return false to hide the buff
+---@field predictedRemaining? fun(): number? Seconds left on the copy of the player while auras read secret. nil: the reminder hides
 ---@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of the largest class set
 ---@field target? BuffTarget|fun(): BuffTarget A function reads a user setting. Default "group"
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder

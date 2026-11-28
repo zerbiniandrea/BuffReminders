@@ -121,7 +121,13 @@ tracks classifies as `ContextuallySecret`. This set includes the group buffs, Ba
 Shout, the paladin auras, the hunter aspects, the armors, Inner Fire, Lightning Shield,
 Thorns, Righteous Fury and Shadowform. In combat, `ShouldSpellAuraBeSecret(5242)` is
 `true`. `GetUnitAuraBySpellID("player", 5242)` returns `nil` while Battle Shout is on the
-player. As a result, all these reminders hide in combat (fail closed).
+player.
+
+**Player casts stay plain.** In open-world combat, `UNIT_SPELLCAST_SUCCEEDED` for the player
+carries a plain spell ID while `ShouldAurasBeSecret()` is `true`. The payload for a group
+member is not measured yet. `C_Spell.IsSpellUsable` returns plain booleans in the same
+context. `UNIT_SPELLCAST_SENT` for the player carries a plain target name for a cast at an
+enemy NPC and for a cast at the player. A cast at a group member is not measured yet.
 
 **Spell ranks.** Out of combat, `C_SpellBook.IsSpellKnown` returns `true` only for the
 highest learned rank of a spell. A lower rank reads `false`. `GetPlayerAuraBySpellID`

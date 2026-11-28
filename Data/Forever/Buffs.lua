@@ -1570,16 +1570,67 @@ local function AmmoThreshold()
 end
 
 local BATTLE_SHOUT = { 25289, 11551, 11550, 11549, 6192, 5242, 6673 }
+local IS_BATTLE_SHOUT = {}
+for _, id in ipairs(BATTLE_SHOUT) do
+    IS_BATTLE_SHOUT[id] = true
+end
 
--- Rage drains between fights, so the reminder shows only while the shout is castable.
+-- The shout on the player from the last plain read and the casts of the player. 0: absent. nil: unknown.
+---@type number?
+local shoutExpiresAt
+-- A talent lengthens the shout, so the last plain read sets the duration.
+local shoutDuration = 120
+
+---@return number expiresAt 0 when the shout is absent
+local function ReadShoutExpiry()
+    for _, id in ipairs(BATTLE_SHOUT) do
+        local aura = C_UnitAuras.GetPlayerAuraBySpellID(id)
+        if aura then
+            local duration = Plain(aura.duration)
+            if duration and duration > 0 then
+                shoutDuration = duration
+            end
+            return Plain(aura.expirationTime) or 0
+        end
+    end
+    return 0
+end
+
+-- The cast event carries a plain spell ID in combat, for the player only.
+local shoutCastFrame = CreateFrame("Frame")
+BR.Client.RegisterEvent(shoutCastFrame, "UNIT_SPELLCAST_SUCCEEDED", "player")
+shoutCastFrame:SetScript("OnEvent", function(_, _, _, _, spellID)
+    if IS_BATTLE_SHOUT[Plain(spellID)] then
+        shoutExpiresAt = GetTime() + shoutDuration
+        BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
+    end
+end)
+
+-- The shout of another warrior refreshes the copy of the player unseen.
+---@return number?
+local function PredictShoutRemaining()
+    if not shoutExpiresAt then
+        return nil
+    end
+    local warriors = 0
+    for _, data in ipairs(BR.StateHelpers.GetValidUnits()) do
+        if data.class == "WARRIOR" then
+            warriors = warriors + 1
+        end
+    end
+    if warriors > 1 then
+        return nil
+    end
+    return max(shoutExpiresAt - GetTime(), 0)
+end
+
+-- The reminder shows only while the shout is castable, in combat too.
 -- The usable check includes talents that change the rage cost.
 ---@return boolean
 local function BattleShoutReady()
-    if BR.GameContext.IsInCombat() or BR.BuffState.IsRestricted() then
-        return false
-    end
-    for _, id in ipairs(BATTLE_SHOUT) do
-        if C_UnitAuras.GetPlayerAuraBySpellID(id) then
+    if not BR.BuffState.IsRestricted() then
+        shoutExpiresAt = ReadShoutExpiry()
+        if shoutExpiresAt > 0 then
             return false
         end
     end
@@ -2002,6 +2053,7 @@ local BUFF_TABLES = {
             reach = "raid",
             requiresKnownSpell = true,
             visibilityCondition = BattleShoutReady,
+            predictedRemaining = PredictShoutRemaining,
         },
         {
             spellID = DIVINE_SPIRIT.auraIDs,

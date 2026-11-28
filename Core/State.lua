@@ -2681,12 +2681,16 @@ local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, mis
             HasCasterForBuff(buff.class, buff.levelRequired, buff.reach)
         )
         local requester = buff.chatRequestSpell ~= nil and playerClass ~= buff.class
-        local playerOnly = requester or scope.playerOnly
+        local predicted
+        if isAuraRestricted and buff.predictedRemaining then
+            predicted = buff.predictedRemaining()
+        end
+        local playerOnly = requester or scope.playerOnly or predicted ~= nil
 
         if
             not (bronzeHiddenInCombat and buff.key == "bronze")
             and IsBuffEnabled(buff.key)
-            and (not isAuraRestricted or IsAuraTrackable(buff))
+            and (not isAuraRestricted or predicted or IsAuraTrackable(buff))
             and raidVisible
             and scope.show
             and (not requester or (readSources and db.requestBuffInChat == true))
@@ -2696,7 +2700,12 @@ local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, mis
             and (not buff.visibilityCondition or buff.visibilityCondition())
         then
             local missing, total, minRemaining, choice, minLead, nextSlack
-            if requester then
+            if predicted then
+                missing, total = predicted > 0 and 0 or 1, 1
+                if predicted > 0 then
+                    NoteChangeIn(predicted)
+                end
+            elseif requester then
                 -- Any copy of the buff covers the player, so only a missing buff shows.
                 local spellID = buff.chatRequestSpell()
                 missing, total = 0, 0
