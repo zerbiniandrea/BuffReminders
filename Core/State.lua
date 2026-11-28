@@ -3714,14 +3714,13 @@ function BuffState.InvalidateAuraTrackableCache()
     BR.Restrictions.InvalidateSpellSecrecyCache()
 end
 
+-- A group refresh skips the self category, so a tank change asks for a full render.
+---@return boolean changed Whether the player's tank state changed
 function BuffState.InvalidateTankCache()
     wipe(cachedMainTanks)
     local wasTank = cachedPlayerTank
     cachedPlayerTank = nil
-    -- A group refresh skips the self category, so a tank change asks for a full render.
-    if wasTank ~= nil and IsPlayerTank() ~= wasTank then
-        BR.CallbackRegistry:TriggerEvent("RenderRequested", false)
-    end
+    return wasTank ~= nil and IsPlayerTank() ~= wasTank
 end
 
 function BuffState.InvalidateSubgroupCache()
@@ -3867,13 +3866,11 @@ do
         return usable
     end
 
-    ---@return boolean
-    function BuffState.HasSpellUsableCache()
-        return next(cachedSpellUsable) ~= nil
-    end
-
+    ---@return boolean held Whether the cache held data
     function BuffState.InvalidateSpellUsableCache()
+        local held = next(cachedSpellUsable) ~= nil
         wipe(cachedSpellUsable)
+        return held
     end
 end
 
@@ -3902,13 +3899,11 @@ do
         return readyAt <= GetTime()
     end
 
-    ---@return boolean
-    function BuffState.HasItemCooldownCache()
-        return next(cachedItemReadyAt) ~= nil
-    end
-
+    ---@return boolean held Whether the cache held data
     function BuffState.InvalidateItemCooldownCache()
+        local held = next(cachedItemReadyAt) ~= nil
         wipe(cachedItemReadyAt)
+        return held
     end
 end
 

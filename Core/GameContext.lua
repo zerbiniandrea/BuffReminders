@@ -513,7 +513,8 @@ local CACHE_EVENTS = {
     },
     healer = { "GROUP_ROSTER_UPDATE", "GROUP_FORMED", "PLAYER_ROLES_ASSIGNED" },
     item = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED" },
-    itemCooldown = { "PLAYER_ENTERING_WORLD" },
+    -- BAG_UPDATE_COOLDOWN can fire on each spell cast, so a clear of an empty cache requests no render.
+    itemCooldown = { "PLAYER_ENTERING_WORLD", "BAG_UPDATE_COOLDOWN" },
     loadout = {
         "PLAYER_ENTERING_WORLD",
         "PLAYER_SPECIALIZATION_CHANGED",
@@ -549,7 +550,15 @@ local CACHE_EVENTS = {
     spell = { "PLAYER_ENTERING_WORLD", "PLAYER_SPECIALIZATION_CHANGED", "TRAIT_CONFIG_UPDATED", "SPELLS_CHANGED" },
     spellNameMisses = { "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED" },
     spellTextureMisses = { "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED" },
-    spellUsable = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED" },
+    -- SPELL_UPDATE_USABLE fires on each power change that crosses a spell cost, so a clear of an
+    -- empty cache requests no render.
+    spellUsable = {
+        "PLAYER_ENTERING_WORLD",
+        "PLAYER_REGEN_DISABLED",
+        "PLAYER_REGEN_ENABLED",
+        "SPELLS_CHANGED",
+        "SPELL_UPDATE_USABLE",
+    },
     stance = {
         "PLAYER_ENTERING_WORLD",
         "UPDATE_SHAPESHIFT_FORM",
@@ -644,24 +653,8 @@ local EVENT_HANDLERS = {
     SPELL_ACTIVATION_OVERLAY_GLOW_HIDE = function(spellID)
         glowingSpells[spellID] = nil
     end,
-    -- Fires often, for example on each power change that crosses a spell cost.
-    -- An empty cache holds no stale value, so the event then requests no render.
-    SPELL_UPDATE_USABLE = function()
-        if BR.BuffState.HasSpellUsableCache() then
-            GameContext.Invalidate("spellUsable")
-            NotifyChanged(false)
-        end
-    end,
     -- A temporary weapon enchant starts and ends with no aura event.
     UNIT_INVENTORY_CHANGED = RequestRender,
-    -- Can fire on each spell cast. An empty cache holds no stale value, so the event
-    -- then requests no render.
-    BAG_UPDATE_COOLDOWN = function()
-        if BR.BuffState.HasItemCooldownCache() then
-            GameContext.Invalidate("itemCooldown")
-            NotifyChanged(false)
-        end
-    end,
     PLAYER_MOUNT_DISPLAY_CHANGED = function()
         local mounted = IsMounted()
         if isMounted and not mounted then
@@ -702,12 +695,13 @@ for event in pairs(EVENT_HANDLERS) do
     handledEvents[event] = true
 end
 
----@type table<CacheId, fun()>
+---@type table<CacheId, fun(): boolean?>
 local invalidators = {}
 
----Bind a cache id to the function that clears the cache.
+---Bind a cache id to the function that clears the cache. The function returns true when a
+---reminder can change, and an event that clears the cache then requests a render.
 ---@param id CacheId
----@param fn fun()
+---@param fn fun(): boolean?
 function GameContext.RegisterCache(id, fn)
     if invalidators[id] then
         error("GameContext: cache id '" .. id .. "' is already registered", 2)
@@ -724,12 +718,13 @@ GameContext.RegisterCache("spec", InvalidateSpecCache)
 
 ---Clear one cache. An unknown id is a programming error.
 ---@param id CacheId
+---@return boolean? changed The return of the clear function
 function GameContext.Invalidate(id)
     local fn = invalidators[id]
     if not fn then
         error("GameContext: unknown cache id '" .. tostring(id) .. "'", 2)
     end
-    fn()
+    return fn()
 end
 
 ---Raise an error for each cache id in CACHE_EVENTS that no module registered.
@@ -742,22 +737,29 @@ function GameContext.AssertCachesRegistered()
     end
 end
 
----Clear the caches of the event, then run its handler. Safe to call for every event.
+---Clear the caches of the event, run its handler, then request a render if a clear asks for one.
+---Safe to call for every event.
 ---@param event string
 ---@param ... any The event payload
 function GameContext.HandleEvent(event, ...)
     if not handledEvents[event] or (PLAYER_UNIT_EVENTS[event] and (...) ~= "player") then
         return
     end
+    local changed = false
     local ids = cachesByEvent[event]
     if ids then
         for i = 1, #ids do
-            GameContext.Invalidate(ids[i])
+            if GameContext.Invalidate(ids[i]) then
+                changed = true
+            end
         end
     end
     local handler = EVENT_HANDLERS[event]
     if handler then
         handler(...)
+    end
+    if changed then
+        NotifyChanged(false)
     end
 end
 
