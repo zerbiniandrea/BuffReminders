@@ -28,7 +28,7 @@ local BR = ns
 ---@field showTooltips boolean
 ---@field showCasterName boolean
 ---@field casterNameSize number
----@field casterNamePosition "TOP"|"BOTTOM"|"LEFT"|"RIGHT"
+---@field casterNamePosition IconSide
 ---@field casterNameOffsetX number
 ---@field casterNameOffsetY number
 ---@field entries table<string, true> Tracked keys. Empty = the display is off

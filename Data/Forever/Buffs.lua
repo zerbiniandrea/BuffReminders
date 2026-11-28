@@ -1874,8 +1874,10 @@ for _, feature in ipairs(CAMP_FEATURES) do
     end
 end
 
+---@alias CampStage "sit"|"camp"
+
 ---The next step toward Camp Benefits, also while the buff is present, so that the step renews it.
----@return "sit"|"camp"|nil stage
+---@return CampStage? stage
 ---@return number? kitID The kit that the click uses at the camp stage
 local function ComputeCampStage()
     local GetPlayerAura = C_UnitAuras.GetUnitAuraBySpellID
@@ -1926,7 +1928,7 @@ end
 
 -- One refresh asks for the stage from several callbacks in the same frame.
 local campStageAt, campStage, campKitID
----@return "sit"|"camp"|nil stage
+---@return CampStage? stage
 ---@return number? kitID
 local function CampStage()
     local now = GetTime()

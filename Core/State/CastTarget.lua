@@ -99,7 +99,7 @@ local function MissingUnit(buff)
 end
 
 ---@param buff table
----@param category "raid"|"presence"|"targeted"
+---@param category GroupBuffCategory
 ---@return string? unit nil: default targeting
 ---@return boolean? blocked No valid target: the pin is not in the group, or no member who needs the buff is in range
 function BuffState.GetCastUnit(buff, category)

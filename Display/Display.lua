@@ -7,6 +7,7 @@ local BR = ns
 -- ============================================================================
 
 ---@alias IconStyle "modern"|"blizzard"
+---@alias SubIconReveal "hover"|"always"
 
 ---@class DefaultSettings
 ---@field iconSize number
@@ -96,8 +97,8 @@ local BR = ns
 ---@field showDescriptionTooltips? boolean
 ---@field tooltipModifier? "SHIFT"|"CTRL"|"ALT" Key that hover tooltips wait for. nil: no key
 ---@field rightClickMenu? boolean false: the right click does the left-click action
----@field subIconReveal? "hover"|"always"
----@field subIconSide? "TOP"|"BOTTOM"|"LEFT"|"RIGHT"
+---@field subIconReveal? SubIconReveal
+---@field subIconSide? IconSide
 ---@field itemTextSize? number Screen pixels
 ---@field hideConsumableLabels? boolean
 ---@field hideLegacyConsumables? boolean
@@ -446,7 +447,7 @@ local function UnregisterBuffFrame(key)
     buffFrames[key] = nil
 end
 
----@param mode? "full"|"group"
+---@param mode? RefreshMode
 local function SetDirty(mode)
     dirty = true
     if mode == "full" or dirtyMode ~= "full" then
@@ -829,7 +830,7 @@ local GLOW_ADVANCED_KEYS = {
 ---Get cached glow settings for a category and glow kind (populated once per render cycle)
 ---Glow style reads from per-category overrides when useCustomGlow is enabled, otherwise from defaults.
 ---@param category string
----@param kind "expiring"|"missing" Which glow style to resolve
+---@param kind GlowKind
 ---@return table
 local function GetCachedGlowSettings(category, kind)
     local cache = kind == "missing" and missingGlowCache or expiringGlowCache
@@ -2171,12 +2172,8 @@ local function InvalidateCachedItems(frame)
     frame._cachedItems = nil
 end
 
--- Resolve a consumable frame's icon from bag items.
--- Returns "items" if bag items found (sets icon, quality overlay, stack count),
--- "missing" if no items but showConsumablesWithoutItems is on (icon greyed out),
--- or false if no items and setting is off.
 ---@param frame BuffFrame
----@return string|false result "items", "missing", or false
+---@return "items"|"missing"|false result
 local function ResolveConsumableFrame(frame)
     local items = GetCachedItems(frame)
     if items and items[1] then
@@ -2770,7 +2767,7 @@ local function ArmNextChangeTimer(refreshMode)
     end)
 end
 
----@param refreshMode? "full"|"group"
+---@param refreshMode? RefreshMode
 UpdateDisplay = function(refreshMode)
     if not mainFrame then
         return

@@ -173,7 +173,7 @@ GameContext.GetPlayerRole = GetPlayerRole
 -- InvalidateInstanceCache clears the whole table with a single wipe, so a
 -- newly added derived field can never be forgotten in the invalidator.
 ---@class InstanceCache
----@field contentType string?    -- "openWorld"|"dungeon"|"scenario"|"raid"|"housing"|"pvp"
+---@field contentType ContentType?
 ---@field instanceType string?   -- raw WoW instanceType
 ---@field difficultyID number?   -- raw GetInstanceInfo difficultyID
 ---@field instanceName string?   -- GetInstanceInfo name
@@ -186,8 +186,7 @@ local instanceCache = {}
 
 local CONTENT_DIFFICULTY_TABLES = BR.BuffData.instanceContent.difficultyIDs
 
----Get the current content type based on instance/zone (cached)
----@return string contentType One of "openWorld", "dungeon", "scenario", "raid", "housing", "pvp"
+---@return ContentType
 local function GetContentType()
     if instanceCache.contentType then
         return instanceCache.contentType

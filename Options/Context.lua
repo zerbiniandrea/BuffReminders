@@ -385,7 +385,7 @@ local GLOW_SWATCH_ROOM = 13
 ---@field get fun(): boolean
 ---@field set fun(checked: boolean)
 ---@field read fun(key: string, default: any): any Effective value of a glow key
----@field kind "expiring"|"missing"
+---@field kind GlowKind
 ---@field enabled? fun(): boolean
 ---@field disabledReason? string|fun(): string
 ---@field onCustomize fun()

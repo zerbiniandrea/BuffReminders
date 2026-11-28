@@ -43,7 +43,7 @@ end
 ---the host height (LEFT, RIGHT), and each line is centered on the host.
 ---@param idx number Zero-based index among the shown sub-icons
 ---@param count number Number of shown sub-icons
----@param side string "TOP", "BOTTOM", "LEFT" or "RIGHT"
+---@param side IconSide
 ---@param left number Host rect, screen coordinates
 ---@param bottom number
 ---@param width number

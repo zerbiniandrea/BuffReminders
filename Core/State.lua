@@ -29,7 +29,7 @@ local BR = ns
 ---@field stackText string?                 -- Bag count of the click item, shown above 1
 ---@field petActions PetActionList?           -- Expanded pet summon actions
 ---@field dynamicIcon number|string|nil      -- Dynamic icon texture override (e.g. next poison to cast)
----@field glowKindOverride "expiring"|"missing"|nil -- Override glow kind (e.g. healthstone low stock uses expiring glow)
+---@field glowKindOverride GlowKind?
 ---@field subLabel string?                    -- Wrapping label rendered below the icon (loadout reminders: the set/talent name)
 ---@field noClick boolean?                    -- The click casts nothing
 
@@ -663,9 +663,11 @@ local function HasItemInBags(itemID)
     return count > 0
 end
 
----Check if player has an item based on mode (cached)
+-- owned: in the bags or equipped.
+---@alias ItemMode "owned"|"equipped"|"bags"
+
 ---@param itemID number
----@param mode? "owned"|"equipped"|"bags" -- "owned" (default) = bags or equipped
+---@param mode? ItemMode
 ---@return boolean
 local function HasItemByMode(itemID, mode)
     mode = mode or "owned"
@@ -692,7 +694,7 @@ local function HasItemByMode(itemID, mode)
 end
 
 ---@param items number|number[]
----@param mode? "owned"|"equipped"|"bags"
+---@param mode? ItemMode
 ---@return number? itemID The first item in list order that the player has
 local function FirstOwnedItem(items, mode)
     for _, itemID in ipairs(AsSpellList(items)) do
@@ -706,7 +708,7 @@ end
 ---Where a custom buff looks for its items. With no item check, the click still
 ---needs an item that the player has.
 ---@param buff CustomBuff
----@return "owned"|"equipped"|"bags"
+---@return ItemMode
 local function CustomItemMode(buff)
     local gate = buff.itemGate
     if gate == "equipped" then
@@ -1252,7 +1254,7 @@ local BuffTargets = {
 }
 
 ---@param buff table
----@param category "raid"|"presence"|"targeted"
+---@param category GroupBuffCategory
 ---@return BuffTarget
 function BuffTargets.Resolve(buff, category)
     local target = buff.target
@@ -1263,7 +1265,7 @@ function BuffTargets.Resolve(buff, category)
 end
 
 ---@param buff table
----@param category "raid"|"presence"|"targeted"
+---@param category GroupBuffCategory
 ---@return BuffCopies
 function BuffTargets.Copies(buff, category)
     return buff.copies or BuffTargets.DEFAULT_COPIES[category]
@@ -3427,8 +3429,7 @@ local function RefreshLoadout()
     end
 end
 
----Recompute buff states.
----@param refreshMode? "full"|"group" "group" only updates entries that depend on group-member state.
+---@param refreshMode? RefreshMode
 function BuffState.Refresh(refreshMode)
     local db = BR.profile
     if not db then

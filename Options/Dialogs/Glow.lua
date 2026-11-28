@@ -486,7 +486,7 @@ end
 -- ============================================================================
 
 ---@param category? string nil = global defaults, string = per-category override
----@param kind? "expiring"|"missing" Which glow style to edit (default "expiring")
+---@param kind? GlowKind
 Show = function(category, kind)
     currentCategory = category
     currentKind = kind or "expiring"

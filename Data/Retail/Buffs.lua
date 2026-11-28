@@ -240,6 +240,8 @@ local DK_RUNEFORGES = {
 ---@class BuffGroup
 ---@field displayName string
 
+---@alias ClickAction "spell"|"item"|"macro"
+
 ---@class CustomBuff
 ---@field spellID SpellID
 ---@field key string
@@ -250,7 +252,7 @@ local DK_RUNEFORGES = {
 ---@field requireSpellKnown? boolean -- Only show if player knows at least one of the tracked spells
 ---@field showWhenPresent? boolean  -- Show icon when buff IS on player (default: show when missing)
 ---@field glowMode? "whenGlowing"|"whenNotGlowing"|"disabled"  -- Action bar glow fallback mode: nil/"whenGlowing" = detect when glowing (default), "whenNotGlowing" = detect when NOT glowing, "disabled" = don't track glow
----@field clickAction? "spell"|"item"|"macro" -- What a click does (nil = cast the tracked spell)
+---@field clickAction? ClickAction -- nil: cast the tracked spell
 ---@field castSpellID? number       -- Spell to cast on click (separate from tracked aura)
 ---@field castMacro? string         -- Raw macro text for click action
 ---@field itemIDs? number|number[]  -- Items of the reminder: "item" clicks use the first one found, itemGate checks them
@@ -296,7 +298,7 @@ local function IsNotEarthen()
 end
 
 ---@class InstanceContent
----@field contentTypes string[] Segments of the content visibility bar, in bar order
+---@field contentTypes ContentType[] Segments of the content visibility bar, in bar order
 ---@field difficulties table<string, string[]> Sub-toggle keys per content type, in bar order. No entry = no sub-row
 ---@field difficultyIDs table<string, table<number, string>> Difficulty key per GetInstanceInfo difficultyID
 ---@field titles? table<string, string> Content segment titles that replace the shared titles

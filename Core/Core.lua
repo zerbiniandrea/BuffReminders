@@ -12,6 +12,7 @@ local BR = ns
 -- ============================================================================
 
 ---@alias CategoryName "raid"|"presence"|"targeted"|"self"|"pet"|"consumable"|"utility"|"custom"|"loadout"
+---@alias GroupBuffCategory "raid"|"presence"|"targeted"
 
 ---@class CategoryPosition
 ---@field point string

@@ -110,7 +110,7 @@ end
 
 ---With no click action, a click casts the first tracked spell that the player knows.
 ---@param buff CustomBuff?
----@return string? actionType "spell"|"item"|"macro" or nil
+---@return ClickAction? actionType
 ---@return any actionValue The spell ID, item ID, or macro text
 local function ResolveCustomClickAction(buff)
     if not buff then
@@ -256,17 +256,25 @@ end
 -- CLICK-TO-CAST OVERLAY
 -- ============================================================================
 
+-- An empty `type<button>` resolves to no handler. A nil one can fall back to the bare `type`.
+---@param kind SecureActionKind?
+---@return string
+local function TypeAttribute(kind)
+    return kind and kind ~= "none" and kind or ""
+end
+
 -- The secure resolver reads `type<button>` for the mouse button that was clicked.
 -- It does not reliably fall back to the bare `type`, so a click resolves to no
 -- action unless every variant carries the type. This overwrites type2, so it
 -- clears the right-click mode and the next SetRightClickMode re-applies.
 ---@param button table Secure button (click overlay or consumable action button)
----@param actionType string "macro" | "item" | "spell", or "" for no action
-local function SetActionType(button, actionType)
-    button._br_action_type = actionType
-    button:SetAttribute("type", actionType)
+---@param kind SecureActionKind
+local function SetActionType(button, kind)
+    button._br_action_type = kind
+    local attr = TypeAttribute(kind)
+    button:SetAttribute("type", attr)
     for i = 1, 5 do
-        button:SetAttribute("type" .. i, actionType)
+        button:SetAttribute("type" .. i, attr)
     end
     button._br_rightClick = nil
 end
@@ -291,9 +299,8 @@ local function WriteItemUse(button, itemID, unit)
     button:SetAttribute("unit", unit and C_Item.ItemHasRange(itemID) and unit or nil)
 end
 
--- "menu" neutralises the right button with an empty type2, which resolves to no
--- handler, and PostClick opens the reminder menu. "own" gives the button's own
--- action to the right click.
+-- "menu" gives the right button no action, and PostClick opens the reminder menu.
+-- "own" gives the button's own action to the right click.
 -- Call it after SetActionType, which overwrites type2. Self-gated, so callers can
 -- re-apply on every display cycle. Must run out of combat.
 ---@param button table
@@ -303,7 +310,7 @@ local function SetRightClickMode(button)
         return
     end
     button._br_rightClick = mode
-    button:SetAttribute("type2", mode == "own" and button._br_action_type or "")
+    button:SetAttribute("type2", TypeAttribute(mode == "own" and button._br_action_type or nil))
 end
 
 ---Open the reminder menu on a right-click up event of a button in "menu" mode.
@@ -329,8 +336,10 @@ end
 -- only place that writes secure attributes. A new attribute concern belongs in
 -- ApplyAction, never at a call site.
 
+---@alias SecureActionKind "macro"|"item"|"spell"|"none"
+
 ---@class BRSecureAction
----@field kind "macro"|"item"|"spell"|"none" Secure action type. "none": the left click does nothing
+---@field kind SecureActionKind "none": the left click does nothing
 ---@field tag string Namespace for the dirty gate. Two actions of one kind from
 ---different sources must not compare equal.
 ---@field id any Identity within the tag
@@ -355,7 +364,7 @@ end
 -- not allocate.
 local scratchAction = {}
 
----@param kind "macro"|"item"|"spell"|"none"
+---@param kind SecureActionKind
 ---@param tag string
 ---@param id any
 ---@return BRSecureAction
@@ -418,7 +427,7 @@ local function StoreAction(button, action)
     end
 end
 
----@return "hover"|"always"
+---@return SubIconReveal
 local function RowRevealMode()
     local defaults = BR.profile.defaults
     return defaults and defaults.subIconReveal == "always" and "always" or "hover"
@@ -540,7 +549,7 @@ local function ApplyAction(button, action)
         button._br_chatRequestCooldownUntil = nil
     end
     if not SameAction(button._br_action, action) then
-        SetActionType(button, action.kind == "none" and "" or action.kind)
+        SetActionType(button, action.kind)
         if action.kind == "item" then
             WriteItemUse(button, action.itemID, action.unit)
         elseif action.kind == "spell" then
@@ -1007,7 +1016,7 @@ local function CreateClickOverlay(frame)
         if not down then
             frame._br_pickUnit = nil
         end
-        if self._br_action_type == "" then
+        if self._br_action_type == "none" then
             return
         end
         if self._br_chatRequestKey then
@@ -1090,11 +1099,15 @@ local function CreateClickOverlay(frame)
             local unit, blocked = CastTarget(def, frame.buffCategory)
             if blocked then
                 name, hint = pinned, L["Tooltip.PinNotInGroup"]
-            elseif overlay._br_action_type ~= "" and unit and (pinned or Plain(UnitIsUnit(unit, "player")) ~= true) then
+            elseif
+                overlay._br_action_type ~= "none"
+                and unit
+                and (pinned or Plain(UnitIsUnit(unit, "player")) ~= true)
+            then
                 local _, unitClass = UnitClass(unit)
                 name, class, hint = Plain(GetUnitName(unit, true)), Plain(unitClass), def.targetHint
             end
-        elseif def and def.castOnMissing and overlay._br_action_type ~= "" then
+        elseif def and def.castOnMissing and overlay._br_action_type ~= "none" then
             local stored = overlay._br_action
             local _, unit, blocked, group = PickDefCast(def, frame, stored and stored.spellID)
             if blocked then
@@ -2465,6 +2478,8 @@ end
 -- the category gates it, and it never shows in combat. Info tooltips (the last
 -- target and the next pick) are separate: the setting never gates them.
 
+---@alias TooltipSubjectKind "spell"|"item"
+
 ---@class DescriptionTooltipOpts
 ---@field spellID? number Spell to show in place of the resolved subject
 ---@field itemID? number Item to show in place of the resolved subject
@@ -2475,7 +2490,7 @@ end
 ---click resolves, the spell that the icon shows. Out of combat only: the click
 ---resolvers read unit state, which combat can make secret.
 ---@param frame table The hovered buff frame or extra frame
----@return "spell"|"item"|nil kind
+---@return TooltipSubjectKind? kind
 ---@return number? id
 local function ResolveDescriptionSubject(frame)
     if frame._br_item then
@@ -2523,7 +2538,7 @@ end
 
 ---@param owner table
 ---@param def table? The buff definition, for the provider line
----@param kind "spell"|"item"|nil nil shows only the name
+---@param kind TooltipSubjectKind? nil shows only the name
 ---@param id number?
 ---@param name string?
 ---@param addLines (fun(tooltip: table))?
@@ -2567,7 +2582,7 @@ local function ShowDescriptionTooltip(owner, frame, opts)
     if InCombatLockdown() or not BR.Display.IsDescriptionTooltipOn(frame.buffCategory) then
         return false
     end
-    ---@type "spell"|"item"|nil, number?
+    ---@type TooltipSubjectKind?, number?
     local kind, id
     if opts and opts.itemID then
         kind, id = "item", opts.itemID
