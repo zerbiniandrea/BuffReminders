@@ -229,6 +229,10 @@ function BR.Profiles.RefreshAfterProfileChange()
     if not BR.profile.customBuffs then
         BR.profile.customBuffs = {}
     end
+
+    -- The profile data is complete here, so listeners can read it.
+    BR.CallbackRegistry:TriggerEvent("ProfileChanged")
+
     if BR.Display and BR.Display.BuildCustomBuffArray then
         BR.Display.BuildCustomBuffArray()
     end
@@ -236,12 +240,6 @@ function BR.Profiles.RefreshAfterProfileChange()
 
     if BR.Display and BR.Display.BuildLoadoutRulesArray then
         BR.Display.BuildLoadoutRulesArray()
-    end
-
-    -- The category-settings memo still holds the previous profile here. If SyncDirectionCache
-    -- reads it, LayoutRefresh sees a false direction change and corrupts the positions.
-    if BR.Display and BR.Display.InvalidateCategorySettingsCache then
-        BR.Display.InvalidateCategorySettingsCache()
     end
 
     -- SyncDirectionCache must run before LayoutRefresh.

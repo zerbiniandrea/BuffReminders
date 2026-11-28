@@ -634,11 +634,16 @@ local function BuildCategorySettings(category)
     return result
 end
 
--- Memo for BuildCategorySettings, which render paths call per frame. UpdateDisplay and
--- UpdateVisuals wipe it at their start. After a profile switch or an import, a reader
--- that runs before the refresh events must call BR.Display.InvalidateCategorySettingsCache
--- first. Callers must treat the returned table as read-only.
+-- Memo for BuildCategorySettings, which render paths call per frame. A setting or profile
+-- change wipes it. Each render pass also wipes it, for a write that skips Config.Set.
+-- Callers must treat the returned table as read-only.
 local categorySettingsCache = {} ---@type table<string, table>
+
+local function WipeCategorySettingsCache()
+    wipe(categorySettingsCache)
+end
+BR.CallbackRegistry:RegisterCallback("SettingChanged", WipeCategorySettingsCache)
+BR.CallbackRegistry:RegisterCallback("ProfileChanged", WipeCategorySettingsCache)
 
 ---Get settings for a category with inheritance from defaults (memoized)
 ---@param category string
@@ -650,12 +655,6 @@ local function GetCategorySettings(category)
         categorySettingsCache[category] = settings
     end
     return settings
-end
-
----Drop all memoized category settings. Call it after a profile switch or an import,
----before a settings read that precedes the refresh events.
-BR.Display.InvalidateCategorySettingsCache = function()
-    wipe(categorySettingsCache)
 end
 
 ---Get the effective category for a frame (its own category if split, otherwise "main")
@@ -3592,14 +3591,16 @@ BR.Display.IsTestMode = function()
     return testMode
 end
 BR.Display.ResetCategoryFramePosition = function(category, x, y)
-    -- The reset also drops the external anchor.
-    local db = BR.profile
-    if db.categorySettings and db.categorySettings[category] then
-        db.categorySettings[category].anchorFrame = nil
-        db.categorySettings[category].anchorPoint = nil
-    end
     BR.Movers.SavePosition(category, x or 0, y or 0)
-    BR.CallbackRegistry:TriggerEvent("LayoutRefresh")
+    local catSettings = BR.profile.categorySettings and BR.profile.categorySettings[category]
+    if catSettings and (catSettings.anchorFrame or catSettings.anchorPoint) then
+        -- The reset also drops the external anchor. The anchor writes refresh the layout.
+        local prefix = "categorySettings." .. category
+        BR.Config.Set(prefix .. ".anchorPoint", nil)
+        BR.Config.Set(prefix .. ".anchorFrame", nil)
+    else
+        BR.CallbackRegistry:TriggerEvent("LayoutRefresh")
+    end
 end
 
 BR.IconStyle = {

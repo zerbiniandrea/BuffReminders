@@ -306,6 +306,7 @@ local CallbackRegistry = CreateFromMixins(CallbackRegistryMixin)
 CallbackRegistry:OnLoad()
 CallbackRegistry:GenerateCallbackEvents({
     "SettingChanged", -- Any setting changed: (settingName, newValue, oldValue)
+    "ProfileChanged", -- The profile data was switched, copied, reset or imported
     "DisplayRefresh", -- The display needs a full refresh
     "VisualsRefresh", -- Size, zoom or border changed
     "LayoutRefresh", -- Spacing or direction changed

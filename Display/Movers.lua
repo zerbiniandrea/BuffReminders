@@ -174,15 +174,7 @@ local function SavePosition(catKey, x, y)
         return
     end
 
-    local db = BR.profile
-    if not db.categorySettings then
-        ---@diagnostic disable-next-line: missing-fields
-        db.categorySettings = {}
-    end
-    if not db.categorySettings[catKey] then
-        db.categorySettings[catKey] = {}
-    end
-    db.categorySettings[catKey].position = { x = x, y = y }
+    BR.Config.Set("categorySettings." .. catKey .. ".position", { x = x, y = y })
 
     local container = catKey == "main" and BR.Display.mainFrame or BR.Display.categoryFrames[catKey]
     if container then
@@ -977,25 +969,15 @@ local function CreateCoordinatePopup()
         end
         anchorText:SetText(AnchorFrameLabel(frameName) or L["Mover.NoneScreenCenter"])
         anchorMenu:Hide()
-        -- Set the anchor in the DB directly, reset the position to (0,0), then
-        -- refresh once. A refresh before the reset places the frame at the old
-        -- offsets, so the frame moves twice.
         local target = moverTargets[catKey]
         if target then
             target.SetAnchorFrame(frameName)
             SavePosition(catKey, 0, 0)
         else
-            local db = BR.profile
-            if not db.categorySettings then
-                ---@diagnostic disable-next-line: missing-fields
-                db.categorySettings = {}
-            end
-            if not db.categorySettings[catKey] then
-                db.categorySettings[catKey] = {}
-            end
-            db.categorySettings[catKey].anchorFrame = frameName
+            -- The position resets first, so the LayoutRefresh of the anchor write uses
+            -- the final offsets.
             SavePosition(catKey, 0, 0)
-            BR.CallbackRegistry:TriggerEvent("LayoutRefresh")
+            BR.Config.Set("categorySettings." .. catKey .. ".anchorFrame", frameName)
         end
         SyncPopupCoords(catKey, 0, 0)
         UpdateMoverCaption(catKey)
