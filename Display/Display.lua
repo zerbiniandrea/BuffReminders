@@ -212,8 +212,7 @@ local BR = ns
 
 ---@alias DetachedIcons table<string, DetachedIconEntry>
 
----@class BuffFrame: Button
----@field GetFrameLevel fun(self: BuffFrame): number
+---@class BuffFrame: Frame
 ---@field key string
 ---@field spellIDs SpellID
 ---@field displayName string
@@ -223,18 +222,18 @@ local BR = ns
 ---@field count FontString
 ---@field stackCount FontString
 ---@field buffText? FontString
----@field statLabel? FontString                  -- Consumable stat label (top-left)
----@field badgeLabel? FontString                  -- Consumable badge (bottom-left): hearty "H" text
----@field qualityIcon? Texture                    -- Consumable crafted quality icon (bottom-left atlas)
+---@field statLabel? FontString
+---@field badgeLabel? FontString
+---@field qualityIcon? Texture
 ---@field isPlayerBuff? boolean
----@field buffCategory? CategoryName
+---@field buffCategory CategoryName
 ---@field glowTexture? Texture
 ---@field glowAnim? AnimationGroup
 ---@field glowShowing? boolean
 ---@field currentGlowStyle? number
----@field clickOverlay? Button
----@field actionButtons? Button[]
----@field extraFrames? table[]
+---@field clickOverlay? ClickOverlay
+---@field actionButtons? SubIconButton[]
+---@field extraFrames? BuffFrame[]
 ---@field isExtraFrame? boolean
 ---@field mainFrame? BuffFrame
 ---@field _br_pet_spell? string             -- Localized spell name for pet click-to-cast
@@ -250,10 +249,28 @@ local BR = ns
 ---@field _br_pet_name_text? FontString    -- Pet name label below icon
 ---@field _br_pet_family_text? FontString  -- Pet spec label below name
 ---@field _br_pet_extra_text? FontString   -- Spirit Beast label below spec
----@field _cachedItems? table|false         -- Per-cycle cache for GetConsumableActionItems result
----@field _sameStatItems? table             -- Reused list for the expiring fan-out (GetSameStatItems)
----@field countdownSweep? table           -- Cooldown frame
----@field countdownTextHost? table        -- Carrier that keeps the texts above countdownSweep
+---@field _cachedItems? table|false
+---@field _sameStatItems? table
+---@field countdownSweep? Cooldown
+---@field countdownTextHost? Frame Keeps the texts above countdownSweep
+---@field iconFrameArt? Texture
+---@field iconMask? MaskTexture
+---@field subLabel? FontString
+---@field itemCooldown? Cooldown
+---@field _br_pickUnit? string
+---@field _br_pickGUID? string
+---@field _br_pickSpell? number
+---@field _br_rowItems? table[]
+---@field _br_rowStart? number
+---@field _br_rowDirty? boolean
+---@field _br_rowCount? number
+---@field _br_rowHasChoices? boolean
+---@field _br_hoverCatcher? Frame
+---@field _br_resolvedCountdown? boolean
+---@field _br_masked? boolean
+---@field _br_countdown_exp? number
+---@field _br_countdown_onupdate? boolean
+---@field loadoutHighlight? Texture
 
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
@@ -401,6 +418,7 @@ local MISSING_TEXT_KEY = "missingTextSize" -- "NO X" warning text
 local COUNT_TEXT_KEY = "countTextSize" -- group counts and countdowns
 
 local mainFrame
+---@type table<string, BuffFrame>
 local buffFrames = {}
 -- Per-category index over buffFrames (category -> key -> frame). Per-category
 -- consumers run on every display cycle and must not rescan the full frame table.
@@ -427,8 +445,8 @@ local MIN_UPDATE_INTERVAL = 0.5 -- Seconds
 
 ---Track a buff frame in both the flat table and the per-category index
 ---@param key string
----@param frame table
----@param category string
+---@param frame BuffFrame
+---@param category CategoryName
 local function RegisterBuffFrame(key, frame, category)
     buffFrames[key] = frame
     local bucket = buffFramesByCategory[category]
@@ -486,6 +504,7 @@ local function UpdateAuraEventRegistration()
     end
 end
 
+---@type table<CategoryName, CategoryFrame>
 local categoryFrames = {}
 local detachedFrames = {} -- Per-icon containers of detached icons
 local CATEGORIES = BR.CATEGORY_ORDER
@@ -663,7 +682,7 @@ local function GetCategorySettings(category)
 end
 
 ---Get the effective category for a frame (its own category if split, otherwise "main")
----@param frame table
+---@param frame BuffFrame
 ---@return string
 local function GetEffectiveCategory(frame)
     if not frame.buffCategory then
@@ -704,7 +723,7 @@ local function GetEffectiveWidth(iconWidth, iconSize)
 end
 
 ---Font size in screen pixels of one text of a frame, from its effective category.
----@param frame table
+---@param frame BuffFrame
 ---@param key string COUNT_TEXT_KEY or MISSING_TEXT_KEY
 ---@return number
 local function GetFrameFontSize(frame, key)
@@ -981,7 +1000,7 @@ local function CreateCategoryFrame(category)
         or "CENTER"
     local anchor = DIRECTION_ANCHORS[direction] or "CENTER"
 
-    local frame = CreateFrame("Frame", "BuffReminders_Category_" .. category, UIParent)
+    local frame = CreateFrame("Frame", "BuffReminders_Category_" .. category, UIParent) --[[@as CategoryFrame]]
     frame:SetSize(200, 50)
     local extFrame, extPoint = ResolveAnchorParent(category)
     if extFrame then
@@ -1289,7 +1308,7 @@ local function CreateBuffFrame(buff, category)
     else
         parent = mainFrame
     end
-    local frame = CreateFrame("Frame", "BuffReminders_" .. buff.key, parent) --[[@as table]]
+    local frame = CreateFrame("Frame", "BuffReminders_" .. buff.key, parent) --[[@as BuffFrame]]
     frame.key = buff.key
     frame.spellIDs = buff.spellID
     frame.displayName = buff.name
@@ -1372,12 +1391,10 @@ local function CreateBuffFrame(buff, category)
     return frame
 end
 
--- Get or create an extra frame for expanded consumable display mode.
--- Extra frames are stored lazily in frame.extraFrames[index] and share the same
--- visual structure as the main buff frame (icon, border, stackCount, Masque).
----@param frame table The main consumable buff frame
+---Get or create an extra frame for the expanded consumable display mode.
+---@param frame BuffFrame The main consumable buff frame
 ---@param index number 1-based index for the extra frame
----@return table extra The extra frame. The caller shows or hides it.
+---@return BuffFrame extra The extra frame. The caller shows or hides it.
 local function GetOrCreateExtraFrame(frame, index)
     if not frame.extraFrames then
         frame.extraFrames = {}
@@ -1387,7 +1404,7 @@ local function GetOrCreateExtraFrame(frame, index)
         return extra
     end
 
-    extra = CreateFrame("Frame", nil, frame:GetParent())
+    extra = CreateFrame("Frame", nil, frame:GetParent()) --[[@as BuffFrame]]
     extra.isExtraFrame = true
     extra.mainFrame = frame
     extra.buffCategory = frame.buffCategory
@@ -1935,7 +1952,7 @@ local function HideAllDisplayFrames()
 end
 
 ---Apply the consumable overlays to a frame: the stat label, the badge and the quality icon.
----@param frame table
+---@param frame BuffFrame
 ---@param item table Bucket item with .statLabel, .badge, and .qualityAtlas fields
 ---@param iconSize number? Icon art width for the overlay sizes. Nil reads it from the frame.
 local function ApplyConsumableOverlays(frame, item, iconSize)
@@ -2000,7 +2017,7 @@ end
 
 -- A permanent item is never consumed, so its icon carries its cooldown where a
 -- consumed item carries a stack count. The Cooldown frame is built on first use.
----@param frame table
+---@param frame BuffFrame
 ---@param item table?
 local function ApplyItemCooldown(frame, item)
     local start, duration
@@ -2014,7 +2031,7 @@ local function ApplyItemCooldown(frame, item)
         return
     end
     if not frame.itemCooldown then
-        local cd = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
+        local cd = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate") --[[@as Cooldown]]
         cd:SetFrameLevel(frame:GetFrameLevel() + 1)
         cd:EnableMouse(false)
         frame.itemCooldown = cd
@@ -2037,7 +2054,7 @@ local function ApplyCountdownSweep(frame, expTime, duration)
         return
     end
     if not sweep then
-        sweep = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
+        sweep = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate") --[[@as Cooldown]]
         sweep:SetDrawBling(false)
         sweep:SetHideCountdownNumbers(true)
         sweep.noCooldownCount = true
@@ -2060,7 +2077,7 @@ local function ApplyCountdownSweep(frame, expTime, duration)
 end
 
 ---Clear consumable overlays from a frame.
----@param frame table
+---@param frame BuffFrame
 local function ClearConsumableOverlays(frame)
     if frame.statLabel then
         frame.statLabel:Hide()
@@ -2322,7 +2339,7 @@ end
 ---@param frame BuffFrame
 ---@param entry BuffStateEntry
 ---@param frameList table[] List to append extra frames to (for positioning)
----@param parentFrame Frame Parent for extra frames
+---@param parentFrame Frame? Parent for extra frames
 local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
     -- Hide the extra frames first, so a state change leaves no orphan.
     if frame.extraFrames then
@@ -2644,7 +2661,7 @@ end
 
 ---Open the right-click menu of a reminder. Out of combat only.
 ---@param owner table The frame that the menu opens at
----@param frame table The buff frame, or one of its extra frames
+---@param frame BuffFrame The buff frame, or one of its extra frames
 function BR.Display.OpenReminderMenu(owner, frame)
     if InCombatLockdown() then
         return
@@ -3256,7 +3273,7 @@ local function RemoveCustomBuffFrame(key)
 end
 
 ---Point an existing custom buff frame at its new saved entry.
----@param frame table
+---@param frame BuffFrame
 ---@param customBuff CustomBuff
 local function UpdateCustomBuffFrame(frame, customBuff)
     frame.displayName = customBuff.name

@@ -316,7 +316,7 @@ end
 ---@param button table The secure button
 ---@param mouseButton string
 ---@param down boolean
----@param frame table? The buff frame of the button
+---@param frame BuffFrame? The buff frame of the button
 ---@return boolean handled true when the click belongs to the menu
 local function HandleMenuClick(button, mouseButton, down, frame)
     if mouseButton ~= "RightButton" or button._br_rightClick ~= "menu" then
@@ -336,6 +336,33 @@ end
 -- ApplyAction, never at a call site.
 
 ---@alias SecureActionKind "macro"|"item"|"spell"|"none"
+
+---@class SecureActionButton: Button
+---@field itemID? number
+---@field _br_action? BRSecureAction
+---@field _br_action_type? SecureActionKind
+---@field _br_rightClick? "menu"|"own"
+---@field _br_has_action? boolean
+---@field _br_clickMacroFn? function
+---@field _br_clickMacroSpellID? number
+---@field _br_pickDef? RaidBuff
+---@field _br_clickSpellFn? fun(): number?
+---@field _br_chatRequestKey? string
+---@field _br_chatRequestMsg? string
+---@field _br_chatRequestCooldownUntil? number
+
+---@class ClickOverlay: SecureActionButton
+---@field highlight Texture
+---@field _br_hostFrame BuffFrame
+---@field _br_chatRequestCooldown? Cooldown
+---@field _br_pet_hover_hooked? boolean
+---@field _br_pet_hovering? boolean
+---@field _br_pet_real_icon? number|string
+---@field _br_spellCleared? boolean
+---@field _br_left? number
+---@field _br_bottom? number
+---@field _br_width? number
+---@field _br_height? number
 
 ---@class BRSecureAction
 ---@field kind SecureActionKind "none": the left click does nothing
@@ -523,7 +550,7 @@ local function RowOf(def)
 end
 
 ---A choice only casts, so a choice row needs click-to-cast.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@return boolean
 local function HasRow(frame)
     return frame._br_rowItems ~= nil or (RowOf(frame.buffDef) ~= nil and IsCategoryClickable(frame.buffCategory))
@@ -599,7 +626,7 @@ local function MacroAction(tag, macrotext, id)
     return action
 end
 
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@return number? slot INVSLOT_MAINHAND or INVSLOT_OFFHAND, or nil
 local function GetWeaponSlot(frame)
     if frame.key == "weaponBuff" then
@@ -614,7 +641,7 @@ end
 ---A bag item from the consumable scan. A feast or cauldron drops at the player location when
 ---the placeAtPlayer setting is on, because a ground target needs a second click.
 ---@param item table Scan entry with itemID and placed
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@return BRSecureAction
 local function ConsumableItemAction(item, frame)
     if item.placed and BR.profile.defaults.placeAtPlayer ~= false then
@@ -722,7 +749,7 @@ end
 ---The pick of the hover, while its unit is the same player and still lacks or
 ---renews the buff, is in range and is not phased. Only a classChoices buff keeps
 ---a pick, because its pick can change with range.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@return number? spellID
 ---@return string? unit
 local function RememberedPick(frame)
@@ -746,7 +773,7 @@ local function RememberedPick(frame)
 end
 
 ---The cast of the main icon: the remembered pick, else a new pick.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@return number? spellID
 ---@return string? unit
 local function CurrentPick(frame)
@@ -762,7 +789,7 @@ end
 ---of a classChoices buff holds any known spell: the member that the click picks names
 ---the spell.
 ---@param pickDef RaidBuff
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@param spellID number? The spell of the stored action
 ---@return number? spellID nil casts nothing
 ---@return string? unit
@@ -812,7 +839,7 @@ local function ShowPickTooltip(anchor, unit, spellID, lead)
     ShowLastTargetTooltip(anchor, name, Plain(class), nil, lead, true, spellID)
 end
 
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@param spellID number
 ---@param unit string
 local function RememberPick(frame, spellID, unit)
@@ -822,8 +849,8 @@ local function RememberPick(frame, spellID, unit)
 end
 
 ---Remember a new pick and show it. Out of combat only.
----@param overlay table
----@param frame table The buff frame
+---@param overlay ClickOverlay
+---@param frame BuffFrame The buff frame
 ---@return boolean shown false when the click casts nothing
 local function ShowNextPick(overlay, frame)
     frame._br_pickUnit = nil
@@ -847,7 +874,7 @@ local function ShowNextPick(overlay, frame)
     return true
 end
 
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 local function FinishCloseRow(frame)
     if frame.buffText then
         frame.buffText:SetAlpha(1)
@@ -857,7 +884,7 @@ end
 
 ---Close the row. The secure sync does not run in combat, so the "BUFF!" text
 ---comes back here.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@param instant? boolean Skip the fade-out
 local function CloseRow(frame, instant)
     openRows[frame] = nil
@@ -888,7 +915,7 @@ local HOVER_GRACE = 0.3
 
 ---Forget the pick and close the row when the cursor leaves both the icon and its
 ---row. The delay covers the gap between them.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 local function EndHoverSoon(frame)
     C_Timer.After(HOVER_GRACE, function()
         -- IsMouseOver ignores the mouse state, so it also covers an icon with no overlay.
@@ -917,7 +944,7 @@ local function EndHoverSoon(frame)
 end
 
 ---In "hover" mode, show the row while the cursor is on the icon or the row.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 local function OpenRow(frame)
     if InCombatLockdown() or RowRevealMode() ~= "hover" or openRows[frame] then
         return
@@ -937,11 +964,11 @@ local function OpenRow(frame)
 end
 
 ---Draw the 5 s swipe of the chat-request lockout over a click overlay.
----@param overlay table
----@param frame table The buff frame of the overlay
+---@param overlay ClickOverlay
+---@param frame BuffFrame The buff frame of the overlay
 local function ShowRequestLockout(overlay, frame)
     if not overlay._br_chatRequestCooldown then
-        local cd = CreateFrame("Cooldown", nil, overlay, "CooldownFrameTemplate")
+        local cd = CreateFrame("Cooldown", nil, overlay, "CooldownFrameTemplate") --[[@as Cooldown]]
         cd:SetDrawBling(false)
         cd:SetHideCountdownNumbers(true)
         cd.noCooldownCount = true
@@ -954,10 +981,11 @@ end
 -- The overlay is parented to UIParent with NO anchor to the buff frame hierarchy:
 -- a layout dependency on that hierarchy makes the hierarchy protected.
 -- SyncSecureButtons positions it after each layout pass.
----@param frame table The parent buff frame
+---@param frame BuffFrame The parent buff frame
+---@return ClickOverlay
 local function CreateClickOverlay(frame)
     RegisterSecureHost(frame)
-    local overlay = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate") --[[@as table]]
+    local overlay = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate") --[[@as ClickOverlay]]
     overlay:RegisterForClicks("AnyDown", "AnyUp")
     overlay:EnableMouse(false)
     overlay:Hide()
@@ -1091,7 +1119,7 @@ local function CreateClickOverlay(frame)
         if
             def
             and BuffTargets.DEFAULT_TARGET[frame.buffCategory]
-            and BuffTargets.PicksUnit(BuffTargets.Resolve(def, frame.buffCategory))
+            and BuffTargets.PicksUnit(BuffTargets.Resolve(def, frame.buffCategory --[[@as GroupBuffCategory]]))
             and not (def.class and def.class ~= playerClass)
         then
             local pinned = def.pinnedTarget and def.pinnedTarget()
@@ -1162,6 +1190,7 @@ local function CreateClickOverlay(frame)
         end
     end)
     frame.clickOverlay = overlay
+    return overlay
 end
 
 -- ============================================================================
@@ -1171,8 +1200,8 @@ end
 -- The event handler reads the spec icon from the buff frame, so it stays current
 -- across display updates.
 
----@param overlay table SecureActionButton overlay
----@param frame table The buff frame whose icon to swap
+---@param overlay ClickOverlay
+---@param frame BuffFrame The buff frame whose icon to swap
 local function HookPetSpecIconHover(overlay, frame)
     if overlay._br_pet_hover_hooked then
         return
@@ -1201,7 +1230,7 @@ end
 
 --- Call after a display update: it saves the icon the update applied, then puts the
 --- spec icon back if the cursor is still on the overlay.
----@param frame table The buff frame to check
+---@param frame BuffFrame The buff frame to check
 local function ReapplyPetSpecIconIfHovered(frame)
     local overlay = frame.clickOverlay
     if not overlay or not overlay._br_pet_hovering then
@@ -1529,7 +1558,7 @@ end
 ---Set the item row of a consumable buff frame to actionItems[startIndex..]. If no
 ---item is at or after startIndex, the row clears. SyncSecureButtons builds and
 ---positions the buttons.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@param actionItems table[]|false|nil Array of { itemID, count, icon }
 ---@param startIndex? number First index in actionItems to show (default 1)
 local function SetItemRow(frame, actionItems, startIndex)
@@ -1557,9 +1586,12 @@ local function SetItemRow(frame, actionItems, startIndex)
 end
 
 ---Fill the item row buttons from the items that SetItemRow stored. Out of combat only.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 local function FillItemRow(frame)
-    local items = frame._br_rowItems
+    local items, start = frame._br_rowItems, frame._br_rowStart
+    if not (items and start) then
+        return
+    end
     local buttons = frame.actionButtons
     if not buttons then
         buttons = {}
@@ -1569,7 +1601,7 @@ local function FillItemRow(frame)
     local showHighlight = clickable and GetCategorySetting(frame.buffCategory, "clickableHighlight") ~= false
     frame._br_rowDirty = nil
     local count = 0
-    for i = frame._br_rowStart, #items do
+    for i = start, #items do
         count = count + 1
         local item = items[i]
         local btn = buttons[count]
@@ -1598,7 +1630,7 @@ local function FillItemRow(frame)
 end
 
 ---Fill the item row if its items or settings changed, then show or hide it. Out of combat only.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@param shown boolean The row is open
 local function ShowItemRow(frame, shown)
     if frame._br_rowDirty then
@@ -1611,7 +1643,7 @@ local function ShowItemRow(frame, shown)
 end
 
 ---A click-through hover area over an icon whose item row has no overlay to open it.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@param on boolean
 local function SetHoverCatcher(frame, on)
     local catcher = frame._br_hoverCatcher
@@ -1649,7 +1681,7 @@ local function SetHoverCatcher(frame, on)
 end
 
 ---The target of the choice buttons of a frame.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@return string? unit
 local function ChoiceUnit(frame)
     local def = frame.buffDef
@@ -1670,7 +1702,7 @@ end
 
 ---A consumable action button that casts one choice of a choice row, or uses the
 ---item of an item choice.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@return table btn
 local function CreateChoiceButton(frame)
     local btn = CreateActionButton()
@@ -1728,7 +1760,7 @@ end
 
 ---Fill the choice row of a buff frame with the other choices for the
 ---person of the main icon. SyncSecureButtons positions the row. Out of combat only.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@param active boolean The click overlay shows
 ---@param shown boolean The row is open
 local function UpdateChoiceRow(frame, active, shown)
@@ -1784,8 +1816,10 @@ local function UpdateChoiceRow(frame, active, shown)
         end
     end
     frame._br_rowHasChoices = valid > 0
-    for i = count + 1, buttons and #buttons or 0 do
-        buttons[i]._br_visible = false
+    if buttons then
+        for i = count + 1, #buttons do
+            buttons[i]._br_visible = false
+        end
     end
     -- The row covers the "BUFF!" text below the icon.
     if frame.buffText then
@@ -1886,7 +1920,7 @@ end
 
 ---Place a click overlay over its host and show it, or hide it. On a shown overlay,
 ---the caller sets the mouse.
----@param overlay table SecureActionButton overlay
+---@param overlay ClickOverlay
 ---@param host table The frame that the overlay covers
 ---@param active boolean The overlay takes clicks
 ---@return boolean placed The overlay shows over the host
@@ -2097,7 +2131,7 @@ local function SyncSecureButtons()
                                     end
                                     if cdStart and cdDuration then
                                         if not btn._br_cooldown then
-                                            local cd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
+                                            local cd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate") --[[@as Cooldown]]
                                             cd:EnableMouse(false)
                                             btn._br_cooldown = cd
                                         end
@@ -2162,7 +2196,7 @@ end
 
 BR.CallbackRegistry:RegisterCallback("FrameLockChanged", ScheduleSecureSync)
 
----@param overlay table SecureActionButton overlay
+---@param overlay ClickOverlay
 local function DisableOverlay(overlay)
     overlay._br_has_action = false
     overlay._br_clickMacroFn = nil
@@ -2179,17 +2213,18 @@ local function DisableOverlay(overlay)
 end
 
 ---Summon a pet, wrapped in Fel Domination when the warlock has the option on.
----@param spellID number Pet summon spell ID
+---@param spell string Pet summon spell name
 ---@param db table The profile database
 ---@return BRSecureAction
-local function PetAction(spellID, db)
+local function PetAction(spell, db)
     local felMacro = (db.defaults or {}).useFelDomination
         and IsSpellKnown(FEL_DOMINATION_ID)
-        and GetFelDomPetMacro(spellID)
+        and GetFelDomPetMacro(spell)
     if felMacro then
         return MacroAction("petmacro", felMacro)
     end
-    return SpellAction(spellID)
+    -- The spell attribute also takes a name.
+    return SpellAction(spell --[[@as number]])
 end
 
 ---Run a macro whose text depends on state that PreClick reads at click time, such
@@ -2206,7 +2241,7 @@ local function ClickMacroAction(macroFn, spellID)
 end
 
 ---Ask the group for a buff the player cannot cast.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@return BRSecureAction? action nil when the buff resolves no request text
 local function ChatAction(frame)
     local msg = ChatRequest.ResolveMessage(frame.key, frame.displayName)
@@ -2240,7 +2275,7 @@ end
 -- SUB-ELEMENT HANDLERS
 -- ============================================================================
 
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@param actionItems table[]? Cached consumable items
 ---@param frameHighlight boolean Per-frame highlight
 ---@param db table The profile database
@@ -2256,10 +2291,7 @@ local function UpdateConsumableSubElements(frame, actionItems, frameHighlight, d
         for _, extra in ipairs(frame.extraFrames) do
             -- Display sets _br_item: an expiring buff shows a subset of actionItems.
             if extra:IsShown() and extra._br_item then
-                if not extra.clickOverlay then
-                    CreateClickOverlay(extra)
-                end
-                local eOverlay = extra.clickOverlay
+                local eOverlay = extra.clickOverlay or CreateClickOverlay(extra)
                 ApplyAction(eOverlay, ConsumableItemAction(extra._br_item, frame))
                 eOverlay:EnableMouse(true)
                 if eOverlay.highlight then
@@ -2280,7 +2312,7 @@ end
 
 ---Each pet extra frame has its own summon spell. A frame with no extra frames is
 ---safe to pass: the function does nothing.
----@param frame table The main buff frame
+---@param frame BuffFrame The main buff frame
 ---@param frameHighlight boolean Whether to show the highlight texture
 ---@param db table The profile database
 local function UpdateExtraFrameOverlays(frame, frameHighlight, db)
@@ -2289,10 +2321,7 @@ local function UpdateExtraFrameOverlays(frame, frameHighlight, db)
     end
     for _, extra in ipairs(frame.extraFrames) do
         if extra:IsShown() and extra._br_pet_spell then
-            if not extra.clickOverlay then
-                CreateClickOverlay(extra)
-            end
-            local eOverlay = extra.clickOverlay
+            local eOverlay = extra.clickOverlay or CreateClickOverlay(extra)
             ApplyAction(eOverlay, PetAction(extra._br_pet_spell, db))
             eOverlay:EnableMouse(true)
             if eOverlay.highlight then
@@ -2307,7 +2336,7 @@ local function UpdateExtraFrameOverlays(frame, frameHighlight, db)
     end
 end
 
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 local function DisableFrameAndChildren(frame)
     if frame.clickOverlay then
         DisableOverlay(frame.clickOverlay)
@@ -2333,7 +2362,7 @@ end
 
 ---Resolve the click action for a buff frame. Reads buff data and config only:
 ---no frame writes, no secure API. The branch order is the action priority.
----@param frame table The buff frame
+---@param frame BuffFrame The buff frame
 ---@param category string
 ---@param db table The profile database
 ---@return BRSecureAction? action nil when the frame has no click action
@@ -2495,7 +2524,7 @@ end
 ---The spell or item that a click on the frame uses, read at hover time. Where no
 ---click resolves, the spell that the icon shows. Out of combat only: the click
 ---resolvers read unit state, which combat can make secret.
----@param frame table The hovered buff frame or extra frame
+---@param frame BuffFrame The hovered buff frame or extra frame
 ---@return TooltipSubjectKind? kind
 ---@return number? id
 local function ResolveDescriptionSubject(frame)
@@ -2583,7 +2612,7 @@ end
 ---Show the description tooltip of a frame. The single gate for description tooltips:
 ---callers do not check the setting. The subject resolves once, when the hover starts.
 ---@param owner table The hovered frame, which anchors the tooltip
----@param frame table The buff frame or extra frame that the tooltip describes
+---@param frame BuffFrame The buff frame or extra frame that the tooltip describes
 ---@param opts DescriptionTooltipOpts?
 ---@return boolean shown false when the setting or combat blocks the tooltip, or when nothing describes the frame
 local function ShowDescriptionTooltip(owner, frame, opts)
@@ -2671,10 +2700,7 @@ local function UpdateActionButtons(category)
                 DisableFrameAndChildren(frame)
             else
                 if action then
-                    if not frame.clickOverlay then
-                        CreateClickOverlay(frame)
-                    end
-                    local overlay = frame.clickOverlay
+                    local overlay = frame.clickOverlay or CreateClickOverlay(frame)
                     ApplyAction(overlay, action)
                     overlay:EnableMouse(true)
                     if overlay.highlight then

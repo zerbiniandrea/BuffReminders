@@ -76,11 +76,47 @@ function SubIcons.Position(idx, count, side, left, bottom, width, height, size, 
     return x, bottom + EDGE_OFFSET - size - line * step
 end
 
+---@class SubIconButton: SecureActionButton
+---@field icon Texture
+---@field count FontString
+---@field highlight Texture
+---@field _br_buff_frame? BuffFrame
+---@field _br_fadeIn AnimationGroup
+---@field _br_alphaIn Alpha
+---@field _br_fadeOut AnimationGroup
+---@field _br_alphaOut Alpha
+---@field _br_alpha number
+---@field _br_blizzardArt? boolean
+---@field _br_textInset? number
+---@field _br_textInsetRatio? number
+---@field _br_driver_active? boolean
+---@field _br_x? number
+---@field _br_y? number
+---@field _br_size? number
+---@field iconFrameArt? Texture
+---@field iconMask? MaskTexture
+---@field _br_masked? boolean
+---@field _br_visible? boolean
+---@field _br_choice? boolean
+---@field _br_ranks? number[]
+---@field _br_spell? number
+---@field _br_count? number
+---@field _br_permanent? boolean
+---@field _br_qualityAtlas? string
+---@field _br_qualityIcon? Texture
+---@field _br_badge? string
+---@field _br_badgeLabel? FontString
+---@field _br_needs_sync? boolean
+---@field _br_font_size? number
+---@field _br_badge_font_size? number
+---@field _br_font_outline? string
+---@field _br_cooldown? Cooldown
+
 ---A hidden sub-icon button with its icon, count and highlight. The caller adds the
 ---click and hover scripts. The sync positions it, then calls Activate.
----@return table btn
+---@return SubIconButton btn
 function SubIcons.CreateButton()
-    local btn = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+    local btn = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate") --[[@as SubIconButton]]
     btn:RegisterForClicks("AnyDown", "AnyUp")
     btn:Hide()
     RegisterStateDriver(btn, "visibility", "hide")

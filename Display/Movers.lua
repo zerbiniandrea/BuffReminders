@@ -84,7 +84,9 @@ local ANCHOR_COORD_FN = {
 local moverFrames = {}
 local detachedMoverFrames = {}
 local lastDirection = {} -- Previous growDirection per catKey, for the position conversion
-local coordPopup -- Shared coordinate popup, shown on the active mover
+-- Shared coordinate popup, shown on the active mover
+---@type CoordinatePopup?
+local coordPopup
 
 -- Displays that are not buff categories but share the coordinate popup, keyed the
 -- same way a catKey is. Each adapter owns its own settings table and its own
@@ -273,14 +275,14 @@ end
 
 ---Write coordinates into the popup while its own display moves.
 local function SyncPopupCoords(key, x, y)
-    if IsPopupShownFor(key) then
+    if coordPopup and IsPopupShownFor(key) then
         coordPopup.xEdit:SetText(tostring(x))
         coordPopup.yEdit:SetText(tostring(y))
     end
 end
 
 local function HidePopupFor(key)
-    if IsPopupShownFor(key) then
+    if coordPopup and IsPopupShownFor(key) then
         coordPopup:Hide()
     end
 end
@@ -799,13 +801,26 @@ local function UpdateMoverCaption(catKey)
     )
 end
 
+---@class CoordinatePopup: Frame, BackdropTemplate
+---@field catKey? string
+---@field xEdit EditBox
+---@field yEdit EditBox
+---@field anchorText FontString
+---@field anchorBtn Button|BackdropTemplate
+---@field anchorMenu Frame|BackdropTemplate
+---@field pointText FontString
+---@field pointBtn Button|BackdropTemplate
+---@field pointArrow Texture
+---@field pointMenu Frame|BackdropTemplate
+---@field RefreshFonts fun(self: CoordinatePopup)
+
 -- Coordinate popup: shared singleton for typing exact X/Y positions and anchor settings
 local function CreateCoordinatePopup()
     local popupFonts = {}
     local function ApplyFont(obj, size, outline)
         TrackFont(popupFonts, obj, size, outline)
     end
-    local popup = CreateFrame("Frame", nil, UIParent, "BackdropTemplate") --[[@as table]]
+    local popup = CreateFrame("Frame", nil, UIParent, "BackdropTemplate") --[[@as CoordinatePopup]]
     popup:SetSize(240, 210)
     popup:SetFrameStrata("DIALOG")
     popup:SetClampedToScreen(true)
@@ -1177,10 +1192,10 @@ local function CreateCoordinatePopup()
     local applyBtn = BR.CreateButton(popup, L["Mover.Apply"], function()
         local xVal = tonumber(xEdit:GetText())
         local yVal = tonumber(yEdit:GetText())
-        if not xVal or not yVal then
+        local catKey = popup.catKey
+        if not xVal or not yVal or not catKey then
             return
         end
-        local catKey = popup.catKey
         xVal = RoundCoord(xVal)
         yVal = RoundCoord(yVal)
         SavePosition(catKey, xVal, yVal)

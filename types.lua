@@ -11,6 +11,10 @@
 ---@field GetDualSpecProfile? fun(self: BRAceDB, spec?: number): string?
 ---@field SetDualSpecProfile? fun(self: BRAceDB, profileName: string, spec?: number)
 
+-- Cooldown text addons skip a cooldown with this flag.
+---@class Cooldown
+---@field noCooldownCount? boolean
+
 ---@alias TooltipText {title: string, desc?: (string|fun(): string), atlas?: string}
 ---@alias SpellID number|number[]
 ---@alias ClassName "WARRIOR"|"PALADIN"|"HUNTER"|"ROGUE"|"PRIEST"|"DEATHKNIGHT"|"SHAMAN"|"MAGE"|"WARLOCK"|"MONK"|"DRUID"|"DEMONHUNTER"|"EVOKER"
