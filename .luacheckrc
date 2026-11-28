@@ -93,8 +93,6 @@ read_globals = {
     "GetRealmName",
     "C_ClassColor",
     "LOCALIZED_CLASS_NAMES_MALE",
-    "GetSpecialization",
-    "GetSpecializationInfo",
     "GetSpecializationInfoByID",
     "GetLocale",
     "GetSpecializationInfoForClassID",
@@ -199,3 +197,8 @@ read_globals = {
     -- Libraries
     "LibStub",
 }
+
+-- WoW Forever has no specializations. Shared code reads the spec through BR.GameContext.GetPlayerSpecId().
+local SPEC_API = { "GetSpecialization", "GetSpecializationInfo" }
+files["Core/Core.lua"] = { read_globals = SPEC_API }
+files["Core/TalentLoadoutEx.lua"] = { read_globals = SPEC_API }
