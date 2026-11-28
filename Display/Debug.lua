@@ -29,7 +29,7 @@ local function PrintRuneDebug()
     line("HasOffHandWeapon =", tostring(hasOH), "| HasShield =", tostring(BR.BuffState.HasShield()))
     line("IsRestricted =", tostring(BR.BuffState.IsRestricted()), "(checks are suppressed when true)")
 
-    -- Refresh so the permanent-enchant accessors reflect the current item links.
+    -- The visibility lines below read the entries of a fresh refresh.
     BR.BuffState.Refresh("full")
 
     -- Enchant name lookup by enchantID from the runeforge table.

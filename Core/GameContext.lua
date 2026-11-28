@@ -10,7 +10,7 @@ local BR = ns
 -- handler reads fresh values.
 -- RenderRequested asks for the render that a change needs. urgent = true asks for it now.
 
----@alias CacheId "alone"|"ammo"|"auraTrackable"|"consumables"|"contentType"|"durability"|"foreignAura"|"healer"|"item"|"itemCooldown"|"loadout"|"offHand"|"pet"|"petActions"|"petHappiness"|"repairSource"|"spec"|"spell"|"spellNameMisses"|"spellTextureMisses"|"spellUsable"|"stance"|"subgroup"|"tracking"
+---@alias CacheId "alone"|"ammo"|"auraTrackable"|"consumables"|"contentType"|"durability"|"foreignAura"|"healer"|"item"|"itemCooldown"|"loadout"|"offHand"|"permanentEnchant"|"pet"|"petActions"|"petHappiness"|"repairSource"|"spec"|"spell"|"spellNameMisses"|"spellTextureMisses"|"spellUsable"|"stance"|"subgroup"|"tracking"
 
 ---@class GameContextEventSpec
 ---@field caches? CacheId[] Cache ids to clear, in order
@@ -450,6 +450,7 @@ local EVENT_CACHES = {
             "spell",
             "spec",
             "offHand",
+            "permanentEnchant",
             "pet",
             "stance",
             "loadout",
@@ -595,11 +596,12 @@ local EVENT_CACHES = {
             end
         end,
     },
-    PLAYER_EQUIPMENT_CHANGED = { caches = { "item", "offHand", "loadout", "durability", "ammo" } },
+    PLAYER_EQUIPMENT_CHANGED = { caches = { "item", "offHand", "permanentEnchant", "loadout", "durability", "ammo" } },
     UPDATE_INVENTORY_DURABILITY = { caches = { "durability" } },
     -- A temporary weapon enchant starts and ends with no aura event.
     UNIT_INVENTORY_CHANGED = {
         playerOnly = true,
+        caches = { "permanentEnchant" },
         handle = function()
             NotifyChanged(false)
         end,

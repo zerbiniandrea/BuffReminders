@@ -273,8 +273,6 @@ local currentWeaponEnchants = {
     mainHandImbueExpiration = nil,
     offHandImbueID = nil,
     offHandImbueExpiration = nil,
-    permanentMH = nil, -- permanent enchant ID from item link (MH)
-    permanentOH = nil, -- permanent enchant ID from item link (OH)
 }
 
 ---@param enchantID number|table<number, true> One enchant ID, or a set of accepted IDs
@@ -3539,12 +3537,6 @@ function BuffState.Refresh(refreshMode)
             we.offHandTempID = hasOff and (offID or 0) or nil
             we.offHandTempExpiration = offExp
         end
-
-        -- Fetch permanent enchant IDs from item links once per refresh cycle
-        local mhLink = GetInventoryItemLink("player", 16)
-        currentWeaponEnchants.permanentMH = mhLink and tonumber(mhLink:match("item:%d+:(%d+)")) or nil
-        local ohLink = GetInventoryItemLink("player", 17)
-        currentWeaponEnchants.permanentOH = ohLink and tonumber(ohLink:match("item:%d+:(%d+)")) or nil
     end
 
     local trackingMode = GetEffectiveTrackingMode(db)
@@ -3842,14 +3834,33 @@ function BuffState.GetWeaponImbue(slot)
     return id, exp and exp / 1000 or nil
 end
 
----Get the permanent enchant ID on a weapon slot (cached per refresh cycle)
+-- Slot -> permanent enchant ID, or false for none. A missing key is unread.
+---@type table<number, number|false>
+local cachedPermanentEnchants = {}
+
+---Get the permanent enchant ID on a weapon slot (cached)
 ---@param slot number Inventory slot ID (16 = MH, 17 = OH)
 ---@return number|nil
 function BuffState.GetPermanentWeaponEnchantID(slot)
-    if slot == 16 then
-        return currentWeaponEnchants.permanentMH
+    local cached = cachedPermanentEnchants[slot]
+    if cached ~= nil then
+        return cached or nil
     end
-    return currentWeaponEnchants.permanentOH
+    local link = GetInventoryItemLink("player", slot)
+    if not link then
+        -- An equipped item reads no link until its data loads, so only an empty slot is cached.
+        if not GetInventoryItemID("player", slot) then
+            cachedPermanentEnchants[slot] = false
+        end
+        return nil
+    end
+    local id = tonumber(link:match("item:%d+:(%d+)"))
+    cachedPermanentEnchants[slot] = id or false
+    return id
+end
+
+function BuffState.InvalidatePermanentEnchantCache()
+    wipe(cachedPermanentEnchants)
 end
 
 ---Invalidate item ownership + count caches
@@ -4090,6 +4101,7 @@ BR.GameContext.RegisterCache("spec", BuffState.InvalidateSpecCache)
 BR.GameContext.RegisterCache("healer", BuffState.InvalidateHealerCache)
 BR.GameContext.RegisterCache("subgroup", BuffState.InvalidateSubgroupCache)
 BR.GameContext.RegisterCache("item", BuffState.InvalidateItemCache)
+BR.GameContext.RegisterCache("permanentEnchant", BuffState.InvalidatePermanentEnchantCache)
 BR.GameContext.RegisterCache("loadout", BuffState.InvalidateLoadoutCache)
 BR.GameContext.RegisterCache("tracking", BuffState.InvalidateTrackingCache)
 BR.GameContext.RegisterCache("spellUsable", BuffState.InvalidateSpellUsableCache)
