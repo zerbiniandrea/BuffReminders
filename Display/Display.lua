@@ -267,7 +267,6 @@ local GetAspectCropInsets = BR.GetAspectCropInsets
 
 -- WoW API locals
 local PlaySoundFile = PlaySoundFile
-local IsInGroup = IsInGroup
 
 -- Shared display font (Display/Fonts.lua), aliased for hot render paths
 local DisplayFonts = BR.DisplayFonts
@@ -466,15 +465,12 @@ local function IsTrackedDisplayUnit(unit)
     return unit == "player" or unit == "pet" or unit:match("^party%d+$") ~= nil or unit:match("^raid%d+$") ~= nil
 end
 
--- Narrow UNIT_AURA to player+pet whenever group payloads cannot matter: in
--- combat/encounters they are secret and fail closed in GroupAuraUpdateMatters
--- (the 3s ticker owns group refresh there), and solo there are no group units.
--- Narrow registration filters on the game's side, so group and nameplate aura
--- churn never reaches Lua. Grouped out of combat listens broadly, filtered by
--- GroupAuraUpdateMatters.
+-- Narrow UNIT_AURA to the player and pet when group payloads cannot matter: in combat they
+-- read secret and the ticker owns group refresh, and alone there are no group units.
+-- The game filters a narrow registration, so group and nameplate aura churn never reaches Lua.
 local auraEventsNarrow -- nil forces the first call to register
 local function UpdateAuraEventRegistration()
-    local narrow = GameContext.IsInCombat() or not IsInGroup()
+    local narrow = GameContext.IsInCombat() or GameContext.IsAlone()
     if narrow == auraEventsNarrow then
         return
     end
