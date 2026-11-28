@@ -345,33 +345,35 @@ local includeNPCsInCounting = false
 local IsAuraSpellTrackable = BR.Restrictions.IsAuraSpellTrackable
 local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
 
----Determine if a buff's detection method works in aura-restricted contexts (combat + M+ keystones).
----Non-aura detection (weapon enchants, inventory checks) is always safe.
----Aura-based detection requires every queried spell ID except npcSpellID to classify as never secret.
+---The spell IDs that the aura check of a buff queries through UnitHasBuff.
 ---@param buff table Any buff table entry (RaidBuff, SelfBuff, ConsumableBuff, etc.)
----@return boolean
-local function ComputeAuraTrackable(buff)
+---@return SpellID|false|nil ids false: the check scans the aura list by icon. nil: the check reads no aura
+local function AuraQueryIDs(buff)
     if buff.checkWeaponEnchant or buff.checkWeaponEnchantOH then
-        return true
+        return nil
     end
     if buff.itemID and not buff.spellID and not buff.buffIconID then
-        return true
+        return nil
     end
-
-    -- Enchant-only detection (no aura check needed)
     if buff.enchantID and not buff.requiresBuffWithEnchant then
-        return true
+        return nil
     end
-
-    -- buffIconID (GetAuraDataByIndex iteration) is not safe in restricted contexts
     if buff.buffIconID then
         return false
     end
+    return buff.casterBuffId or buff.buffIdOverride or buff.spellID
+end
 
-    -- Determine which spell IDs actually get queried via UnitHasBuff
-    local idsToCheck = buff.casterBuffId or buff.buffIdOverride or buff.spellID
-
-    -- No aura spell IDs (e.g., pure customCheck pet buffs)
+---Determine if a buff's detection method works in aura-restricted contexts (combat + M+ keystones).
+---A check that reads no aura is always safe. An aura list scan throws in restricted contexts.
+---A spell ID query requires every queried ID except npcSpellID to classify as never secret.
+---@param buff table Any buff table entry (RaidBuff, SelfBuff, ConsumableBuff, etc.)
+---@return boolean
+local function ComputeAuraTrackable(buff)
+    local idsToCheck = AuraQueryIDs(buff)
+    if idsToCheck == false then
+        return false
+    end
     if not idsToCheck then
         return true
     end
@@ -3927,6 +3929,8 @@ BR.StateHelpers = {
     end,
     AsSpellList = AsSpellList,
     BuffTargets = BuffTargets,
+    AuraQueryIDs = AuraQueryIDs,
+    IsAuraTrackable = IsAuraTrackable,
 }
 
 BR.BuffState = BuffState

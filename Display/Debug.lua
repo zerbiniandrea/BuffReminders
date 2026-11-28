@@ -211,22 +211,34 @@ end
 
 local SPELL_DEBUG_CATEGORIES = { "raid", "presence", "targeted", "self", "pet", "consumable", "utility" }
 
+---@class SpellDebugRow
+---@field id number?
+---@field role "aura"|"npc"|"cast"|"icon scan"
+
+---The spell IDs that the aura check of the buff queries, then its cast spell.
 ---@param buff table
----@return number[]
-local function BuffSpellIDs(buff)
-    local ids = {}
-    local spellID = buff.spellID
-    if type(spellID) == "table" then
-        for _, id in ipairs(spellID) do
-            ids[#ids + 1] = id
+---@return SpellDebugRow[]
+local function BuffSpellRows(buff)
+    local rows = {}
+    local ids = BR.StateHelpers.AuraQueryIDs(buff)
+    if ids == false then
+        rows[1] = { role = "icon scan" }
+    elseif ids then
+        for _, id in ipairs(BR.StateHelpers.AsSpellList(ids)) do
+            rows[#rows + 1] = { id = id, role = id == buff.npcSpellID and "npc" or "aura" }
         end
-    elseif type(spellID) == "number" then
-        ids[1] = spellID
     end
-    if type(buff.castSpellID) == "number" then
-        ids[#ids + 1] = buff.castSpellID
+    local castID = buff.castSpellID
+    if type(castID) == "number" then
+        local queried = false
+        for _, row in ipairs(rows) do
+            queried = queried or row.id == castID
+        end
+        if not queried then
+            rows[#rows + 1] = { id = castID, role = "cast" }
+        end
     end
-    return ids
+    return rows
 end
 
 local spellDebugWindow
@@ -250,8 +262,9 @@ local function ShowCopyWindow(text)
     spellDebugWindow.area:HighlightText()
 end
 
--- One row per spell ID of every buff of the active client: whether the client knows the
--- spell, whether the player knows it, its aura secrecy, and whether the player has the aura.
+-- One row per spell ID that a buff check queries, then the cast spell, for every buff of
+-- the active client: its role, whether the client and the player know the spell, its aura
+-- secrecy, whether the player has the aura, and whether the buff is trackable here.
 local function ShowSpellDebug()
     local S = C_Secrets
     local _, class = UnitClass("player")
@@ -266,25 +279,35 @@ local function ShowSpellDebug()
             tostring(class),
             tostring(UnitLevel("player"))
         ),
-        "category | key | id | name | rank | known | secrecy | on player",
+        "category | key | role | id | name | rank | known | secrecy | on player | buff trackable",
     }
     for _, category in ipairs(SPELL_DEBUG_CATEGORIES) do
         for _, buff in ipairs(BR.BuffData.buffTables[category] or {}) do
-            for _, id in ipairs(BuffSpellIDs(buff)) do
-                local okLevel, level = pcall(S.GetSpellAuraSecrecy, id)
-                local okAura, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, id)
-                local onPlayer = not okAura and "THREW" or issecretvalue(aura) and "SECRET" or tostring(aura ~= nil)
-                local levelName = okLevel and not issecretvalue(level) and SECRECY_LEVEL_NAMES[level] or "?"
+            local trackable = tostring(BR.StateHelpers.IsAuraTrackable(buff))
+            for _, row in ipairs(BuffSpellRows(buff)) do
+                local id = row.id
+                local name, rank, known, levelName, onPlayer = "-", "-", "-", "-", "-"
+                if id then
+                    local okLevel, level = pcall(S.GetSpellAuraSecrecy, id)
+                    local okAura, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, id)
+                    onPlayer = not okAura and "THREW" or issecretvalue(aura) and "SECRET" or tostring(aura ~= nil)
+                    levelName = okLevel and not issecretvalue(level) and SECRECY_LEVEL_NAMES[level] or "?"
+                    name = tostring((C_Spell.GetSpellName(id)))
+                    rank = tostring((C_Spell.GetSpellSubtext(id)))
+                    known = tostring(C_SpellBook.IsSpellKnown(id))
+                end
                 lines[#lines + 1] = string.format(
-                    "%s | %s | %d | %s | %s | %s | %s | %s",
+                    "%s | %s | %s | %s | %s | %s | %s | %s | %s | %s",
                     category,
                     tostring(buff.key),
-                    id,
-                    tostring((C_Spell.GetSpellName(id))),
-                    tostring((C_Spell.GetSpellSubtext(id))),
-                    tostring(C_SpellBook.IsSpellKnown(id)),
+                    row.role,
+                    id and tostring(id) or "-",
+                    name,
+                    rank,
+                    known,
                     levelName,
-                    onPlayer
+                    onPlayer,
+                    trackable
                 )
             end
         end
