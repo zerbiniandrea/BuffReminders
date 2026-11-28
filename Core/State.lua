@@ -2877,7 +2877,7 @@ local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, mis
                 entry.visible = true
                 entry.displayType = "count"
                 local buffed = total - missing
-                entry.countText = playerOnly and ""
+                entry.countText = (playerOnly or cachedIsAlone) and ""
                     or (missingCountOnly and tostring(missing) or (buffed .. "/" .. total))
                 entry.shouldGlow = raidMissGlow
                 if minLead then
