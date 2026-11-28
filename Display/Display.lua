@@ -3353,11 +3353,16 @@ local function RemoveLoadoutRuleFrame(key)
     ResetLayoutSignatures()
 end
 
-BR.LoadoutReminders = {
-    CreateRuntime = CreateLoadoutRuleFrameRuntime,
-    Remove = RemoveLoadoutRuleFrame,
-    RebuildArray = BuildLoadoutRulesArray,
-}
+---Rebuild the frame of a loadout rule from its saved entry, or remove it. A new definition
+---and icon take effect only on a new frame.
+---@param key string
+local function SyncLoadoutRule(key)
+    RemoveLoadoutRuleFrame(key)
+    local rule = BR.profile.loadoutReminders and BR.profile.loadoutReminders[key]
+    if rule then
+        CreateLoadoutRuleFrameRuntime(rule)
+    end
+end
 
 -- Update the icon sizes and the texts after a settings change.
 local function UpdateVisuals()
@@ -3509,6 +3514,14 @@ CallbackRegistry:RegisterCallback("CustomBuffsChanged", function(_, path)
     local key = path and path:match("^customBuffs%.([^.]+)")
     if key then
         SyncCustomBuff(key)
+    end
+    RefreshDisplay()
+end)
+
+CallbackRegistry:RegisterCallback("LoadoutRulesChanged", function(_, path)
+    local key = path and path:match("^loadoutReminders%.([^.]+)")
+    if key then
+        SyncLoadoutRule(key)
     end
     RefreshDisplay()
 end)

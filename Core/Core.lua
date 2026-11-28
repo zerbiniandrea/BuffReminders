@@ -308,6 +308,7 @@ CallbackRegistry:GenerateCallbackEvents({
     "SettingChanged", -- Any setting changed: (settingName, newValue, oldValue)
     "ProfileChanged", -- The profile data was switched, copied, reset or imported
     "CustomBuffsChanged", -- A custom buff entry was added, edited or deleted: (path)
+    "LoadoutRulesChanged", -- A loadout rule entry was added, edited or deleted: (path)
     "DisplayRefresh", -- The display needs a full refresh
     "VisualsRefresh", -- Size, zoom or border changed
     "LayoutRefresh", -- Spacing or direction changed
@@ -337,7 +338,7 @@ BR.Config.DebugMode = false
 -- ============================================================================
 -- Each valid setting maps to its refresh event, or to false for no automatic refresh.
 
----@alias RefreshEvent "DisplayRefresh"|"VisualsRefresh"|"LayoutRefresh"|"FramesReparent"|"VisibilityRefresh"|"ExternalsRefresh"|"CustomBuffsChanged"
+---@alias RefreshEvent "DisplayRefresh"|"VisualsRefresh"|"LayoutRefresh"|"FramesReparent"|"VisibilityRefresh"|"ExternalsRefresh"|"CustomBuffsChanged"|"LoadoutRulesChanged"
 
 -- Root-level settings (path = key directly)
 ---@type table<string, RefreshEvent|false>
@@ -606,7 +607,7 @@ local DynamicRoots = {
     categoryVisibility = "DisplayRefresh",
     readyCheckOnlyOverrides = "DisplayRefresh",
     detachedIcons = "FramesReparent",
-    loadoutReminders = "DisplayRefresh",
+    loadoutReminders = "LoadoutRulesChanged",
     customBuffs = "CustomBuffsChanged",
     groupCast = false,
     -- One event for the whole subtree: AuraButton styling is creation-window-only,

@@ -90,13 +90,11 @@ StaticPopupDialogs["BUFFREMINDERS_DELETE_LOADOUT"] = {
     button2 = L["Dialog.Cancel"],
     OnAccept = function(_, data)
         if data and data.key then
-            BR.profile.loadoutReminders[data.key] = nil
             BR.profile.enabledBuffs[data.key] = nil
-            BR.LoadoutReminders.Remove(data.key)
+            BR.Config.Set("loadoutReminders." .. data.key, nil)
             if data.refreshPanel then
                 data.refreshPanel()
             end
-            BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
         end
     end,
     timeout = 0,
@@ -531,22 +529,15 @@ local function Show(existingKey, refreshPanelCallback)
             rule.overlayText = spellName or L["Loadout.Require.Talent"]
         end
 
-        BR.profile.loadoutReminders[key] = rule
         if BR.profile.enabledBuffs[key] == nil then
             BR.profile.enabledBuffs[key] = true
         end
-
-        -- The new definition and icon take effect only on a new frame.
-        if existingKey then
-            BR.LoadoutReminders.Remove(key)
-        end
-        BR.LoadoutReminders.CreateRuntime(rule)
+        BR.Config.Set("loadoutReminders." .. key, rule)
 
         dialog:Hide()
         if refreshPanelCallback then
             refreshPanelCallback()
         end
-        BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
     end)
     saveBtn:SetSize(90, 22)
     saveBtn:SetPoint("BOTTOMRIGHT", -CONTENT_LEFT, 14)
