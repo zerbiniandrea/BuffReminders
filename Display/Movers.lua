@@ -805,7 +805,7 @@ local function CreateCoordinatePopup()
     local function ApplyFont(obj, size, outline)
         TrackFont(popupFonts, obj, size, outline)
     end
-    local popup = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    local popup = CreateFrame("Frame", nil, UIParent, "BackdropTemplate") --[[@as table]]
     popup:SetSize(240, 210)
     popup:SetFrameStrata("DIALOG")
     popup:SetClampedToScreen(true)

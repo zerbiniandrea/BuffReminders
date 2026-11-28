@@ -30,7 +30,7 @@ end
 
 ---@param aceDefaults table AceDB defaults with `profile` and `global` keys
 function BR.Profiles.Initialize(aceDefaults)
-    BR.aceDB = LibStub("AceDB-3.0"):New("BuffRemindersDB", aceDefaults, true)
+    BR.aceDB = LibStub("AceDB-3.0"):New("BuffRemindersDB", aceDefaults, true) --[[@as BRAceDB]]
     -- LibDualSpec can switch profiles inside EnhanceDatabase, so this callback must register first.
     BR.aceDB.RegisterCallback(BR.Profiles, "OnNewProfile", "StampCurrentVersion")
 

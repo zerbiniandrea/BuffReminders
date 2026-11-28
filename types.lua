@@ -1,55 +1,15 @@
 ---@meta
 -- Type definitions for LuaLS. WoW does not load this file.
 
--- Stubs of the WoW API types that the addon uses.
----@class Frame
----@field Show fun(self: Frame)
----@field Hide fun(self: Frame)
----@field IsShown fun(self: Frame): boolean
----@field SetPoint fun(self: Frame, point: string, relativeTo?: any, relativePoint?: string|number, x?: number, y?: number)
----@field GetParent fun(self: Frame): Frame?
----@field GetWidth fun(self: Frame): number
----@field GetHeight fun(self: Frame): number
----@field CreateFontString fun(self: Frame, name?: string, layer?: string, inherits?: string): FontString
-
----@class Button: Frame
-
--- Anything that carries a font: Font objects, FontStrings, EditBoxes.
--- At login, SetFont can return true without applying the font.
----@class FontInstance
----@field SetFont fun(self: FontInstance, font: string, size: number, flags?: string): boolean
----@field GetFont fun(self: FontInstance): string?, number?, string?
----@field SetFontObject fun(self: FontInstance, fontObject: Font|string)
----@field GetFontObject fun(self: FontInstance): Font?
----@field SetTextScale? fun(self: FontInstance, scale: number) -- FontString only
----@field GetTextScale? fun(self: FontInstance): number -- FontString only
-
--- A shared font object from CreateFont()
----@class Font: FontInstance
-
----@class EditBox: Frame, FontInstance
-
----@class Texture
----@field SetAllPoints fun(self: Texture, target?: any)
----@field SetTexCoord fun(self: Texture, left: number, right: number, top: number, bottom: number)
----@field SetTexture fun(self: Texture, texture: number|string)
----@field SetAtlas fun(self: Texture, atlas: string)
----@field SetSize fun(self: Texture, width: number, height: number)
----@field Show fun(self: Texture)
----@field Hide fun(self: Texture)
-
----@class FontString: FontInstance
----@field SetText fun(self: FontString, text: string)
----@field GetStringWidth fun(self: FontString): number
----@field GetStringHeight fun(self: FontString): number
----@field SetTextColor fun(self: FontString, r: number, g: number, b: number, a?: number)
----@field ClearAllPoints fun(self: FontString)
----@field SetPoint fun(self: FontString, point: string, relativeTo?: any, relativePoint?: string, x?: number, y?: number)
----@field GetParent fun(self: FontString): Frame?
----@field Show fun(self: FontString)
----@field Hide fun(self: FontString)
-
----@class AnimationGroup
+-- AceDB creates profile and global on a live database. The schema type marks them optional.
+---@class BRAceDB: AceDBObject-3.0
+---@field profile table
+---@field global table
+-- LibDualSpec:EnhanceDatabase adds the dual-spec methods.
+---@field IsDualSpecEnabled? fun(self: BRAceDB): boolean
+---@field SetDualSpecEnabled? fun(self: BRAceDB, enabled: boolean)
+---@field GetDualSpecProfile? fun(self: BRAceDB, spec?: number): string?
+---@field SetDualSpecProfile? fun(self: BRAceDB, profileName: string, spec?: number)
 
 ---@alias TooltipText {title: string, desc?: (string|fun(): string), atlas?: string}
 ---@alias SpellID number|number[]
@@ -75,9 +35,8 @@
 ---@alias BuffCopies "any"|"own"
 -- When the Soulstone reminder shows. readyCheckSolo: at a ready check, and always while solo.
 ---@alias SoulstoneVisibility "readyCheck"|"readyCheckSolo"|"casterOnly"|"always"
----@alias SpecID number
 ---@alias BuffBeneficiaries table<string, table<ClassName, boolean>>
----@alias SpecBeneficiaries table<string, table<SpecID, boolean>>
+---@alias SpecBeneficiaries table<string, table<SpecId, boolean>>
 
 ---@class LoadConditions
 ---@field openWorld? boolean

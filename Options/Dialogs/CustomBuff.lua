@@ -1070,7 +1070,7 @@ local function SaveBuff(ctx)
         displayName = firstName or (L["CustomBuff.Action.Spell"] .. " " .. ids[1])
     end
 
-    local overlayText = strtrim(ctx.w.overlay:GetValue())
+    local overlayText = strtrim(ctx.w.overlay:GetValue()) ---@type string?
     if overlayText ~= "" then
         overlayText = overlayText:gsub("\\n", "\n")
     else
@@ -1356,7 +1356,7 @@ local function Show(existingKey, refreshPanelCallback)
         end
         previewCount:SetShown(validCount > 1)
         if validCount > 1 then
-            previewCount:SetText(validCount)
+            previewCount:SetText(tostring(validCount))
         end
 
         namePlaceholder:SetShown(nameBox:GetText() == "")

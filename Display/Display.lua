@@ -1289,7 +1289,7 @@ local function CreateBuffFrame(buff, category)
     else
         parent = mainFrame
     end
-    local frame = CreateFrame("Frame", "BuffReminders_" .. buff.key, parent)
+    local frame = CreateFrame("Frame", "BuffReminders_" .. buff.key, parent) --[[@as table]]
     frame.key = buff.key
     frame.spellIDs = buff.spellID
     frame.displayName = buff.name
@@ -2007,7 +2007,7 @@ local function ApplyItemCooldown(frame, item)
     if item and item.permanent then
         start, duration = BR.SecureButtons.GetItemCooldown(item.itemID)
     end
-    if not start then
+    if not (start and duration) then
         if frame.itemCooldown then
             frame.itemCooldown:Clear()
         end

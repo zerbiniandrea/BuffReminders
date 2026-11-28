@@ -957,7 +957,7 @@ end
 ---@param frame table The parent buff frame
 local function CreateClickOverlay(frame)
     RegisterSecureHost(frame)
-    local overlay = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+    local overlay = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate") --[[@as table]]
     overlay:RegisterForClicks("AnyDown", "AnyUp")
     overlay:EnableMouse(false)
     overlay:Hide()
@@ -2095,7 +2095,7 @@ local function SyncSecureButtons()
                                     if btn._br_permanent then
                                         cdStart, cdDuration = GetItemCooldown(btn.itemID)
                                     end
-                                    if cdStart then
+                                    if cdStart and cdDuration then
                                         if not btn._br_cooldown then
                                             local cd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
                                             cd:EnableMouse(false)
@@ -2570,7 +2570,9 @@ local function DrawDescriptionTooltip(owner, def, kind, id, name, addLines)
             )
         end
     else
-        GameTooltip:SetText(name)
+        -- The color arguments of GameTooltip:SetText are optional in game.
+        ---@diagnostic disable-next-line: missing-parameter
+        GameTooltip:SetText(name or "")
     end
     if addLines then
         addLines(GameTooltip)

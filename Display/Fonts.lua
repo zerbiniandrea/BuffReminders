@@ -25,12 +25,12 @@ local fontPath = STANDARD_TEXT_FONT
 -- "NONE" in saved settings maps to "" at the WoW API level.
 local outlineFlag = "OUTLINE"
 
----One verified font apply on any FontInstance. The return value of SetFont
+---One verified font apply on a Font object, fontstring, or edit box. The return value of SetFont
 ---is ignored: fontstrings can return `true` without a real apply, and Font
 ---objects return nothing. Only a GetFont read-back that matches the request
 ---counts as success. Outline flags are not compared, because the client reformats
 ---the flags string. The size tolerance allows a client that rounds a fractional height.
----@param target FontInstance any Font object, fontstring, or edit box
+---@param target Font|FontString|EditBox
 ---@param path string
 ---@param size number
 ---@param outline string
@@ -199,7 +199,7 @@ end
 ---Safe to call from render paths on every pass. Edit boxes have no
 ---SetTextScale marker method, so they get a direct verified apply with
 ---fallback.
----@param fs FontString|EditBox any FontInstance
+---@param fs FontString|EditBox
 ---@param size number font height, rounded to a tenth here
 ---@param outline? string overrides the shared outlineFlag, for example "" for edit boxes
 ---@return boolean healthy true when the configured face is on the shared object

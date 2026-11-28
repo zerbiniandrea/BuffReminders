@@ -813,7 +813,7 @@ local function CreateEntryIDRow(body, width, spellID, exceptKey, OnRemove)
     local idText = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     idText:SetPoint("RIGHT", rightEdge, rightPoint, rightGap, 0)
     idText:SetJustifyH("RIGHT")
-    idText:SetText(spellID)
+    idText:SetText(tostring(spellID))
 
     local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     nameText:SetPoint("LEFT", icon, "RIGHT", 6, 0)
@@ -981,7 +981,7 @@ local function OpenEntryDrawer(key, anchor, OnChanged, withBlankRow)
                 width = BuffPanel.FIELD_WIDTH,
                 value = def.name or "",
                 onChange = function(text)
-                    local name = strtrim(text or "")
+                    local name = strtrim(text or "") ---@type string?
                     name = name ~= "" and name or nil
                     if def.name == name then
                         return

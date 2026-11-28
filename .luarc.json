@@ -1,12 +1,24 @@
 {
 	"runtime": {
-		"version": "Lua 5.1"
+		"version": "Lua 5.1",
+		"builtin": {
+			"basic": "disable",
+			"debug": "disable",
+			"io": "disable",
+			"math": "disable",
+			"os": "disable",
+			"package": "disable",
+			"string": "disable",
+			"table": "disable",
+			"utf8": "disable"
+		}
 	},
 	"diagnostics": {
 		"disable": ["undefined-global"]
 	},
 	"workspace": {
 		"checkThirdParty": false,
-		"ignoreDir": ["Libs", ".ignored"]
+		"ignoreDir": ["Libs", ".ignored"],
+		"library": [".ignored/wow-api/Annotations/Core"]
 	}
 }

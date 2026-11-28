@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
 # Fetches the pinned WoW API annotations (Ketho/vscode-wow-api) into
-# .ignored/wow-api/ for `make api-audit` (config: scripts/luarc-api.json).
+# .ignored/wow-api/, the library of .luarc.json.
 # Only Annotations/Core: FrameXML costs a large checkout and a slow typecheck.
-# To upgrade, change VERSION and run `make api-audit`.
+# To upgrade, change VERSION and run `make typecheck`.
 
 set -euo pipefail
 

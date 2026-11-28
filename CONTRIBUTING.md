@@ -13,13 +13,15 @@ You need these tools to run `make`:
 | [lua-language-server](https://github.com/LuaLS/lua-language-server) | Type checker                                                    |
 | [luac5.1](https://www.lua.org/versions.html#5.1)                    | Compiler. It finds the Lua 5.1 limits that the other tools miss |
 | [ripgrep](https://github.com/BurntSushi/ripgrep)                    | File search for the `compile` and `ascii-clean` steps           |
+| [curl](https://curl.se/)                                            | Download of the WoW API annotations for the type checker        |
 
 ```bash
 make          # typecheck, lint, compile, ascii-clean, format
 make check    # the same checks, but no file is changed
 ```
 
-Run `make` before you commit.
+Run `make` before you commit. The first run needs a network connection: it downloads the pinned
+[WoW API annotations](https://github.com/Ketho/vscode-wow-api) into `.ignored/wow-api/`.
 
 ## Commit messages
 

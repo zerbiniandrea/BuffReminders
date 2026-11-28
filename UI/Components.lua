@@ -129,6 +129,21 @@ function Components.MeasureSharedLabelWidth(labels, fontObject, minWidth)
     return w
 end
 
+---@param explicit number? Used as is, so a column stays aligned. MeasureSharedLabelWidth gives one that fits
+---@param label string?
+---@param minWidth number
+---@param emptyWidth number The width with no label
+---@return number
+local function ResolveLabelWidth(explicit, label, minWidth, emptyWidth)
+    if explicit ~= nil then
+        return explicit
+    end
+    if label then
+        return max(minWidth, MeasureTextWidth(label, "GameFontHighlightSmall") + 4)
+    end
+    return emptyWidth
+end
+
 -- ============================================================================
 -- TOOLTIP UTILITIES
 -- ============================================================================
@@ -614,16 +629,7 @@ function Components.Slider(parent, config)
     local THUMB_WIDTH = 8
     local THUMB_HEIGHT = 14
 
-    -- An explicit labelWidth is fixed, so a column stays aligned. The caller must pick a width
-    -- that fits the label, for example with MeasureSharedLabelWidth.
-    local labelWidth
-    if config.labelWidth ~= nil then
-        labelWidth = config.labelWidth
-    elseif config.label then
-        labelWidth = max(70, MeasureTextWidth(config.label, "GameFontHighlightSmall") + 4)
-    else
-        labelWidth = 0
-    end
+    local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 70, 0)
 
     -- At a larger font, a 4-digit value or a "%" suffix overflows the minimum width.
     local minValW = MeasureTextWidth(displayText(config.min or 0), "GameFontHighlightSmall")
@@ -1797,12 +1803,7 @@ function Components.DirectionButtons(parent, config)
     }
     local width = config.width or 90
     local labelText = config.label or L["Direction.Label"]
-    local labelWidth
-    if config.labelWidth ~= nil then
-        labelWidth = config.labelWidth
-    else
-        labelWidth = max(70, MeasureTextWidth(labelText, "GameFontHighlightSmall") + 4)
-    end
+    local labelWidth = ResolveLabelWidth(config.labelWidth, labelText, 70, 70)
 
     local options = {}
     for _, dir in ipairs(directions) do
@@ -2576,12 +2577,7 @@ end
 ---@return table holder With .SetValue(v), .GetValue(), .SetEnabled(bool)
 function Components.Dropdown(parent, config, _)
     local width = config.width or 100
-    local labelWidth
-    if config.labelWidth ~= nil then
-        labelWidth = config.labelWidth
-    else
-        labelWidth = max(70, MeasureTextWidth(config.label or "", "GameFontHighlightSmall") + 4)
-    end
+    local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 70, 70)
 
     local holder = CreateFrame("Frame", nil, parent)
     holder:SetSize(labelWidth + width + 10, 26)
@@ -2753,14 +2749,7 @@ end
 ---@return table holder With .editBox, .SetValue(v), .GetValue(), .SetTextColor(c)
 function Components.TextInput(parent, config)
     local width = config.width or 150
-    local labelWidth
-    if config.labelWidth ~= nil then
-        labelWidth = config.labelWidth
-    elseif config.label then
-        labelWidth = max(80, MeasureTextWidth(config.label, "GameFontHighlightSmall") + 4)
-    else
-        labelWidth = 80
-    end
+    local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 80, 80)
 
     local holder = CreateFrame("Frame", nil, parent)
     holder:SetSize(labelWidth + width + 5, 20)
@@ -2857,14 +2846,7 @@ end
 function Components.NumericStepper(parent, config)
     local step = config.step or 1
     local BTN_SIZE = 16
-    local labelWidth
-    if config.labelWidth ~= nil then
-        labelWidth = config.labelWidth
-    elseif config.label then
-        labelWidth = max(70, MeasureTextWidth(config.label, "GameFontHighlightSmall") + 4)
-    else
-        labelWidth = 70
-    end
+    local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 70, 70)
 
     local suffix = config.suffix
     local displayText = config.formatValue
@@ -3153,14 +3135,7 @@ end
 ---@param config ColorSwatchConfig
 ---@return table holder With .SetColor(r,g,b,a?), .GetColor(), .SetEnabled(bool)
 function Components.ColorSwatch(parent, config)
-    local labelWidth
-    if config.labelWidth ~= nil then
-        labelWidth = config.labelWidth
-    elseif config.label then
-        labelWidth = max(70, MeasureTextWidth(config.label, "GameFontHighlightSmall") + 4)
-    else
-        labelWidth = 0
-    end
+    local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 70, 0)
     local SWATCH_SIZE = 16
 
     -- At a larger font, the "100%" alpha text is wider than the 50-pixel floor.
@@ -3964,7 +3939,7 @@ function Components.ScrollableContainer(parent, config)
     -- Without a width, the content takes the parent width, which can be wider than the scroll area.
     local explicitWidth = config.width
 
-    local scrollFrame = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+    local scrollFrame = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate") --[[@as table]]
     scrollFrame:SetClipsChildren(true)
     if explicitWidth then
         scrollFrame:SetWidth(explicitWidth)

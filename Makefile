@@ -34,6 +34,7 @@ format:
 	stylua .
 
 typecheck:
+	@scripts/fetch-annotations.sh
 	lua-language-server --check . --checklevel=Warning
 
 i18n:
@@ -44,11 +45,10 @@ check: typecheck lint compile events-check ascii-check
 	stylua --check .
 
 # Lists WoW API calls that the pinned annotations mark deprecated. Run it once
-# per game patch. Not in check: the full annotations need more casts than they
-# find bugs.
+# per game patch.
 api-audit:
 	@scripts/fetch-annotations.sh
-	@lua-language-server --check . --configpath=scripts/luarc-api.json --checklevel=Information 2>&1 \
+	@lua-language-server --check . --checklevel=Information 2>&1 \
 		| tr '\r' '\n' | sed 's/\x1b\[[0-9;]*m//g' \
 		| awk '/\(deprecated\)$$/ { loc = $$1; getline src; sub(/^ +/, "", src); if (!seen[loc]++) print loc "  " src }' \
 		| sort -t: -k1,1 -k2,2n
