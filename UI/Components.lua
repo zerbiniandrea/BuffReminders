@@ -3574,6 +3574,8 @@ end
 ---@field width number Width of the text area
 ---@field height number Height of the text area
 ---@field readOnly? boolean If true, text cannot be edited (default false)
+---@field copyOnly? boolean The text exists for Ctrl+C: typed text reverts, and focus or a click selects all
+---@field onCopy? fun() Called on Ctrl+C in a copyOnly area. An addon cannot read the clipboard, so the key press is the only sign
 ---@field onTextChanged? fun(text: string) Callback when text changes
 ---@field onFocusGained? fun() Callback when focus gained
 ---@field onFocusLost? fun() Callback when focus lost
@@ -3649,13 +3651,36 @@ function Components.TextArea(parent, config)
         holder:SetBoxTextColor(Theme.editBox.readOnly)
     end
 
+    local copyText = ""
+    if config.copyOnly then
+        editBox:HookScript("OnTextChanged", function(self, userInput)
+            if userInput then
+                self:SetText(copyText)
+                self:HighlightText()
+            end
+        end)
+        -- A script passes its own arguments, and HighlightText reads them as a range.
+        local function SelectAll(self)
+            self:HighlightText()
+        end
+        editBox:HookScript("OnEditFocusGained", SelectAll)
+        -- A click places the cursor, so the area selects its text again.
+        editBox:HookScript("OnMouseUp", SelectAll)
+        editBox:HookScript("OnKeyDown", function(_, key)
+            if config.onCopy and key == "C" and (IsControlKeyDown() or IsMetaKeyDown()) then
+                config.onCopy()
+            end
+        end)
+    end
+
     -- Track editbox for focus cleanup
     if panelEditBoxes then
         tinsert(panelEditBoxes, editBox)
     end
 
     function holder:SetText(text)
-        editBox:SetText(text or "")
+        copyText = text or ""
+        editBox:SetText(copyText)
     end
 
     function holder:GetText()

@@ -242,22 +242,51 @@ local function BuffSpellRows(buff)
 end
 
 local spellDebugWindow
+local COPY_HINT = "Press Ctrl+C, then Esc to close."
+local COPIED_HINT_SECONDS = 2
 
 ---@param text string
 local function ShowCopyWindow(text)
     if not spellDebugWindow then
         local panel = BR.CreatePanel("BuffRemindersSpellDebug", 720, 460, { escClose = true })
         panel:SetPoint("CENTER")
-        local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        title:SetPoint("TOPLEFT", 12, -10)
-        title:SetText("BuffReminders spell debug: Ctrl+A, Ctrl+C, then Esc")
-        local area = BR.Components.TextArea(panel, { width = 696, height = 416, readOnly = true })
-        area:SetPoint("TOPLEFT", 12, -32)
+        local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        BR.ApplyTitleColor(title)
+        title:SetPoint("TOP", 0, -12)
+        title:SetText("BuffReminders spell debug")
+        BR.Options.Helpers.AddCloseButton(panel)
+
+        local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        hint:SetPoint("BOTTOMLEFT", 16, 16)
+        local hintToken = 0
+        local area = BR.Components.TextArea(panel, {
+            width = 688,
+            height = 372,
+            copyOnly = true,
+            onCopy = function()
+                hintToken = hintToken + 1
+                local token = hintToken
+                hint:SetText("Copied.")
+                C_Timer.After(COPIED_HINT_SECONDS, function()
+                    if token == hintToken then
+                        hint:SetText(COPY_HINT)
+                    end
+                end)
+            end,
+        })
+        area:SetPoint("TOPLEFT", 16, -44)
+        -- The area holds the focus, so Esc closes the window in one press.
+        area.editBox:SetScript("OnEscapePressed", function()
+            panel:Hide()
+        end)
         panel.area = area
+        panel.hint = hint
         spellDebugWindow = panel
     end
+    spellDebugWindow.hint:SetText(COPY_HINT)
     spellDebugWindow.area:SetText(text)
     spellDebugWindow:Show()
+    -- An edit box in a hidden frame takes no focus, so this must follow Show.
     spellDebugWindow.area:SetFocus()
     spellDebugWindow.area:HighlightText()
 end

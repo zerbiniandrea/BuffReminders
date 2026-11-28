@@ -43,7 +43,7 @@ local COLUMN_GAP = 6
 local PICKER_LEVEL = BR.Options.Constants.DIALOG_LEVEL + 40
 
 local shell, title, scrollFrame, listContent, emptyText, hintText, copyField, allText, copyAllBtn, timeColumn
-local copiedText, allString = "", ""
+local copiedText = ""
 local hintToken = 0
 local rows, headers = {}, {}
 local state = { unit = "player", onPick = nil, showAll = false, selected = nil }
@@ -377,7 +377,6 @@ local function ShowEmpty(message)
     emptyText:SetText(message)
     emptyText:Show()
     listContent:SetHeight(1)
-    allString = message
     allText:SetText(message)
 end
 
@@ -465,8 +464,7 @@ local function Populate()
         sections[#sections + 1] = { title = headerText, cells = cells }
     end
     listContent:SetHeight(math.max(y, 1))
-    allString = FormatAllText(sections)
-    allText:SetText(allString)
+    allText:SetText(FormatAllText(sections))
 end
 
 local function ApplyView()
@@ -526,24 +524,20 @@ local function EnsureShell()
     scrollFrame:SetPoint("TOPLEFT", MARGIN, -LIST_TOP)
     scrollFrame:SetPoint("BOTTOMLEFT", MARGIN, FOOTER_H)
 
-    allText = Components.TextArea(shell, { width = LIST_W, height = DIALOG_H - LIST_TOP - FOOTER_H })
+    allText = Components.TextArea(shell, {
+        width = LIST_W,
+        height = DIALOG_H - LIST_TOP - FOOTER_H,
+        copyOnly = true,
+        onCopy = function()
+            UpdateHint(true)
+        end,
+    })
     allText:SetPoint("TOPLEFT", MARGIN, -LIST_TOP)
     -- Esc leaves the text view, so the list comes back before Esc closes the dialog.
     allText.editBox:SetScript("OnEscapePressed", function()
         state.showAll = false
         ApplyView()
     end)
-    -- The text exists only for Ctrl+C, so typed text reverts.
-    allText.editBox:HookScript("OnTextChanged", function(self, userInput)
-        if userInput then
-            self:SetText(allString)
-            self:HighlightText()
-        end
-    end)
-    allText.editBox:HookScript("OnEditFocusGained", function(self)
-        self:HighlightText()
-    end)
-    HookCopyKey(allText.editBox)
     allText:Hide()
 
     emptyText = listContent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
