@@ -8,13 +8,6 @@ local BR = ns
 -- handler reads fresh values.
 -- RenderRequested asks for the render that a change needs. urgent = true asks for it now.
 
----@alias CacheId "allies"|"alone"|"ammo"|"auraTrackable"|"consumables"|"contentType"|"durability"|"foreignAura"|"healer"|"item"|"itemCooldown"|"loadout"|"offHand"|"permanentEnchant"|"pet"|"petActions"|"petHappiness"|"repairSource"|"spec"|"spell"|"spellNameMisses"|"spellTextureMisses"|"spellUsable"|"stance"|"subgroup"|"tank"|"tracking"
-
----@class GameContextEventSpec
----@field caches? CacheId[] Cache ids to clear, in order
----@field playerOnly? boolean The event applies only when arg1 is "player"
----@field handle? fun(...) Runs after the cache clears, with the event payload
-
 -- The combat flag tracks events, because InCombatLockdown() can lag behind PLAYER_REGEN_DISABLED
 -- and ENCOUNTER_START. It gates fighting-dependent behavior, not restriction detection.
 local inCombat = false
@@ -494,223 +487,220 @@ local function PruneGlowingSpells()
     end
 end
 
----@type CacheId[]
-local SPELL_SET = { "spell", "spec", "pet", "stance", "loadout", "petActions" }
----@type GameContextEventSpec
-local CONTENT_TYPE = { caches = { "contentType" } }
----@type GameContextEventSpec
-local ROLES = { caches = { "healer", "tank" } }
----@type GameContextEventSpec
-local ROSTER = { caches = { "allies", "alone", "healer", "tank", "subgroup", "foreignAura" } }
----@type GameContextEventSpec
-local STANCE = { caches = { "stance" } }
----@type GameContextEventSpec
-local PET_HAPPINESS = {
-    caches = { "petHappiness" },
-    handle = function()
-        NotifyChanged(false)
-    end,
+-- The events after which each cache is stale. The file that holds a cache registers its
+-- clear function with RegisterCache.
+---@enum (key) CacheId
+local CACHE_EVENTS = {
+    allies = { "GROUP_ROSTER_UPDATE", "GROUP_FORMED" },
+    alone = { "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "GROUP_FORMED" },
+    ammo = { "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED" },
+    auraTrackable = { "PLAYER_ENTERING_WORLD" },
+    consumables = { "PLAYER_SPECIALIZATION_CHANGED", "BAG_UPDATE_DELAYED" },
+    contentType = {
+        "PLAYER_ENTERING_WORLD",
+        "PLAYER_DIFFICULTY_CHANGED",
+        "CHALLENGE_MODE_START",
+        "CHALLENGE_MODE_COMPLETED",
+        "CHALLENGE_MODE_RESET",
+    },
+    durability = { "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "UPDATE_INVENTORY_DURABILITY" },
+    foreignAura = {
+        "PLAYER_ENTERING_WORLD",
+        "PLAYER_REGEN_ENABLED",
+        "ENCOUNTER_END",
+        "GROUP_ROSTER_UPDATE",
+        "GROUP_FORMED",
+    },
+    healer = { "GROUP_ROSTER_UPDATE", "GROUP_FORMED", "PLAYER_ROLES_ASSIGNED" },
+    item = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED" },
+    itemCooldown = { "PLAYER_ENTERING_WORLD" },
+    loadout = {
+        "PLAYER_ENTERING_WORLD",
+        "PLAYER_SPECIALIZATION_CHANGED",
+        "TRAIT_CONFIG_UPDATED",
+        "SPELLS_CHANGED",
+        "PLAYER_EQUIPMENT_CHANGED",
+    },
+    offHand = { "PLAYER_ENTERING_WORLD", "PLAYER_SPECIALIZATION_CHANGED", "PLAYER_EQUIPMENT_CHANGED" },
+    permanentEnchant = { "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "UNIT_INVENTORY_CHANGED" },
+    pet = {
+        "PLAYER_ENTERING_WORLD",
+        "UNIT_PET",
+        "PLAYER_SPECIALIZATION_CHANGED",
+        "TRAIT_CONFIG_UPDATED",
+        "SPELLS_CHANGED",
+    },
+    petActions = {
+        "PLAYER_ENTERING_WORLD",
+        "PET_STABLE_UPDATE",
+        "PLAYER_SPECIALIZATION_CHANGED",
+        "TRAIT_CONFIG_UPDATED",
+        "SPELLS_CHANGED",
+    },
+    petHappiness = { "PLAYER_ENTERING_WORLD", "UNIT_PET", "UNIT_HAPPINESS" },
+    repairSource = { "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED", "NEW_MOUNT_ADDED" },
+    spec = {
+        "PLAYER_ENTERING_WORLD",
+        "PLAYER_SPECIALIZATION_CHANGED",
+        "ACTIVE_TALENT_GROUP_CHANGED",
+        "TRAIT_CONFIG_UPDATED",
+        "SPELLS_CHANGED",
+    },
+    spell = { "PLAYER_ENTERING_WORLD", "PLAYER_SPECIALIZATION_CHANGED", "TRAIT_CONFIG_UPDATED", "SPELLS_CHANGED" },
+    spellNameMisses = { "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED" },
+    spellTextureMisses = { "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED" },
+    spellUsable = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED" },
+    stance = {
+        "PLAYER_ENTERING_WORLD",
+        "UPDATE_SHAPESHIFT_FORM",
+        "UPDATE_SHAPESHIFT_FORMS",
+        "PLAYER_SPECIALIZATION_CHANGED",
+        "TRAIT_CONFIG_UPDATED",
+        "SPELLS_CHANGED",
+    },
+    subgroup = { "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "GROUP_FORMED" },
+    tank = { "GROUP_ROSTER_UPDATE", "GROUP_FORMED", "PLAYER_ROLES_ASSIGNED" },
+    -- Death ends the active tracking.
+    tracking = { "PLAYER_ENTERING_WORLD", "MINIMAP_UPDATE_TRACKING", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" },
 }
----@type GameContextEventSpec
-local TRACKING = {
-    caches = { "tracking" },
-    handle = function()
-        NotifyChanged(false)
+
+-- These events apply only when their unit argument is "player", for the caches and the handler.
+---@type table<string, true>
+local PLAYER_UNIT_EVENTS = {
+    UNIT_PET = true,
+    UNIT_INVENTORY_CHANGED = true,
+    UNIT_ENTERED_VEHICLE = true,
+    UNIT_EXITED_VEHICLE = true,
+    PLAYER_SPECIALIZATION_CHANGED = true,
+}
+
+local function RequestRender()
+    NotifyChanged(false)
+end
+
+-- Each handler runs after the caches of its event clear, with the event payload.
+---@type table<string, fun(...)>
+local EVENT_HANDLERS = {
+    PLAYER_ENTERING_WORLD = function()
+        inCombat = InCombatLockdown()
+        isResting = IsResting()
+        playerLevel = UnitLevel("player")
+        maxExpansionLevel = GetMaxLevelForPlayerExpansion()
+        inVehicle = UnitInVehicle("player") == true
+        isMounted = IsMounted()
+        ComputePvPPrep()
+        C_Timer.After(1, OnEnteredWorldSettled)
+        SeedGlowingSpells()
+        BR.BuffState.EndSnoozes("all")
+    end,
+    ZONE_CHANGED_NEW_AREA = function()
+        C_Timer.After(0.5, OnZoneSettled)
+    end,
+    PVP_MATCH_STATE_CHANGED = ComputePvPPrep,
+    READY_CHECK = function()
+        if readyCheckTimer then
+            readyCheckTimer:Cancel()
+        end
+        readyCheckTimer = C_Timer.NewTimer(READY_CHECK_SECONDS, ExpireReadyCheck)
+        NotifyChanged(true)
+    end,
+    PLAYER_REGEN_DISABLED = OnCombatStart,
+    PLAYER_REGEN_ENABLED = function()
+        inCombat = inEncounter
+    end,
+    ENCOUNTER_START = function()
+        inEncounter = true
+        OnCombatStart()
+    end,
+    ENCOUNTER_END = function()
+        inEncounter = false
+        inCombat = inCombat and InCombatLockdown()
+    end,
+    PLAYER_UPDATE_RESTING = function()
+        isResting = IsResting()
+    end,
+    PLAYER_LEVEL_UP = function(level)
+        playerLevel = level
+    end,
+    UPDATE_EXPANSION_LEVEL = function()
+        maxExpansionLevel = GetMaxLevelForPlayerExpansion()
+    end,
+    UNIT_ENTERED_VEHICLE = function()
+        inVehicle = true
+    end,
+    UNIT_EXITED_VEHICLE = function()
+        inVehicle = false
+    end,
+    UNIT_HAPPINESS = RequestRender,
+    MINIMAP_UPDATE_TRACKING = RequestRender,
+    PLAYER_DEAD = RequestRender,
+    PLAYER_ALIVE = RequestRender,
+    PLAYER_UNGHOST = RequestRender,
+    PLAYER_SPECIALIZATION_CHANGED = PruneGlowingSpells,
+    TRAIT_CONFIG_UPDATED = PruneGlowingSpells,
+    SPELL_ACTIVATION_OVERLAY_GLOW_SHOW = function(spellID)
+        glowingSpells[spellID] = true
+    end,
+    SPELL_ACTIVATION_OVERLAY_GLOW_HIDE = function(spellID)
+        glowingSpells[spellID] = nil
+    end,
+    -- Fires often, for example on each power change that crosses a spell cost.
+    -- An empty cache holds no stale value, so the event then requests no render.
+    SPELL_UPDATE_USABLE = function()
+        if BR.BuffState.HasSpellUsableCache() then
+            GameContext.Invalidate("spellUsable")
+            NotifyChanged(false)
+        end
+    end,
+    -- A temporary weapon enchant starts and ends with no aura event.
+    UNIT_INVENTORY_CHANGED = RequestRender,
+    -- Can fire on each spell cast. An empty cache holds no stale value, so the event
+    -- then requests no render.
+    BAG_UPDATE_COOLDOWN = function()
+        if BR.BuffState.HasItemCooldownCache() then
+            GameContext.Invalidate("itemCooldown")
+            NotifyChanged(false)
+        end
+    end,
+    PLAYER_MOUNT_DISPLAY_CHANGED = function()
+        local mounted = IsMounted()
+        if isMounted and not mounted then
+            petDismountSuppressed = true
+            C_Timer.After(DISMOUNT_SUPPRESS_SECONDS, EndDismountSuppression)
+        end
+        isMounted = mounted
     end,
 }
 
----@type table<string, GameContextEventSpec>
-local EVENT_CACHES = {
-    PLAYER_ENTERING_WORLD = {
-        caches = {
-            "contentType",
-            "ammo",
-            "tracking",
-            "auraTrackable",
-            "spell",
-            "spec",
-            "offHand",
-            "permanentEnchant",
-            "pet",
-            "stance",
-            "loadout",
-            "repairSource",
-            "durability",
-            "petActions",
-            "petHappiness",
-            "spellTextureMisses",
-            "spellNameMisses",
-            "subgroup",
-            "alone",
-            "spellUsable",
-            "itemCooldown",
-            "foreignAura",
-        },
-        handle = function()
-            inCombat = InCombatLockdown()
-            isResting = IsResting()
-            playerLevel = UnitLevel("player")
-            maxExpansionLevel = GetMaxLevelForPlayerExpansion()
-            inVehicle = UnitInVehicle("player") == true
-            isMounted = IsMounted()
-            ComputePvPPrep()
-            C_Timer.After(1, OnEnteredWorldSettled)
-            SeedGlowingSpells()
-            BR.BuffState.EndSnoozes("all")
-        end,
-    },
-    ZONE_CHANGED_NEW_AREA = {
-        handle = function()
-            C_Timer.After(0.5, OnZoneSettled)
-        end,
-    },
-    PVP_MATCH_STATE_CHANGED = { handle = ComputePvPPrep },
-    READY_CHECK = {
-        handle = function()
-            if readyCheckTimer then
-                readyCheckTimer:Cancel()
+-- Each list is in alphabetical order of the cache ids.
+---@type table<string, CacheId[]>
+local cachesByEvent = {}
+do
+    local ids = {}
+    for id in pairs(CACHE_EVENTS) do
+        ids[#ids + 1] = id
+    end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        for _, event in ipairs(CACHE_EVENTS[id]) do
+            local list = cachesByEvent[event]
+            if not list then
+                list = {}
+                cachesByEvent[event] = list
             end
-            readyCheckTimer = C_Timer.NewTimer(READY_CHECK_SECONDS, ExpireReadyCheck)
-            NotifyChanged(true)
-        end,
-    },
-    PLAYER_REGEN_DISABLED = { caches = { "spellUsable" }, handle = OnCombatStart },
-    PLAYER_REGEN_ENABLED = {
-        caches = { "spellUsable", "foreignAura" },
-        handle = function()
-            inCombat = inEncounter
-        end,
-    },
-    ENCOUNTER_START = {
-        handle = function()
-            inEncounter = true
-            OnCombatStart()
-        end,
-    },
-    ENCOUNTER_END = {
-        caches = { "foreignAura" },
-        handle = function()
-            inEncounter = false
-            inCombat = inCombat and InCombatLockdown()
-        end,
-    },
-    PLAYER_UPDATE_RESTING = {
-        handle = function()
-            isResting = IsResting()
-        end,
-    },
-    PLAYER_LEVEL_UP = {
-        handle = function(level)
-            playerLevel = level
-        end,
-    },
-    UPDATE_EXPANSION_LEVEL = {
-        handle = function()
-            maxExpansionLevel = GetMaxLevelForPlayerExpansion()
-        end,
-    },
-    UNIT_ENTERED_VEHICLE = {
-        playerOnly = true,
-        handle = function()
-            inVehicle = true
-        end,
-    },
-    UNIT_EXITED_VEHICLE = {
-        playerOnly = true,
-        handle = function()
-            inVehicle = false
-        end,
-    },
-    GROUP_ROSTER_UPDATE = ROSTER,
-    GROUP_FORMED = ROSTER,
-    PLAYER_ROLES_ASSIGNED = ROLES,
-    UNIT_PET = { playerOnly = true, caches = { "pet", "petHappiness" } },
-    UNIT_HAPPINESS = PET_HAPPINESS,
-    MINIMAP_UPDATE_TRACKING = TRACKING,
-    -- Death ends the active tracking.
-    PLAYER_DEAD = TRACKING,
-    PLAYER_ALIVE = TRACKING,
-    PLAYER_UNGHOST = TRACKING,
-    UPDATE_SHAPESHIFT_FORM = STANCE,
-    UPDATE_SHAPESHIFT_FORMS = STANCE,
-    PET_STABLE_UPDATE = { caches = { "petActions" } },
-    PLAYER_DIFFICULTY_CHANGED = CONTENT_TYPE,
-    CHALLENGE_MODE_START = CONTENT_TYPE,
-    CHALLENGE_MODE_COMPLETED = CONTENT_TYPE,
-    CHALLENGE_MODE_RESET = CONTENT_TYPE,
-    PLAYER_SPECIALIZATION_CHANGED = {
-        playerOnly = true,
-        caches = { "spell", "spec", "offHand", "pet", "stance", "loadout", "petActions", "consumables" },
-        handle = PruneGlowingSpells,
-    },
-    TRAIT_CONFIG_UPDATED = { caches = SPELL_SET, handle = PruneGlowingSpells },
-    ACTIVE_TALENT_GROUP_CHANGED = { caches = { "spec" } },
-    SPELL_ACTIVATION_OVERLAY_GLOW_SHOW = {
-        handle = function(spellID)
-            glowingSpells[spellID] = true
-        end,
-    },
-    SPELL_ACTIVATION_OVERLAY_GLOW_HIDE = {
-        handle = function(spellID)
-            glowingSpells[spellID] = nil
-        end,
-    },
-    SPELLS_CHANGED = {
-        caches = {
-            "spell",
-            "spec",
-            "pet",
-            "stance",
-            "loadout",
-            "petActions",
-            "spellTextureMisses",
-            "spellNameMisses",
-            "spellUsable",
-        },
-    },
-    -- Fires often, for example on each power change that crosses a spell cost.
-    -- An empty cache holds no stale value, so the event then requests no render.
-    SPELL_UPDATE_USABLE = {
-        handle = function()
-            if BR.BuffState.HasSpellUsableCache() then
-                GameContext.Invalidate("spellUsable")
-                NotifyChanged(false)
-            end
-        end,
-    },
-    PLAYER_EQUIPMENT_CHANGED = { caches = { "item", "offHand", "permanentEnchant", "loadout", "durability", "ammo" } },
-    UPDATE_INVENTORY_DURABILITY = { caches = { "durability" } },
-    -- A temporary weapon enchant starts and ends with no aura event.
-    UNIT_INVENTORY_CHANGED = {
-        playerOnly = true,
-        caches = { "permanentEnchant" },
-        handle = function()
-            NotifyChanged(false)
-        end,
-    },
-    BAG_UPDATE_DELAYED = { caches = { "item", "repairSource", "consumables", "ammo" } },
-    -- Can fire on each spell cast. An empty cache holds no stale value, so the event
-    -- then requests no render.
-    BAG_UPDATE_COOLDOWN = {
-        handle = function()
-            if BR.BuffState.HasItemCooldownCache() then
-                GameContext.Invalidate("itemCooldown")
-                NotifyChanged(false)
-            end
-        end,
-    },
-    NEW_MOUNT_ADDED = { caches = { "repairSource" } },
-    PLAYER_MOUNT_DISPLAY_CHANGED = {
-        handle = function()
-            local mounted = IsMounted()
-            if isMounted and not mounted then
-                petDismountSuppressed = true
-                C_Timer.After(DISMOUNT_SUPPRESS_SECONDS, EndDismountSuppression)
-            end
-            isMounted = mounted
-        end,
-    },
-}
+            list[#list + 1] = id
+        end
+    end
+end
+
+---@type table<string, true>
+local handledEvents = {}
+for event in pairs(cachesByEvent) do
+    handledEvents[event] = true
+end
+for event in pairs(EVENT_HANDLERS) do
+    handledEvents[event] = true
+end
 
 ---@type table<CacheId, fun()>
 local invalidators = {}
@@ -742,49 +732,40 @@ function GameContext.Invalidate(id)
     fn()
 end
 
----Raise an error for each cache id that an event clears but no module registered.
+---Raise an error for each cache id in CACHE_EVENTS that no module registered.
 ---Call it after every file loads: Invalidate reports a missing id only when its event fires.
 function GameContext.AssertCachesRegistered()
-    for event, entry in pairs(EVENT_CACHES) do
-        for _, id in ipairs(entry.caches or {}) do
-            if not invalidators[id] then
-                error("GameContext: event '" .. event .. "' clears unregistered cache '" .. id .. "'")
-            end
+    for id in pairs(CACHE_EVENTS) do
+        if not invalidators[id] then
+            error("GameContext: cache '" .. id .. "' has no registered clear function")
         end
     end
 end
 
----@param ids CacheId[]
-local function InvalidateAll(ids)
-    for i = 1, #ids do
-        GameContext.Invalidate(ids[i])
-    end
-end
-
----Apply the EVENT_CACHES entry for the event. Safe to call for every event.
+---Clear the caches of the event, then run its handler. Safe to call for every event.
 ---@param event string
 ---@param ... any The event payload
 function GameContext.HandleEvent(event, ...)
-    local entry = EVENT_CACHES[event]
-    if not entry then
+    if not handledEvents[event] or (PLAYER_UNIT_EVENTS[event] and (...) ~= "player") then
         return
     end
-    if entry.playerOnly and (...) ~= "player" then
-        return
+    local ids = cachesByEvent[event]
+    if ids then
+        for i = 1, #ids do
+            GameContext.Invalidate(ids[i])
+        end
     end
-    if entry.caches then
-        InvalidateAll(entry.caches)
-    end
-    if entry.handle then
-        entry.handle(...)
+    local handler = EVENT_HANDLERS[event]
+    if handler then
+        handler(...)
     end
 end
 
 ---Each event that HandleEvent reacts to. The caller must register them.
----@return fun(table: table<string, table>, key?: string): string, table
----@return table<string, table>
+---@return fun(table: table<string, true>, key?: string): string, true
+---@return table<string, true>
 function GameContext.EachEvent()
-    return pairs(EVENT_CACHES)
+    return pairs(handledEvents)
 end
 
 ---@return boolean inCombat True in combat or in a boss encounter
