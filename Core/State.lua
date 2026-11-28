@@ -75,6 +75,7 @@ local GetCurrentContentType = GameContext.GetContentType
 local GetCurrentDifficultyKey = GameContext.GetDifficultyKey
 local GetDifficultyIDCached = GameContext.GetDifficultyID
 local IsInCompetitivePvP = GameContext.IsInCompetitivePvP
+local IsAlone = GameContext.IsAlone
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
 local IsCustomBuffVisibleForContent = BR.Visibility.IsCustomBuffVisibleForContent
 local IsLoadoutRuleVisibleForContent = BR.Visibility.IsLoadoutRuleVisibleForContent
@@ -308,11 +309,6 @@ end
 ---@type {unit: string, class: string?, isPlayer: boolean, name: string?, isPhased: boolean, inPlayerParty: boolean}[]
 local currentValidUnits = {}
 
--- Solo snapshot from the most recent BuildValidUnitCache().
--- True when GetNumGroupMembers() <= 1: covers both open-world solo (reports 0) and
--- scenario solo such as rituals (reports 1 with only the player as the lone member).
--- Real groups (>= 2 members) set this to false.
-local cachedIsAlone = true
 -- Whether any group member is assigned HEALER (nil = not computed this session yet).
 local cachedHealerInGroup = nil
 -- Whether the player is a tank (nil = not read since the last role event).
@@ -884,7 +880,6 @@ local function BuildValidUnitCache()
 
     local inRaid = IsInRaid()
     local groupSize = GetNumGroupMembers()
-    cachedIsAlone = groupSize <= 1
 
     -- Open-world solo (groupSize 0) has no roster but still needs the player in
     -- the unit cache. Treat it as a 1-unit "group of player" so dead/phased/etc.
@@ -1332,7 +1327,7 @@ function BuffTargets.IncludesPlayer(target)
         return false
     end
     if target == "allyOrSelf" then
-        return cachedIsAlone
+        return IsAlone()
     end
     return true
 end
@@ -1352,7 +1347,7 @@ local function GetTrackingScope(trackingMode, buffClass, target, hasCaster)
     if ModeHidesOtherClasses(trackingMode) and buffClass ~= playerClass then
         return SCOPE_HIDDEN
     end
-    if target == "ally" and cachedIsAlone then
+    if target == "ally" and IsAlone() then
         return SCOPE_HIDDEN
     end
     if target == "self" then
@@ -1738,7 +1733,7 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor)
         if
             not buff.chatRequestable
             or playerOnly
-            or cachedIsAlone
+            or IsAlone()
             or not IsPlayerTank()
             or not HasCasterForBuff(buff.class, buff.levelRequired)
         then
@@ -1750,7 +1745,7 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor)
         end
         local target, hasTank = nil, false
         local minRemaining, minLead, nextSlack
-        if not playerOnly and not cachedIsAlone then
+        if not playerOnly and not IsAlone() then
             for _, data in ipairs(currentValidUnits) do
                 if (data.isPlayer or includeNPCsInCounting) and IsUnitTank(data) then
                     hasTank = true
@@ -2877,7 +2872,7 @@ local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, mis
                 entry.visible = true
                 entry.displayType = "count"
                 local buffed = total - missing
-                entry.countText = (playerOnly or cachedIsAlone) and ""
+                entry.countText = (playerOnly or IsAlone()) and ""
                     or (missingCountOnly and tostring(missing) or (buffed .. "/" .. total))
                 entry.shouldGlow = raidMissGlow
                 if minLead then
@@ -3036,7 +3031,7 @@ local function RefreshPresence(db, trackingMode, isAuraRestricted, hideExpiring)
                 elseif ssMode == "casterOnly" then
                     readyCheckOk = playerClass == "WARLOCK"
                 elseif ssMode == "readyCheckSolo" then
-                    readyCheckOk = cachedIsAlone
+                    readyCheckOk = IsAlone()
                 end
             end
             if not readyCheckOk and not dungeonEntryOk then
@@ -3638,15 +3633,6 @@ end
 ---@type fun(): boolean
 BuffState.IsRestricted = BR.Restrictions.AurasRestricted
 
----Whether the player has no allies in the group (open-world solo or scenario solo).
----Live check: covers both open-world solo (groupSize 0) and scenario solo such as
----rituals (groupSize 1, player only). Internal hot paths in Refresh() must read
----cachedIsAlone instead of this function.
----@return boolean
-function BuffState.IsAlone()
-    return GetNumGroupMembers() <= 1
-end
-
 -- The "Decor Duel" brawl is hide-and-seek as furniture. Only its difficulty ID identifies it.
 local DECOR_DUEL_DIFFICULTY_ID = 253
 
@@ -3662,7 +3648,7 @@ function BuffState.GetHideAllReason(db)
     if GetDifficultyIDCached() == DECOR_DUEL_DIFFICULTY_ID then
         return "decorDuel"
     end
-    if db.showOnlyInGroup and BuffState.IsAlone() then
+    if db.showOnlyInGroup and IsAlone() then
         return "solo"
     end
     -- A sleeping bag makes the player rest, but its countdown must stay visible.

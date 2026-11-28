@@ -145,7 +145,7 @@ function BuffState.GetCastUnit(buff, category)
     if unit then
         return unit
     end
-    if target == "allyOrSelf" and BuffState.IsAlone() then
+    if target == "allyOrSelf" and BR.GameContext.IsAlone() then
         return "player"
     end
     return nil

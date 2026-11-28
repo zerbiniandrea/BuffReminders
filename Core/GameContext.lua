@@ -10,7 +10,7 @@ local BR = ns
 -- handler reads fresh values.
 -- RenderRequested asks for the render that a change needs. urgent = true asks for it now.
 
----@alias CacheId "ammo"|"auraTrackable"|"consumables"|"contentType"|"durability"|"foreignAura"|"healer"|"item"|"itemCooldown"|"loadout"|"offHand"|"pet"|"petActions"|"petHappiness"|"repairSource"|"spec"|"spell"|"spellNameMisses"|"spellTextureMisses"|"spellUsable"|"stance"|"subgroup"|"tracking"
+---@alias CacheId "alone"|"ammo"|"auraTrackable"|"consumables"|"contentType"|"durability"|"foreignAura"|"healer"|"item"|"itemCooldown"|"loadout"|"offHand"|"pet"|"petActions"|"petHappiness"|"repairSource"|"spec"|"spell"|"spellNameMisses"|"spellTextureMisses"|"spellUsable"|"stance"|"subgroup"|"tracking"
 
 ---@class GameContextEventSpec
 ---@field caches? CacheId[] Cache ids to clear, in order
@@ -59,6 +59,29 @@ local glowingSpells = {}
 local glowSpellToBuff = {}
 
 local GameContext = {}
+
+-- ============================================================================
+-- GROUP
+-- ============================================================================
+
+---@type boolean?
+local cachedIsAlone = nil
+
+---Whether the player has no allies in the group: open-world solo or a solo scenario.
+---GetNumGroupMembers() reports 0 in open-world solo and 1 in a solo scenario.
+---@return boolean
+local function IsAlone()
+    if cachedIsAlone == nil then
+        cachedIsAlone = GetNumGroupMembers() <= 1
+    end
+    return cachedIsAlone
+end
+
+local function InvalidateAloneCache()
+    cachedIsAlone = nil
+end
+
+GameContext.IsAlone = IsAlone
 
 -- ============================================================================
 -- INSTANCE CONTEXT
@@ -234,7 +257,7 @@ end
 ---(grouped dungeons only, excluding M+ and follower dungeons)
 ---@return boolean
 local function ShouldTriggerDungeonEntry()
-    if BR.BuffState.IsAlone() then
+    if IsAlone() then
         return false
     end
     if GetContentType() ~= "dungeon" then
@@ -398,7 +421,7 @@ local CONTENT_TYPE = { caches = { "contentType" } }
 ---@type GameContextEventSpec
 local HEALER = { caches = { "healer" } }
 ---@type GameContextEventSpec
-local ROSTER = { caches = { "healer", "subgroup", "foreignAura" } }
+local ROSTER = { caches = { "alone", "healer", "subgroup", "foreignAura" } }
 ---@type GameContextEventSpec
 local STANCE = { caches = { "stance" } }
 ---@type GameContextEventSpec
@@ -437,6 +460,7 @@ local EVENT_CACHES = {
             "spellTextureMisses",
             "spellNameMisses",
             "subgroup",
+            "alone",
             "spellUsable",
             "itemCooldown",
             "foreignAura",
@@ -620,6 +644,7 @@ end
 -- Core.lua loads before this file, so its spell name cache registers here.
 GameContext.RegisterCache("spellNameMisses", BR.ClearSpellNameMisses)
 GameContext.RegisterCache("contentType", InvalidateInstanceCache)
+GameContext.RegisterCache("alone", InvalidateAloneCache)
 
 ---Clear one cache. An unknown id is a programming error.
 ---@param id CacheId

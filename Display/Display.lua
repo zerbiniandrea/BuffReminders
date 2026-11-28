@@ -2218,7 +2218,7 @@ local function ShouldShowBuffText()
     if raidCs and raidCs.showBuffReminder == false then
         return false
     end
-    return testMode or not BR.BuffState.IsAlone()
+    return testMode or not BR.GameContext.IsAlone()
 end
 
 local function RenderVisibleEntry(frame, entry)
