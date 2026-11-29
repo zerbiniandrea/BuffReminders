@@ -43,6 +43,13 @@ function Eating.Update(updateInfo)
     if not updateInfo then
         return
     end
+    -- A full update lists no removals, so the stored instance can be gone with no match.
+    if Plain(updateInfo.isFullUpdate) then
+        if not BR.Restrictions.AurasRestricted() then
+            Eating.Scan()
+        end
+        return
+    end
     for _, aura in ipairs(AuraList(updateInfo.addedAuras)) do
         if AuraField(aura, "icon") == EATING_AURA_ICON then
             eatingAuraInstanceID = AuraField(aura, "auraInstanceID")
