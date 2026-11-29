@@ -3628,24 +3628,31 @@ BR.Masque = {
     end,
 }
 
-local function SlashHandler(msg)
-    local cmd = msg:match("^(%S*)") or ""
-    cmd = cmd:lower()
+---The first argument after the command word, or nil.
+---@param msg string
+---@return string?
+local function SlashArg(msg)
+    return msg:match("^%S+%s+(%S+)")
+end
 
-    if cmd == "test" then
+---@type table<string, fun(msg: string)>
+local SLASH_COMMANDS = {
+    test = function()
         ToggleTestMode()
         BR.Components.RefreshAll()
-    elseif cmd == "snooze" then
-        SnoozeCommand()
-    elseif cmd == "lock" then
+    end,
+    snooze = SnoozeCommand,
+    lock = function()
         SetFrameLocked(true)
         BR.Components.RefreshAll()
         print("|cff00ccffBuffReminders:|r " .. L["Display.FramesLocked"])
-    elseif cmd == "unlock" then
+    end,
+    unlock = function()
         SetFrameLocked(false)
         BR.Components.RefreshAll()
         print("|cff00ccffBuffReminders:|r " .. L["Display.FramesUnlocked"])
-    elseif cmd == "minimap" then
+    end,
+    minimap = function()
         BR.aceDB.global.minimap.hide = not BR.aceDB.global.minimap.hide
         if BR.MinimapButton then
             if BR.aceDB.global.minimap.hide then
@@ -3657,18 +3664,22 @@ local function SlashHandler(msg)
             end
         end
         BR.Components.RefreshAll()
-    elseif cmd == "runedebug" then
+    end,
+    runedebug = function()
         BR.Display.PrintRuneDebug()
-    elseif cmd == "secretdebug" then
-        local arg = msg:match("^%S+%s+(%S+)")
-        BR.Display.PrintSecretDebug(arg)
-    elseif cmd == "spelldebug" then
+    end,
+    secretdebug = function(msg)
+        BR.Display.PrintSecretDebug(SlashArg(msg))
+    end,
+    spelldebug = function()
         BR.Display.ShowSpellDebug()
-    elseif cmd == "auras" then
-        BR.Options.Dialogs.AuraPicker.Show(msg:match("^%S+%s+(%S+)"))
-    elseif cmd == "shownew" then
+    end,
+    auras = function(msg)
+        BR.Options.Dialogs.AuraPicker.Show(SlashArg(msg))
+    end,
+    shownew = function(msg)
         local WhatsNew = BR.Options.WhatsNew
-        local arg = msg:match("^%S+%s+(%S+)")
+        local arg = SlashArg(msg)
         local counts = WhatsNew.GetCohorts()
         local seen = BR.aceDB.global.seenVersions or {}
         local PREFIX = "|cff00ccffBuffReminders what's-new:|r "
@@ -3695,6 +3706,14 @@ local function SlashHandler(msg)
             end
             print(PREFIX .. (any and "usage: /br shownew <cohort>|all" or "no cohorts registered."))
         end
+    end,
+}
+
+---@param msg string
+local function SlashHandler(msg)
+    local command = SLASH_COMMANDS[(msg:match("^(%S*)") or ""):lower()]
+    if command then
+        command(msg)
     else
         BR.Options.Toggle()
     end
