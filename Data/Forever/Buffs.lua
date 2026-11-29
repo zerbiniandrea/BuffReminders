@@ -239,7 +239,7 @@ local PET_HAPPINESS = {
     requiresSpellID = FEED_PET,
     castSpellID = FEED_PET,
     customCheck = function()
-        local happiness = BR.BuffState.GetPetHappiness()
+        local happiness = BR.Reminders.GetPetHappiness()
         return happiness ~= nil and happiness < 3 and not UnitIsDead("pet") or nil
     end,
     clickMacro = FeedPetMacro,
@@ -302,7 +302,7 @@ local function DemonSetupStep()
     if not link then
         return nil
     end
-    local familyID = BR.BuffState.GetPetFamily()
+    local familyID = BR.Reminders.GetPetFamily()
     if familyID == nil then
         return nil
     end
@@ -552,7 +552,7 @@ local function DemonicSacrificeMacro(spellID)
     local sacrifice = BR.GetSpellName(spellID or DEMONIC_SACRIFICE.spellID) or ""
     local picked = GridDemonAction("warlockSacrificeDemons", TalentGroupRow())
     if picked then
-        local familyID = BR.BuffState.GetPetFamily()
+        local familyID = BR.Reminders.GetPetFamily()
         if familyID == nil then
             return "/cast [nopet] " .. picked.spellName .. "; " .. sacrifice
         end
@@ -622,9 +622,9 @@ local POISON_HANDS =
 ---@return boolean
 local function HandHoldsWeapon(slot)
     if slot == INVSLOT_OFFHAND then
-        return BR.BuffState.HasOffHandWeapon()
+        return BR.Reminders.HasOffHandWeapon()
     end
-    local subclass = BR.BuffState.GetWeaponSubclass(INVSLOT_MAINHAND)
+    local subclass = BR.Reminders.GetWeaponSubclass(INVSLOT_MAINHAND)
     return subclass ~= nil and subclass ~= FISHING_POLE
 end
 
@@ -675,7 +675,7 @@ local function HandMissingPoison()
     for _, hand in ipairs(POISON_HANDS) do
         if
             HandHoldsWeapon(hand.slot)
-            and not BR.BuffState.GetWeaponImbue(hand.slot)
+            and not BR.Reminders.GetWeaponImbue(hand.slot)
             and HasEnabledPoison(hand.column)
         then
             return hand
@@ -689,7 +689,7 @@ local function PoisonRemaining()
     local soonest
     for _, hand in ipairs(POISON_HANDS) do
         if HandHoldsWeapon(hand.slot) then
-            local id, remaining = BR.BuffState.GetWeaponImbue(hand.slot)
+            local id, remaining = BR.Reminders.GetWeaponImbue(hand.slot)
             if id and remaining and (not soonest or remaining < soonest) then
                 soonest = remaining
             end
@@ -707,7 +707,7 @@ local function PoisonTargetHand()
     end
     local soonest
     for _, h in ipairs(POISON_HANDS) do
-        local id, remaining = BR.BuffState.GetWeaponImbue(h.slot)
+        local id, remaining = BR.Reminders.GetWeaponImbue(h.slot)
         if HandHoldsWeapon(h.slot) and id and remaining and (not soonest or remaining < soonest) then
             hand, soonest = h, remaining
         end
@@ -1307,7 +1307,7 @@ end
 ---@return boolean anyKnown The player knows an aura
 ---@return boolean allOnBar Each known aura type has a slot on the stance bar
 local function KnownAurasOnStanceBar()
-    local bar = BR.BuffState.GetStanceBarSpells()
+    local bar = BR.Reminders.GetStanceBarSpells()
     local anyKnown, allOnBar = false, true
     for _, choice in ipairs(PALADIN_AURA_CHOICES) do
         if HighestKnownSpell(choice.spellIDs) then
@@ -1330,7 +1330,7 @@ end
 ---@return string?
 ---@return boolean? noClick
 local function CheckOwnPaladinAura(isAuraRestricted)
-    local stanceID, unstanced = BR.BuffState.GetActiveStance()
+    local stanceID, unstanced = BR.Reminders.GetActiveStance()
     if not stanceID and not unstanced then
         return nil
     end
@@ -1545,9 +1545,9 @@ end
 -- The client can lack the ranged slot, so the main hand is the fallback.
 ---@return number? subclassID A ranged weapon that fires ammo
 local function AmmoWeaponSubclass()
-    local subclass = INVSLOT_RANGED and BR.BuffState.GetWeaponSubclass(INVSLOT_RANGED)
+    local subclass = INVSLOT_RANGED and BR.Reminders.GetWeaponSubclass(INVSLOT_RANGED)
     if not (subclass and AMMO_BY_WEAPON[subclass]) then
-        subclass = BR.BuffState.GetWeaponSubclass(INVSLOT_MAINHAND)
+        subclass = BR.Reminders.GetWeaponSubclass(INVSLOT_MAINHAND)
     end
     return subclass and AMMO_BY_WEAPON[subclass] and subclass or nil
 end
@@ -1574,7 +1574,7 @@ local function AmmoShots(subclass)
     if not INVSLOT_AMMO then
         return total, total
     end
-    local itemID, count = BR.BuffState.GetEquippedAmmo()
+    local itemID, count = BR.Reminders.GetEquippedAmmo()
     if itemID then
         for _, id in ipairs(AMMO_BY_WEAPON[subclass]) do
             if id == itemID then
@@ -1675,7 +1675,7 @@ local function BattleShoutReady(isAuraRestricted)
     if withoutRage == "show" or (withoutRage == "combat" and BR.GameContext.IsInCombat()) then
         return true
     end
-    return BR.BuffState.IsSpellUsable(castID)
+    return BR.Reminders.IsSpellUsable(castID)
 end
 
 ---A single-target blessing rank that the level of the unit accepts.
@@ -1694,11 +1694,11 @@ end
 ---@return number? spellID
 ---@return string? unit
 local function BlessingPick(def)
-    local spellID, unit = BR.BuffState.GetGroupCastSpellID(def)
+    local spellID, unit = BR.Reminders.GetGroupCastSpellID(def)
     if spellID then
         return spellID, unit or "player"
     end
-    spellID, unit = BR.BuffState.GetChoiceCast(def)
+    spellID, unit = BR.Reminders.GetChoiceCast(def)
     if not spellID then
         return nil
     end
@@ -1904,7 +1904,7 @@ local function CanPlaceSleepingBag(isAuraRestricted)
         return false
     end
     return BR.StateHelpers.GetItemCountCached(SLEEPING_BAG.itemID) > 0
-        and BR.BuffState.IsItemOffCooldown(SLEEPING_BAG.itemID)
+        and BR.Reminders.IsItemOffCooldown(SLEEPING_BAG.itemID)
 end
 
 local CAMP = {
@@ -1996,7 +1996,7 @@ local function ComputeCampStage()
             break
         end
     end
-    if not kitID or not BR.BuffState.IsItemOffCooldown(kitID) then
+    if not kitID or not BR.Reminders.IsItemOffCooldown(kitID) then
         return nil
     end
     -- A campfire alone gives no benefit: the benefits come from the features placed near it.
@@ -2072,7 +2072,7 @@ local function CampFeatureChoices()
             end
         end
     end
-    if campChoices[1] and not BR.BuffState.IsItemOffCooldown(campChoices[1].itemID) then
+    if campChoices[1] and not BR.Reminders.IsItemOffCooldown(campChoices[1].itemID) then
         wipe(campChoices)
     end
     return campChoices
@@ -2417,20 +2417,20 @@ local BUFF_TABLES = {
             icons = {
                 spells = { 5487, 768, 24858 }, -- Bear, Cat, Moonkin
                 dynamic = function()
-                    local expected = BR.BuffState.GetExpectedDruidFormID()
+                    local expected = BR.Reminders.GetExpectedDruidFormID()
                     if expected and expected ~= NO_STANCE then
                         return BR.Icons.GetBuffTexture(expected)
                     end
-                    return BR.BuffState.GetCurrentStanceIcon()
+                    return BR.Reminders.GetCurrentStanceIcon()
                 end,
             },
             -- Any known form enables the click. The caster choice cancels a form.
             castSpellID = { 9634, 5487, 768, 24858 },
             customCheck = function()
-                return BR.BuffState.IsWrongDruidForm()
+                return BR.Reminders.IsWrongDruidForm()
             end,
             clickMacro = function()
-                return StanceMacro(BR.BuffState.GetExpectedDruidFormID())
+                return StanceMacro(BR.Reminders.GetExpectedDruidFormID())
             end,
         },
         {
@@ -2534,7 +2534,7 @@ local BUFF_TABLES = {
             castSpellID = BR.SHADOWFORM_SPELL_ID,
             noExpirationGlow = true,
             customCheck = function()
-                return not BR.BuffState.IsShadowFormActive()
+                return not BR.Reminders.IsShadowFormActive()
             end,
         },
         -- Vanilla shamans do not dual-wield, so any imbue on the weapon counts.
@@ -2548,7 +2548,7 @@ local BUFF_TABLES = {
             enchantDuration = 3600, -- seconds
             -- An unarmed hand or a fishing pole takes no imbue.
             visibilityCondition = function()
-                local subclass = BR.BuffState.GetWeaponSubclass(INVSLOT_MAINHAND)
+                local subclass = BR.Reminders.GetWeaponSubclass(INVSLOT_MAINHAND)
                 return subclass ~= nil and subclass ~= FISHING_POLE
             end,
             icons = {
@@ -2579,7 +2579,7 @@ local BUFF_TABLES = {
                 if not HighestKnownSpell(WARLOCK_STONE_CREATE) then
                     return nil
                 end
-                local id = BR.BuffState.GetWeaponImbue(INVSLOT_MAINHAND)
+                local id = BR.Reminders.GetWeaponImbue(INVSLOT_MAINHAND)
                 local picked = PickedStone()
                 return not (id and (picked and picked.enchants or WARLOCK_STONE_ENCHANTS)[id])
             end,
@@ -2608,20 +2608,20 @@ local BUFF_TABLES = {
             icons = {
                 spells = { 2457, 71, 2458 }, -- Battle, Defensive, Berserker
                 dynamic = function()
-                    local current = BR.BuffState.GetCurrentStanceIcon()
+                    local current = BR.Reminders.GetCurrentStanceIcon()
                     if current then
                         return current
                     end
-                    local expected = BR.BuffState.GetExpectedWarriorStanceID()
+                    local expected = BR.Reminders.GetExpectedWarriorStanceID()
                     return expected and BR.Icons.GetBuffTexture(expected)
                 end,
             },
             castSpellID = 2457, -- Battle Stance: known from level 1
             customCheck = function()
-                return BR.BuffState.IsWrongWarriorStance()
+                return BR.Reminders.IsWrongWarriorStance()
             end,
             clickMacro = function()
-                return StanceMacro(BR.BuffState.GetExpectedWarriorStanceID())
+                return StanceMacro(BR.Reminders.GetExpectedWarriorStanceID())
             end,
         },
     },
@@ -2677,7 +2677,7 @@ local BUFF_TABLES = {
                 if defaults and defaults.warlockWrongDemon == false then
                     return false
                 end
-                return BR.BuffState.IsWrongDemonPet()
+                return BR.Reminders.IsWrongDemonPet()
             end,
             getPetActions = function()
                 return BR.PetHelpers.GetDesiredWarlockDemonList()
@@ -2743,7 +2743,7 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoFood"],
             groupId = "food",
             consumableCategory = "food",
-            -- State.lua loads after this file.
+            -- Reminders.lua loads after this file.
             countdown = function()
                 return BR.StateHelpers.EatingCountdown()
             end,
@@ -2868,7 +2868,7 @@ local BUFF_TABLES = {
             icons = { textures = { 134727, 135252 } }, -- Brilliant Wizard Oil, Dense Sharpening Stone
             consumableCategory = "weapon",
             visibilityCondition = function(isAuraRestricted)
-                return not isAuraRestricted and BR.BuffState.HasOffHandWeapon()
+                return not isAuraRestricted and BR.Reminders.HasOffHandWeapon()
             end,
             disabledInCompetitivePvP = true,
         },
@@ -3030,10 +3030,10 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.Repair"],
             -- floor, not round: 84.9% must never read as the 85% threshold it crossed.
             overlayTextFn = function()
-                return REPAIR_LABEL .. "\n" .. floor(BR.BuffState.GetLowestDurability() * 100) .. "%"
+                return REPAIR_LABEL .. "\n" .. floor(BR.Reminders.GetLowestDurability() * 100) .. "%"
             end,
             customCheck = function()
-                return BR.BuffState.GetLowestDurability() < (BR.Config.Get("defaults.repairThreshold", 20) / 100)
+                return BR.Reminders.GetLowestDurability() < (BR.Config.Get("defaults.repairThreshold", 20) / 100)
             end,
             combatVisibility = BR.BuffGateSettings.RepairCombat,
         },
@@ -3057,7 +3057,7 @@ local BUFF_TABLES = {
                 if BR.GameContext.IsInCombat() then
                     return false
                 end
-                return BR.Tracking.Pick() ~= nil and not BR.BuffState.IsTrackingActive()
+                return BR.Tracking.Pick() ~= nil and not BR.Reminders.IsTrackingActive()
             end,
         },
     },

@@ -4,8 +4,8 @@ local BR = ns
 
 -- Equipment state: the off-hand type, weapon subclasses, durability, repair sources and ammo.
 
----@class BuffState
-local BuffState = BR.BuffState
+---@class Reminders
+local Reminders = BR.Reminders
 
 local Plain = BR.Secret.Plain
 local HasItemInBags = BR.StateHelpers.HasItemInBags
@@ -54,14 +54,14 @@ end
 
 ---Check if off-hand slot has a weapon (cached)
 ---@return boolean
-function BuffState.HasOffHandWeapon()
+function Reminders.HasOffHandWeapon()
     ResolveOffHandType()
     return cachedOffHandType == "weapon"
 end
 
 ---Check if off-hand slot has a shield (cached)
 ---@return boolean
-function BuffState.HasShield()
+function Reminders.HasShield()
     ResolveOffHandType()
     return cachedOffHandType == "shield"
 end
@@ -69,7 +69,7 @@ end
 ---Weapon subclass (Enum.ItemWeaponSubclass) of the item in a weapon slot (cached).
 ---@param slot number INVSLOT_MAINHAND, INVSLOT_OFFHAND or INVSLOT_RANGED
 ---@return number? subclassID nil when the slot holds no weapon or the item data is not loaded
-function BuffState.GetWeaponSubclass(slot)
+function Reminders.GetWeaponSubclass(slot)
     local cached = cachedWeaponSubclass[slot]
     if cached ~= nil then
         return cached or nil
@@ -86,14 +86,14 @@ function BuffState.GetWeaponSubclass(slot)
     return cachedWeaponSubclass[slot] or nil
 end
 
-function BuffState.InvalidateOffHandCache()
+function Reminders.InvalidateOffHandCache()
     cachedOffHandType = nil
     wipe(cachedWeaponSubclass)
 end
 
 ---Lowest durability ratio of the equipped items, from 0 to 1. 1 when nothing is damaged.
 ---@return number
-function BuffState.GetLowestDurability()
+function Reminders.GetLowestDurability()
     if cachedLowestDurability ~= nil then
         return cachedLowestDurability
     end
@@ -118,14 +118,14 @@ function BuffState.GetLowestDurability()
     return lowest
 end
 
-function BuffState.InvalidateDurabilityCache()
+function Reminders.InvalidateDurabilityCache()
     cachedLowestDurability = nil
 end
 
 ---Repair sources for the click of the repair reminder: a collected repair mount, a
 ---usable repair item, or both.
 ---@return { mountSpellID: number?, mountID: number?, itemID: number? }
-function BuffState.GetRepairSources()
+function Reminders.GetRepairSources()
     if cachedRepairSources then
         return cachedRepairSources
     end
@@ -165,15 +165,15 @@ end
 ---The `[outdoors]` macro conditional also matches an outdoor area that blocks mounts.
 ---The answer follows the subzone, so it is not cached.
 ---@return boolean
-function BuffState.IsRepairMountUsable()
-    local mountID = BuffState.GetRepairSources().mountID
+function Reminders.IsRepairMountUsable()
+    local mountID = Reminders.GetRepairSources().mountID
     if not mountID then
         return false
     end
     return C_MountJournal.GetMountUsabilityByID(mountID, IsIndoors()) == true
 end
 
-function BuffState.InvalidateRepairSourceCache()
+function Reminders.InvalidateRepairSourceCache()
     cachedRepairSources = nil
 end
 
@@ -183,7 +183,7 @@ do
     ---Equipped ammo item and its count (cached). nil when the client has no ammo slot or it is empty.
     ---@return number? itemID
     ---@return number count
-    function BuffState.GetEquippedAmmo()
+    function Reminders.GetEquippedAmmo()
         if not INVSLOT_AMMO then
             return nil, 0
         end
@@ -194,12 +194,12 @@ do
         return ammoID or nil, ammoCount or 0
     end
 
-    function BuffState.InvalidateAmmoCache()
+    function Reminders.InvalidateAmmoCache()
         ammoID, ammoCount = nil, nil
     end
 end
 
-BR.GameContext.RegisterCache("offHand", BuffState.InvalidateOffHandCache)
-BR.GameContext.RegisterCache("durability", BuffState.InvalidateDurabilityCache)
-BR.GameContext.RegisterCache("repairSource", BuffState.InvalidateRepairSourceCache)
-BR.GameContext.RegisterCache("ammo", BuffState.InvalidateAmmoCache)
+BR.GameContext.RegisterCache("offHand", Reminders.InvalidateOffHandCache)
+BR.GameContext.RegisterCache("durability", Reminders.InvalidateDurabilityCache)
+BR.GameContext.RegisterCache("repairSource", Reminders.InvalidateRepairSourceCache)
+BR.GameContext.RegisterCache("ammo", Reminders.InvalidateAmmoCache)

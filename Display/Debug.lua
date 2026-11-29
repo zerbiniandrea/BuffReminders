@@ -25,12 +25,12 @@ local function PrintRuneDebug()
     end
     line("specId =", tostring(specId), "(" .. tostring(specName) .. ")")
 
-    local hasOH = BR.BuffState.HasOffHandWeapon()
-    line("HasOffHandWeapon =", tostring(hasOH), "| HasShield =", tostring(BR.BuffState.HasShield()))
-    line("IsRestricted =", tostring(BR.BuffState.IsRestricted()), "(checks are suppressed when true)")
+    local hasOH = BR.Reminders.HasOffHandWeapon()
+    line("HasOffHandWeapon =", tostring(hasOH), "| HasShield =", tostring(BR.Reminders.HasShield()))
+    line("IsRestricted =", tostring(BR.Reminders.IsRestricted()), "(checks are suppressed when true)")
 
     -- The visibility lines below read the entries of a fresh refresh.
-    BR.BuffState.Refresh("full")
+    BR.Reminders.Refresh("full")
 
     local runeByEnchant = {}
     for _, rune in ipairs(BR.BuffData.dkRuneforges) do
@@ -52,8 +52,8 @@ local function PrintRuneDebug()
     end
     line("MH link =", escapeLink(GetInventoryItemLink("player", INVSLOT_MAINHAND)))
     line("OH link =", escapeLink(GetInventoryItemLink("player", INVSLOT_OFFHAND)))
-    line("MH permanent enchant =", enchantLabel(BR.BuffState.GetPermanentWeaponEnchantID(INVSLOT_MAINHAND)))
-    line("OH permanent enchant =", enchantLabel(BR.BuffState.GetPermanentWeaponEnchantID(INVSLOT_OFFHAND)))
+    line("MH permanent enchant =", enchantLabel(BR.Reminders.GetPermanentWeaponEnchantID(INVSLOT_MAINHAND)))
+    line("OH permanent enchant =", enchantLabel(BR.Reminders.GetPermanentWeaponEnchantID(INVSLOT_OFFHAND)))
 
     -- The rune checks ignore temporary enchants. The line is context only.
     local hasMain, _, _, mainID, hasOff, _, _, offID = GetWeaponEnchantInfo()
@@ -81,8 +81,8 @@ local function PrintRuneDebug()
     end
 
     line("MH check uses bucket:", hasOH and "dw_mainhand" or "mainhand (2H)")
-    local mhEntry = BR.BuffState.entries and BR.BuffState.entries.dkRuneMH
-    local ohEntry = BR.BuffState.entries and BR.BuffState.entries.dkRuneOH
+    local mhEntry = BR.Reminders.entries and BR.Reminders.entries.dkRuneMH
+    local ohEntry = BR.Reminders.entries and BR.Reminders.entries.dkRuneOH
     line("dkRuneMH visible =", tostring(mhEntry and mhEntry.visible))
     line("dkRuneOH visible =", tostring(ohEntry and ohEntry.visible))
 end
@@ -132,14 +132,14 @@ local function PrintSecretDebug(arg)
         "| InCombatLockdown =",
         tostring(InCombatLockdown())
     )
-    line("IsRestricted() =", tostring(BR.BuffState.IsRestricted()))
+    line("IsRestricted() =", tostring(BR.Reminders.IsRestricted()))
 
     line("HasSecretRestrictions =", ask(S.HasSecretRestrictions))
     line("ShouldAurasBeSecret =", ask(S.ShouldAurasBeSecret))
     line("ShouldCooldownsBeSecret =", ask(S.ShouldCooldownsBeSecret))
     line("ShouldUnitIdentityBeSecret(player) =", ask(S.ShouldUnitIdentityBeSecret, "player"))
 
-    -- Group-unit identity sample: the ally class/role caches in State.lua exist
+    -- Group-unit identity sample: the ally class/role caches in Reminders.lua exist
     -- because these reads can degrade to secrets.
     if IsInGroup() then
         local unit = UnitExists("party1") and "party1" or "raid1"

@@ -390,7 +390,7 @@ local function Populate()
     end
     scrollFrame:SetVerticalScroll(0)
 
-    if BR.BuffState.IsRestricted() then
+    if BR.Reminders.IsRestricted() then
         ShowEmpty(L["AuraPicker.Restricted"])
         return
     end

@@ -43,7 +43,7 @@ local function Castable(spell)
     if not IsPlayerSpellCached(spell.spellID) then
         return false
     end
-    return not spell.form or BR.BuffState.GetActiveStance() == spell.form
+    return not spell.form or BR.Reminders.GetActiveStance() == spell.form
 end
 
 ---The spell that the reminder shows and the click casts. nil when the player knows none.

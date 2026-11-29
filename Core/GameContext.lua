@@ -3,7 +3,7 @@ local _, ns = ...
 local BR = ns
 
 -- Maps game events to the caches that each event makes stale, and owns the game facts that
--- State and Display read: player flags, group, instance context, context windows and glow state.
+-- Reminders and Display read: player flags, group, instance context, context windows and glow state.
 -- The Display event dispatcher calls HandleEvent before the Display handler runs, so each
 -- handler reads fresh values.
 -- RenderRequested asks for the render that a change needs. urgent = true asks for it now.
@@ -583,7 +583,7 @@ local EVENT_HANDLERS = {
         ComputePvPPrep()
         C_Timer.After(1, OnEnteredWorldSettled)
         SeedGlowingSpells()
-        BR.BuffState.EndSnoozes("all")
+        BR.Reminders.EndSnoozes("all")
     end,
     ZONE_CHANGED_NEW_AREA = function()
         C_Timer.After(0.5, OnZoneSettled)

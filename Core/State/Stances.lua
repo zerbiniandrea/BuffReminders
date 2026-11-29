@@ -5,8 +5,8 @@ local BR = ns
 -- Stance and shapeshift state: the active stance, the stance bar, and the wrong-stance and
 -- wrong-form checks.
 
----@class BuffState
-local BuffState = BR.BuffState
+---@class Reminders
+local Reminders = BR.Reminders
 
 local _, playerClass = UnitClass("player")
 
@@ -60,7 +60,7 @@ end
 ---form. Both values are nil while the spell data of an active form is unresolved.
 ---@return number? spellID
 ---@return boolean? unstanced
-function BuffState.GetActiveStance()
+function Reminders.GetActiveStance()
     local spellID = GetActiveStanceSpellID()
     return spellID, stanceCache.activeSpellID == false or nil
 end
@@ -68,7 +68,7 @@ end
 ---Set of the spell IDs on the stance bar. Cached. A slot with unresolved spell data is
 ---a transient load state, so that set stays uncached to retry.
 ---@return table<number, true>
-function BuffState.GetStanceBarSpells()
+function Reminders.GetStanceBarSpells()
     local spells = stanceCache.barSpells
     if spells then
         return spells
@@ -111,13 +111,13 @@ end
 
 ---Whether a warrior is unstanced or in a stance that the rule does not allow.
 ---@return boolean
-function BuffState.IsWrongWarriorStance()
+function Reminders.IsWrongWarriorStance()
     return playerClass == "WARRIOR" and IsOutsideAllowedStances(STANCE_RULES.WARRIOR)
 end
 
 ---Stance spell ID that the warrior click casts, or nil for non-warriors.
 ---@return number?
-function BuffState.GetExpectedWarriorStanceID()
+function Reminders.GetExpectedWarriorStanceID()
     if playerClass ~= "WARRIOR" then
         return nil
     end
@@ -126,7 +126,7 @@ end
 
 ---Texture of the active stance or form, or nil if unstanced. Cached.
 ---@return number?
-function BuffState.GetCurrentStanceIcon()
+function Reminders.GetCurrentStanceIcon()
     if stanceCache.currentStanceIcon ~= nil then
         return stanceCache.currentStanceIcon or nil
     end
@@ -142,7 +142,7 @@ end
 ---Whether the priest is in Shadowform or Voidform. Safe to call in restricted
 ---contexts, because the aura restrictions do not apply to the stance API.
 ---@return boolean
-function BuffState.IsShadowFormActive()
+function Reminders.IsShadowFormActive()
     if stanceCache.shadowFormActive ~= nil then
         return stanceCache.shadowFormActive
     end
@@ -166,7 +166,7 @@ end
 ---Whether a druid is in a form that the rule does not allow. With
 ---druidIgnoreTravelForm, any travel-family form or a mount reads as allowed.
 ---@return boolean
-function BuffState.IsWrongDruidForm()
+function Reminders.IsWrongDruidForm()
     if playerClass ~= "DRUID" then
         return false
     end
@@ -181,15 +181,15 @@ end
 
 ---Form spell ID that the druid click casts (0 = cancel the form), or nil.
 ---@return number?
-function BuffState.GetExpectedDruidFormID()
+function Reminders.GetExpectedDruidFormID()
     if playerClass ~= "DRUID" then
         return nil
     end
     return STANCE_RULES.DRUID.castID()
 end
 
-function BuffState.InvalidateStanceCache()
+function Reminders.InvalidateStanceCache()
     wipe(stanceCache)
 end
 
-BR.GameContext.RegisterCache("stance", BuffState.InvalidateStanceCache)
+BR.GameContext.RegisterCache("stance", Reminders.InvalidateStanceCache)

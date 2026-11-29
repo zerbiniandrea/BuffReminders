@@ -3,16 +3,16 @@ local _, ns = ...
 local BR = ns
 
 -- ============================================================================
--- BUFF STATE MODULE
+-- REMINDERS MODULE
 -- ============================================================================
 -- Computes the missing buffs and holds no UI code.
--- The display render loop calls BuffState.Refresh, then reads the entries.
+-- The display render loop calls Reminders.Refresh, then reads the entries.
 
 -- ============================================================================
 -- TYPE DEFINITIONS
 -- ============================================================================
 
----@class BuffStateEntry
+---@class ReminderEntry
 ---@field key string                         -- for example "intellect"
 ---@field category CategoryName
 ---@field sortOrder number                   -- Position within category for display ordering
@@ -134,10 +134,10 @@ end
 -- MODULE STATE
 -- ============================================================================
 
----@class BuffState
----@field entries table<string, BuffStateEntry>
+---@class Reminders
+---@field entries table<string, ReminderEntry>
 ---@field lastUpdate number
-local BuffState = {
+local Reminders = {
     entries = {},
     lastUpdate = 0,
 }
@@ -164,7 +164,7 @@ do
 
     ---@param which "ended"|"all" "ended": the snoozes whose rest area the player left
     ---@return number remaining
-    function BuffState.EndSnoozes(which)
+    function Reminders.EndSnoozes(which)
         local remaining = 0
         for _, records in pairs(snoozes) do
             for id, record in pairs(records) do
@@ -179,7 +179,7 @@ do
     end
 
     ---@return number count The active snoozes. Changes no state
-    function BuffState.CountSnoozes()
+    function Reminders.CountSnoozes()
         local count = 0
         for _, records in pairs(snoozes) do
             for _, record in pairs(records) do
@@ -196,9 +196,9 @@ do
     local groupOfKey
 
     ---A reminder snooze of a grouped buff is stored under its groupId.
-    ---@param entry BuffStateEntry
+    ---@param entry ReminderEntry
     ---@return boolean
-    function BuffState.IsEntrySnoozed(entry)
+    function Reminders.IsEntrySnoozed(entry)
         if snoozes.all.all or snoozes.category[entry.category] or snoozes.reminder[entry.key] then
             return true
         end
@@ -611,7 +611,7 @@ local function KnowsAnySpell(spellIDs)
     return false
 end
 
--- Gates that a buff definition declares. One table, so that State.lua stays below the 200-local limit.
+-- Gates that a buff definition declares. One table, so that Reminders.lua stays below the 200-local limit.
 local BuffGates = {}
 
 ---@param value any A value, or a function that reads it from a user setting
@@ -1240,7 +1240,7 @@ local function GetEffectiveTrackingMode(db)
     return mode
 end
 
--- Target and copies rules. One table, so that State.lua stays below the 200-local limit.
+-- Target and copies rules. One table, so that Reminders.lua stays below the 200-local limit.
 local BuffTargets = {
     ---@type table<string, BuffTarget>
     DEFAULT_TARGET = { raid = "group", presence = "anyone", targeted = "ally" },
@@ -2014,7 +2014,7 @@ function BuffGates.PassesGate(buff, category, ctx)
     if buff.disabledInCompetitivePvP and ctx.competitivePvP then
         return false
     end
-    local suppressor = buff.suppressedByEntry and BuffState.entries[buff.suppressedByEntry]
+    local suppressor = buff.suppressedByEntry and Reminders.entries[buff.suppressedByEntry]
     if suppressor and suppressor.visible then
         return false
     end
@@ -2046,27 +2046,27 @@ end
 
 ---Get a single entry by key
 ---@param key string
----@return BuffStateEntry?
-function BuffState.GetEntry(key)
-    return BuffState.entries[key]
+---@return ReminderEntry?
+function Reminders.GetEntry(key)
+    return Reminders.entries[key]
 end
 
----@class VisibleEntryList: { [integer]: BuffStateEntry }
+---@class VisibleEntryList: { [integer]: ReminderEntry }
 ---@field _sorted? boolean True when the entries are already in sortOrder
 
 ---Pre-built per-category lists of visible entries (populated by Refresh)
 ---@type table<CategoryName, VisibleEntryList>
-BuffState.visibleByCategory = {}
+Reminders.visibleByCategory = {}
 
 ---Create or update an entry
 ---@param key string
 ---@param category CategoryName
 ---@param sortOrder? number Position within category for display ordering
----@return BuffStateEntry
+---@return ReminderEntry
 local function GetOrCreateEntry(key, category, sortOrder)
-    if not BuffState.entries[key] then
-        ---@type BuffStateEntry
-        BuffState.entries[key] = {
+    if not Reminders.entries[key] then
+        ---@type ReminderEntry
+        Reminders.entries[key] = {
             key = key,
             category = category,
             sortOrder = sortOrder or 0,
@@ -2075,11 +2075,11 @@ local function GetOrCreateEntry(key, category, sortOrder)
             shouldGlow = false,
         }
     end
-    return BuffState.entries[key]
+    return Reminders.entries[key]
 end
 
 ---Mark an entry as visible with overlay text and optional glow
----@param entry BuffStateEntry
+---@param entry ReminderEntry
 ---@param overlayText? string
 ---@param glowEnabled boolean
 local function SetEntryText(entry, overlayText, glowEnabled)
@@ -2149,12 +2149,12 @@ local CHARGE_RECHECK = 3
 ---Seconds until the earliest time-driven display change found by the last
 ---refresh, or nil when nothing tracked expires.
 ---@return number?
-function BuffState.GetNextTimedChange()
+function Reminders.GetNextTimedChange()
     return nextTimedChangeIn
 end
 
 ---If remaining time is below the lead, mark entry as visible+expiring with glow.
----@param entry BuffStateEntry
+---@param entry ReminderEntry
 ---@param remaining? number
 ---@param lead? number Lead.Of of the aura, nil when it never warns
 ---@param shouldGlow boolean
@@ -2237,7 +2237,7 @@ local function ClearEmitRecord()
 end
 
 ---Write emitRecord to the entry with the glow settings in refreshCtx, then clear the record.
----@param entry BuffStateEntry
+---@param entry ReminderEntry
 ---@param buff BuffDef
 ---@return boolean shown
 local function EmitEntry(entry, buff)
@@ -2334,14 +2334,14 @@ end
 ---Units that lacked the buff at the last refresh. The player, if listed, is "player".
 ---@param key string
 ---@return string[]?
-function BuffState.GetMissingUnits(key)
+function Reminders.GetMissingUnits(key)
     return missingUnitsByKey[key]
 end
 
 ---Copies that a click can renew, from the last refresh. nil for a classChoices buff.
 ---@param key string
 ---@return RenewTargets?
-function BuffState.GetRenewTargets(key)
+function Reminders.GetRenewTargets(key)
     return renewByKey[key]
 end
 
@@ -2370,7 +2370,7 @@ local function CastRange(unit, spellID)
     end
     return nil
 end
-BuffState.CastRange = CastRange
+Reminders.CastRange = CastRange
 
 ---@class ClassChoiceState
 ---@field missing number Members who lack their choice at the last refresh
@@ -2655,7 +2655,7 @@ end
 ---@param buff RaidBuff
 ---@return number? spellID
 ---@return string? unit
-function BuffState.GetChoiceCast(buff)
+function Reminders.GetChoiceCast(buff)
     local state = classChoiceStates[buff.key]
     if not state then
         return nil
@@ -2689,7 +2689,7 @@ end
 ---Members whose choice from the player expires soon. The list is reused.
 ---@param key string
 ---@return string[]?
-function BuffState.GetChoiceRenewUnits(key)
+function Reminders.GetChoiceRenewUnits(key)
     local state = classChoiceStates[key]
     return state and state.renewUnits
 end
@@ -2768,7 +2768,7 @@ end
 ---@return number? spellID
 ---@return string? unit
 ---@return number? group The raid subgroup that the rank reaches. nil outside a raid and for a classChoices buff
-function BuffState.GetGroupCastSpellID(buff)
+function Reminders.GetGroupCastSpellID(buff)
     local enabled = BR.profile.groupCast
     local missingUnits = missingUnitsByKey[buff.key]
     local defaults = BR.profile.defaults
@@ -2791,7 +2791,7 @@ function BuffState.GetGroupCastSpellID(buff)
         then
             return nil
         end
-        local spellID = choice.groupCast and BuffState.GetGroupRank(choice.groupCast)
+        local spellID = choice.groupCast and Reminders.GetGroupRank(choice.groupCast)
         if not spellID then
             return nil
         end
@@ -2801,7 +2801,7 @@ function BuffState.GetGroupCastSpellID(buff)
     if #missingUnits + (renew and #renew.units or 0) < minCount then
         return nil
     end
-    local spellID = buff.groupCast and BuffState.GetGroupRank(buff.groupCast)
+    local spellID = buff.groupCast and Reminders.GetGroupRank(buff.groupCast)
     if not spellID then
         return nil
     end
@@ -2816,7 +2816,7 @@ end
 ---@param ranks GroupCastRank[]
 ---@return number? spellID nil when no known rank has its reagent in the bags
 ---@return boolean known The player knows a rank of the list
-function BuffState.GetGroupRank(ranks)
+function Reminders.GetGroupRank(ranks)
     -- The spellbook reports only the highest learned rank as known. A lower rank is
     -- known when a higher one is.
     local known = false
@@ -2837,7 +2837,7 @@ local function IsPetSacrificed(sacrifice, isAuraRestricted)
     if not IsPlayerSpellCached(sacrifice.spellID) then
         return false
     end
-    local reminder = sacrifice.reminderKey and BuffState.entries[sacrifice.reminderKey]
+    local reminder = sacrifice.reminderKey and Reminders.entries[sacrifice.reminderKey]
     if reminder and reminder.visible then
         return true
     end
@@ -2863,7 +2863,7 @@ end
 ---@field gateUntracked? true The gate also runs on an "untracked" failure, and its answer replaces the failure
 ---@field gate? fun(buff: BuffDef, ctx: RefreshContext, path: GatePath?): boolean Checks of the category after PassesGate
 ---@field detect fun(buff: BuffDef, ctx: RefreshContext, out: EmitRecord)
----@field decorate? fun(buff: BuffDef, ctx: RefreshContext, entry: BuffStateEntry) Runs after a shown emit
+---@field decorate? fun(buff: BuffDef, ctx: RefreshContext, entry: ReminderEntry) Runs after a shown emit
 
 ---@type table<CategoryName, CategoryHandler>
 local CategoryHandlers = {}
@@ -2958,7 +2958,7 @@ do
                     CountMissingClassChoice(buff, playerOnly, ctx.threshold, ctx.floor, missingUnits, ctx.readSources)
                 -- If a click casts a choice, the icon shows that choice.
                 if choice then
-                    local castID = BuffState.GetChoiceCast(buff) or buff.classChoices.castID(choice)
+                    local castID = Reminders.GetChoiceCast(buff) or buff.classChoices.castID(choice)
                     out.icon = castID and BR.Icons.GetBuffTexture(castID) or nil
                 end
             else
@@ -3443,7 +3443,7 @@ local function RefreshCategory(category, handler)
 end
 
 ---@param refreshMode? RefreshMode
-function BuffState.Refresh(refreshMode)
+function Reminders.Refresh(refreshMode)
     local db = BR.profile
     if not db then
         return
@@ -3455,7 +3455,7 @@ function BuffState.Refresh(refreshMode)
     ClearEmitRecord()
 
     -- Reset entries that will be recomputed this cycle.
-    for _, entry in pairs(BuffState.entries) do
+    for _, entry in pairs(Reminders.entries) do
         if not groupOnly or CategoryHandlers[entry.category].groupRefresh then
             entry.visible = false
             entry.shouldGlow = false
@@ -3507,7 +3507,7 @@ function BuffState.Refresh(refreshMode)
         end
     end
 
-    local isAuraRestricted = BuffState.IsRestricted()
+    local isAuraRestricted = Reminders.IsRestricted()
     local ctx = refreshCtx
     ctx.db = db
     ctx.restricted = isAuraRestricted
@@ -3525,29 +3525,29 @@ function BuffState.Refresh(refreshMode)
 
     -- One pass for every visible state, so the icon always shows what the click casts.
     for _, buff in ipairs(DynamicIconBuffs) do
-        local entry = BuffState.entries[buff.key]
+        local entry = Reminders.entries[buff.key]
         if entry and entry.visible and not entry.dynamicIcon then
             entry.dynamicIcon = buff.icons.dynamic()
         end
     end
 
-    for _, list in pairs(BuffState.visibleByCategory) do
+    for _, list in pairs(Reminders.visibleByCategory) do
         wipe(list)
     end
     -- A snooze filters only this list. entry.visible stays true, because a "group"
     -- refresh does not recompute every entry, and a later pass must show it again.
-    local anySnoozed = BuffState.EndSnoozes("ended") > 0
-    for _, entry in pairs(BuffState.entries) do
-        if entry.visible and not (anySnoozed and BuffState.IsEntrySnoozed(entry)) then
+    local anySnoozed = Reminders.EndSnoozes("ended") > 0
+    for _, entry in pairs(Reminders.entries) do
+        if entry.visible and not (anySnoozed and Reminders.IsEntrySnoozed(entry)) then
             local cat = entry.category
-            if not BuffState.visibleByCategory[cat] then
-                BuffState.visibleByCategory[cat] = {}
+            if not Reminders.visibleByCategory[cat] then
+                Reminders.visibleByCategory[cat] = {}
             end
-            tinsert(BuffState.visibleByCategory[cat], entry)
+            tinsert(Reminders.visibleByCategory[cat], entry)
         end
     end
 
-    for _, list in pairs(BuffState.visibleByCategory) do
+    for _, list in pairs(Reminders.visibleByCategory) do
         local sorted = true
         for j = 2, #list do
             if list[j].sortOrder < list[j - 1].sortOrder then
@@ -3559,14 +3559,14 @@ function BuffState.Refresh(refreshMode)
         list._sorted = sorted
     end
 
-    BuffState.lastUpdate = GetTime()
+    Reminders.lastUpdate = GetTime()
 end
 
 ---Start a snooze. A new snooze replaces the snooze of the same scope and id.
 ---@param scope SnoozeScope
 ---@param id? string The reminder key or the category. Ignored for "all"
 ---@return SnoozeRecord? record nil when a "reminder" or "category" snooze has no id
-function BuffState.Snooze(scope, id)
+function Reminders.Snooze(scope, id)
     if scope == "all" then
         id = "all"
     elseif not id then
@@ -3580,14 +3580,14 @@ end
 
 ---Whether aura queries return secret values in the current context.
 ---@type fun(): boolean
-BuffState.IsRestricted = BR.Restrictions.AurasRestricted
+Reminders.IsRestricted = BR.Restrictions.AurasRestricted
 
 ---@alias HideAllReason "dead"|"decorDuel"|"solo"|"resting"|"combat"|"vehicle"|"mounted"|"legacyInstance"|"leveling"
 
 ---The reason to hide every display frame, or nil to show them. Safe to call every render pass.
 ---@param db BRProfile
 ---@return HideAllReason?
-function BuffState.GetHideAllReason(db)
+function Reminders.GetHideAllReason(db)
     if GameContext.IsDeadOrGhost() then
         return "dead"
     end
@@ -3648,7 +3648,7 @@ end
 ---@param unit string
 ---@param updateInfo table?
 ---@return boolean
-function BuffState.GroupAuraUpdateMatters(unit, updateInfo)
+function Reminders.GroupAuraUpdateMatters(unit, updateInfo)
     -- Any aura change can add or remove a foreign copy, so the scan result of the unit is stale.
     for _, state in pairs(classChoiceStates) do
         state.foreign[unit] = nil
@@ -3687,38 +3687,38 @@ end
 -- ============================================================================
 
 ---Invalidate the scan results of foreign classChoices copies.
-function BuffState.InvalidateForeignAuraCache()
+function Reminders.InvalidateForeignAuraCache()
     for _, state in pairs(classChoiceStates) do
         wipe(state.foreign)
     end
 end
 
 ---Invalidate the aura-trackable caches. A hotfix can reclassify a spell mid-session.
-function BuffState.InvalidateAuraTrackableCache()
+function Reminders.InvalidateAuraTrackableCache()
     auraTrackableCache = setmetatable({}, { __mode = "k" })
     BR.Restrictions.InvalidateSpellSecrecyCache()
 end
 
 -- A group refresh skips the self category, so a tank change asks for a full render.
 ---@return boolean changed Whether the player's tank state changed
-function BuffState.InvalidateTankCache()
+function Reminders.InvalidateTankCache()
     wipe(cachedMainTanks)
     local wasTank = cachedPlayerTank
     cachedPlayerTank = nil
     return wasTank ~= nil and IsPlayerTank() ~= wasTank
 end
 
-function BuffState.InvalidateSubgroupCache()
+function Reminders.InvalidateSubgroupCache()
     raidSubgroupsValid = false
 end
 
-function BuffState.InvalidateSpellCache()
+function Reminders.InvalidateSpellCache()
     cachedSpellKnowledge = {}
 end
 
 ---Get the cached off-hand enchant ID from the current refresh cycle
 ---@return number|nil
-function BuffState.GetOffHandEnchantID()
+function Reminders.GetOffHandEnchantID()
     return currentWeaponEnchants.offHandID
 end
 
@@ -3726,7 +3726,7 @@ end
 ---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
 ---@return number? imbueID
 ---@return number? remaining seconds
-function BuffState.GetWeaponImbue(slot)
+function Reminders.GetWeaponImbue(slot)
     local we = currentWeaponEnchants
     local id, exp
     if slot == INVSLOT_MAINHAND then
@@ -3744,7 +3744,7 @@ local cachedPermanentEnchants = {}
 ---Get the permanent enchant ID on a weapon slot (cached)
 ---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
 ---@return number|nil
-function BuffState.GetPermanentWeaponEnchantID(slot)
+function Reminders.GetPermanentWeaponEnchantID(slot)
     local cached = cachedPermanentEnchants[slot]
     if cached ~= nil then
         return cached or nil
@@ -3762,11 +3762,11 @@ function BuffState.GetPermanentWeaponEnchantID(slot)
     return id
 end
 
-function BuffState.InvalidatePermanentEnchantCache()
+function Reminders.InvalidatePermanentEnchantCache()
     wipe(cachedPermanentEnchants)
 end
 
-function BuffState.InvalidateItemCache()
+function Reminders.InvalidateItemCache()
     cachedItemOwnership = {}
     cachedItemCounts = {}
     cachedItemIcons = {}
@@ -3775,11 +3775,11 @@ end
 ---Aura spell of the consumable the player runs now, or nil when none is up.
 ---@param category string Consumable category
 ---@return number? spellID
-function BuffState.GetActiveConsumableSpell(category)
+function Reminders.GetActiveConsumableSpell(category)
     return activeConsumableSpells[category]
 end
 
-function BuffState.InvalidateLoadoutCache()
+function Reminders.InvalidateLoadoutCache()
     cachedLoadoutState = {}
 end
 
@@ -3821,14 +3821,14 @@ do
 
     ---Whether a tracking spell is active (cached). true on a client with no tracking API.
     ---@return boolean
-    function BuffState.IsTrackingActive()
+    function Reminders.IsTrackingActive()
         if trackingActive == nil then
             trackingActive = ReadTrackingActive()
         end
         return trackingActive
     end
 
-    function BuffState.InvalidateTrackingCache()
+    function Reminders.InvalidateTrackingCache()
         trackingActive = nil
     end
 end
@@ -3840,7 +3840,7 @@ do
 
     ---@param spellID number
     ---@return boolean
-    function BuffState.IsSpellUsable(spellID)
+    function Reminders.IsSpellUsable(spellID)
         local usable = cachedSpellUsable[spellID]
         if usable == nil then
             usable = IsSpellUsable(spellID) == true
@@ -3850,7 +3850,7 @@ do
     end
 
     ---@return boolean held Whether the cache held data
-    function BuffState.InvalidateSpellUsableCache()
+    function Reminders.InvalidateSpellUsableCache()
         local held = next(cachedSpellUsable) ~= nil
         wipe(cachedSpellUsable)
         return held
@@ -3865,7 +3865,7 @@ do
     ---false while cooldowns are secret, so a reminder fails closed.
     ---@param itemID number
     ---@return boolean
-    function BuffState.IsItemOffCooldown(itemID)
+    function Reminders.IsItemOffCooldown(itemID)
         if CooldownsRestricted() then
             return false
         end
@@ -3883,7 +3883,7 @@ do
     end
 
     ---@return boolean held Whether the cache held data
-    function BuffState.InvalidateItemCooldownCache()
+    function Reminders.InvalidateItemCooldownCache()
         local held = next(cachedItemReadyAt) ~= nil
         wipe(cachedItemReadyAt)
         return held
@@ -3897,7 +3897,7 @@ end
 -- and role the restricted fallback still needs. So the prune runs on roster events only.
 
 ---Drop the spec, class and role of players who left the group. Keeps the entries of current members.
-function BuffState.PruneAllyCaches()
+function Reminders.PruneAllyCaches()
     local currentNames = {}
     currentNames[playerName] = true
     if IsInRaid() then
@@ -3953,7 +3953,7 @@ BR.StateHelpers = {
     AuraLead = Lead.Of,
     FormatCountdownTime = FormatCountdownTime,
     ---A countdown entry only reports progress toward a goal, so its click has nothing to do.
-    ---@param entry BuffStateEntry
+    ---@param entry ReminderEntry
     ---@return boolean
     IsCountdownEntry = function(entry)
         return entry.countdownExpirationTime ~= nil
@@ -3982,17 +3982,17 @@ BR.StateHelpers = {
     IsAuraTrackable = IsAuraTrackable,
 }
 
-BR.BuffState = BuffState
+BR.Reminders = Reminders
 
-BR.GameContext.RegisterCache("auraTrackable", BuffState.InvalidateAuraTrackableCache)
-BR.GameContext.RegisterCache("spell", BuffState.InvalidateSpellCache)
-BR.GameContext.RegisterCache("tank", BuffState.InvalidateTankCache)
-BR.GameContext.RegisterCache("subgroup", BuffState.InvalidateSubgroupCache)
-BR.GameContext.RegisterCache("allies", BuffState.PruneAllyCaches)
-BR.GameContext.RegisterCache("item", BuffState.InvalidateItemCache)
-BR.GameContext.RegisterCache("permanentEnchant", BuffState.InvalidatePermanentEnchantCache)
-BR.GameContext.RegisterCache("loadout", BuffState.InvalidateLoadoutCache)
-BR.GameContext.RegisterCache("tracking", BuffState.InvalidateTrackingCache)
-BR.GameContext.RegisterCache("spellUsable", BuffState.InvalidateSpellUsableCache)
-BR.GameContext.RegisterCache("itemCooldown", BuffState.InvalidateItemCooldownCache)
-BR.GameContext.RegisterCache("foreignAura", BuffState.InvalidateForeignAuraCache)
+BR.GameContext.RegisterCache("auraTrackable", Reminders.InvalidateAuraTrackableCache)
+BR.GameContext.RegisterCache("spell", Reminders.InvalidateSpellCache)
+BR.GameContext.RegisterCache("tank", Reminders.InvalidateTankCache)
+BR.GameContext.RegisterCache("subgroup", Reminders.InvalidateSubgroupCache)
+BR.GameContext.RegisterCache("allies", Reminders.PruneAllyCaches)
+BR.GameContext.RegisterCache("item", Reminders.InvalidateItemCache)
+BR.GameContext.RegisterCache("permanentEnchant", Reminders.InvalidatePermanentEnchantCache)
+BR.GameContext.RegisterCache("loadout", Reminders.InvalidateLoadoutCache)
+BR.GameContext.RegisterCache("tracking", Reminders.InvalidateTrackingCache)
+BR.GameContext.RegisterCache("spellUsable", Reminders.InvalidateSpellUsableCache)
+BR.GameContext.RegisterCache("itemCooldown", Reminders.InvalidateItemCooldownCache)
+BR.GameContext.RegisterCache("foreignAura", Reminders.InvalidateForeignAuraCache)

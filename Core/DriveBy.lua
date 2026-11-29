@@ -178,7 +178,7 @@ end
 ---The rank to cast on the target, or nil when no reminder shows. Safe to call every render.
 ---@return number? spellID
 local function Pick()
-    if not IsBuffEnabled(FEATURE_KEY) or GameContext.IsInCombat() or BR.BuffState.IsRestricted() then
+    if not IsBuffEnabled(FEATURE_KEY) or GameContext.IsInCombat() or BR.Reminders.IsRestricted() then
         return nil
     end
     local current = GetTarget()

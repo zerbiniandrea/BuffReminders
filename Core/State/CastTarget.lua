@@ -6,8 +6,8 @@ local BR = ns
 -- the hover highlight and the target tooltip read this one answer. Out of combat only:
 -- the name compares read unit identity.
 
----@class BuffState
-local BuffState = BR.BuffState
+---@class Reminders
+local Reminders = BR.Reminders
 local StateHelpers = BR.StateHelpers
 local BuffTargets = StateHelpers.BuffTargets
 local TargetMemory = BR.TargetMemory
@@ -64,8 +64,8 @@ end
 ---@param buff GroupBuff
 ---@return string? unit nil: no member who lacks the buff or needs a renewal is in range
 local function MissingUnit(buff)
-    local units = BuffState.GetMissingUnits(buff.key)
-    local renew = BuffState.GetRenewTargets(buff.key)
+    local units = Reminders.GetMissingUnits(buff.key)
+    local renew = Reminders.GetRenewTargets(buff.key)
     local renewUnits = renew and renew.units
     if not units or not (units[1] or (renewUnits and renewUnits[1])) then
         return "player"
@@ -78,7 +78,7 @@ local function MissingUnit(buff)
     local spellID = KnownRank(buff)
     local unmeasured
     for i = 1, #units do
-        local reach = BuffState.CastRange(units[i], spellID)
+        local reach = Reminders.CastRange(units[i], spellID)
         if reach then
             return units[i]
         elseif reach == nil and not unmeasured then
@@ -90,7 +90,7 @@ local function MissingUnit(buff)
         local remaining = renew.remaining
         for i = 1, #renewUnits do
             local unit = renewUnits[i]
-            if (not soonest or remaining[unit] < remaining[soonest]) and BuffState.CastRange(unit, spellID) == true then
+            if (not soonest or remaining[unit] < remaining[soonest]) and Reminders.CastRange(unit, spellID) == true then
                 soonest = unit
             end
         end
@@ -102,7 +102,7 @@ end
 ---@param category GroupBuffCategory
 ---@return string? unit nil: default targeting
 ---@return boolean? blocked No valid target: the pin is not in the group, or no member who needs the buff is in range
-function BuffState.GetCastUnit(buff, category)
+function Reminders.GetCastUnit(buff, category)
     local target = BuffTargets.Resolve(buff, category)
     if target == "group" then
         if not buff.castOnMissing then

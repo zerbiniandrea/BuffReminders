@@ -498,15 +498,15 @@ end
 ---@type SubChoiceRow
 local GROUP_VARIANT_ROW = {
     choiceUnit = function(def)
-        return BR.BuffState.GetCastUnit(def, "raid") or "player"
+        return BR.Reminders.GetCastUnit(def, "raid") or "player"
     end,
     pick = function(def)
-        local groupID, groupUnit = BR.BuffState.GetGroupCastSpellID(def)
+        local groupID, groupUnit = BR.Reminders.GetGroupCastSpellID(def)
         if groupID then
             return groupID, groupUnit or "player"
         end
         local spellID = GetActionSpellID(def)
-        return spellID, spellID and BR.BuffState.GetCastUnit(def, "raid")
+        return spellID, spellID and BR.Reminders.GetCastUnit(def, "raid")
     end,
     others = function(def, _, spellID)
         wipe(variantChoices)
@@ -517,7 +517,7 @@ local GROUP_VARIANT_ROW = {
         if isGroup then
             variantChoices[1] = SingleRanks(def)
         else
-            local groupID = BR.BuffState.GetGroupRank(def.groupCast)
+            local groupID = BR.Reminders.GetGroupRank(def.groupCast)
             if groupID then
                 local choice = groupRankByKey[def.key]
                 if choice then
@@ -761,8 +761,8 @@ local function RememberedPick(frame)
     end
     local key = def.key
     if
-        not IsListed(BR.BuffState.GetMissingUnits(key), unit)
-        and not IsListed(BR.BuffState.GetChoiceRenewUnits(key), unit)
+        not IsListed(BR.Reminders.GetMissingUnits(key), unit)
+        and not IsListed(BR.Reminders.GetChoiceRenewUnits(key), unit)
     then
         return nil
     end
@@ -799,14 +799,14 @@ local function PickDefCast(pickDef, frame, spellID)
     if pickDef.subChoices then
         return CurrentPick(frame)
     end
-    local groupSpellID, groupUnit, group = BR.BuffState.GetGroupCastSpellID(pickDef)
+    local groupSpellID, groupUnit, group = BR.Reminders.GetGroupCastSpellID(pickDef)
     if groupSpellID then
         return groupSpellID, groupUnit, nil, group
     end
     if pickDef.classChoices then
-        return BR.BuffState.GetChoiceCast(pickDef)
+        return BR.Reminders.GetChoiceCast(pickDef)
     end
-    local unit, blocked = BR.BuffState.GetCastUnit(pickDef, "raid")
+    local unit, blocked = BR.Reminders.GetCastUnit(pickDef, "raid")
     if blocked then
         return nil, nil, true
     end
@@ -820,7 +820,7 @@ end
 ---@return boolean? blocked The click casts nothing
 local function CastTarget(def, category)
     if def and BuffTargets.DEFAULT_TARGET[category] then
-        return BR.BuffState.GetCastUnit(def --[[@as GroupBuff]], category)
+        return BR.Reminders.GetCastUnit(def --[[@as GroupBuff]], category)
     end
     if category == "self" then
         return "player"
@@ -854,7 +854,7 @@ end
 ---@return boolean shown false when the click casts nothing
 local function ShowNextPick(overlay, frame)
     frame._br_pickUnit = nil
-    local entry = BR.BuffState.entries[frame.key]
+    local entry = BR.Reminders.entries[frame.key]
     if InCombatLockdown() or (entry and entry.noClick) then
         return false
     end
@@ -1006,7 +1006,7 @@ local function CreateClickOverlay(frame)
             return
         end
         -- A spell action with no spell casts nothing. PostClick writes the spell back.
-        local entry = BR.BuffState.entries[frame.key]
+        local entry = BR.Reminders.entries[frame.key]
         if entry and entry.noClick and self._br_action_type == "spell" and not InCombatLockdown() then
             self:SetAttribute("spell", nil)
             self._br_spellCleared = true
@@ -1073,7 +1073,7 @@ local function CreateClickOverlay(frame)
         BR.ConsumableMemory.RememberChoice(self.itemID, frame)
         C_Timer.After(0.3, function()
             if not InCombatLockdown() then
-                BR.BuffState.InvalidateItemCache()
+                BR.Reminders.InvalidateItemCache()
                 BR.SecureButtons.InvalidateConsumableCache()
                 BR.Display.Update()
                 -- The tooltip must not name the target of the last cast.
@@ -1088,7 +1088,7 @@ local function CreateClickOverlay(frame)
         if self._br_clickMacroFn then
             C_Timer.After(2, function()
                 if not InCombatLockdown() then
-                    BR.BuffState.InvalidateItemCache()
+                    BR.Reminders.InvalidateItemCache()
                     BR.SecureButtons.InvalidateConsumableCache()
                     BR.Display.Update()
                 end
@@ -1277,7 +1277,7 @@ local function CreateActionButton()
         BR.ConsumableMemory.RememberChoice(self.itemID, self._br_buff_frame)
         C_Timer.After(0.3, function()
             if not InCombatLockdown() then
-                BR.BuffState.InvalidateItemCache()
+                BR.Reminders.InvalidateItemCache()
                 BR.SecureButtons.InvalidateConsumableCache()
                 BR.Display.Update()
             end
@@ -1442,7 +1442,7 @@ local function RefreshConsumableCache()
         if #items > 0 then
             local rememberedSpell = BR.ConsumableMemory.GetRemembered(specId, category)
             -- A drink fires BAG_UPDATE_DELAYED after its aura lands, so a scan-time read is current.
-            local activeSpell = BR.BuffState.GetActiveConsumableSpell(category)
+            local activeSpell = BR.Reminders.GetActiveConsumableSpell(category)
             -- The stat label spans the regular and fleeting forms of one consumable. An
             -- unlabeled category, such as runes, keeps its priority order: every rune
             -- grants the same effect, so no item is "the same" one to refresh.
@@ -1520,7 +1520,7 @@ local weaponFitCache = {}
 ---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
 ---@return table[]
 local function FilterForWeapon(items, slot)
-    local subclass = BR.BuffState.GetWeaponSubclass(slot) or false
+    local subclass = BR.Reminders.GetWeaponSubclass(slot) or false
     local cached = weaponFitCache[slot]
     if cached and cached.source == items and cached.subclass == subclass then
         return cached.list
@@ -2373,7 +2373,7 @@ local function ResolveAction(frame, category, db)
     local def = frame.buffDef
 
     -- A click must not spend again the item that started the countdown.
-    local entry = BR.BuffState.entries[frame.key]
+    local entry = BR.Reminders.entries[frame.key]
     if entry and IsCountdownEntry(entry) then
         return nil
     end
@@ -2409,7 +2409,7 @@ local function ResolveAction(frame, category, db)
         -- The macro summons the vendor mount where it can be summoned, and uses the
         -- repair item everywhere else. The conditions exclude each other, so one
         -- click never spends both. A player who owns neither gets an inert icon.
-        local sources = BR.BuffState.GetRepairSources()
+        local sources = BR.Reminders.GetRepairSources()
         local mountName = sources.mountSpellID and BR.GetSpellName(sources.mountSpellID)
         local itemID = sources.itemID
         local macro, tipSpellID, tipItemID
@@ -2418,7 +2418,7 @@ local function ResolveAction(frame, category, db)
             -- can block mounts and still read as outdoors, and the conditional
             -- would send the click to a cast that fails.
             tipItemID = itemID
-            if BR.BuffState.IsRepairMountUsable() then
+            if BR.Reminders.IsRepairMountUsable() then
                 macro = "/use [indoors] item:" .. itemID .. "\n/cast [outdoors] " .. mountName
                 tipSpellID = sources.mountSpellID
             else
@@ -2676,7 +2676,7 @@ local function UpdateActionButtons(category)
 
     for _, frame in pairs(frames) do
         if frame.buffCategory == category then
-            local entry = BR.BuffState.entries[frame.key]
+            local entry = BR.Reminders.entries[frame.key]
             -- Set also where nothing resolves, so the display never asks again for the same state.
             frame._br_resolvedCountdown = entry ~= nil and IsCountdownEntry(entry)
             local action, actionItems

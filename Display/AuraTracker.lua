@@ -11,7 +11,7 @@ end
 -- ============================================================================
 -- A present-based display: it shows the defensives and buffs that the player
 -- RECEIVES, for example Power Infusion, Bloodlust and Prescience, while they are
--- active. It shares nothing with State.lua. Blizzard's AuraContainer filters and
+-- active. It shares nothing with Reminders.lua. Blizzard's AuraContainer filters and
 -- renders, so the display works for auras that the addon cannot read.
 --
 -- The AuraContainer constraints:

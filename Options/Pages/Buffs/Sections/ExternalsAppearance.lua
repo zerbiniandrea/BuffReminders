@@ -10,7 +10,7 @@ end
 -- BUFF PAGE SECTION: Externals Appearance
 -- ============================================================================
 -- The whole body of the Externals tab. Externals have no categorySettings entry and no
--- State entries, so this section stands alone, in the section order of the template.
+-- reminder entries, so this section stands alone, in the section order of the template.
 -- Blizzard controls the visibility, click to cast is impossible on a forbidden button,
 -- and the container flow layout grows in four directions only, with no center.
 -- An Override checkbox gates the icon keys. While it is off, they inherit the global
