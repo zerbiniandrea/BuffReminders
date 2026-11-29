@@ -38,13 +38,6 @@ local format = string.format
 local tinsert = table.insert
 local tostring = tostring
 
--- Short tags on a loadout reminder icon, with a newline like "NO\nFLASK". The
--- specific name renders below the icon.
-local LOADOUT_TAGS = {
-    gear = BR.L["Loadout.Tag.Gear"],
-    talent = BR.L["Loadout.Tag.Talent"],
-    loadout = BR.L["Loadout.Tag.Loadout"],
-}
 local FMT_MINUTES = BR.L["Overlay.MinutesFormat"]
 local FMT_LESS_THAN_ONE = BR.L["Overlay.LessThanOneMinute"]
 local FMT_SECONDS = BR.L["Overlay.SecondsFormat"]
@@ -74,7 +67,6 @@ local IsInCompetitivePvP = GameContext.IsInCompetitivePvP
 local IsAlone = GameContext.IsAlone
 local GetPlayerSpecId = GameContext.GetPlayerSpecId
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
-local IsLoadoutRuleVisibleForContent = BR.Visibility.IsLoadoutRuleVisibleForContent
 
 local RaidBuffs = BUFF_TABLES.raid
 local PresenceBuffs = BUFF_TABLES.presence
@@ -83,7 +75,6 @@ local SelfBuffs = BUFF_TABLES.self
 local PetBuffs = BUFF_TABLES.pet
 local Consumables = BUFF_TABLES.consumable
 local UtilityBuffs = BUFF_TABLES.utility
-local LoadoutRules = BUFF_TABLES.loadout
 
 ---@type (RaidBuff|PresenceBuff|TargetedBuff|SelfBuff|ConsumableBuff|UtilityBuff)[]
 local DynamicIconBuffs = {}
@@ -180,19 +171,6 @@ do
         return groupId ~= nil and snoozes.reminder[groupId] ~= nil
     end
 end
-
--- ============================================================================
--- CACHED VALUES (invalidated by specific events)
--- ============================================================================
-
--- Keyed by rule.key. An unsettled answer stays uncached, because no event announces
--- when an external loadout addon can answer.
----@type table<string, { satisfied: boolean, icon: number|string? }>
-local cachedLoadoutState = {}
-
--- Shared verdict of every satisfied rule. It holds no icon, because only an unsatisfied
--- rule shows one. Never mutate it.
-local SATISFIED_LOADOUT_STATE = { satisfied = true }
 
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
@@ -1333,40 +1311,6 @@ do
     }
 end
 
-CategoryHandlers.loadout = {
-    list = LoadoutRules,
-    visibility = VisibleForEveryBuff,
-    -- Loadout detection reads no aura, but every restricted context blocks a gear or
-    -- talent swap, so the reminder cannot be acted on there.
-    unrestrictedOnly = true,
-    ---@param rule LoadoutRule
-    gate = function(rule)
-        local Loadouts = BR.Loadouts
-        return Loadouts.AppliesToCurrentCharacter(rule)
-            and IsLoadoutRuleVisibleForContent(rule)
-            and Loadouts.CurrentInstanceMatches(rule.when and rule.when.instances)
-    end,
-    ---@param rule LoadoutRule
-    detect = function(rule, _, out)
-        local state = cachedLoadoutState[rule.key]
-        if not state then
-            local Loadouts = BR.Loadouts
-            local satisfied, known = Loadouts.IsSatisfied(rule)
-            state = satisfied and SATISFIED_LOADOUT_STATE or { satisfied = false, icon = Loadouts.GetRuleIcon(rule) }
-            if known then
-                cachedLoadoutState[rule.key] = state
-            end
-        end
-        if not state.satisfied then
-            out.state, out.text, out.icon = "missing", LOADOUT_TAGS[rule.require] or rule.overlayText, state.icon
-        end
-    end,
-    ---@param rule LoadoutRule
-    decorate = function(rule, _, entry)
-        entry.subLabel = rule.name
-    end,
-}
-
 -- Self runs before presence, presence before consumable, and self before pet, so that
 -- suppressedByEntry and petSacrifice read the entries of this refresh. A "group" refresh
 -- skips consumable, so a consumable that a presence entry suppresses can overlap it until
@@ -1625,10 +1569,6 @@ end
 
 Reminders.InvalidateItemCache = GameContext.Items.Invalidate
 
-function Reminders.InvalidateLoadoutCache()
-    cachedLoadoutState = {}
-end
-
 Reminders.IsTrackingActive = GameContext.Spells.IsTrackingActive
 Reminders.IsSpellUsable = GameContext.Spells.IsUsable
 
@@ -1654,5 +1594,4 @@ BR.StateHelpers = {
 
 BR.Reminders = Reminders
 
-BR.GameContext.RegisterCache("loadout", Reminders.InvalidateLoadoutCache)
 BR.GameContext.RegisterCache("foreignAura", Reminders.InvalidateForeignAuraCache)

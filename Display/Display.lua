@@ -387,7 +387,7 @@ end
 local function BuildLoadoutRulesArray()
     local db = BR.profile
     -- The cached per-rule verdicts can belong to the definitions of the previous rule set.
-    BR.Reminders.InvalidateLoadoutCache()
+    GameContext.Invalidate("loadout")
     wipe(LoadoutRules)
     if not db or not db.loadoutReminders or not BR.IsCategoryAvailable("loadout") then
         return
@@ -3278,7 +3278,7 @@ end
 local function CreateLoadoutRuleFrameRuntime(rule)
     -- An edited rule keeps its key but can require another set, talent or loadout. The
     -- invalidation must run before the mainFrame guard.
-    BR.Reminders.InvalidateLoadoutCache()
+    GameContext.Invalidate("loadout")
     if not mainFrame then
         return
     end
@@ -3297,7 +3297,7 @@ end
 ---Tear down a loadout rule's frame and drop it from the runtime array.
 ---@param key string
 local function RemoveLoadoutRuleFrame(key)
-    BR.Reminders.InvalidateLoadoutCache()
+    GameContext.Invalidate("loadout")
     local frame = buffFrames[key]
     if frame then
         frame:Hide()
