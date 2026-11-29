@@ -94,6 +94,8 @@ L["Overlay.Duplicate"] = "重複"
 L["Overlay.NoStone"] = "沒有\n糖"
 L["Overlay.NoGem"] = "沒有\n寶石"
 L["Overlay.NoSoulstone"] = "沒有\n靈魂石"
+L["Overlay.NoSoulstoneInBags"] = "背包中\n無靈魂石"
+L["Overlay.UseScroll"] = "使用\n卷軸"
 L["Overlay.NoFaith"] = "沒有\n信標"
 L["Overlay.NoLight"] = "沒有\n信標"
 L["Overlay.NoES"] = "沒有\n大地盾"
@@ -145,6 +147,7 @@ L["Overlay.NoRighteousFury"] = "沒有\n怒氣"
 L["Overlay.NoInnerFire"] = "沒有\n心靈\n之火"
 L["Overlay.NoThorns"] = "沒有\n荊棘術"
 L["Overlay.NoOath"] = "沒有\n誓言"
+L["Overlay.NoFearWard"] = "沒有\n恐懼\n守衛"
 L["Overlay.NoRune"] = "沒有\n符文"
 L["Overlay.DKWrongRune"] = "符文\n錯誤"
 L["Overlay.DKWrongRuneOH"] = "副手\n符文\n錯誤"
@@ -281,6 +284,7 @@ L["Buff.SkyborneAttunement"] = "同調 / 充能 (天裔)"
 L["Buff.WarlockArmor"] = "惡魔皮膚/護甲"
 L["Buff.Thorns"] = "荊棘術"
 L["Buff.OathOfLight"] = "誓言之光"
+L["Buff.FearWard"] = "恐懼守衛"
 -- Consumable
 L["Buff.AugmentRune"] = "增強符文"
 L["Buff.Flask"] = "精鍊"
@@ -289,6 +293,8 @@ L["Buff.Food"] = "食物"
 L["Buff.MageFood"] = "法師餐點"
 L["Buff.Healthstone"] = "治療石"
 L["Buff.ManaGem"] = "法力寶石"
+L["Buff.SoulstoneItem"] = "靈魂石 (背包中)"
+L["Buff.Scroll"] = "卷軸"
 L["Buff.Weapon"] = "武器"
 L["Buff.WeaponOH"] = "武器(副手)"
 
@@ -320,6 +326,7 @@ L["Tooltip.PaladinAuraDuplicate.Desc"] =
 L["Tooltip.DriveBy.Desc"] =
     "在非戰鬥狀態下，當目標是隊伍外的友方玩家且缺少你提供的增益效果時，會顯示此資訊。點擊即可施放最適合的增益效果。"
 L["Tooltip.SleepingBag.Desc"] = "僅在等級低於最高等級時顯示。在戰鬥中、城市和旅館中隱藏。會在「休息充足」效果結束前發出警告。在睡袋中休息時，圖示會倒數顯示下一層「休息充足」效果的持續時間。當「休息充足」效果達到3層時，會倒數計時顯示下次刷新時間。"
+L["Tooltip.Scroll.Desc"] = "當你的背包裡有你職業使用的捲軸，但你沒有獲得該捲軸的增益效果時，就會顯示出來。如果某個職業增益效果（例如奧術智慧）會取代該捲軸，則會隱藏它。"
 L["Tooltip.InstanceEntryReminder"] = "副本進本提示"
 L["Tooltip.InstanceEntryReminder.Desc"] =
     "進入地下城時會短暫顯示放置靈魂井的提示。施放法術或30秒後將消失。"
@@ -592,10 +599,16 @@ L["Options.Repair.Threshold.Desc"] = "當裝備的物品耐久度低於多少百
 L["Options.RepairHideInCombat"] = "戰鬥中隱藏"
 L["Options.RepairHideInCombat.Desc"] =
     "在戰鬥中時隱藏修理提醒。戰鬥中你無法修理。"
-L["Options.Reagent.Threshold"] = "低於多少警告"
-L["Options.Reagent.Threshold.Desc"] =
-    "當你攜帶的用於你所掌握的法術的材料數量少於多少數量時發出警告。"
+L["Options.Reagent.Note"] = "低於此值發出警告。 0 表示關閉警告。"
+L["Options.Reagent.Off"] = "關閉"
+L["Options.Reagent.Reset"] = "重置回預設"
 L["Options.Reagent.RestedOnly"] = "只有在休息區域"
+L["Options.Reagent.RestedOnly.Desc"] =
+    "只在旅館和城市發出警告，那裡有商人出售材料。\n\n如果 |cffffcc00當休息時隱藏|r 是啟用的，此警告從不顯示。"
+L["Options.Reagent.DropWarning"] = "當計數下降時，顯示 %d 秒"
+L["Options.Reagent.DropWarning.Desc"] =
+    "在旅館和城鎮之外，當材料數量低於其上限時，警告會顯示 %d 秒。在戰鬥中，它會在戰鬥結束時顯示。"
+L["DisabledReason.ReagentDropWarning"] = "僅在休息區啟用此功能。否則警告將始終顯示。"
 L["Options.Camp.LightFire"] = "提醒放置篝火"
 L["Options.Camp.LightFire.Desc"] =
     "如果附近沒有篝火，當你攜帶可用的篝火工具包和至少一件營地設施時，提醒會顯示「營地」。點擊放置最合適的工具包，然後點擊地面。"
@@ -613,9 +626,12 @@ L["Options.Soulstone.HideCooldown.Desc"] =
     "啟用後，當靈魂石法術處於冷卻中時，不會向術士顯示提示。僅適用於術士。"
 L["Options.Soulstone.PinnedTarget"] = "始終施放"
 L["Tooltip.PinNotInGroup"] = "(不在隊伍中)"
+L["Tooltip.NoneInRange"] = "無人在範圍內"
+L["Tooltip.Subgroup"] = "G%d"
 L["Tooltip.TargetLine"] = "施放在: %s"
 L["Tooltip.Next"] = "下一個:"
 L["Tooltip.ChoiceSpell"] = "· %s"
+L["Tooltip.ReagentCounts"] = "材料:"
 
 -- ============================================================================
 -- OPTIONS: FREE CONSUMABLES
@@ -650,7 +666,6 @@ L["Options.ShowMissingCountOnly.Desc"] =
 -- ============================================================================
 -- OPTIONS: TEXT POSITIONS
 -- ============================================================================
-L["Options.TextPositions.Zone"] = "位置"
 L["Options.TextPositions.Offset"] = "偏移"
 L["Options.TextPositions.OffsetX.Short"] = "X"
 L["Options.TextPositions.OffsetY.Short"] = "Y"
@@ -895,6 +910,9 @@ L["BuffPanel.MageFoodContent"] = "何處"
 L["BuffPanel.MageFoodContent.All"] = "所有副本"
 L["BuffPanel.MageFoodContent.Dungeon"] = "僅限地下城"
 L["BuffPanel.MageFoodContent.Raid"] = "僅限團隊副本"
+L["BuffPanel.ShamanImbue"] = "點擊施放"
+L["BuffPanel.ShamanImbue.Desc"] =
+    "在你學會之前，點擊會依序施放風怒、火舌和石化。"
 L["BuffPanel.WarlockStone.Hint"] = "選擇每組天賦中的一塊石頭。如果行中沒有石頭，則兩塊石頭都可以。"
 L["BuffPanel.TalentGroup.Primary"] = "主要"
 L["BuffPanel.TalentGroup.Secondary"] = "次要"
@@ -929,6 +947,8 @@ L["BuffPanel.WarlockDemon.Dungeon.Desc"] = "還涵蓋場景和探究。"
 L["BuffPanel.WarlockDemon.Raid"] = "團隊"
 L["BuffPanel.WarlockDemon.PvP"] = "PvP"
 L["BuffPanel.WarlockDemon.Felguard"] = "如果有天賦的話，惡魔學識總是會召喚惡魔守衛。"
+L["BuffPanel.WarriorStance.Hint"] = "點擊姿勢即可按內容啟用。未學習的姿勢不計入在內。空白行不顯示任何提示。"
+L["BuffPanel.DruidForm.Hint"] = "點擊型態即可按內容啟用它們。未學習的型態不計​​入。空白行不顯示任何提醒。"
 L["BuffPanel.DruidForm.Caster"] = "施放者 (無型態)"
 L["BuffPanel.PaladinBlessing.Hint"] =
     "每個職業的主要祝福。如果其他聖騎士給予祝福，則由你提供備用祝福。"
@@ -953,15 +973,20 @@ L["DisabledReason.BlessingDefaults"] = "所有職業都使用其預設值。"
 L["BuffPanel.BlessSelfOnly"] = "只有祝福我自己"
 L["BuffPanel.BlessSelfOnly.Desc"] =
     "只檢查並祝福自己"
-L["BuffPanel.Tracking.Scope"] = "追蹤"
-L["BuffPanel.Tracking.Scope.Desc"] =
-    "此提醒功能提供追蹤功能。一次只能啟用一個追蹤功能。如果已啟用任何追蹤功能，則此提醒將被隱藏。"
-L["BuffPanel.Tracking.Scope.Gathering"] = "只限採集"
-L["BuffPanel.Tracking.Scope.All"] = "全部追蹤"
+L["BuffPanel.Tracking.Hint"] =
+    "選擇提醒功能支援的追蹤方式。它會顯示您上次使用的追蹤方式。一次只能啟動一個追蹤方式，啟動的追蹤方式會隱藏提醒功能。"
+L["BuffPanel.Tracking.Profession"] = "專業"
+L["BuffPanel.Tracking.Racial"] = "種族"
+L["BuffPanel.Tracking.Class"] = "職業"
 L["BuffPanel.GroupCast"] = "自動群體版本 (使用材料)"
+L["BuffPanel.GroupCast.Desc"] =
+    "如果你的隊伍中有足夠多的成員沒有增益效果且在有效範圍內，並且你擁有所需的材料，則左鍵點擊會對你施放群體版本。否則，會施放單體版本。將滑鼠懸停在圖示上即可選擇另一種施法版本。"
 L["BuffPanel.GroupCast.Blessing.Desc"] =
     "如果一個職業中有足夠多的成員缺少相同的祝福，點擊即可施放更強大的版本（需要王者印記）。只有當你將該祝福賦予整個職業時才會發生這種情況。"
 L["BuffPanel.GroupCastMin"] = "群體版本在"
+L["BuffPanel.GroupCastMin.Suffix"] = " 缺少"
+L["BuffPanel.GroupCastMin.Desc"] =
+    "隊伍中或某職業中，有多少成員沒有該增益效果，點擊即可施放群體版本的增益效果：對於強效祝福，則需滿足此條件。所有增益效果適用相同數值。"
 L["DisabledReason.GroupCast"] = '請先啟用「自動群體版本」。'
 L["BuffPanel.PaladinAura.Hint"] =
     "每個內容只能使用一個主要光環。如果其他聖騎士使用了該光環，則使用備用光環。空行可以接受任何光環。抗性光環在生效期間始終有效。"
@@ -1201,11 +1226,14 @@ L["CustomBuff.LineBreakHint"] = "（使用 \\n 換行）"
 
 -- Custom buff dialog tabs
 L["CustomBuff.Tab.Buff"] = "增益"
+L["CustomBuff.Tab.Rules"] = "規則"
+L["CustomBuff.Tab.Click"] = "點擊"
 
 -- Custom buff dialog section headers
 L["CustomBuff.Section.Track"] = "法術"
 L["CustomBuff.Section.ShowIcon"] = "顯示"
 L["CustomBuff.Section.Who"] = "角色"
+L["CustomBuff.Section.Item"] = "需要物品"
 L["CustomBuff.Section.Where"] = "顯示的地方"
 L["CustomBuff.Section.OnClick"] = "點擊動作"
 
@@ -1239,10 +1267,20 @@ L["Class.Warrior"] = "戰士"
 -- Custom buff fields
 L["CustomBuff.Spec"] = "專精"
 L["CustomBuff.Class"] = "職業"
+L["CustomBuff.RequireItem"] = "物品ID"
+L["CustomBuff.RequireItem.EquippedBags"] = "已裝備/背包中"
+L["CustomBuff.RequireItem.Equipped"] = "已裝備"
+L["CustomBuff.RequireItem.InBags"] = "背包中"
 L["CustomBuff.ItemCooldown"] = "冷卻"
-L["CustomBuff.ItemCooldown.Any"] = "任何"
-L["CustomBuff.ItemCooldown.OffCooldown"] = "關閉冷卻"
-L["CustomBuff.ItemCooldown.OnCooldown"] = "開啟冷卻"
+L["CustomBuff.ItemGate"] = "需要物品"
+L["CustomBuff.ItemGate.Owned"] = "在背包中或已裝備"
+L["CustomBuff.ItemGate.Equipped"] = "已裝備"
+L["CustomBuff.ItemGate.Bags"] = "背包中"
+L["CustomBuff.ItemGate.Always"] = "不需要"
+L["CustomBuff.ItemGate.Title"] = "物品檢查"
+L["CustomBuff.ItemGate.Desc"] =
+    "只有當清單中至少有一項物品在此時，該圖示才會顯示。點擊物品即可使用該物品。"
+L["CustomBuff.ItemGate.Disabled"] = "請先新增物品ID。"
 
 -- Bar glow options
 L["CustomBuff.BarGlow.WhenGlowing"] = "發光時檢測"
@@ -1275,6 +1313,8 @@ L["CustomBuff.Action.SpellID"] = "法術ID"
 L["CustomBuff.Action.ItemID"] = "物品ID"
 L["CustomBuff.Action.MacroText"] = "巨集"
 L["CustomBuff.Action.SpellHint"] = "這可能與被追蹤的法術不同。追蹤此增益並施放技能。"
+L["CustomBuff.Action.ItemHint"] = "點選操作會使用「物品」清單中的第一個物品。"
+L["CustomBuff.Action.NoneHint"] = "如果你學會某個法術，並且點擊施法功能已開啟，則點擊即可施放該法術。"
 
 -- Save/Cancel/Delete
 L["CustomBuff.Save"] = "保存"
@@ -1328,8 +1368,6 @@ L["Options.ResetToDefaults"] = "重置為預設值"
 -- ============================================================================
 L["Options.Off"] = "關閉"
 L["Options.Auto"] = "自動"
-L["Options.Always"] = "始終"
-L["Options.ReadyCheck"] = "準備確認"
 L["Options.Min"] = "分鐘"
 
 -- ============================================================================
