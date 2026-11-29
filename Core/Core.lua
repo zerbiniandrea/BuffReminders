@@ -344,7 +344,7 @@ CallbackRegistry:GenerateCallbackEvents({
     "ExternalsRefresh", -- The externals display needs a new setup
     "CustomAnchorsChanged", -- The anchor-target list of the user gained or lost a name
     "ActiveConsumableChanged", -- The running consumable aura changed: (category, spellID)
-    "RenderRequested", -- A change needs a render: (urgent, reason?)
+    "RenderRequested", -- A change needs a render of every category: (urgent, reason?)
     "TestModeChanged", -- Test mode turned on or off: (enabled)
     "FrameLockChanged", -- The global frame lock changed: (locked)
 })

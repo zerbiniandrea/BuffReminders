@@ -701,7 +701,7 @@ GameContext.RegisterCache("spec", InvalidateSpecCache)
 
 ---Clear one cache. An unknown id is a programming error.
 ---@param id CacheId
----@return boolean? changed The return of the clear function
+---@return boolean? changed true: a reminder can change, so the caller requests a render
 function GameContext.Invalidate(id)
     local fn = invalidators[id]
     if not fn then
