@@ -1827,6 +1827,9 @@ end
 ---@return number? itemCount total count of items in inventory (for item-based consumables)
 ---@return number? duration Full duration of the matched aura. A weapon enchant reports nil
 local function ShouldShowConsumableBuff(buff)
+    if buff.customCheck then
+        return buff.customCheck()
+    end
     if buff.spellID then
         local category = buff.consumableCategory
         for _, id in ipairs(AsSpellList(buff.spellID)) do
