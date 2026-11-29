@@ -47,8 +47,6 @@ local scratch = { isOwnCaster = false, scanned = false, scanHasBuff = false, sco
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.presence,
-    -- suppressedByEntry
-    runsAfter = { "self" },
     groupRefresh = true,
     skipsTrackability = UsesCasterCheck,
     resetScratch = function()

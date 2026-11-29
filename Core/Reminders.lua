@@ -334,10 +334,6 @@ function BuffGates.PassesGate(buff, handler, ctx)
     if buff.disabledInCompetitivePvP and ctx.competitivePvP then
         return false
     end
-    local suppressor = buff.suppressedByEntry and Reminders.entries[buff.suppressedByEntry]
-    if suppressor and suppressor.visible then
-        return false
-    end
     local requires, excludes = buff.requiresSpellID, buff.excludeSpellIDs
     if (requires and not KnowsAnySpell(requires)) or (excludes and KnowsAnySpell(excludes)) then
         return false
@@ -634,8 +630,6 @@ end
 ---@class CategoryHandler
 ---@field list BuffDef[]
 ---@field userDefined? true The list holds user data, which a profile change rebuilds
----@field runsAfter? CategoryName[] Each category whose entries this category reads. Without the declaration,
----the read can see the entries of the previous refresh
 ---@field groupRefresh? true A "group" refresh runs the category
 ---@field unrestrictedOnly? true
 ---@field visibility? fun(): boolean nil: IsCategoryVisibleForContent of the category
@@ -676,14 +670,11 @@ function Reminders.RegisterCategory(category, handler)
     error("Reminders: unknown category '" .. tostring(category) .. "'", 2)
 end
 
----Raise an error that names each category without a handler, and each runsAfter dependency that
----does not come before its category in REFRESH_ORDER.
+---Raise an error that names each category without a handler.
 ---Call it after every file loads: Refresh indexes the handler of each category.
 function Reminders.AssertCategoriesRegistered()
-    local missing, misordered
-    local position = {}
-    for i, category in ipairs(REFRESH_ORDER) do
-        position[category] = i
+    local missing
+    for _, category in ipairs(REFRESH_ORDER) do
         if not CategoryHandlers[category] then
             missing = (missing and missing .. ", " or "") .. category
         end
@@ -691,26 +682,20 @@ function Reminders.AssertCategoriesRegistered()
     if missing then
         error("Reminders: no handler registered for " .. missing)
     end
-    for i, category in ipairs(REFRESH_ORDER) do
-        for _, dependency in ipairs(CategoryHandlers[category].runsAfter or {}) do
-            if not position[dependency] or position[dependency] >= i then
-                local pair = category .. " after " .. tostring(dependency)
-                misordered = (misordered and misordered .. ", " or "") .. pair
-            end
-        end
-    end
-    if misordered then
-        error("Reminders: REFRESH_ORDER does not run " .. misordered)
-    end
 end
 
 -- Built at the first refresh, when every category has registered.
 ---@type BuffDef[]?
 local dynamicIconBuffs
 
----@return BuffDef[]
-local function BuildDynamicIconBuffs()
-    local list = {}
+-- Built with dynamicIconBuffs. Key of a reminder -> key of the reminder that hides it.
+---@type table<string, string>
+local suppressorByKey
+
+---@return BuffDef[] dynamicIconBuffs
+---@return table<string, string> suppressorByKey
+local function BuildStaticIndexes()
+    local list, suppressors = {}, {}
     for _, category in ipairs(REFRESH_ORDER) do
         local handler = CategoryHandlers[category]
         if not handler.userDefined then
@@ -718,10 +703,19 @@ local function BuildDynamicIconBuffs()
                 if buff.icons and buff.icons.dynamic then
                     list[#list + 1] = buff
                 end
+                if buff.suppressedByEntry then
+                    suppressors[buff.key] = buff.suppressedByEntry
+                end
             end
         end
     end
-    return list
+    -- The filter reads the visible flag of the suppressor, which a suppression keeps, so a chain does not resolve.
+    for key, suppressor in pairs(suppressors) do
+        if suppressors[suppressor] then
+            error(("Reminders: %s is suppressed by %s, which is itself suppressed"):format(key, suppressor))
+        end
+    end
+    return list, suppressors
 end
 
 ---The engine helpers that a category handler calls.
@@ -826,7 +820,7 @@ function Reminders.Refresh(refreshMode)
 
     -- One pass for every visible state, so the icon always shows what the click casts.
     if not dynamicIconBuffs then
-        dynamicIconBuffs = BuildDynamicIconBuffs()
+        dynamicIconBuffs, suppressorByKey = BuildStaticIndexes()
     end
     for _, buff in ipairs(dynamicIconBuffs) do
         local entry = Reminders.entries[buff.key]
@@ -838,11 +832,19 @@ function Reminders.Refresh(refreshMode)
     for _, list in pairs(Reminders.visibleByCategory) do
         wipe(list)
     end
-    -- A snooze filters only this list. entry.visible stays true, because a "group"
-    -- refresh does not recompute every entry, and a later pass must show it again.
+    -- A snooze and a suppression filter only this list. entry.visible stays true, because a
+    -- "group" refresh does not recompute every entry, and a later pass must show it again.
+    -- A suppressor hides its entry while its own entry.visible is true, also when snoozed.
+    local entries = Reminders.entries
     local anySnoozed = Reminders.EndSnoozes("ended") > 0
-    for _, entry in pairs(Reminders.entries) do
-        if entry.visible and not (anySnoozed and Reminders.IsEntrySnoozed(entry)) then
+    for _, entry in pairs(entries) do
+        local suppressorKey = suppressorByKey[entry.key]
+        local suppressor = suppressorKey and entries[suppressorKey]
+        if
+            entry.visible
+            and not (suppressor and suppressor.visible)
+            and not (anySnoozed and Reminders.IsEntrySnoozed(entry))
+        then
             local cat = entry.category
             if not Reminders.visibleByCategory[cat] then
                 Reminders.visibleByCategory[cat] = {}

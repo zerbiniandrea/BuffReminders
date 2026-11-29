@@ -134,7 +134,7 @@
 ---@field clickItem? fun(): number? Item that the click uses on the cast target. nil: the click casts castSpellID
 ---@field glowMode? GlowMode
 ---@field groupOnly? boolean Show only in a group
----@field suppressedByEntry? string Hide while the entry with this key shows
+---@field suppressedByEntry? string Hide while the entry with this key is visible, also while it is snoozed
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field castReady? fun(isRestricted: boolean): boolean?, number? For a caster of the class. false hides the missing
 ---reminder. The number is the seconds until ready
@@ -198,6 +198,7 @@
 ---the buff is satisfied. nil: the check does not apply
 ---@field getPetActions? fun(): PetAction[]? Replaces the pet actions of the click
 ---@field petSacrifice? PetSacrifice The player can sacrifice the pet for a buff
+---@field suppressedByEntry? string Hide while the entry with this key is visible, also while it is snoozed
 ---@field glowMode? GlowMode
 ---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
 ---@field showWhenPresent? boolean Show the icon while the buff is on the player, not while it is missing
@@ -213,7 +214,6 @@
 ---@class PetSacrifice
 ---@field spellID number
 ---@field auraIDs number[] Buffs that the sacrifice gives
----@field reminderKey? string Self-buff reminder of the sacrifice. While it shows, it covers the missing pet
 
 -- Returns the end of a countdown that replaces the label, the sweep length, the progress text and an icon.
 ---@alias Countdown fun(): number?, number?, string?, number?
@@ -243,7 +243,7 @@
 ---@field consumableCategory? string Key of the item list in BR.ConsumableData.items that the bag scan reads. nil: no
 ---bag items
 ---@field freeConsumable? boolean Skip the content gates: the reminder shows wherever it is enabled
----@field suppressedByEntry? string Hide while the entry with this key shows
+---@field suppressedByEntry? string Hide while the entry with this key is visible, also while it is snoozed
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
 ---@field entryMode? EntryMode|fun(): EntryMode?
 ---@field entryWindow? EntryWindow

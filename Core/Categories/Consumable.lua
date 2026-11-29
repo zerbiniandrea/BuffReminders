@@ -165,9 +165,6 @@ local refresh = { visible = false, visibleNoReadyCheck = false, freeVisible = fa
 local handler = {
     list = BR.BuffData.buffTables.consumable,
     visibility = VisibleForEveryBuff,
-    -- suppressedByEntry. A "group" refresh skips this category, so a suppressed consumable can
-    -- show until the next full refresh.
-    runsAfter = { "presence" },
     prepare = function(ctx)
         local db = ctx.db
         refresh.visible = IsCategoryVisibleForContent("consumable")

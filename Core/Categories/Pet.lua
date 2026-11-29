@@ -13,7 +13,6 @@ local IsPlayerMounted = GameContext.IsMounted
 local IsPetDismountSuppressed = GameContext.IsPetDismountSuppressed
 local IsAuraSpellTrackable = BR.Restrictions.IsAuraSpellTrackable
 local UnitHasBuff = BR.Auras.Has
-local entries = Reminders.entries
 local playerClass = GameContext.PLAYER_CLASS
 local ipairs = ipairs
 
@@ -23,10 +22,6 @@ local ipairs = ipairs
 local function IsPetSacrificed(sacrifice, isAuraRestricted)
     if not IsPlayerSpellCached(sacrifice.spellID) then
         return false
-    end
-    local reminder = sacrifice.reminderKey and entries[sacrifice.reminderKey]
-    if reminder and reminder.visible then
-        return true
     end
     if isAuraRestricted then
         for _, id in ipairs(sacrifice.auraIDs) do
@@ -41,8 +36,6 @@ end
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.pet,
-    -- petSacrifice.reminderKey
-    runsAfter = { "self" },
     visibility = function()
         return IsCategoryVisibleForContent("pet") and not (IsPlayerMounted() or IsPetDismountSuppressed())
     end,

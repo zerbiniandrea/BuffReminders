@@ -246,8 +246,7 @@ local PET_HAPPINESS = {
 
 -- Demonic Sacrifice and its buffs: Burning Shadow, Fel Stamina, Touch of Fire, Fel Energy.
 ---@type PetSacrifice
-local DEMONIC_SACRIFICE =
-    { spellID = 18788, auraIDs = { 18789, 18790, 18791, 18792 }, reminderKey = "demonicSacrifice" }
+local DEMONIC_SACRIFICE = { spellID = 18788, auraIDs = { 18789, 18790, 18791, 18792 } }
 -- Sacrifice buff -> summon spell of the sacrificed demon.
 local SACRIFICED_DEMON = { [18789] = 688, [18790] = 691, [18791] = 712, [18792] = 697 }
 -- Soul Link needs a live demon, so without Demonic Pact it excludes the sacrifice.
@@ -2648,6 +2647,7 @@ local BUFF_TABLES = {
             icons = { textures = { 136218 } }, -- Summon Imp
             requiresSpellID = 688, -- Summon Imp
             petSacrifice = DEMONIC_SACRIFICE,
+            suppressedByEntry = "demonicSacrifice",
             groupId = "pets",
             customCheck = function()
                 return not UnitExists("pet")
@@ -2662,6 +2662,7 @@ local BUFF_TABLES = {
             groupId = "pets",
             -- The setup reminder picks the demons, and a summon can cancel the sacrifice.
             petSacrifice = DEMONIC_SACRIFICE,
+            suppressedByEntry = "demonicSacrifice",
             customCheck = function()
                 local defaults = BR.profile.defaults
                 if defaults and defaults.warlockWrongDemon == false then
