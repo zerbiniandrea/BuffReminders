@@ -2148,20 +2148,27 @@ local function TrySetEntryExpiring(entry, remaining, lead, shouldGlow, nextSlack
     return false
 end
 
----Whether the action bar glow shows the reminder of a buff on the "glow" gate path. A spell counts as
----glowing only when the player knows it.
+---Whether the action bar glow shows the reminder of a buff on the "glow" gate path. Only a spell
+---that the player knows can glow, so a buff without one never shows, in either mode.
 ---@param buff BuffDef
 ---@return boolean
 function BuffGates.GlowShows(buff)
     local spellID = buff.spellID
-    local anyGlowing = false
-    if spellID then
-        for _, id in ipairs(AsSpellList(spellID)) do
-            if IsPlayerSpellCached(id) and GameContext.IsSpellGlowing(id) then
+    if not spellID or (buff.class and buff.class ~= playerClass) then
+        return false
+    end
+    local anyKnown, anyGlowing = false, false
+    for _, id in ipairs(AsSpellList(spellID)) do
+        if IsPlayerSpellCached(id) then
+            anyKnown = true
+            if GameContext.IsSpellGlowing(id) then
                 anyGlowing = true
                 break
             end
         end
+    end
+    if not anyKnown then
+        return false
     end
     local mode = buff.glowMode
     return (mode == "whenGlowing" and anyGlowing) or (mode == "whenNotGlowing" and not anyGlowing)
