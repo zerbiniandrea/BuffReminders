@@ -1650,7 +1650,7 @@ local function PredictShoutRemaining()
     return max(shoutExpiresAt - GetTime(), 0)
 end
 
--- The reminder shows only while the shout is castable, in combat too.
+-- By default the reminder shows only while the shout is castable, in combat too.
 -- The usable check includes talents that change the rage cost.
 ---@param isAuraRestricted boolean
 ---@return boolean
@@ -1662,7 +1662,11 @@ local function BattleShoutReady(isAuraRestricted)
         end
     end
     local castID = HighestKnownSpell(BATTLE_SHOUT)
-    return castID ~= nil and BR.BuffState.IsSpellUsable(castID)
+    if castID == nil then
+        return false
+    end
+    local defaults = BR.profile.defaults
+    return (defaults ~= nil and defaults.battleShoutWithoutRage == true) or BR.BuffState.IsSpellUsable(castID)
 end
 
 ---A single-target blessing rank that the level of the unit accepts.

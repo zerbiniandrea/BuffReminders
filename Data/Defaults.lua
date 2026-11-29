@@ -318,6 +318,7 @@ BR.defaults = {
             },
         }),
         -- thornsRequest is absent: nil means off.
+        -- battleShoutWithoutRage is absent: nil means off.
         righteousFuryShow = BR.ByClient({ retail = BR.NONE, forever = "tank" }),
         -- The armor that the icon shows and a click casts in each content row (WoW Forever), at most one.
         mageArmors = BR.ByClient({

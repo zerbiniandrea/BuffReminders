@@ -1322,6 +1322,27 @@ local SPECIAL_SECTIONS = {
         end,
     },
 
+    attackPower = BR.ByClient({
+        retail = BR.NONE,
+        forever = {
+            build = function(layout)
+                AddSpecialCheckbox(layout, {
+                    label = L["BuffPanel.BattleShoutWithoutRage"],
+                    get = function()
+                        return BR.Config.Get("defaults.battleShoutWithoutRage") == true
+                    end,
+                    tooltip = {
+                        title = L["BuffPanel.BattleShoutWithoutRage"],
+                        desc = L["BuffPanel.BattleShoutWithoutRage.Desc"],
+                    },
+                    onChange = function(checked)
+                        BR.Config.Set("defaults.battleShoutWithoutRage", checked)
+                    end,
+                })
+            end,
+        },
+    }),
+
     righteousFury = {
         build = function(layout)
             local drop = Components.Dropdown(body, {

@@ -125,6 +125,7 @@ local BR = ns
 ---accepts any aura
 ---@field thornsRequest? boolean A tank of another class sees a Thorns request reminder
 ---@field righteousFuryShow? "tank"|"always"
+---@field battleShoutWithoutRage? boolean The Battle Shout reminder ignores the rage cost
 ---@field mageArmors? table<string, table<string, boolean>> Content row -> the armor that the icon shows and the click
 ---casts, at most one (WoW Forever)
 ---@field textPositions? table<string, {zone: string, offsetX: number, offsetY: number}>
