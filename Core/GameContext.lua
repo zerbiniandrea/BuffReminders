@@ -838,15 +838,7 @@ end
 ---@param buff BuffDef
 ---@return boolean
 local function IsGlowTracked(buff)
-    if buff.enchantID or buff.customCheck or buff.glowMode == "disabled" then
-        return false
-    end
-    if buff.readyCheckMode then
-        local db = BR.profile
-        local overrides = db and db.readyCheckOnlyOverrides
-        return overrides ~= nil and overrides[buff.groupId or buff.key] == false
-    end
-    return true
+    return not (buff.enchantID or buff.customCheck or (buff.glowMode or "disabled") == "disabled")
 end
 
 ---Add the spell IDs of the buff to the glow registry, if the buff qualifies.
@@ -880,11 +872,5 @@ function GameContext.RebuildGlowRegistry()
         RegisterGlowBuff(buff, "custom")
     end
 end
-
-BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
-    if path == "readyCheckOnlyOverrides" or path:find("^readyCheckOnlyOverrides%.") then
-        GameContext.RebuildGlowRegistry()
-    end
-end)
 
 BR.GameContext = GameContext

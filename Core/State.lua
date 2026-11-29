@@ -3225,7 +3225,7 @@ local function RefreshCustom(isAuraRestricted, hideExpiring)
         local entry = GetOrCreateEntry(buff.key, "custom", i)
 
         local trackable = IsAuraTrackable(buff)
-        local glowMode = buff.glowMode or "whenGlowing"
+        local glowMode = buff.glowMode or "disabled"
         local useGlowFallback = isAuraRestricted and not trackable and glowMode ~= "disabled"
         local shouldProcess = (not isAuraRestricted or trackable or useGlowFallback)
             and IsBuffEnabled(buff.key)

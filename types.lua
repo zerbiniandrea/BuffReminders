@@ -284,7 +284,7 @@
 ---@field requireSpecId? number
 ---@field requireSpellKnown? boolean Show only when the player knows one of the tracked spells
 ---@field showWhenPresent? boolean Show the icon while the buff is on the player
----@field glowMode? GlowMode nil: "whenGlowing"
+---@field glowMode? GlowMode nil: "disabled"
 ---@field clickAction? ClickAction nil: cast the tracked spell
 ---@field castSpellID? number Spell that the click casts, when different from the tracked aura
 ---@field castMacro? string Raw macro text of the click
