@@ -58,6 +58,10 @@ local GameContext = BR.GameContext
 local AsSpellList = GameContext.Spells.AsList
 local IsPlayerSpellCached = GameContext.Spells.IsKnown
 local KnowsAnySpell = GameContext.Spells.KnowsAny
+local HasItemByMode = GameContext.Items.Has
+local FirstOwnedItem = GameContext.Items.FirstOwned
+local GetItemCountCached = GameContext.Items.Count
+local GetItemIconCached = GameContext.Items.Icon
 local GetCurrentContentType = GameContext.GetContentType
 local GetCurrentDifficultyKey = GameContext.GetDifficultyKey
 local GetDifficultyIDCached = GameContext.GetDifficultyID
@@ -212,9 +216,6 @@ end
 -- ============================================================================
 -- CACHED VALUES (invalidated by specific events)
 -- ============================================================================
-
----@type table<string, table<number, boolean>>
-local cachedItemOwnership = {}
 
 -- Keyed by rule.key. An unsettled answer stays uncached, because no event announces
 -- when an external loadout addon can answer.
@@ -632,75 +633,6 @@ function BuffGates.PassesReadyCheck(buff, db)
     return overrides ~= nil and overrides[buff.groupId or buff.key] == false
 end
 
----Check if player has an item equipped (slots 1-19)
----@param itemID number
----@return boolean
-local function HasItemEquipped(itemID)
-    for slot = 1, 19 do
-        if GetInventoryItemID("player", slot) == itemID then
-            return true
-        end
-    end
-    return false
-end
-
----Check if player has an item in bags (excludes equipped items)
----@param itemID number
----@return boolean
-local function HasItemInBags(itemID)
-    local ok, count = pcall(C_Item.GetItemCount, itemID)
-    if not ok or not count or count <= 0 then
-        return false
-    end
-    -- GetItemCount also counts an equipped copy.
-    if HasItemEquipped(itemID) then
-        count = count - 1
-    end
-    return count > 0
-end
-
--- owned: in the bags or equipped.
----@alias ItemMode "owned"|"equipped"|"bags"
-
----@param itemID number
----@param mode? ItemMode
----@return boolean
-local function HasItemByMode(itemID, mode)
-    mode = mode or "owned"
-    local byItem = cachedItemOwnership[mode]
-    if not byItem then
-        byItem = {}
-        cachedItemOwnership[mode] = byItem
-    end
-    local cached = byItem[itemID]
-    if cached ~= nil then
-        return cached
-    end
-    local result
-    if mode == "equipped" then
-        result = HasItemEquipped(itemID)
-    elseif mode == "bags" then
-        result = HasItemInBags(itemID)
-    else -- "owned" (default)
-        local ok, count = pcall(C_Item.GetItemCount, itemID)
-        result = (ok and count ~= nil and count > 0) or HasItemEquipped(itemID)
-    end
-    byItem[itemID] = result
-    return result
-end
-
----@param items number|number[]
----@param mode? ItemMode
----@return number? itemID The first item in list order that the player has
-local function FirstOwnedItem(items, mode)
-    for _, itemID in ipairs(AsSpellList(items)) do
-        if HasItemByMode(itemID, mode) then
-            return itemID
-        end
-    end
-    return nil
-end
-
 ---Where a custom buff looks for its items. With no item check, the click still
 ---needs an item that the player has.
 ---@param buff CustomBuff
@@ -713,51 +645,6 @@ local function CustomItemMode(buff)
         return "bags"
     end
     return "owned"
-end
-
----@type table<number, number>
-local cachedItemCounts = {}
-
----Item count of the player, charges included. A charge change in the same slot fires
----no bag event, so a caller must read a charged item live.
----@param itemID number
----@param live? boolean skip the cache
----@return number
-local function GetItemCountCached(itemID, live)
-    if not live then
-        local count = cachedItemCounts[itemID]
-        if count ~= nil then
-            return count
-        end
-    end
-    local ok, c = pcall(C_Item.GetItemCount, itemID, false, true)
-    if ok and c then
-        if not live then
-            cachedItemCounts[itemID] = c
-        end
-        return c
-    end
-    -- A failed read stays uncached, so the next refresh retries.
-    return 0
-end
-
----@type table<number, number>
-local cachedItemIcons = {}
-
----@param itemID number
----@return number?
-local function GetItemIconCached(itemID)
-    local icon = cachedItemIcons[itemID]
-    if icon then
-        return icon
-    end
-    -- pcall: the ID is user-entered and an invalid ID can throw.
-    local ok, fileID = pcall(C_Item.GetItemIconByID, itemID)
-    if ok and fileID then
-        cachedItemIcons[itemID] = fileID
-        return fileID
-    end
-    return nil
 end
 
 -- ============================================================================
@@ -3729,11 +3616,7 @@ function Reminders.InvalidatePermanentEnchantCache()
     wipe(cachedPermanentEnchants)
 end
 
-function Reminders.InvalidateItemCache()
-    cachedItemOwnership = {}
-    cachedItemCounts = {}
-    cachedItemIcons = {}
-end
+Reminders.InvalidateItemCache = GameContext.Items.Invalidate
 
 ---Aura spell of the consumable the player runs now, or nil when none is up.
 ---@param category string Consumable category
@@ -3749,38 +3632,7 @@ end
 Reminders.IsTrackingActive = GameContext.Spells.IsTrackingActive
 Reminders.IsSpellUsable = GameContext.Spells.IsUsable
 
-do
-    local GetItemCooldown = C_Item.GetItemCooldown
-    ---@type table<number, number> Item ID -> GetTime() at which the item is ready
-    local cachedItemReadyAt = {}
-
-    ---false while cooldowns are secret, so a reminder fails closed.
-    ---@param itemID number
-    ---@return boolean
-    function Reminders.IsItemOffCooldown(itemID)
-        if CooldownsRestricted() then
-            return false
-        end
-        local readyAt = cachedItemReadyAt[itemID]
-        if readyAt == nil then
-            local ok, start, duration = pcall(GetItemCooldown, itemID)
-            start, duration = ok and Plain(start) or nil, ok and Plain(duration) or nil
-            if not start or not duration then
-                return false
-            end
-            readyAt = duration > 0 and start + duration or 0
-            cachedItemReadyAt[itemID] = readyAt
-        end
-        return readyAt <= GetTime()
-    end
-
-    ---@return boolean held Whether the cache held data
-    function Reminders.InvalidateItemCooldownCache()
-        local held = next(cachedItemReadyAt) ~= nil
-        wipe(cachedItemReadyAt)
-        return held
-    end
-end
+Reminders.IsItemOffCooldown = GameContext.Items.IsOffCooldown
 
 -- ============================================================================
 -- ALLY CACHE PRUNING
@@ -3858,7 +3710,7 @@ BR.StateHelpers = {
     IsBuffEnabled = IsBuffEnabled,
     IsPlayerSpellCached = IsPlayerSpellCached,
     GetItemCountCached = GetItemCountCached,
-    HasItemInBags = HasItemInBags,
+    HasItemInBags = GameContext.Items.HasInBags,
     FirstOwnedItem = FirstOwnedItem,
     CustomItemMode = CustomItemMode,
     IsPlayerTank = IsPlayerTank,
@@ -3880,8 +3732,6 @@ BR.GameContext.RegisterCache("auraTrackable", Reminders.InvalidateAuraTrackableC
 BR.GameContext.RegisterCache("tank", Reminders.InvalidateTankCache)
 BR.GameContext.RegisterCache("subgroup", Reminders.InvalidateSubgroupCache)
 BR.GameContext.RegisterCache("allies", Reminders.PruneAllyCaches)
-BR.GameContext.RegisterCache("item", Reminders.InvalidateItemCache)
 BR.GameContext.RegisterCache("permanentEnchant", Reminders.InvalidatePermanentEnchantCache)
 BR.GameContext.RegisterCache("loadout", Reminders.InvalidateLoadoutCache)
-BR.GameContext.RegisterCache("itemCooldown", Reminders.InvalidateItemCooldownCache)
 BR.GameContext.RegisterCache("foreignAura", Reminders.InvalidateForeignAuraCache)
