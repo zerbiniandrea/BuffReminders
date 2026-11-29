@@ -25,6 +25,7 @@ local BuffBeneficiaries = BR.BuffBeneficiaries
 local SpecBeneficiaries = BR.SpecBeneficiaries
 
 local GetUnitAuraBySpellID = C_UnitAuras.GetUnitAuraBySpellID
+local GetPlayerAuraBySpellID = C_UnitAuras.GetPlayerAuraBySpellID
 local GetTime = GetTime
 local UnitIsUnit = UnitIsUnit
 local ipairs = ipairs
@@ -218,6 +219,77 @@ local function Has(unit, spellIDs)
     end
 
     return false, nil, nil
+end
+
+---The aura of the first spell ID on the unit that GetUnitAuraBySpellID finds. The fields are
+---unsanitized. Unlike Has, it records no instance for the group payload filter.
+---@param unit string
+---@param spellIDs SpellID
+---@return table? auraData
+---@return number? queriedID The ID of the list that matched
+local function Find(unit, spellIDs)
+    if type(spellIDs) == "number" then
+        local auraData = GetUnitAuraBySpellID(unit, spellIDs)
+        if auraData then
+            return auraData, spellIDs
+        end
+        return nil
+    end
+    for _, id in ipairs(spellIDs) do
+        local auraData = GetUnitAuraBySpellID(unit, id)
+        if auraData then
+            return auraData, id
+        end
+    end
+    return nil
+end
+
+---Find on the player through GetPlayerAuraBySpellID, which matches the exact rank ID.
+---@param spellIDs SpellID
+---@return table? auraData
+---@return number? queriedID The ID of the list that matched
+local function FindPlayer(spellIDs)
+    if type(spellIDs) == "number" then
+        local auraData = GetPlayerAuraBySpellID(spellIDs)
+        if auraData then
+            return auraData, spellIDs
+        end
+        return nil
+    end
+    for _, id in ipairs(spellIDs) do
+        local auraData = GetPlayerAuraBySpellID(id)
+        if auraData then
+            return auraData, id
+        end
+    end
+    return nil
+end
+
+-- One iterator per filter, so a scan allocates no closure.
+---@type table<string, fun(unit: string, index: integer): integer?, table?>
+local eachIterators = {}
+
+---Iterate the auras of a unit that pass the filter, as index and aura. In a restricted
+---context, the loop yields nothing.
+---@param unit string
+---@param filter string
+---@return fun(unit: string, index: integer): integer?, table?
+---@return string unit
+---@return integer index
+local function Each(unit, filter)
+    local iterator = eachIterators[filter]
+    if not iterator then
+        iterator = function(u, index)
+            index = index + 1
+            local auraData = AuraByIndex(u, index, filter)
+            if auraData then
+                return index, auraData
+            end
+            return nil
+        end
+        eachIterators[filter] = iterator
+    end
+    return iterator, unit, 0
 end
 
 ---Resolve the specific spell ID(s) the addon queries for this unit.
@@ -749,6 +821,9 @@ local function InvalidateTrackableCache()
 end
 
 Auras.Has = Has
+Auras.Find = Find
+Auras.FindPlayer = FindPlayer
+Auras.Each = Each
 Auras.ForeignCopy = ForeignCopy
 Auras.Lead = Lead
 Auras.CountMissing = CountMissingBuff

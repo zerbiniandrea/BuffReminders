@@ -224,7 +224,7 @@ local function ScanPoisonCategory(poisons, now)
         if isKnown then
             known = known + 1
         end
-        local auraData = C_UnitAuras.GetUnitAuraBySpellID("player", id)
+        local auraData = BR.Auras.Find("player", id)
         if auraData then
             -- A secret struct still means that the poison is applied. AuraField gives
             -- the timer only when the struct and its field are plain.

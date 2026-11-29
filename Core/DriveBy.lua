@@ -19,7 +19,7 @@ local AuraField = BR.Secret.AuraField
 local BuffBeneficiaries = BR.BuffBeneficiaries
 local ClassChoices = BR.ClassChoices
 local ChoiceCopy = ClassChoices.Copy
-local GetUnitAuraBySpellID = C_UnitAuras.GetUnitAuraBySpellID
+local FindAura = BR.Auras.Find
 
 local RANK_LEVELS = BR.SPELL_RANKS.levels
 local FitRank = BR.Ranks.Fit
@@ -120,7 +120,7 @@ local function TargetHasAura(auraIDs)
     if state == nil then
         state = NO_AURA
         for _, id in ipairs(auraIDs) do
-            local aura = GetUnitAuraBySpellID("target", id)
+            local aura = FindAura("target", id)
             if aura then
                 local source = AuraField(aura, "sourceUnit")
                 state = (source and Plain(UnitIsUnit(source, "player")) == true) and OWN_AURA or OTHER_AURA

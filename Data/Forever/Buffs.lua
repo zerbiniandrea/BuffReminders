@@ -10,7 +10,6 @@ local L = BR.L
 
 local floor = math.floor
 local max = math.max
-local AuraByIndex = BR.Secret.AuraByIndex
 local AuraField = BR.Secret.AuraField
 local Plain = BR.Secret.Plain
 local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
@@ -275,7 +274,7 @@ end
 ---@return number?
 local function SacrificedDemon()
     for auraID, summonID in pairs(SACRIFICED_DEMON) do
-        if C_UnitAuras.GetPlayerAuraBySpellID(auraID) then
+        if BR.Auras.FindPlayer(auraID) then
             return summonID
         end
     end
@@ -310,7 +309,7 @@ local function DemonSetupStep()
         -- Without Demonic Pact, the missing-demon reminder covers this state.
         return pact and "summon" or nil
     end
-    if IsSoulLinkFamily(familyID) and not C_UnitAuras.GetPlayerAuraBySpellID(SOUL_LINK_AURA) then
+    if IsSoulLinkFamily(familyID) and not BR.Auras.FindPlayer(SOUL_LINK_AURA) then
         return "link"
     end
     return nil
@@ -476,7 +475,7 @@ local SKYBORNE_AURAS = { 1259691, 1270893 } -- Attuned, Charged
 ---@return number? duration
 local function SkyborneAuraExpiration()
     for _, id in ipairs(SKYBORNE_AURAS) do
-        local aura = C_UnitAuras.GetUnitAuraBySpellID("player", id)
+        local aura = BR.Auras.Find("player", id)
         if aura then
             local exp = AuraField(aura, "expirationTime")
             if not exp or exp <= 0 then
@@ -939,14 +938,14 @@ local function RankBlockers(buff)
     end
     return function(unit)
         for _, blocker in ipairs(buff.blockers) do
-            if C_UnitAuras.GetUnitAuraBySpellID(unit, blocker[1]) then
+            if BR.Auras.Find(unit, blocker[1]) then
                 return blocker[2] >= CastPoints(unit)
             end
         end
         return false
     end, function(unit)
         for _, id in ipairs(buff.auraIDs) do
-            if C_UnitAuras.GetUnitAuraBySpellID(unit, id) then
+            if BR.Auras.Find(unit, id) then
                 return (RANK_POINTS[id] or 0) > CastPoints(unit)
             end
         end
@@ -1282,9 +1281,7 @@ local foreignAuraTypes = {}
 local function ScanPlayerAuraTypes()
     wipe(ownAuraTypes)
     wipe(foreignAuraTypes)
-    local i = 1
-    local aura = AuraByIndex("player", i, "HELPFUL")
-    while aura do
+    for _, aura in BR.Auras.Each("player", "HELPFUL") do
         local auraType = PALADIN_AURA_TYPE[AuraField(aura, "spellId")]
         if auraType then
             local source = AuraField(aura, "sourceUnit")
@@ -1298,8 +1295,6 @@ local function ScanPlayerAuraTypes()
                 end
             end
         end
-        i = i + 1
-        aura = AuraByIndex("player", i, "HELPFUL")
     end
     PruneOtherPaladinAuras()
 end
@@ -1616,7 +1611,7 @@ local function ShoutExpiresAt(isAuraRestricted)
     end
     shoutExpiresAt = 0
     for _, id in ipairs(BATTLE_SHOUT) do
-        local aura = C_UnitAuras.GetPlayerAuraBySpellID(id)
+        local aura = BR.Auras.FindPlayer(id)
         if aura then
             local duration = Plain(aura.duration)
             if duration and duration > 0 then
@@ -1712,12 +1707,7 @@ local otherBlessings = {}
 ---@param auraIDs number[]
 ---@return boolean
 local function UnitHasAnyAura(unit, auraIDs)
-    for _, id in ipairs(auraIDs) do
-        if C_UnitAuras.GetUnitAuraBySpellID(unit, id) then
-            return true
-        end
-    end
-    return false
+    return BR.Auras.Find(unit, auraIDs) ~= nil
 end
 
 ---@class ScrollStat
@@ -1847,7 +1837,7 @@ local SLEEPING_BAG = {
 
 ---@return boolean
 local function IsRestingInBag()
-    return C_UnitAuras.GetUnitAuraBySpellID("player", SLEEPING_BAG.restingID) ~= nil
+    return BR.Auras.Find("player", SLEEPING_BAG.restingID) ~= nil
 end
 
 -- The Resting aura has no duration, so the rest starts when the addon first sees it.
@@ -1863,8 +1853,8 @@ local function SleepingBagRestEnd()
     if GameContext.GetPlayerLevel() >= GameContext.GetMaxExpansionLevel() then
         return nil
     end
-    local GetPlayerAura = C_UnitAuras.GetUnitAuraBySpellID
-    local resting = GetPlayerAura("player", SLEEPING_BAG.restingID)
+    local FindAura = BR.Auras.Find
+    local resting = FindAura("player", SLEEPING_BAG.restingID)
     if not resting then
         restInstanceID = nil
         return nil
@@ -1875,7 +1865,7 @@ local function SleepingBagRestEnd()
     end
     local lastStackAt = restStartedAt
     local stacks = 0
-    local rested = GetPlayerAura("player", SLEEPING_BAG.auraID)
+    local rested = FindAura("player", SLEEPING_BAG.auraID)
     if rested then
         stacks = max(rested.applications or 0, 1)
         -- Each stack refreshes the duration, so the aura start is the time of the last stack.
@@ -1975,10 +1965,10 @@ end
 ---@return CampStage? stage
 ---@return number? kitID The kit that the click uses at the camp stage
 local function ComputeCampStage()
-    local GetPlayerAura = C_UnitAuras.GetUnitAuraBySpellID
-    if GetPlayerAura("player", CAMP.nearbyID) then
+    local FindAura = BR.Auras.Find
+    if FindAura("player", CAMP.nearbyID) then
         for _, spellID in ipairs(CAMP.countdownIDs) do
-            if GetPlayerAura("player", spellID) then
+            if FindAura("player", spellID) then
                 return nil
             end
         end
@@ -2013,7 +2003,7 @@ end
 ---@return number? duration
 local function CampCountdownEnd()
     for _, spellID in ipairs(CAMP.countdownIDs) do
-        local aura = C_UnitAuras.GetUnitAuraBySpellID("player", spellID)
+        local aura = BR.Auras.Find("player", spellID)
         if aura and aura.duration and aura.duration > 0 then
             return aura.expirationTime, aura.duration
         end
@@ -2904,8 +2894,7 @@ local BUFF_TABLES = {
             end,
             countdown = CampCountdownEnd,
             customCheck = function(isAuraRestricted)
-                return CanRenewCamp(isAuraRestricted)
-                    and not C_UnitAuras.GetUnitAuraBySpellID("player", CAMP.benefitsID)
+                return CanRenewCamp(isAuraRestricted) and not BR.Auras.Find("player", CAMP.benefitsID)
             end,
             renewAuraID = CAMP.benefitsID,
             canRenew = CanRenewCamp,
@@ -2919,8 +2908,7 @@ local BUFF_TABLES = {
             clickItem = SLEEPING_BAG.itemID,
             countdown = SleepingBagRestEnd,
             customCheck = function(isAuraRestricted)
-                return CanPlaceSleepingBag(isAuraRestricted)
-                    and not C_UnitAuras.GetUnitAuraBySpellID("player", SLEEPING_BAG.auraID)
+                return CanPlaceSleepingBag(isAuraRestricted) and not BR.Auras.Find("player", SLEEPING_BAG.auraID)
             end,
             renewAuraID = SLEEPING_BAG.auraID,
             canRenew = CanPlaceSleepingBag,
