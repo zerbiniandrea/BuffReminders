@@ -729,7 +729,9 @@ function BuffGates.PassesGate(buff, category, ctx)
         return false
     end
 
-    -- A utility chore reads no aura. A casterCheck replaces the aura read for the caster class.
+    -- Utility skips the trackability check. Its chore checks read no aura, and its renew warning
+    -- reads an aura that can read as absent in a restricted context.
+    -- A casterCheck replaces the aura read for the caster class.
     if not ctx.restricted or category == "utility" or (buff.casterCheck and buff.class == playerClass) then
         return true, "detect"
     end
@@ -1690,34 +1692,6 @@ CategoryHandlers.self = {
     end,
 }
 
--- Chores (drop a table, repair gear): class-gated and driven by customCheck. A chore
--- with renewAuraID also warns before its aura ends. Chores never depend on group state.
-CategoryHandlers.utility = {
-    list = UtilityBuffs,
-    ---@param buff UtilityBuff
-    gate = function(buff)
-        return not buff.class or buff.class == playerClass
-    end,
-    ---@param buff UtilityBuff
-    detect = function(buff, ctx, out)
-        local isAuraRestricted = ctx.restricted
-        -- A running countdown shows the reminder, whatever customCheck answers.
-        if buff.countdown and not isAuraRestricted then
-            out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = buff.countdown()
-        end
-        if out.countdownEnd or not buff.customCheck or buff.customCheck(isAuraRestricted) then
-            out.state = "missing"
-        else
-            out.state = "present"
-            if buff.renewAuraID and ExpiryWanted(buff) and (not buff.canRenew or buff.canRenew(isAuraRestricted)) then
-                local _, duration
-                _, out.remaining, _, duration = UnitHasBuff("player", buff.renewAuraID)
-                out.lead = Lead.Of(duration, ctx.threshold, ctx.floor, ctx.share)
-            end
-        end
-    end,
-}
-
 do
     ---@class PresenceScratch
     ---@field isOwnCaster boolean
@@ -2074,6 +2048,42 @@ CategoryHandlers.loadout = {
 -- the next full refresh.
 ---@type CategoryName[]
 local REFRESH_ORDER = { "raid", "self", "utility", "presence", "targeted", "pet", "consumable", "custom", "loadout" }
+
+---Register the handler of a category. A category file calls it once, at load.
+---@param category CategoryName
+---@param handler CategoryHandler
+function Reminders.RegisterCategory(category, handler)
+    if CategoryHandlers[category] then
+        error("Reminders: category '" .. tostring(category) .. "' is already registered", 2)
+    end
+    for _, known in ipairs(REFRESH_ORDER) do
+        if known == category then
+            CategoryHandlers[category] = handler
+            return
+        end
+    end
+    error("Reminders: unknown category '" .. tostring(category) .. "'", 2)
+end
+
+---Raise an error that names each category without a handler.
+---Call it after every file loads: Refresh indexes the handler of each category.
+function Reminders.AssertCategoriesRegistered()
+    local missing
+    for _, category in ipairs(REFRESH_ORDER) do
+        if not CategoryHandlers[category] then
+            missing = (missing and missing .. ", " or "") .. category
+        end
+    end
+    if missing then
+        error("Reminders: no handler registered for " .. missing)
+    end
+end
+
+---The engine helpers that a category handler calls.
+---@class CategoryAPI
+Reminders.CategoryAPI = {
+    ExpiryWanted = ExpiryWanted,
+}
 
 ---@param category CategoryName
 ---@param handler CategoryHandler

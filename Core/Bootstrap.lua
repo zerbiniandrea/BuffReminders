@@ -168,6 +168,7 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
         end
     end)
 
-    -- Last, so that a missing cache registration cannot stop the setup above.
+    -- Last, so that a missing registration cannot stop the setup above.
     BR.GameContext.AssertCachesRegistered()
+    BR.Reminders.AssertCategoriesRegistered()
 end)

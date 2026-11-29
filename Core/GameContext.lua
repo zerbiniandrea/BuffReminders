@@ -52,6 +52,9 @@ local glowSpellToBuff = {}
 
 local GameContext = {}
 
+---The class file name of the player. Constant for the session.
+GameContext.PLAYER_CLASS = playerClass
+
 -- ============================================================================
 -- GROUP
 -- ============================================================================
