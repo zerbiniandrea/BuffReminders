@@ -283,24 +283,37 @@
 ---@field expirationThreshold? number Expiration threshold in minutes. 0: off
 ---@field loadConditions? LoadConditions Content visibility. nil: show everywhere
 
----A loadout reminder that the user defines. It shows when the setup of the player does not
----match the rule for the current content. BR.profile.loadoutReminders stores the rules, and
----BR.BuffData.buffTables.loadout mirrors them at runtime.
----@class LoadoutRule
+---@alias LoadoutRequire "gear"|"talent"|"loadout"
+
+---@class LoadoutRuleBase
 ---@field key string
 ---@field name string
----@field require "gear"|"talent"|"loadout"
 ---@field overlayText? string
 ---@field icon? number Fallback file ID of the icon, when no live icon resolves
----@field gear? { setID: number, name?: string } For require == "gear"
----@field spellID? number Talent spell, for require == "talent"
----@field specID? number Spec binding, for require == "talent" or "loadout"
----@field character? string Character binding ("Name - Realm"), for require == "gear" or "loadout"
 ---@field class? ClassName Class of the character that made the rule. It sets the color of the binding label
----@field loadout? { name: string, configID?: number, source?: "tlex" } For require == "loadout". "tlex": a Talent
----Loadout Ex entry
 ---@field when? LoadoutWhen nil: everywhere
 ---@field clickToFix? boolean A click equips the set, loads the loadout, or opens the talent UI
+
+---@class LoadoutRule.Gear: LoadoutRuleBase
+---@field require "gear"
+---@field gear? { setID: number, name?: string }
+---@field character? string Character binding ("Name - Realm")
+
+---@class LoadoutRule.Talent: LoadoutRuleBase
+---@field require "talent"
+---@field spellID? number
+---@field specID? number Spec binding
+
+---@class LoadoutRule.Loadout: LoadoutRuleBase
+---@field require "loadout"
+---@field specID? number Spec binding
+---@field character? string Character binding ("Name - Realm")
+---@field loadout? { name: string, configID?: number, source?: "tlex" } "tlex": a Talent Loadout Ex entry
+
+---A loadout reminder that the user defines. It shows when the setup of the player does not
+---match the rule for the current content. BR.profile.loadoutReminders stores the rules, and
+---BR.BuffData.buffTables.loadout mirrors them at runtime. A check of `require` narrows the variant.
+---@alias LoadoutRule LoadoutRule.Gear|LoadoutRule.Talent|LoadoutRule.Loadout
 
 ---Content scope for a loadout rule. `scope` is a content tier that the player sees.
 ---`instances` narrows the rule to dungeons or raids by name. nil or empty: any.

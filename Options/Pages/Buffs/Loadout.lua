@@ -27,6 +27,7 @@ local ACTION_BUTTON_WIDTH = 60
 local ACTION_BUTTON_HEIGHT = 22
 local ACTION_BUTTON_GAP = 8
 
+---@type table<LoadoutRequire, string>
 local REQUIRE_LABELS = {
     gear = "Loadout.Require.Gear",
     talent = "Loadout.Require.Talent",
@@ -36,6 +37,7 @@ local REQUIRE_LABELS = {
 local SCOPE_LABELS = BR.Options.LoadoutScopeLabel
 
 ---One-line summary of a rule: requirement target + where it applies.
+---@param rule LoadoutRule
 local function FormatSummary(rule)
     local kind = L[REQUIRE_LABELS[rule.require] or "Loadout.Require.Gear"]
     local target
