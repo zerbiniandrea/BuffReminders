@@ -37,17 +37,6 @@ local ceil = math.ceil
 local format = string.format
 local tinsert = table.insert
 local tostring = tostring
-local IsSpellKnown = C_SpellBook.IsSpellKnown
-
--- The next call overwrites the shared buffer, so a caller must consume the result at once.
-local singleSpellBuf = {}
-local function AsSpellList(val)
-    if type(val) == "table" then
-        return val
-    end
-    singleSpellBuf[1] = val
-    return singleSpellBuf
-end
 
 -- Short tags on a loadout reminder icon, with a newline like "NO\nFLASK". The
 -- specific name renders below the icon.
@@ -66,6 +55,9 @@ local SpecBeneficiaries = BR.SpecBeneficiaries
 
 local TargetMemory = BR.TargetMemory
 local GameContext = BR.GameContext
+local AsSpellList = GameContext.Spells.AsList
+local IsPlayerSpellCached = GameContext.Spells.IsKnown
+local KnowsAnySpell = GameContext.Spells.KnowsAny
 local GetCurrentContentType = GameContext.GetContentType
 local GetCurrentDifficultyKey = GameContext.GetDifficultyKey
 local GetDifficultyIDCached = GameContext.GetDifficultyID
@@ -220,8 +212,6 @@ end
 -- ============================================================================
 -- CACHED VALUES (invalidated by specific events)
 -- ============================================================================
-
-local cachedSpellKnowledge = {}
 
 ---@type table<string, table<number, boolean>>
 local cachedItemOwnership = {}
@@ -586,29 +576,6 @@ local function IsPlayerTank()
         cachedPlayerTank = Plain(UnitGroupRolesAssigned("player")) == "TANK" or IsMainTank("player")
     end
     return cachedPlayerTank
-end
-
----Check if player knows a spell (cached version of C_SpellBook.IsSpellKnown)
----@param spellID number
----@return boolean
-local function IsPlayerSpellCached(spellID)
-    if cachedSpellKnowledge[spellID] ~= nil then
-        return cachedSpellKnowledge[spellID]
-    end
-    local knows = IsSpellKnown(spellID)
-    cachedSpellKnowledge[spellID] = knows
-    return knows
-end
-
----@param spellIDs SpellID
----@return boolean
-local function KnowsAnySpell(spellIDs)
-    for _, id in ipairs(AsSpellList(spellIDs)) do
-        if IsPlayerSpellCached(id) then
-            return true
-        end
-    end
-    return false
 end
 
 -- Gates that a buff definition declares. One table, so that Reminders.lua stays below the 200-local limit.
@@ -3712,10 +3679,6 @@ function Reminders.InvalidateSubgroupCache()
     raidSubgroupsValid = false
 end
 
-function Reminders.InvalidateSpellCache()
-    cachedSpellKnowledge = {}
-end
-
 ---Get the cached off-hand enchant ID from the current refresh cycle
 ---@return number|nil
 function Reminders.GetOffHandEnchantID()
@@ -3783,79 +3746,8 @@ function Reminders.InvalidateLoadoutCache()
     cachedLoadoutState = {}
 end
 
-do
-    local GetNumTrackingTypes = C_Minimap and C_Minimap.GetNumTrackingTypes
-    local GetTrackingInfo = C_Minimap and C_Minimap.GetTrackingInfo
-    local GetTrackingTexture = GetTrackingTexture
-    local trackingActive ---@type boolean? nil = not read
-
-    -- A town type (banker, flight master) is not a spell and can stay on, so only a
-    -- spell type counts. A secret flag counts as active, so the reminder fails closed.
-    ---@return boolean
-    local function ReadTrackingActive()
-        if GetNumTrackingTypes and GetTrackingInfo then
-            local count = Plain(GetNumTrackingTypes())
-            -- An unreadable or empty list (before the minimap loads) is not proof of no tracking.
-            if not count or count == 0 then
-                return true
-            end
-            for i = 1, count do
-                -- Some builds return a table, others return name, texture, active, type, subType, spellID.
-                local info, _, active, trackingType, _, spellID = GetTrackingInfo(i)
-                if type(info) == "table" then
-                    active, trackingType, spellID = info.active, info.type, info.spellID
-                end
-                trackingType = Plain(trackingType)
-                local isSpell = trackingType == "spell" or (trackingType == nil and Plain(spellID) ~= nil)
-                if Plain(active) ~= false and isSpell then
-                    return true
-                end
-            end
-            return false
-        end
-        if GetTrackingTexture then
-            return GetTrackingTexture() ~= nil
-        end
-        return true
-    end
-
-    ---Whether a tracking spell is active (cached). true on a client with no tracking API.
-    ---@return boolean
-    function Reminders.IsTrackingActive()
-        if trackingActive == nil then
-            trackingActive = ReadTrackingActive()
-        end
-        return trackingActive
-    end
-
-    function Reminders.InvalidateTrackingCache()
-        trackingActive = nil
-    end
-end
-
-do
-    local IsSpellUsable = C_Spell.IsSpellUsable
-    ---@type table<number, boolean>
-    local cachedSpellUsable = {}
-
-    ---@param spellID number
-    ---@return boolean
-    function Reminders.IsSpellUsable(spellID)
-        local usable = cachedSpellUsable[spellID]
-        if usable == nil then
-            usable = IsSpellUsable(spellID) == true
-            cachedSpellUsable[spellID] = usable
-        end
-        return usable
-    end
-
-    ---@return boolean held Whether the cache held data
-    function Reminders.InvalidateSpellUsableCache()
-        local held = next(cachedSpellUsable) ~= nil
-        wipe(cachedSpellUsable)
-        return held
-    end
-end
+Reminders.IsTrackingActive = GameContext.Spells.IsTrackingActive
+Reminders.IsSpellUsable = GameContext.Spells.IsUsable
 
 do
     local GetItemCooldown = C_Item.GetItemCooldown
@@ -3985,14 +3877,11 @@ BR.StateHelpers = {
 BR.Reminders = Reminders
 
 BR.GameContext.RegisterCache("auraTrackable", Reminders.InvalidateAuraTrackableCache)
-BR.GameContext.RegisterCache("spell", Reminders.InvalidateSpellCache)
 BR.GameContext.RegisterCache("tank", Reminders.InvalidateTankCache)
 BR.GameContext.RegisterCache("subgroup", Reminders.InvalidateSubgroupCache)
 BR.GameContext.RegisterCache("allies", Reminders.PruneAllyCaches)
 BR.GameContext.RegisterCache("item", Reminders.InvalidateItemCache)
 BR.GameContext.RegisterCache("permanentEnchant", Reminders.InvalidatePermanentEnchantCache)
 BR.GameContext.RegisterCache("loadout", Reminders.InvalidateLoadoutCache)
-BR.GameContext.RegisterCache("tracking", Reminders.InvalidateTrackingCache)
-BR.GameContext.RegisterCache("spellUsable", Reminders.InvalidateSpellUsableCache)
 BR.GameContext.RegisterCache("itemCooldown", Reminders.InvalidateItemCooldownCache)
 BR.GameContext.RegisterCache("foreignAura", Reminders.InvalidateForeignAuraCache)

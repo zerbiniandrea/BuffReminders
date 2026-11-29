@@ -71,6 +71,7 @@ Core\Loadouts.lua
 Core\LoadoutActions.lua
 Core\Visibility.lua
 Core\ClassChoices.lua
+Core\GameContext\Spells.lua
 Core\Reminders.lua
 Core\State\Stances.lua
 Core\State\Pets.lua

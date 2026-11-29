@@ -848,7 +848,7 @@ local function RegisterGlowBuff(buff, category)
     if not IsGlowTracked(buff) then
         return
     end
-    for _, id in ipairs(BR.StateHelpers.AsSpellList(buff.spellID)) do
+    for _, id in ipairs(GameContext.Spells.AsList(buff.spellID)) do
         if id and id ~= 0 then
             glowSpellToBuff[id] = { buff = buff, category = category }
         end
