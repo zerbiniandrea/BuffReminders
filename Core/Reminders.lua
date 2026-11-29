@@ -62,7 +62,6 @@ local HasItemByMode = GameContext.Items.Has
 local FirstOwnedItem = GameContext.Items.FirstOwned
 local GetItemCountCached = GameContext.Items.Count
 local GetItemIconCached = GameContext.Items.Icon
-local SnapshotWeaponEnchants = GameContext.Weapons.Snapshot
 local HasWeaponEnchant = GameContext.Weapons.HasEnchant
 local GetWeaponEnchantRemaining = GameContext.Weapons.GetEnchantRemaining
 local GetTempWeaponEnchant = GameContext.Weapons.GetTempEnchant
@@ -3266,10 +3265,6 @@ function Reminders.Refresh(refreshMode)
     end
 
     BuildValidUnitCache()
-
-    if not groupOnly then
-        SnapshotWeaponEnchants()
-    end
 
     local isAuraRestricted = Reminders.IsRestricted()
     local ctx = refreshCtx

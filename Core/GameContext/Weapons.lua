@@ -2,8 +2,7 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Weapon enchant facts of the player: a per-refresh snapshot of the temporary
--- enchants and imbues, and the cached permanent enchants.
+-- Weapon enchant facts of the player.
 
 local AuraList = BR.Secret.AuraList
 local AuraField = BR.Secret.AuraField
@@ -25,9 +24,11 @@ local Weapons = {}
 ---@field offHandImbueID number? Poisons and shaman imbues. Always nil on a client with no imbue slot
 ---@field offHandImbueExpiration number?
 
--- Weapon enchants of the current refresh.
 ---@type WeaponEnchantSnapshot
 local currentWeaponEnchants = {}
+-- A temporary enchant expires with no event, so a frame that asks reads the snapshot again.
+---@type number?
+local snapshotTime
 
 ---@param enchantID number|table<number, true> One enchant ID, or a set of accepted IDs
 ---@param id number?
@@ -65,9 +66,15 @@ do
     end
 end
 
----Read the weapon enchants of both hands into the snapshot that the getters answer from.
-function Weapons.Snapshot()
+---The weapon enchants of both hands, read at most once per frame.
+---@return WeaponEnchantSnapshot
+local function Current()
     local we = currentWeaponEnchants
+    local now = GetTime()
+    if snapshotTime == now then
+        return we
+    end
+    snapshotTime = now
     if ReadWeaponEnchantSlots then
         local mhTemp, mhTempExp, mhImbue, mhImbueExp = ReadWeaponEnchantSlots(Enum.WeaponSlot.MainHand)
         local ohTemp, ohTempExp, ohImbue, ohImbueExp = ReadWeaponEnchantSlots(Enum.WeaponSlot.OffHand)
@@ -90,14 +97,15 @@ function Weapons.Snapshot()
         we.offHandTempID = hasOff and (offID or 0) or nil
         we.offHandTempExpiration = offExp
     end
+    return we
 end
 
----Whether either hand carries the enchant, from the snapshot.
+---Whether either hand carries the enchant.
 ---@param enchantID number|table<number, true> One enchant ID, or a set of accepted IDs
 ---@return boolean
 function Weapons.HasEnchant(enchantID)
-    return EnchantMatches(enchantID, currentWeaponEnchants.mainHandID)
-        or EnchantMatches(enchantID, currentWeaponEnchants.offHandID)
+    local we = Current()
+    return EnchantMatches(enchantID, we.mainHandID) or EnchantMatches(enchantID, we.offHandID)
 end
 
 ---Seconds left on a temporary weapon enchant, from whichever hand carries it.
@@ -105,21 +113,21 @@ end
 ---@param enchantID number|table<number, true> One enchant ID, or a set of accepted IDs
 ---@return number? remaining nil when neither hand carries the enchant
 function Weapons.GetEnchantRemaining(enchantID)
-    local expiration
-    if EnchantMatches(enchantID, currentWeaponEnchants.mainHandID) then
-        expiration = currentWeaponEnchants.mainHandExpiration
-    elseif EnchantMatches(enchantID, currentWeaponEnchants.offHandID) then
-        expiration = currentWeaponEnchants.offHandExpiration
+    local we, expiration = Current(), nil
+    if EnchantMatches(enchantID, we.mainHandID) then
+        expiration = we.mainHandExpiration
+    elseif EnchantMatches(enchantID, we.offHandID) then
+        expiration = we.offHandExpiration
     end
     return expiration and expiration / 1000 or nil
 end
 
----The enchant in the temporary slot of a weapon, from the snapshot.
+---The enchant in the temporary slot of a weapon.
 ---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
 ---@return number? tempID 0 when the legacy API reports an enchant with no ID
 ---@return number? remaining seconds
 function Weapons.GetTempEnchant(slot)
-    local we = currentWeaponEnchants
+    local we = Current()
     local id, exp
     if slot == INVSLOT_MAINHAND then
         id, exp = we.mainHandTempID, we.mainHandTempExpiration
@@ -129,18 +137,18 @@ function Weapons.GetTempEnchant(slot)
     return id, exp and exp / 1000 or nil
 end
 
----The off-hand enchant ID, from the snapshot.
+---The off-hand enchant ID.
 ---@return number|nil
 function Weapons.GetOffHandEnchantID()
-    return currentWeaponEnchants.offHandID
+    return Current().offHandID
 end
 
----The imbue on a weapon slot, from the snapshot. Always nil on a client with no imbue slot.
+---The imbue on a weapon slot. Always nil on a client with no imbue slot.
 ---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
 ---@return number? imbueID
 ---@return number? remaining seconds
 function Weapons.GetImbue(slot)
-    local we = currentWeaponEnchants
+    local we = Current()
     local id, exp
     if slot == INVSLOT_MAINHAND then
         id, exp = we.mainHandImbueID, we.mainHandImbueExpiration
@@ -182,3 +190,6 @@ end
 BR.GameContext.Weapons = Weapons
 
 BR.GameContext.RegisterCache("permanentEnchant", InvalidatePermanentEnchantCache)
+BR.GameContext.RegisterCache("weaponEnchant", function()
+    snapshotTime = nil
+end)
