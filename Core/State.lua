@@ -1943,13 +1943,25 @@ end
 ---@field db BRProfile
 ---@field restricted boolean
 ---@field competitivePvP boolean
+---@field hideExpiring boolean
 ---@field visible boolean Content visibility of the category. true when the category checks it per buff
+---@field expiringGlow boolean
+---@field missingGlow boolean
+---@field threshold number Input of Lead.Of
+---@field floor number Input of Lead.Of
 
 ---@type GateContext
-local gateCtx = { db = BR.profile, restricted = false, competitivePvP = false, visible = false }
-
--- The categories whose refresh shows the "glow" path.
-BuffGates.GLOW_CATEGORIES = { self = true, presence = true, targeted = true, consumable = true, custom = true }
+local gateCtx = {
+    db = BR.profile,
+    restricted = false,
+    competitivePvP = false,
+    hideExpiring = false,
+    visible = false,
+    expiringGlow = true,
+    missingGlow = true,
+    threshold = 0,
+    floor = 0,
+}
 
 ---The checks that every buff of every category passes. The caller adds the checks of its category.
 ---@param buff BuffDef
@@ -1999,7 +2011,7 @@ function BuffGates.PassesGate(buff, category, ctx)
         return true, "detect"
     end
     local glowMode = buff.glowMode
-    if glowMode and glowMode ~= "disabled" and BuffGates.GLOW_CATEGORIES[category] then
+    if glowMode and glowMode ~= "disabled" then
         return true, "glow"
     end
     return false, "untracked"
@@ -2054,16 +2066,12 @@ local function SetEntryText(entry, overlayText, glowEnabled)
     entry.shouldGlow = glowEnabled
 end
 
----Get glow settings for a category
+---Load the glow settings and the warning lead inputs of a category into gateCtx.
 ---@param cat CategoryName
----@return boolean expiringGlow
----@return boolean missingGlow
----@return number threshold Seconds
----@return number floor Seconds of the pre-key threshold in an M0 dungeon, else 0
-local function GetCategoryGlowSettings(cat)
-    local expiringGlow = BR.Config.GetCategorySetting(cat, "showExpirationGlow") ~= false
-    local missingGlow = BR.Config.GetCategorySetting(cat, "showMissingGlow") ~= false
-    local threshold = (BR.Config.GetCategorySetting(cat, "expirationThreshold") or 15) * 60
+local function LoadCategoryGlow(cat)
+    gateCtx.expiringGlow = BR.Config.GetCategorySetting(cat, "showExpirationGlow") ~= false
+    gateCtx.missingGlow = BR.Config.GetCategorySetting(cat, "showMissingGlow") ~= false
+    gateCtx.threshold = (BR.Config.GetCategorySetting(cat, "expirationThreshold") or 15) * 60
     -- In an M0 dungeon (before a keystone goes in), the pre-key threshold forces a refresh.
     local defs = BR.profile and BR.profile.defaults
     Lead.share = (defs and defs.expirationShare or 25) / 100
@@ -2072,7 +2080,7 @@ local function GetCategoryGlowSettings(cat)
     if preKey > 0 and GetCurrentContentType() == "dungeon" and GetCurrentDifficultyKey() == "mythic" then
         floor = preKey * 60
     end
-    return expiringGlow, missingGlow, threshold, floor
+    gateCtx.floor = floor
 end
 
 -- Seconds until the earliest display change that no event announces, for example a
@@ -2172,6 +2180,97 @@ function BuffGates.GlowShows(buff)
     end
     local mode = buff.glowMode
     return (mode == "whenGlowing" and anyGlowing) or (mode == "whenNotGlowing" and not anyGlowing)
+end
+
+---@alias EmitState "missing"|"count"|"lowStock"|"present"|"glow"
+
+---The detected state of one buff. Detection fills it, and EmitEntry writes it to the entry and clears it.
+---@class EmitRecord
+---@field state? EmitState nil: the reminder does not show
+---@field remaining? number
+---@field lead? number Lead.Of of the copy that remaining reads
+---@field nextSlack? number
+---@field text? string Count text of a count state, else the overlay text in place of the text of the buff
+---@field icon? number|string Texture of a visible entry
+---@field stack? number Stack count of a visible entry
+---@field countdownEnd? number
+---@field countdownDuration? number
+---@field progressText? string
+---@field countdownIcon? number
+
+---@type EmitRecord
+local emitRecord = {}
+
+---Whether the expiring state of a present buff can show in this refresh.
+---@param buff BuffDef
+---@return boolean
+local function ExpiryWanted(buff)
+    return not buff.noExpirationGlow and not buff.showWhenPresent and not gateCtx.hideExpiring
+end
+
+local function ClearEmitRecord()
+    local out = emitRecord
+    out.state, out.remaining, out.lead, out.nextSlack, out.text, out.icon = nil, nil, nil, nil, nil, nil
+    out.stack, out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = nil, nil, nil, nil, nil
+end
+
+---Write emitRecord to the entry with the glow settings in gateCtx, then clear the record.
+---@param entry BuffStateEntry
+---@param buff BuffDef
+---@return boolean shown
+local function EmitEntry(entry, buff)
+    local out, ctx = emitRecord, gateCtx
+    local state, lead = out.state, out.lead
+    if buff.showWhenPresent and state ~= "glow" then
+        state, lead = state == "present" and "missing" or nil, nil
+    end
+    if state == "glow" then
+        if BuffGates.GlowShows(buff) then
+            SetEntryText(entry, buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText, ctx.missingGlow)
+        end
+    elseif state == "missing" then
+        local ready, readyIn
+        if buff.castReady then
+            ready, readyIn = buff.castReady(ctx.restricted)
+            if readyIn and readyIn > 0 then
+                NoteChangeIn(readyIn)
+            end
+        end
+        if ready ~= false then
+            local text = out.text or (buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText)
+            SetEntryText(entry, text, ctx.missingGlow)
+            if lead then
+                NoteTimedChange(out.remaining, lead, out.nextSlack)
+            end
+        end
+    elseif state == "count" or state == "lowStock" then
+        entry.visible = true
+        entry.displayType = "count"
+        entry.countText = out.text
+        entry.shouldGlow = ctx.missingGlow
+        if state == "lowStock" then
+            entry.glowKindOverride = "expiring"
+            -- A refill keeps the stone in its slot, so no bag event fires.
+            NoteChangeIn(CHARGE_RECHECK)
+        elseif lead then
+            NoteTimedChange(out.remaining, lead, out.nextSlack)
+        end
+    elseif state == "present" and ExpiryWanted(buff) then
+        TrySetEntryExpiring(entry, out.remaining, lead, ctx.expiringGlow, out.nextSlack)
+    end
+    local shown = entry.visible
+    if shown then
+        if out.icon then
+            entry.dynamicIcon = out.icon
+        end
+        if out.stack and out.stack > 1 then
+            entry.stackText = tostring(out.stack)
+        end
+        entry.countdownExpirationTime, entry.countdownDuration = out.countdownEnd, out.countdownDuration
+        entry.progressText, entry.countdownIcon = out.progressText, out.countdownIcon
+    end
+    ClearEmitRecord()
+    return shown
 end
 
 -- The members who lack a castOnMissing buff, by buff key. The click picks its
@@ -2713,9 +2812,12 @@ function BuffState.GetGroupRank(ranks)
 end
 
 -- Coverage category: the reminder counts how many group members miss the buff.
-local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, missingCountOnly)
+local function RefreshRaid(db, trackingMode, missingCountOnly)
     gateCtx.visible = IsCategoryVisibleForContent("raid")
-    local raidExGlow, raidMissGlow, raidThreshold, raidFloor = GetCategoryGlowSettings("raid")
+    LoadCategoryGlow("raid")
+    local out = emitRecord
+    local isAuraRestricted = gateCtx.restricted
+    local raidThreshold, raidFloor = gateCtx.threshold, gateCtx.floor
     local readSources = not isAuraRestricted and not GameContext.IsInCombat()
     for i, buff in ipairs(RaidBuffs) do
         local entry = GetOrCreateEntry(buff.key, "raid", i)
@@ -2743,7 +2845,7 @@ local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, mis
             and (buff.class ~= playerClass or requester or KnowsAnySpell(buff.castSpellID or buff.spellID))
         then
             local playerOnly = requester or scope.playerOnly or predicted ~= nil
-            local missing, total, minRemaining, choice, minLead, nextSlack
+            local missing, total, choice
             if predicted then
                 missing, total = predicted > 0 and 0 or 1, 1
                 if predicted > 0 then
@@ -2767,13 +2869,18 @@ local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, mis
                     )
                 end
                 if missing > 0 then
-                    entry.dynamicIcon = BR.Icons.GetBuffTexture(spellID)
+                    out.icon = BR.Icons.GetBuffTexture(spellID)
                 end
             elseif buff.classChoices then
-                missing, total, minRemaining, choice, minLead, nextSlack =
+                missing, total, out.remaining, choice, out.lead, out.nextSlack =
                     CountMissingClassChoice(buff, playerOnly, raidThreshold, raidFloor, missingUnits, readSources)
+                -- If a click casts a choice, the icon shows that choice.
+                if choice then
+                    local castID = BuffState.GetChoiceCast(buff) or buff.classChoices.castID(choice)
+                    out.icon = castID and BR.Icons.GetBuffTexture(castID) or nil
+                end
             else
-                missing, total, minRemaining, minLead, nextSlack = CountMissingBuff(
+                missing, total, out.remaining, out.lead, out.nextSlack = CountMissingBuff(
                     buff.spellID,
                     buff.key,
                     playerOnly,
@@ -2789,49 +2896,34 @@ local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, mis
             end
 
             if missing > 0 then
-                entry.visible = true
-                entry.displayType = "count"
-                local buffed = total - missing
-                entry.countText = (playerOnly or IsAlone()) and ""
-                    or (missingCountOnly and tostring(missing) or (buffed .. "/" .. total))
-                entry.shouldGlow = raidMissGlow
-                if minLead then
-                    NoteTimedChange(minRemaining, minLead, nextSlack)
-                end
-            elseif not hideExpiring then
-                TrySetEntryExpiring(entry, minRemaining, minLead, raidExGlow, nextSlack)
-            end
-            -- If a click casts a choice, the icon shows that choice.
-            if choice and entry.visible then
-                local castID = BuffState.GetChoiceCast(buff) or buff.classChoices.castID(choice)
-                if castID then
-                    entry.dynamicIcon = BR.Icons.GetBuffTexture(castID)
-                end
+                out.state = "count"
+                out.text = (playerOnly or IsAlone()) and ""
+                    or (missingCountOnly and tostring(missing) or ((total - missing) .. "/" .. total))
+            else
+                out.state = "present"
             end
         end
+        EmitEntry(entry, buff)
     end
 end
 
 -- The player's own buffs on themselves, weapon imbues included.
-local function RefreshSelf(isAuraRestricted, hideExpiring)
+local function RefreshSelf()
     gateCtx.visible = IsCategoryVisibleForContent("self")
-    local selfExGlow, selfMissGlow, selfThreshold, selfFloor = GetCategoryGlowSettings("self")
+    LoadCategoryGlow("self")
+    local out = emitRecord
     for i, buff in ipairs(SelfBuffs) do
         local entry = GetOrCreateEntry(buff.key, "self", i)
         local passes, path = BuffGates.PassesGate(buff, "self", gateCtx)
-        if passes then
-            if path == "glow" then
-                if BuffGates.GlowShows(buff) then
-                    SetEntryText(entry, buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText, selfMissGlow)
-                end
-            else
-                local shouldShow = ShouldShowSelfBuff(buff, false, isAuraRestricted)
-                -- showWhenPresent inverts the logic, for example Burning Rush shows while active.
-                local wantPresent = buff.showWhenPresent
-                local show = (wantPresent and shouldShow == false) or (not wantPresent and shouldShow)
-                if show then
-                    SetEntryText(entry, buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText, selfMissGlow)
-                elseif shouldShow == false and not wantPresent and not buff.noExpirationGlow and not hideExpiring then
+        if passes and path == "glow" then
+            out.state = "glow"
+        elseif passes then
+            local shouldShow = ShouldShowSelfBuff(buff, false, gateCtx.restricted)
+            if shouldShow then
+                out.state = "missing"
+            elseif shouldShow == false then
+                out.state = "present"
+                if ExpiryWanted(buff) then
                     -- A weapon imbue times out on the enchant, not on an aura.
                     local remaining, expiringCastID, duration
                     local auraID = buff.buffIdOverride or buff.spellID
@@ -2844,48 +2936,54 @@ local function RefreshSelf(isAuraRestricted, hideExpiring)
                     elseif auraID then
                         _, remaining, _, duration = UnitHasBuff("player", auraID)
                     end
-                    if
-                        TrySetEntryExpiring(entry, remaining, Lead.Of(duration, selfThreshold, selfFloor), selfExGlow)
-                        and expiringCastID
-                    then
-                        entry.dynamicIcon = BR.Icons.GetBuffTexture(expiringCastID)
-                    end
+                    out.remaining, out.lead = remaining, Lead.Of(duration, gateCtx.threshold, gateCtx.floor)
+                    out.icon = expiringCastID and BR.Icons.GetBuffTexture(expiringCastID) or nil
                 end
             end
         end
+        EmitEntry(entry, buff)
     end
 end
 
 -- Chores (drop a table, repair gear): class-gated and driven by customCheck. A chore
 -- with renewAuraID also warns before its aura ends.
-local function RefreshUtility(isAuraRestricted, hideExpiring)
+local function RefreshUtility()
     gateCtx.visible = IsCategoryVisibleForContent("utility")
-    local utilityExGlow, utilityMissGlow, utilityThreshold, utilityFloor = GetCategoryGlowSettings("utility")
+    LoadCategoryGlow("utility")
+    local out = emitRecord
+    local isAuraRestricted = gateCtx.restricted
     for i, buff in ipairs(UtilityBuffs) do
         local entry = GetOrCreateEntry(buff.key, "utility", i)
         if BuffGates.PassesGate(buff, "utility", gateCtx) and (not buff.class or buff.class == playerClass) then
             -- A running countdown shows the reminder, whatever customCheck answers.
-            local endsAt, sweepSeconds, progressText, icon
             if buff.countdown and not isAuraRestricted then
-                endsAt, sweepSeconds, progressText, icon = buff.countdown()
+                out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = buff.countdown()
             end
-            if endsAt or not buff.customCheck or buff.customCheck(isAuraRestricted) then
-                SetEntryText(entry, buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText, utilityMissGlow)
-                entry.countdownExpirationTime, entry.countdownDuration = endsAt, sweepSeconds
-                entry.progressText, entry.countdownIcon = progressText, icon
-            elseif buff.renewAuraID and not hideExpiring and (not buff.canRenew or buff.canRenew(isAuraRestricted)) then
-                local _, remaining, _, duration = UnitHasBuff("player", buff.renewAuraID)
-                local lead = Lead.Of(duration, utilityThreshold, utilityFloor)
-                TrySetEntryExpiring(entry, remaining, lead, utilityExGlow)
+            if out.countdownEnd or not buff.customCheck or buff.customCheck(isAuraRestricted) then
+                out.state = "missing"
+            else
+                out.state = "present"
+                if
+                    buff.renewAuraID
+                    and ExpiryWanted(buff)
+                    and (not buff.canRenew or buff.canRenew(isAuraRestricted))
+                then
+                    local _, duration
+                    _, out.remaining, _, duration = UnitHasBuff("player", buff.renewAuraID)
+                    out.lead = Lead.Of(duration, gateCtx.threshold, gateCtx.floor)
+                end
             end
         end
+        EmitEntry(entry, buff)
     end
 end
 
 -- Presence category: one group member with the buff satisfies the reminder.
-local function RefreshPresence(trackingMode, isAuraRestricted, hideExpiring)
+local function RefreshPresence(trackingMode)
     gateCtx.visible = IsCategoryVisibleForContent("presence")
-    local presExGlow, presMissGlow, presThreshold, presFloor = GetCategoryGlowSettings("presence")
+    LoadCategoryGlow("presence")
+    local out = emitRecord
+    local isAuraRestricted = gateCtx.restricted
     for i, buff in ipairs(PresenceBuffs) do
         local entry = GetOrCreateEntry(buff.key, "presence", i)
         local target = BuffTargets.Resolve(buff, "presence")
@@ -2905,7 +3003,7 @@ local function RefreshPresence(trackingMode, isAuraRestricted, hideExpiring)
         then
             -- The buff lives on the target, so a player-only scan never finds it.
             hasBuff, minRemaining, targetEntry, minLead, nextSlack =
-                HasPresenceBuff(buff.spellID, false, true, false, presThreshold, presFloor)
+                HasPresenceBuff(buff.spellID, false, true, false, gateCtx.threshold, gateCtx.floor)
             scanned = true
             TargetMemory.Observe(buff.key, hasBuff, targetEntry and targetEntry.name, targetEntry and targetEntry.class)
         end
@@ -2917,17 +3015,13 @@ local function RefreshPresence(trackingMode, isAuraRestricted, hideExpiring)
             HasCasterForBuff(buff.class, buff.levelRequired, buff.reach)
         )
         local passes, path = BuffGates.PassesGate(buff, "presence", gateCtx)
+        local noClick
         if passes and scope.show then
             if buff.casterCheck and buff.class == playerClass then
-                local text, noClick = buff.casterCheck(isAuraRestricted)
-                if text then
-                    SetEntryText(entry, text, presMissGlow)
-                    entry.noClick = noClick
-                end
+                out.text, noClick = buff.casterCheck(isAuraRestricted)
+                out.state = out.text and "missing" or nil
             elseif path == "glow" then
-                if BuffGates.GlowShows(buff) then
-                    SetEntryText(entry, buff.overlayText, presMissGlow)
-                end
+                out.state = "glow"
             else
                 -- copies = "own": for the caster class, count only the player's
                 -- own cast. That resolves the right target and keeps another
@@ -2939,35 +3033,31 @@ local function RefreshPresence(trackingMode, isAuraRestricted, hideExpiring)
                         scope.playerOnly,
                         isOwnCaster,
                         buff.reach == "party",
-                        presThreshold,
-                        presFloor
+                        gateCtx.threshold,
+                        gateCtx.floor
                     )
                 end
-                local canCast = true
-                if not hasBuff and buff.castReady then
-                    local ready, readyIn = buff.castReady(isAuraRestricted)
-                    canCast = ready ~= false
-                    if readyIn and readyIn > 0 then
-                        NoteChangeIn(readyIn)
-                    end
-                end
-                if not hasBuff and canCast then
-                    SetEntryText(entry, buff.overlayText, presMissGlow)
-                elseif not buff.noExpirationGlow and not hideExpiring then
-                    TrySetEntryExpiring(entry, minRemaining, minLead, presExGlow, nextSlack)
+                if hasBuff then
+                    out.state, out.remaining, out.lead, out.nextSlack = "present", minRemaining, minLead, nextSlack
+                else
+                    out.state = "missing"
                 end
             end
+        end
+        if EmitEntry(entry, buff) then
+            entry.noClick = noClick
         end
     end
 end
 
 -- Buffs the player keeps on units that the player picks.
-local function RefreshTargeted(trackingMode, hideExpiring)
+local function RefreshTargeted(trackingMode)
     gateCtx.visible = IsCategoryVisibleForContent("targeted")
     -- Targeted buffs sit on other units, so personal mode keeps the group scope.
     local scopeMode = trackingMode == "personal" and "all" or trackingMode
     local hidesOtherClasses = ModeHidesOtherClasses(trackingMode)
-    local targExGlow, targMissGlow, targThreshold, targFloor = GetCategoryGlowSettings("targeted")
+    LoadCategoryGlow("targeted")
+    local out = emitRecord
     for i, buff in ipairs(TargetedBuffs) do
         local entry = GetOrCreateEntry(buff.key, "targeted", i)
         local target = BuffTargets.Resolve(buff, "targeted")
@@ -2976,33 +3066,24 @@ local function RefreshTargeted(trackingMode, hideExpiring)
 
         if passes and scope.show and not (hidesOtherClasses and buff.class and buff.class ~= playerClass) then
             if path == "glow" then
-                if BuffGates.GlowShows(buff) then
-                    SetEntryText(entry, buff.overlayText, targMissGlow)
-                end
+                out.state = "glow"
             else
-                local shouldShow, remaining, lead, nextSlack
+                local shouldShow
                 if target == "tankOrSelf" then
-                    shouldShow, remaining, lead, nextSlack =
-                        TankOrSelfState(buff, scope.playerOnly, targThreshold, targFloor)
+                    shouldShow, out.remaining, out.lead, out.nextSlack =
+                        TankOrSelfState(buff, scope.playerOnly, gateCtx.threshold, gateCtx.floor)
                 else
-                    shouldShow, remaining, lead, nextSlack = AllyTargetState(buff, targThreshold, targFloor)
+                    shouldShow, out.remaining, out.lead, out.nextSlack =
+                        AllyTargetState(buff, gateCtx.threshold, gateCtx.floor)
                 end
-
-                local canCast = true
-                if shouldShow and buff.castReady then
-                    local ready, readyIn = buff.castReady()
-                    canCast = ready ~= false
-                    if readyIn and readyIn > 0 then
-                        NoteChangeIn(readyIn)
-                    end
-                end
-                if shouldShow and canCast then
-                    SetEntryText(entry, buff.overlayText, targMissGlow)
-                elseif shouldShow == false and not buff.noExpirationGlow and not hideExpiring then
-                    TrySetEntryExpiring(entry, remaining, lead, targExGlow, nextSlack)
+                if shouldShow then
+                    out.state, out.lead = "missing", nil
+                elseif shouldShow == false then
+                    out.state = "present"
                 end
             end
         end
+        EmitEntry(entry, buff)
     end
 end
 
@@ -3028,43 +3109,45 @@ local function IsPetSacrificed(sacrifice, isAuraRestricted)
 end
 
 -- Pet summon reminders. A summon has no duration, so nothing tracks expiration.
----@param isAuraRestricted boolean
-local function RefreshPet(isAuraRestricted)
+local function RefreshPet()
     gateCtx.visible = IsCategoryVisibleForContent("pet")
+    LoadCategoryGlow("pet")
+    local out = emitRecord
+    local isAuraRestricted = gateCtx.restricted
     local dismounted = not (GameContext.IsMounted() or GameContext.IsPetDismountSuppressed())
-    local _, petMissGlow = GetCategoryGlowSettings("pet")
     for i, buff in ipairs(PetBuffs) do
         local entry = GetOrCreateEntry(buff.key, "pet", i)
-        if
-            dismounted
-            and BuffGates.PassesGate(buff, "pet", gateCtx)
-            and not (buff.petSacrifice and IsPetSacrificed(buff.petSacrifice, isAuraRestricted))
-        then
-            local shouldShow = ShouldShowSelfBuff(buff, false, isAuraRestricted)
-            if shouldShow then
-                SetEntryText(entry, buff.overlayText, petMissGlow)
-                if buff.getPetActions then
-                    local actions = buff.getPetActions()
-                    if actions and #actions > 0 then
-                        entry.petActions = actions
-                    end
-                elseif buff.groupId == "pets" and BR.PetHelpers then
-                    local actions = BR.PetHelpers.GetPetActions(playerClass)
-                    if actions and #actions > 0 then
-                        entry.petActions = actions
-                    end
+        if dismounted then
+            local passes, path = BuffGates.PassesGate(buff, "pet", gateCtx)
+            if passes and not (buff.petSacrifice and IsPetSacrificed(buff.petSacrifice, isAuraRestricted)) then
+                if path == "glow" then
+                    out.state = "glow"
+                elseif ShouldShowSelfBuff(buff, false, isAuraRestricted) then
+                    out.state = "missing"
                 end
+            end
+        end
+        if EmitEntry(entry, buff) then
+            local actions
+            if buff.getPetActions then
+                actions = buff.getPetActions()
+            elseif buff.groupId == "pets" and BR.PetHelpers then
+                actions = BR.PetHelpers.GetPetActions(playerClass)
+            end
+            if actions and #actions > 0 then
+                entry.petActions = actions
             end
         end
     end
 end
 
-local function RefreshConsumables(db, hideExpiring)
+local function RefreshConsumables(db)
     gateCtx.visible = true
     local consumableVisible = IsCategoryVisibleForContent("consumable")
     -- Delve food ignores the consumable ready-check-only filter (still respects content gates)
     local consumableVisibleNoReadyCheck = IsCategoryVisibleForContent("consumable", true)
-    local consExGlow, consMissGlow, consThreshold, consFloor = GetCategoryGlowSettings("consumable")
+    LoadCategoryGlow("consumable")
+    local out = emitRecord
     local delveFoodOnly = db.defaults and db.defaults.delveFoodOnly and GameContext.IsInDelve()
     local freeMode = db.defaults and db.defaults.freeConsumableMode or "override"
     local freeVisible = freeMode == "override" and IsFreeConsumableVisible(db) or false
@@ -3081,13 +3164,14 @@ local function RefreshConsumables(db, hideExpiring)
             and not (delveFoodOnly and buff.key ~= "delveFood")
         then
             if path == "glow" then
-                if BuffGates.GlowShows(buff) then
-                    SetEntryText(entry, buff.overlayText, consMissGlow)
-                end
+                out.state = "glow"
             else
                 local shouldShow, remainingTime, activeSpellID, itemCount, auraDuration = ShouldShowConsumableBuff(buff)
+                if buff.countdown then
+                    out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = buff.countdown()
+                end
                 if shouldShow then
-                    SetEntryText(entry, buff.overlayText, consMissGlow)
+                    out.state = "missing"
                 elseif
                     buff.key == "healthstone"
                     and buff.itemMaxCharges
@@ -3095,45 +3179,29 @@ local function RefreshConsumables(db, hideExpiring)
                     and db.defaults
                     and db.defaults.healthstoneLowStock
                 then
-                    -- Healthstone low-stock check: charges left over a full
-                    -- stone, with the expiring glow, when at or below threshold
-                    local hsThreshold = db.defaults.healthstoneThreshold or 1
-                    if itemCount <= hsThreshold then
-                        entry.visible = true
-                        entry.displayType = "count"
-                        entry.countText = itemCount .. "/" .. buff.itemMaxCharges
-                        entry.shouldGlow = consMissGlow
-                        entry.glowKindOverride = "expiring"
-                        -- A refill keeps the stone in its slot, so no bag event fires.
-                        NoteChangeIn(CHARGE_RECHECK)
+                    if itemCount <= (db.defaults.healthstoneThreshold or 1) then
+                        out.state, out.text = "lowStock", itemCount .. "/" .. buff.itemMaxCharges
                     end
-                elseif not buff.noExpirationGlow and not hideExpiring then
-                    if
-                        TrySetEntryExpiring(
-                            entry,
-                            remainingTime,
-                            Lead.Of(auraDuration or buff.enchantDuration, consThreshold, consFloor),
-                            consExGlow
-                        )
-                    then
+                else
+                    out.state, out.remaining = "present", remainingTime
+                    if ExpiryWanted(buff) then
+                        out.lead = Lead.Of(auraDuration or buff.enchantDuration, gateCtx.threshold, gateCtx.floor)
                         if activeSpellID and type(buff.spellID) == "table" then
-                            entry.dynamicIcon = BR.Icons.GetBuffTexture(activeSpellID)
+                            out.icon = BR.Icons.GetBuffTexture(activeSpellID)
                         end
                     end
                 end
-                if entry.visible and buff.countdown then
-                    entry.countdownExpirationTime, entry.countdownDuration, entry.progressText, entry.countdownIcon =
-                        buff.countdown()
-                end
             end
         end
+        EmitEntry(entry, buff)
     end
 end
 
 -- User-defined buffs. They take the same path as self and pet buffs.
-local function RefreshCustom(hideExpiring)
+local function RefreshCustom()
     gateCtx.visible = true
-    local customExGlow, customMissGlow = GetCategoryGlowSettings("custom")
+    LoadCategoryGlow("custom")
+    local out = emitRecord
     for i, buff in ipairs(CustomBuffs) do
         local entry = GetOrCreateEntry(buff.key, "custom", i)
         local shouldProcess, path = BuffGates.PassesGate(buff, "custom", gateCtx)
@@ -3163,50 +3231,41 @@ local function RefreshCustom(hideExpiring)
             end
         end
 
-        if shouldProcess and path == "glow" then
-            if BuffGates.GlowShows(buff) then
-                SetEntryText(entry, buff.overlayText, customMissGlow)
+        if shouldProcess then
+            if itemIDs and buff.clickAction == "item" then
+                -- Same pick as the click: the first found item, else the first listed item.
+                out.icon = GetItemIconCached(foundItemID or AsSpellList(itemIDs)[1])
+                out.stack = foundItemID and GetItemCountCached(foundItemID) or 0
             end
-        elseif shouldProcess then
             -- Custom buffs track buffs the player receives, not casts.
-            local shouldShow = ShouldShowSelfBuff(buff, true)
-            local wantPresent = buff.showWhenPresent
-            local show = (wantPresent and shouldShow == false) or (not wantPresent and shouldShow)
-            if show then
-                SetEntryText(entry, buff.overlayText, customMissGlow)
-            elseif
-                shouldShow == false
-                and buff.expirationThreshold
-                and buff.expirationThreshold > 0
-                and not hideExpiring
-                and buff.spellID
-            then
-                local _, remaining, _, duration = UnitHasBuff("player", buff.spellID)
-                -- No proportional lead: the per-buff threshold is exact. An aura that
-                -- fits in it never warns.
-                local lead = buff.expirationThreshold * 60 ---@type number?
-                if duration and duration > 0 and duration <= lead then
-                    lead = nil
+            local shouldShow = path ~= "glow" and ShouldShowSelfBuff(buff, true)
+            if path == "glow" then
+                out.state = "glow"
+            elseif shouldShow then
+                out.state = "missing"
+            elseif shouldShow == false then
+                out.state = "present"
+                local threshold = buff.expirationThreshold
+                if threshold and threshold > 0 and buff.spellID and ExpiryWanted(buff) then
+                    local _, duration
+                    _, out.remaining, _, duration = UnitHasBuff("player", buff.spellID)
+                    -- No proportional lead: the per-buff threshold is exact. An aura that
+                    -- fits in it never warns.
+                    local lead = threshold * 60
+                    if not (duration and duration > 0 and duration <= lead) then
+                        out.lead = lead
+                    end
                 end
-                TrySetEntryExpiring(entry, remaining, lead, customExGlow)
             end
         end
-
-        entry.stackText = nil
-        if entry.visible and itemIDs and buff.clickAction == "item" then
-            -- Same pick as the click: the first found item, else the first listed item.
-            entry.dynamicIcon = GetItemIconCached(foundItemID or AsSpellList(itemIDs)[1])
-            local count = foundItemID and GetItemCountCached(foundItemID) or 0
-            if count > 1 then
-                entry.stackText = tostring(count)
-            end
-        end
+        EmitEntry(entry, buff)
     end
 end
 
 local function RefreshLoadout()
     gateCtx.visible = true
-    local _, loadoutMissGlow = GetCategoryGlowSettings("loadout")
+    LoadCategoryGlow("loadout")
+    local out = emitRecord
     local Loadouts = BR.Loadouts
     for i, rule in ipairs(LoadoutRules) do
         local entry = GetOrCreateEntry(rule.key, "loadout", i)
@@ -3226,10 +3285,11 @@ local function RefreshLoadout()
                 end
             end
             if not state.satisfied then
-                entry.dynamicIcon = state.icon
-                entry.subLabel = rule.name
-                SetEntryText(entry, LOADOUT_TAGS[rule.require] or rule.overlayText, loadoutMissGlow)
+                out.state, out.text, out.icon = "missing", LOADOUT_TAGS[rule.require] or rule.overlayText, state.icon
             end
+        end
+        if EmitEntry(entry, rule) then
+            entry.subLabel = rule.name
         end
     end
 end
@@ -3243,6 +3303,8 @@ function BuffState.Refresh(refreshMode)
     refreshMode = refreshMode or "full"
     local groupOnly = refreshMode == "group"
     nextTimedChangeIn = nil
+    -- A callback that threw in the previous refresh can leave the record filled.
+    ClearEmitRecord()
 
     -- Reset entries that will be recomputed this cycle.
     for _, entry in pairs(BuffState.entries) do
@@ -3305,26 +3367,26 @@ function BuffState.Refresh(refreshMode)
     local trackingMode = GetEffectiveTrackingMode(db)
     local missingCountOnly = db.showMissingCountOnly
     local isAuraRestricted = BuffState.IsRestricted()
-    local hideExpiring = isAuraRestricted and db.hideExpiringInCombat ~= false
     gateCtx.db = db
     gateCtx.restricted = isAuraRestricted
+    gateCtx.hideExpiring = isAuraRestricted and db.hideExpiringInCombat ~= false
     gateCtx.competitivePvP = IsInCompetitivePvP()
 
-    RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, missingCountOnly)
+    RefreshRaid(db, trackingMode, missingCountOnly)
     if not groupOnly then
         -- Self buffs run before presence so suppressedByEntry can read self entries.
-        RefreshSelf(isAuraRestricted, hideExpiring)
+        RefreshSelf()
         -- Chores never depend on group state, so a group refresh skips them.
-        RefreshUtility(isAuraRestricted, hideExpiring)
+        RefreshUtility()
     end
     -- A group refresh recomputes presence without consumable, so a consumable that a presence entry
     -- suppresses can overlap it until the next full refresh.
-    RefreshPresence(trackingMode, isAuraRestricted, hideExpiring)
-    RefreshTargeted(trackingMode, hideExpiring)
+    RefreshPresence(trackingMode)
+    RefreshTargeted(trackingMode)
     if not groupOnly then
-        RefreshPet(isAuraRestricted)
-        RefreshConsumables(db, hideExpiring)
-        RefreshCustom(hideExpiring)
+        RefreshPet()
+        RefreshConsumables(db)
+        RefreshCustom()
         -- Loadout detection reads no aura, but every restricted context blocks a gear or
         -- talent swap, so the reminder cannot be acted on there.
         if not isAuraRestricted then

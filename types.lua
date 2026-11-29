@@ -166,8 +166,8 @@
 ---@field noExpirationGlow? boolean
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
----@field castReady? fun(): boolean?, number? For the caster. false hides the missing reminder. The number is the
----seconds until ready
+---@field castReady? fun(isRestricted: boolean): boolean?, number? For the caster. false hides the missing
+---reminder. The number is the seconds until ready
 
 ---@class SelfBuff
 ---@field spellID? SpellID
