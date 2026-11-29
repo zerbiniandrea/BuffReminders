@@ -28,6 +28,7 @@ local SATISFIED_LOADOUT_STATE = { satisfied = true }
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.loadout,
+    userDefined = true,
     visibility = VisibleForEveryBuff,
     -- Loadout detection reads no aura, but every restricted context blocks a gear or
     -- talent swap, so the reminder cannot be acted on there.

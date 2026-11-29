@@ -145,6 +145,13 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
     return not hasBuff, lead and remaining, lead
 end
 
+---@class TargetedRefresh
+---@field scopeMode BuffTrackingMode
+---@field hidesOtherClasses boolean
+
+---@type TargetedRefresh
+local refresh = { scopeMode = "all", hidesOtherClasses = false }
+
 ---@class TargetedScratch
 ---@field scope TrackingScope
 
@@ -158,17 +165,17 @@ local handler = {
     prepare = function(ctx)
         local trackingMode = ctx.trackingMode
         -- Targeted buffs sit on other units, so personal mode keeps the group scope.
-        ctx.scopeMode = trackingMode == "personal" and "all" or trackingMode
-        ctx.hidesOtherClasses = TrackingMode.HidesOtherClasses(trackingMode)
+        refresh.scopeMode = trackingMode == "personal" and "all" or trackingMode
+        refresh.hidesOtherClasses = TrackingMode.HidesOtherClasses(trackingMode)
     end,
     resetScratch = function()
         scratch.scope = SCOPE_HIDDEN
     end,
     ---@param buff TargetedBuff
-    gate = function(buff, ctx)
-        local scope = GetTrackingScope(ctx.scopeMode, buff.class, ResolveTarget(buff, "targeted"), true)
+    gate = function(buff)
+        local scope = GetTrackingScope(refresh.scopeMode, buff.class, ResolveTarget(buff, "targeted"), true)
         scratch.scope = scope
-        return scope.show and not (ctx.hidesOtherClasses and buff.class and buff.class ~= playerClass)
+        return scope.show and not (refresh.hidesOtherClasses and buff.class and buff.class ~= playerClass)
     end,
     ---@param buff TargetedBuff
     detect = function(buff, ctx, out)

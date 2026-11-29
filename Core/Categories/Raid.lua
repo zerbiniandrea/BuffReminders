@@ -522,6 +522,13 @@ function RaidCategory.GetGroupCastSpellID(buff)
     return spellID, unit, group
 end
 
+---@class RaidRefresh
+---@field readSources boolean
+---@field missingCountOnly boolean
+
+---@type RaidRefresh
+local refresh = { readSources = false, missingCountOnly = false }
+
 ---@class RaidScratch
 ---@field missingUnits? string[]
 ---@field renew? RenewTargets
@@ -538,7 +545,8 @@ local handler = {
     groupRefresh = true,
     gateUntracked = true,
     prepare = function(ctx)
-        ctx.readSources = not ctx.restricted and not GameContext.IsInCombat()
+        refresh.readSources = not ctx.restricted and not GameContext.IsInCombat()
+        refresh.missingCountOnly = ctx.db.showMissingCountOnly
     end,
     onGroupAura = function(unit)
         -- Any aura change can add or remove a foreign copy, so the scan result of the unit is stale.
@@ -572,7 +580,7 @@ local handler = {
         local requester = buff.chatRequestSpell ~= nil and playerClass ~= buff.class
         scratch.scope, scratch.requester = scope, requester
         return scope.show
-            and (not requester or (ctx.readSources and ctx.db.requestBuffInChat == true))
+            and (not requester or (refresh.readSources and ctx.db.requestBuffInChat == true))
             and (not buff.requiresKnownSpell or requester or KnowsAnySpell(buff.castSpellID or buff.spellID))
             -- A caster who did not learn the buff yet cannot cast it.
             and (buff.class ~= playerClass or requester or KnowsAnySpell(buff.castSpellID or buff.spellID))
@@ -616,7 +624,7 @@ local handler = {
                 ctx.floor,
                 ctx.share,
                 missingUnits,
-                ctx.readSources
+                refresh.readSources
             )
             -- If a click casts a choice, the icon shows that choice.
             if choice then
@@ -643,7 +651,7 @@ local handler = {
         if missing > 0 then
             out.state = "count"
             out.text = (playerOnly or IsAlone()) and ""
-                or (ctx.missingCountOnly and tostring(missing) or ((total - missing) .. "/" .. total))
+                or (refresh.missingCountOnly and tostring(missing) or ((total - missing) .. "/" .. total))
         else
             out.state = "present"
         end

@@ -14,6 +14,11 @@ local playerClass = BR.GameContext.PLAYER_CLASS
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.utility,
+    -- A chore check reads no aura, and a renew warning reads an aura that can read as absent in a
+    -- restricted context.
+    skipsTrackability = function()
+        return true
+    end,
     ---@param buff UtilityBuff
     gate = function(buff)
         return not buff.class or buff.class == playerClass

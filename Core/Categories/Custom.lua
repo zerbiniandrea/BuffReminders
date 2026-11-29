@@ -45,6 +45,7 @@ local scratch = {}
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.custom,
+    userDefined = true,
     visibility = CategoryAPI.VisibleForEveryBuff,
     resetScratch = function()
         scratch.foundItemID = nil

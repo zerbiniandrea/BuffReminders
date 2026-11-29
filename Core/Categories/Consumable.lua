@@ -151,36 +151,49 @@ local function ShouldShowConsumableBuff(buff)
     return true, nil
 end
 
+---@class ConsumableRefresh
+---@field visible boolean
+---@field visibleNoReadyCheck boolean
+---@field freeVisible boolean
+---@field freeContentVisible boolean
+---@field delveFoodOnly? boolean
+
+---@type ConsumableRefresh
+local refresh = { visible = false, visibleNoReadyCheck = false, freeVisible = false, freeContentVisible = false }
+
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.consumable,
     visibility = VisibleForEveryBuff,
+    -- suppressedByEntry. A "group" refresh skips this category, so a suppressed consumable can
+    -- show until the next full refresh.
+    runsAfter = { "presence" },
     prepare = function(ctx)
         local db = ctx.db
-        ctx.consumableVisible = IsCategoryVisibleForContent("consumable")
+        refresh.visible = IsCategoryVisibleForContent("consumable")
         -- Delve food ignores the consumable ready-check-only filter (still respects content gates)
         local visibleNoReadyCheck = IsCategoryVisibleForContent("consumable", true)
-        ctx.consumableVisibleNoReadyCheck = visibleNoReadyCheck
-        ctx.delveFoodOnly = db.defaults and db.defaults.delveFoodOnly and GameContext.IsInDelve()
+        refresh.visibleNoReadyCheck = visibleNoReadyCheck
+        refresh.delveFoodOnly = db.defaults and db.defaults.delveFoodOnly and GameContext.IsInDelve()
         local freeMode = db.defaults and db.defaults.freeConsumableMode or "override"
-        ctx.freeVisible = freeMode == "override" and IsFreeConsumableVisible(db) or false
+        refresh.freeVisible = freeMode == "override" and IsFreeConsumableVisible(db) or false
         -- In follow mode, healthstones use consumable category content gates (without ready check)
-        ctx.freeContentVisible = freeMode == "follow" and visibleNoReadyCheck or false
+        refresh.freeContentVisible = freeMode == "follow" and visibleNoReadyCheck or false
     end,
     ---@param buff ConsumableBuff
-    gate = function(buff, ctx)
-        local catVisible = buff.ignoresReadyCheckFilter and ctx.consumableVisibleNoReadyCheck or ctx.consumableVisible
+    gate = function(buff)
+        local catVisible = buff.ignoresReadyCheckFilter and refresh.visibleNoReadyCheck or refresh.visible
         if
             not (
                 catVisible
-                or (ctx.freeVisible and IsFreeConsumable(buff))
-                or (buff.freeConsumable and ctx.freeContentVisible)
+                or (refresh.freeVisible and IsFreeConsumable(buff))
+                or (buff.freeConsumable and refresh.freeContentVisible)
             )
         then
             return false
         end
         return (not buff.casterClass or HasCasterForBuff(buff.casterClass))
-            and not (ctx.delveFoodOnly and buff.key ~= "delveFood")
+            and not (refresh.delveFoodOnly and buff.key ~= "delveFood")
     end,
     ---@param buff ConsumableBuff
     detect = function(buff, ctx, out)

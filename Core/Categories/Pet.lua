@@ -41,6 +41,8 @@ end
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.pet,
+    -- petSacrifice.reminderKey
+    runsAfter = { "self" },
     visibility = function()
         return IsCategoryVisibleForContent("pet") and not (IsPlayerMounted() or IsPetDismountSuppressed())
     end,

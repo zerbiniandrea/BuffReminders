@@ -18,8 +18,8 @@ local BR = ns
 ---@field sortOrder number                   -- Position within category for display ordering
 ---@field visible boolean
 ---@field displayType "count"|"text"|"expiring"
----@field countText string?                  -- "17/20" for raid buffs, "5m" for expiring consumables
----@field overlayText string?                -- "NO\nAURA" for non-raid
+---@field countText string?                  -- for example "17/20", or "5m" for an expiring buff
+---@field overlayText string?                -- for example "NO\nAURA"
 ---@field shouldGlow boolean
 ---@field countdownIcon number?            -- Icon that replaces the reminder icon while the countdown runs
 ---@field countdownExpirationTime number?   -- GetTime()-based end of a live countdown
@@ -29,8 +29,7 @@ local BR = ns
 ---@field petActions PetActionList?           -- Expanded pet summon actions
 ---@field dynamicIcon number|string|nil      -- Dynamic icon texture override, for example the next poison to cast
 ---@field glowKindOverride GlowKind?
----@field subLabel string?                    -- Wrapping label rendered below the icon (loadout reminders: the
----set/talent name)
+---@field subLabel string?                    -- Wrapping label rendered below the icon
 ---@field noClick boolean?                    -- The click casts nothing
 
 local ceil = math.ceil
@@ -63,24 +62,6 @@ local IsInCompetitivePvP = GameContext.IsInCompetitivePvP
 local IsAlone = GameContext.IsAlone
 local GetPlayerSpecId = GameContext.GetPlayerSpecId
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
-
-local RaidBuffs = BUFF_TABLES.raid
-local PresenceBuffs = BUFF_TABLES.presence
-local TargetedBuffs = BUFF_TABLES.targeted
-local SelfBuffs = BUFF_TABLES.self
-local PetBuffs = BUFF_TABLES.pet
-local Consumables = BUFF_TABLES.consumable
-local UtilityBuffs = BUFF_TABLES.utility
-
----@type (RaidBuff|PresenceBuff|TargetedBuff|SelfBuff|ConsumableBuff|UtilityBuff)[]
-local DynamicIconBuffs = {}
-for _, list in ipairs({ RaidBuffs, PresenceBuffs, TargetedBuffs, SelfBuffs, PetBuffs, Consumables, UtilityBuffs }) do
-    for _, buff in ipairs(list) do
-        if buff.icons and buff.icons.dynamic then
-            DynamicIconBuffs[#DynamicIconBuffs + 1] = buff
-        end
-    end
-end
 
 -- ============================================================================
 -- MODULE STATE
@@ -172,7 +153,7 @@ local Auras = BR.Auras
 local IsAuraTrackable = Auras.IsTrackable
 local TrackingMode = BR.TrackingMode
 
--- Gates that a buff definition declares. One table, so that Reminders.lua stays below the 200-local limit.
+-- Gates that a buff definition declares.
 local BuffGates = {}
 
 ---@param value any A value, or a function that reads it from a user setting
@@ -304,21 +285,12 @@ end
 ---@field competitivePvP boolean
 ---@field hideExpiring boolean
 ---@field trackingMode BuffTrackingMode
----@field missingCountOnly boolean
 ---@field visible boolean Content visibility of the category. true when the category checks it per buff
 ---@field expiringGlow boolean
 ---@field missingGlow boolean
 ---@field threshold number Input of Lead.Of
 ---@field floor number Input of Lead.Of
 ---@field share number Input of Lead.Of
----@field readSources boolean
----@field scopeMode BuffTrackingMode
----@field hidesOtherClasses boolean
----@field consumableVisible boolean
----@field consumableVisibleNoReadyCheck boolean
----@field freeVisible boolean
----@field freeContentVisible boolean
----@field delveFoodOnly? boolean
 
 ---@type RefreshContext
 local refreshCtx = {
@@ -327,29 +299,21 @@ local refreshCtx = {
     competitivePvP = false,
     hideExpiring = false,
     trackingMode = "all",
-    missingCountOnly = false,
     visible = false,
     expiringGlow = true,
     missingGlow = true,
     threshold = 0,
     floor = 0,
     share = 0.25,
-    readSources = false,
-    scopeMode = "all",
-    hidesOtherClasses = false,
-    consumableVisible = false,
-    consumableVisibleNoReadyCheck = false,
-    freeVisible = false,
-    freeContentVisible = false,
 }
 
 ---The checks that every buff of every category passes. The caller adds the checks of its category.
 ---@param buff BuffDef
----@param category CategoryName
+---@param handler CategoryHandler
 ---@param ctx RefreshContext
 ---@return boolean passes
 ---@return GatePath? path
-function BuffGates.PassesGate(buff, category, ctx)
+function BuffGates.PassesGate(buff, handler, ctx)
     if not IsBuffEnabled(GetBuffSettingKey(buff)) or not ctx.visible then
         return false
     end
@@ -383,10 +347,8 @@ function BuffGates.PassesGate(buff, category, ctx)
         return false
     end
 
-    -- Utility skips the trackability check. Its chore checks read no aura, and its renew warning
-    -- reads an aura that can read as absent in a restricted context.
-    -- A casterCheck replaces the aura read for the caster class.
-    if not ctx.restricted or category == "utility" or (buff.casterCheck and buff.class == playerClass) then
+    local skipsTrackability = handler.skipsTrackability
+    if not ctx.restricted or (skipsTrackability and skipsTrackability(buff)) then
         return true, "detect"
     end
     if IsAuraTrackable(buff) then
@@ -671,12 +633,16 @@ end
 ---The steps of one category in the refresh. A buff on the "glow" gate path skips detect.
 ---@class CategoryHandler
 ---@field list BuffDef[]
+---@field userDefined? true The list holds user data, which a profile change rebuilds
+---@field runsAfter? CategoryName[] Each category whose entries this category reads. Without the declaration,
+---the read can see the entries of the previous refresh
 ---@field groupRefresh? true A "group" refresh runs the category
 ---@field unrestrictedOnly? true
 ---@field visibility? fun(): boolean nil: IsCategoryVisibleForContent of the category
 ---@field prepare? fun(ctx: RefreshContext)
 ---@field resetScratch? fun() Clears the per-buff record of the handler before each buff
 ---@field preGate? fun(buff: BuffDef, ctx: RefreshContext) Runs whatever the gate answers
+---@field skipsTrackability? fun(buff: BuffDef): boolean true: the gate skips the aura trackability check
 ---@field gateUntracked? true The gate also runs on an "untracked" failure, and its answer replaces the failure
 ---@field gate? fun(buff: BuffDef, ctx: RefreshContext, path: GatePath?): boolean Checks of the category after PassesGate
 ---@field detect fun(buff: BuffDef, ctx: RefreshContext, out: EmitRecord)
@@ -691,10 +657,6 @@ local function VisibleForEveryBuff()
     return true
 end
 
--- Self runs before presence, presence before consumable, and self before pet, so that
--- suppressedByEntry and petSacrifice read the entries of this refresh. A "group" refresh
--- skips consumable, so a consumable that a presence entry suppresses can overlap it until
--- the next full refresh.
 ---@type CategoryName[]
 local REFRESH_ORDER = { "raid", "self", "utility", "presence", "targeted", "pet", "consumable", "custom", "loadout" }
 
@@ -714,11 +676,14 @@ function Reminders.RegisterCategory(category, handler)
     error("Reminders: unknown category '" .. tostring(category) .. "'", 2)
 end
 
----Raise an error that names each category without a handler.
+---Raise an error that names each category without a handler, and each runsAfter dependency that
+---does not come before its category in REFRESH_ORDER.
 ---Call it after every file loads: Refresh indexes the handler of each category.
 function Reminders.AssertCategoriesRegistered()
-    local missing
-    for _, category in ipairs(REFRESH_ORDER) do
+    local missing, misordered
+    local position = {}
+    for i, category in ipairs(REFRESH_ORDER) do
+        position[category] = i
         if not CategoryHandlers[category] then
             missing = (missing and missing .. ", " or "") .. category
         end
@@ -726,6 +691,37 @@ function Reminders.AssertCategoriesRegistered()
     if missing then
         error("Reminders: no handler registered for " .. missing)
     end
+    for i, category in ipairs(REFRESH_ORDER) do
+        for _, dependency in ipairs(CategoryHandlers[category].runsAfter or {}) do
+            if not position[dependency] or position[dependency] >= i then
+                local pair = category .. " after " .. tostring(dependency)
+                misordered = (misordered and misordered .. ", " or "") .. pair
+            end
+        end
+    end
+    if misordered then
+        error("Reminders: REFRESH_ORDER does not run " .. misordered)
+    end
+end
+
+-- Built at the first refresh, when every category has registered.
+---@type BuffDef[]?
+local dynamicIconBuffs
+
+---@return BuffDef[]
+local function BuildDynamicIconBuffs()
+    local list = {}
+    for _, category in ipairs(REFRESH_ORDER) do
+        local handler = CategoryHandlers[category]
+        if not handler.userDefined then
+            for _, buff in ipairs(handler.list) do
+                if buff.icons and buff.icons.dynamic then
+                    list[#list + 1] = buff
+                end
+            end
+        end
+    end
+    return list
 end
 
 ---The engine helpers that a category handler calls.
@@ -760,7 +756,7 @@ local function RefreshCategory(category, handler)
         if preGate then
             preGate(buff, ctx)
         end
-        local passes, path = BuffGates.PassesGate(buff, category, ctx)
+        local passes, path = BuffGates.PassesGate(buff, handler, ctx)
         if gate and (passes or (gateUntracked and path == "untracked")) then
             passes = gate(buff, ctx, path)
         end
@@ -820,7 +816,6 @@ function Reminders.Refresh(refreshMode)
     ctx.hideExpiring = isAuraRestricted and db.hideExpiringInCombat ~= false
     ctx.competitivePvP = IsInCompetitivePvP()
     ctx.trackingMode = TrackingMode.Effective(db)
-    ctx.missingCountOnly = db.showMissingCountOnly
 
     for _, category in ipairs(REFRESH_ORDER) do
         local handler = CategoryHandlers[category]
@@ -830,7 +825,10 @@ function Reminders.Refresh(refreshMode)
     end
 
     -- One pass for every visible state, so the icon always shows what the click casts.
-    for _, buff in ipairs(DynamicIconBuffs) do
+    if not dynamicIconBuffs then
+        dynamicIconBuffs = BuildDynamicIconBuffs()
+    end
+    for _, buff in ipairs(dynamicIconBuffs) do
         local entry = Reminders.entries[buff.key]
         if entry and entry.visible and not entry.dynamicIcon then
             entry.dynamicIcon = buff.icons.dynamic()

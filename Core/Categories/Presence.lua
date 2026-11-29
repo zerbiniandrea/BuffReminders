@@ -24,6 +24,13 @@ local SCOPE_HIDDEN = BR.TrackingMode.HIDDEN
 local GetTrackingScope = BR.TrackingMode.ScopeFor
 local playerClass = GameContext.PLAYER_CLASS
 
+-- A casterCheck replaces the aura read for the caster class.
+---@param buff PresenceBuff
+---@return boolean
+local function UsesCasterCheck(buff)
+    return buff.casterCheck ~= nil and buff.class == playerClass
+end
+
 ---@class PresenceScratch
 ---@field isOwnCaster boolean
 ---@field scanned boolean The target memory scan ran, and the scan fields hold its result
@@ -40,7 +47,10 @@ local scratch = { isOwnCaster = false, scanned = false, scanHasBuff = false, sco
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.presence,
+    -- suppressedByEntry
+    runsAfter = { "self" },
     groupRefresh = true,
+    skipsTrackability = UsesCasterCheck,
     resetScratch = function()
         scratch.isOwnCaster, scratch.scanned, scratch.scanHasBuff = false, false, false
         scratch.scanRemaining, scratch.scanLead, scratch.scanSlack = nil, nil, nil
@@ -83,7 +93,7 @@ local handler = {
     end,
     ---@param buff PresenceBuff
     detect = function(buff, ctx, out)
-        if buff.casterCheck and buff.class == playerClass then
+        if UsesCasterCheck(buff) then
             out.text, scratch.noClick = buff.casterCheck(ctx.restricted)
             out.state = out.text and "missing" or nil
             return
