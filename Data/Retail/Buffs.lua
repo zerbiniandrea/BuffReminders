@@ -18,7 +18,6 @@ local REPAIR_LABEL = L["Overlay.RepairLabel"]
 
 local _, playerClass = UnitClass("player")
 
--- Reminders and Icons load after this file, so these helpers resolve their target at call time.
 local function GetSpellTextureCached(spellID)
     return BR.Icons.GetBuffTexture(spellID)
 end
@@ -1096,9 +1095,8 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoFood"],
             groupId = "food",
             consumableCategory = "food",
-            -- Reminders.lua loads after this file.
             countdown = function()
-                return BR.StateHelpers.EatingCountdown()
+                return BR.GameContext.Eating.Countdown()
             end,
             visibilityCondition = IsNotEarthen,
             disabledInCompetitivePvP = true,

@@ -309,7 +309,6 @@ local Plain = BR.Secret.Plain
 local AuraList = BR.Secret.AuraList
 local AuraField = BR.Secret.AuraField
 local AuraByIndex = BR.Secret.AuraByIndex
-local AuraByInstanceID = BR.Secret.AuraByInstanceID
 
 local ClassChoices = BR.ClassChoices
 
@@ -1257,73 +1256,6 @@ local function ShouldShowSelfBuff(buff, skipSpellKnownCheck, isRestricted)
 
     local hasBuff, _ = UnitHasBuff("player", buffIdOverride or spellID)
     return not hasBuff
-end
-
-local EATING_AURA_ICON = BR.EATING_AURA_ICON
-
--- The aura payloads of the player keep the eating state, so a render does not scan.
-local eatingAuraInstanceID = nil
-
----@return boolean
-local function IsPlayerEating()
-    return eatingAuraInstanceID ~= nil
-end
-
----Seed the eating state with a full aura scan.
-local function ScanEatingState()
-    eatingAuraInstanceID = nil
-    local i = 1
-    local auraData = AuraByIndex("player", i, "HELPFUL")
-    while auraData do
-        if AuraMatchesIcon(auraData, EATING_AURA_ICON) then
-            eatingAuraInstanceID = AuraField(auraData, "auraInstanceID")
-            return
-        end
-        i = i + 1
-        auraData = AuraByIndex("player", i, "HELPFUL")
-    end
-end
-
----@param updateInfo table? The updateInfo payload from UNIT_AURA
-local function UpdateEatingState(updateInfo)
-    if not updateInfo then
-        return
-    end
-    -- AuraList yields an empty list for a secret container. Eating cannot start in
-    -- combat, and ScanEatingState runs again at combat end, so the skip loses nothing.
-    for _, aura in ipairs(AuraList(updateInfo.addedAuras)) do
-        if AuraField(aura, "icon") == EATING_AURA_ICON then
-            eatingAuraInstanceID = AuraField(aura, "auraInstanceID")
-            break
-        end
-    end
-    if eatingAuraInstanceID then
-        for _, id in ipairs(AuraList(updateInfo.removedAuraInstanceIDs)) do
-            if Plain(id) == eatingAuraInstanceID then
-                eatingAuraInstanceID = nil
-                break
-            end
-        end
-    end
-end
-
----Countdown of the food entry while the player eats.
----eatingAuraInstanceID is always plain, because only AuraField assigns it. A field
----of the returned aura can still be secret.
----@return number? expirationTime GetTime()-based expiration, nil if not eating or no duration
----@return number? duration
----@return string? progressText
----@return number? icon
-local function EatingCountdown()
-    if not eatingAuraInstanceID then
-        return nil
-    end
-    local auraData = AuraByInstanceID("player", eatingAuraInstanceID)
-    local exp = AuraField(auraData, "expirationTime")
-    if not exp or exp == 0 then
-        return nil
-    end
-    return exp, AuraField(auraData, "duration"), nil, EATING_AURA_ICON
 end
 
 ---Check if a consumable buff is free or reusable (freeConsumable flag, or a permanent item of its category in bags)
@@ -3188,10 +3120,6 @@ BR.StateHelpers = {
     IsCountdownEntry = function(entry)
         return entry.countdownExpirationTime ~= nil
     end,
-    IsPlayerEating = IsPlayerEating,
-    UpdateEatingState = UpdateEatingState,
-    ScanEatingState = ScanEatingState,
-    EatingCountdown = EatingCountdown,
     GetBuffSettingKey = GetBuffSettingKey,
     IsBuffEnabled = IsBuffEnabled,
     IsPlayerSpellCached = IsPlayerSpellCached,

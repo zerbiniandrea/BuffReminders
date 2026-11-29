@@ -149,7 +149,7 @@ local function DetectConsumedItems(buckets, specId)
     if not specId then
         return
     end
-    local isEating = BR.StateHelpers and BR.StateHelpers.IsPlayerEating and BR.StateHelpers.IsPlayerEating()
+    local isEating = BR.GameContext.Eating.IsEating()
     for category, oldItems in pairs(previousCounts) do
         if IsCountTracked(category) then
             for itemID, old in pairs(oldItems) do

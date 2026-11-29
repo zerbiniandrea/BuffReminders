@@ -3726,7 +3726,7 @@ local eventHandlers = {}
 
 eventHandlers.PLAYER_ENTERING_WORLD = function()
     UpdateAuraEventRegistration()
-    BR.StateHelpers.ScanEatingState()
+    GameContext.Eating.Scan()
     DisplayFonts.Resolve()
     if not mainFrame then
         InitializeFrames()
@@ -3800,7 +3800,7 @@ end
 
 eventHandlers.PLAYER_REGEN_ENABLED = function()
     UpdateAuraEventRegistration()
-    BR.StateHelpers.ScanEatingState()
+    GameContext.Eating.Scan()
     BR.SecureButtons.RefreshOverlaySpells()
     StartUpdates()
 end
@@ -3831,7 +3831,7 @@ eventHandlers.UNIT_AURA = function(arg1, arg2)
         return
     end
     if arg1 == "player" then
-        BR.StateHelpers.UpdateEatingState(arg2)
+        GameContext.Eating.Update(arg2)
         SetDirty("full")
     elseif arg1 == "pet" then
         SetDirty("full")
