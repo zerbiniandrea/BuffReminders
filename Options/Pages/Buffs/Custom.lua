@@ -36,7 +36,7 @@ local function FormatRestrictions(buff)
         local ids = buff.itemIDs
         tinsert(parts, L["CustomBuff.ItemIDs"] .. " " .. (type(ids) == "table" and table.concat(ids, ", ") or ids))
     end
-    if buff.glowMode and buff.glowMode ~= "disabled" then
+    if buff.glowMode then
         tinsert(parts, L["CustomBuff.BarGlow"] or "Bar glow")
     end
     if #parts == 0 then

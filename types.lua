@@ -46,12 +46,14 @@
 -- Which copies satisfy the caster: the copy of any caster, or only the copy of the player.
 -- A viewer of another class always counts any copy. The category gives the default.
 ---@alias BuffCopies "any"|"own"
+-- A buff field of type ReadyCheckMode, CombatVisibility, or EntryMode can hold a function that reads a user
+-- setting. nil: the gate does not apply.
 -- When a ready-check reminder shows. readyCheckSolo: also while solo. casterOnly: also for a player of the caster
 -- class.
 ---@alias ReadyCheckMode "readyCheck"|"readyCheckSolo"|"casterOnly"|"always"
 ---@alias CombatVisibility "hideInCombat"|"onlyInCombat"
--- Action bar glow fallback while auras are restricted.
----@alias GlowMode "whenGlowing"|"whenNotGlowing"|"disabled"
+-- Action bar glow fallback while auras are restricted. nil: no fallback.
+---@alias GlowMode "whenGlowing"|"whenNotGlowing"
 -- also: the entry window also lifts the ready-check gate. only: the reminder shows only in the entry window.
 ---@alias EntryMode "also"|"only"
 ---@alias EntryWindow "dungeon"|"delve"
@@ -96,7 +98,7 @@
 ---@field chatRequestSpell? fun(): number? The spell that a player of another class asks for. That player checks only
 ---their own aura, out of combat. The chat request names the spell
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
----@field combatVisibility? CombatVisibility|fun(): CombatVisibility? A function reads a user setting
+---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
 ---@field predictedRemaining? fun(): number? Seconds left on the copy of the player while auras read secret. nil: the
 ---reminder hides
 ---@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of
@@ -121,8 +123,8 @@
 ---@field icons? IconSpec
 ---@field infoTooltip? TooltipText
 ---@field noExpirationGlow? boolean
----@field readyCheckMode? ReadyCheckMode|fun(): ReadyCheckMode A function reads a user setting. nil: no ready-check gate
----@field entryMode? EntryMode|fun(): EntryMode? A function reads a user setting
+---@field readyCheckMode? ReadyCheckMode|fun(): ReadyCheckMode
+---@field entryMode? EntryMode|fun(): EntryMode?
 ---@field entryWindow? EntryWindow
 ---@field target? BuffTarget Default "anyone"
 ---@field copies? BuffCopies Default "any"
@@ -130,7 +132,7 @@
 ---@field fallbackRole? RoleType With no pin and no remembered target, the click casts on the first member with this
 ---role
 ---@field clickItem? fun(): number? Item that the click uses on the cast target. nil: the click casts castSpellID
----@field glowMode? GlowMode nil: "disabled"
+---@field glowMode? GlowMode
 ---@field groupOnly? boolean Show only in a group
 ---@field suppressedByEntry? string Hide while the entry with this key shows
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
@@ -157,7 +159,7 @@
 ---@field infoTooltip? TooltipText
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
 ---@field casterBuffId? number Buff that the check reads on the caster in place of a group scan
----@field glowMode? GlowMode nil: "disabled"
+---@field glowMode? GlowMode
 ---@field target? BuffTarget Default "ally"
 ---@field copies? BuffCopies Default "own"
 ---@field targetHint? string Gray text after the remembered target name in the icon tooltip
@@ -196,8 +198,8 @@
 ---the buff is satisfied. nil: the check does not apply
 ---@field getPetActions? fun(): PetAction[]? Replaces the pet actions of the click
 ---@field petSacrifice? PetSacrifice The player can sacrifice the pet for a buff
----@field glowMode? GlowMode nil: "disabled"
----@field combatVisibility? CombatVisibility|fun(): CombatVisibility? A function reads a user setting
+---@field glowMode? GlowMode
+---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
 ---@field showWhenPresent? boolean Show the icon while the buff is on the player, not while it is missing
 ---@field overlayTextFn? fun(): string Live overlay text, wins over overlayText
 ---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
@@ -233,17 +235,17 @@
 ---@field itemID? number|number[] Item that the player must carry. The reminder shows while the bags hold none
 ---@field itemHasCharges? boolean Count charges live: charges change with no bag event to invalidate a cache
 ---@field itemMaxCharges? number Charges on a full item, for the low-stock count text
----@field readyCheckMode? ReadyCheckMode|fun(): ReadyCheckMode A function reads a user setting. nil: no ready-check gate
+---@field readyCheckMode? ReadyCheckMode|fun(): ReadyCheckMode
 ---@field casterClass? ClassName The group must hold a member of this class. Every player sees the reminder
 ---@field infoTooltip? TooltipText
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
----@field glowMode? GlowMode nil: "disabled"
+---@field glowMode? GlowMode
 ---@field consumableCategory? string Key of the item list in BR.ConsumableData.items that the bag scan reads. nil: no
 ---bag items
 ---@field freeConsumable? boolean Skip the content gates: the reminder shows wherever it is enabled
 ---@field suppressedByEntry? string Hide while the entry with this key shows
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
----@field entryMode? EntryMode|fun(): EntryMode? A function reads a user setting
+---@field entryMode? EntryMode|fun(): EntryMode?
 ---@field entryWindow? EntryWindow
 ---@field disabledInCompetitivePvP? boolean Hide in arenas and rated battlegrounds, where the item is unusable
 ---@field ignoresReadyCheckFilter? boolean Ignore the ready-check-only filter of the consumable category. The content
@@ -283,7 +285,7 @@
 ---@field requireSpecId? number
 ---@field requireSpellKnown? boolean Show only when the player knows one of the tracked spells
 ---@field showWhenPresent? boolean Show the icon while the buff is on the player
----@field glowMode? GlowMode nil: "disabled"
+---@field glowMode? GlowMode
 ---@field clickAction? ClickAction nil: cast the tracked spell
 ---@field castSpellID? number Spell that the click casts, when different from the tracked aura
 ---@field castMacro? string Raw macro text of the click
@@ -352,9 +354,9 @@
 ---@field clickMacroText? fun(): string? Macro that the click runs, read at each resolve. nil gives no click
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field noClickToCast? boolean Suppress the click-to-cast overlay
----@field entryMode? EntryMode|fun(): EntryMode? A function reads a user setting
+---@field entryMode? EntryMode|fun(): EntryMode?
 ---@field entryWindow? EntryWindow
----@field combatVisibility? CombatVisibility|fun(): CombatVisibility? A function reads a user setting
+---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean?
 ---@field customCheck? fun(isRestricted: boolean): boolean? true: the reminder shows
 ---@field countdown? Countdown A running countdown shows the reminder

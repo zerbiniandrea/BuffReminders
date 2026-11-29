@@ -838,7 +838,7 @@ end
 ---@param buff BuffDef
 ---@return boolean
 local function IsGlowTracked(buff)
-    return not (buff.enchantID or buff.customCheck or (buff.glowMode or "disabled") == "disabled")
+    return not (buff.enchantID or buff.customCheck or not buff.glowMode)
 end
 
 ---Add the spell IDs of the buff to the glow registry, if the buff qualifies.

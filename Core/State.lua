@@ -2034,8 +2034,7 @@ function BuffGates.PassesGate(buff, category, ctx)
     if IsAuraTrackable(buff) then
         return true, "detect"
     end
-    local glowMode = buff.glowMode
-    if glowMode and glowMode ~= "disabled" then
+    if buff.glowMode then
         return true, "glow"
     end
     return false, "untracked"
