@@ -612,16 +612,16 @@ local BUFF_TABLES = {
             icons = {
                 spells = { 768, 5487, 24858 }, -- Cat, Bear, Moonkin
                 dynamic = function()
-                    local expected = BR.GameContext.Stances.GetExpectedDruidFormID()
+                    local expected = BR.StanceRules.GetExpectedDruidFormID()
                     return expected and GetSpellTextureCached(expected)
                 end,
             },
             castSpellID = 768, -- Cat Form, known by every druid. clickMacro casts the right form.
             customCheck = function()
-                return BR.GameContext.Stances.IsWrongDruidForm()
+                return BR.StanceRules.IsWrongDruidForm()
             end,
             clickMacro = function()
-                local expected = BR.GameContext.Stances.GetExpectedDruidFormID()
+                local expected = BR.StanceRules.GetExpectedDruidFormID()
                 local name = expected and BR.GetSpellName(expected) or ""
                 return "/cast " .. name
             end,
@@ -906,16 +906,16 @@ local BUFF_TABLES = {
                     if current then
                         return current
                     end
-                    local expected = BR.GameContext.Stances.GetExpectedWarriorStanceID()
+                    local expected = BR.StanceRules.GetExpectedWarriorStanceID()
                     return expected and GetSpellTextureCached(expected)
                 end,
             },
             castSpellID = 386208, -- Defensive Stance, known by every warrior. clickMacro casts the right stance.
             customCheck = function()
-                return BR.GameContext.Stances.IsWrongWarriorStance()
+                return BR.StanceRules.IsWrongWarriorStance()
             end,
             clickMacro = function()
-                local expected = BR.GameContext.Stances.GetExpectedWarriorStanceID()
+                local expected = BR.StanceRules.GetExpectedWarriorStanceID()
                 local name = expected and BR.GetSpellName(expected) or ""
                 return "/cast " .. name
             end,
@@ -1003,7 +1003,7 @@ local BUFF_TABLES = {
                 if defaults and defaults.warlockWrongDemon == false then
                     return false
                 end
-                return BR.GameContext.Pets.IsWrongDemonPet()
+                return BR.PetHelpers.IsWrongDemonPet()
             end,
             getPetActions = function()
                 return BR.PetHelpers.GetDesiredWarlockDemonList()

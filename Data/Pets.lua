@@ -381,6 +381,17 @@ local function IsAllowedWarlockFamily(familyID)
     return not anyAllowed
 end
 
+---Check whether the player's current pet is not an allowed demon. Returns false
+---when there is no pet, no desired demon, or an unresolved family.
+---@return boolean
+local function IsWrongDemonPet()
+    if not GetDesiredWarlockDemon() then
+        return false
+    end
+    local familyID = BR.GameContext.Pets.GetPetFamily()
+    return familyID ~= nil and familyID ~= false and not IsAllowedWarlockFamily(familyID)
+end
+
 ---@return PetActionList?
 local function GetDesiredWarlockDemonList()
     GetPetActions("WARLOCK")
@@ -417,6 +428,7 @@ BR.PetHelpers = {
     WARLOCK_DEMON_CHOICES = WARLOCK_DEMON_CHOICES,
     IsAllowedWarlockFamily = IsAllowedWarlockFamily,
     GetDesiredWarlockDemon = GetDesiredWarlockDemon,
+    IsWrongDemonPet = IsWrongDemonPet,
     GetDesiredWarlockDemonList = GetDesiredWarlockDemonList,
     InvalidatePetActions = InvalidatePetActions,
 }

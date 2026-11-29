@@ -79,6 +79,7 @@ Core\GameContext\Equipment.lua
 Core\GameContext\Weapons.lua
 Core\GameContext\Roster.lua
 Core\GameContext\Eating.lua
+Core\StanceRules.lua
 Core\Auras.lua
 Core\BuffTargets.lua
 Core\TrackingMode.lua

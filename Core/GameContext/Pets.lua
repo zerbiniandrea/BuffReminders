@@ -36,17 +36,6 @@ function Pets.GetPetFamily()
     return cachedPetFamily
 end
 
----Check whether the player's current pet is not an allowed demon. Returns false
----when there is no pet, no desired demon, or an unresolved family.
----@return boolean
-function Pets.IsWrongDemonPet()
-    if not BR.PetHelpers.GetDesiredWarlockDemon() then
-        return false
-    end
-    local familyID = Pets.GetPetFamily()
-    return familyID ~= nil and familyID ~= false and not BR.PetHelpers.IsAllowedWarlockFamily(familyID)
-end
-
 local function InvalidatePetCache()
     cachedPetFamily = nil
 end

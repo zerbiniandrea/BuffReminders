@@ -2420,7 +2420,7 @@ local BUFF_TABLES = {
             icons = {
                 spells = { 5487, 768, 24858 }, -- Bear, Cat, Moonkin
                 dynamic = function()
-                    local expected = BR.GameContext.Stances.GetExpectedDruidFormID()
+                    local expected = BR.StanceRules.GetExpectedDruidFormID()
                     if expected and expected ~= NO_STANCE then
                         return BR.Icons.GetBuffTexture(expected)
                     end
@@ -2430,10 +2430,10 @@ local BUFF_TABLES = {
             -- Any known form enables the click. The caster choice cancels a form.
             castSpellID = { 9634, 5487, 768, 24858 },
             customCheck = function()
-                return BR.GameContext.Stances.IsWrongDruidForm()
+                return BR.StanceRules.IsWrongDruidForm()
             end,
             clickMacro = function()
-                return StanceMacro(BR.GameContext.Stances.GetExpectedDruidFormID())
+                return StanceMacro(BR.StanceRules.GetExpectedDruidFormID())
             end,
         },
         {
@@ -2615,16 +2615,16 @@ local BUFF_TABLES = {
                     if current then
                         return current
                     end
-                    local expected = BR.GameContext.Stances.GetExpectedWarriorStanceID()
+                    local expected = BR.StanceRules.GetExpectedWarriorStanceID()
                     return expected and BR.Icons.GetBuffTexture(expected)
                 end,
             },
             castSpellID = 2457, -- Battle Stance: known from level 1
             customCheck = function()
-                return BR.GameContext.Stances.IsWrongWarriorStance()
+                return BR.StanceRules.IsWrongWarriorStance()
             end,
             clickMacro = function()
-                return StanceMacro(BR.GameContext.Stances.GetExpectedWarriorStanceID())
+                return StanceMacro(BR.StanceRules.GetExpectedWarriorStanceID())
             end,
         },
     },
@@ -2682,7 +2682,7 @@ local BUFF_TABLES = {
                 if defaults and defaults.warlockWrongDemon == false then
                     return false
                 end
-                return BR.GameContext.Pets.IsWrongDemonPet()
+                return BR.PetHelpers.IsWrongDemonPet()
             end,
             getPetActions = function()
                 return BR.PetHelpers.GetDesiredWarlockDemonList()
