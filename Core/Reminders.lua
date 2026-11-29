@@ -59,9 +59,6 @@ local KnowsAnySpell = GameContext.Spells.KnowsAny
 local HasItemByMode = GameContext.Items.Has
 local FirstOwnedItem = GameContext.Items.FirstOwned
 local GetItemCountCached = GameContext.Items.Count
-local GetItemIconCached = GameContext.Items.Icon
-local HasWeaponEnchant = GameContext.Weapons.HasEnchant
-local GetWeaponEnchantRemaining = GameContext.Weapons.GetEnchantRemaining
 local GetTempWeaponEnchant = GameContext.Weapons.GetTempEnchant
 local Roster = GameContext.Roster
 local RosterSnapshot = Roster.Snapshot
@@ -81,7 +78,6 @@ local IsInCompetitivePvP = GameContext.IsInCompetitivePvP
 local IsAlone = GameContext.IsAlone
 local GetPlayerSpecId = GameContext.GetPlayerSpecId
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
-local IsCustomBuffVisibleForContent = BR.Visibility.IsCustomBuffVisibleForContent
 local IsLoadoutRuleVisibleForContent = BR.Visibility.IsLoadoutRuleVisibleForContent
 local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
 
@@ -92,7 +88,6 @@ local SelfBuffs = BUFF_TABLES.self
 local PetBuffs = BUFF_TABLES.pet
 local Consumables = BUFF_TABLES.consumable
 local UtilityBuffs = BUFF_TABLES.utility
-local CustomBuffs = BUFF_TABLES.custom
 local LoadoutRules = BUFF_TABLES.loadout
 
 ---@type (RaidBuff|PresenceBuff|TargetedBuff|SelfBuff|ConsumableBuff|UtilityBuff)[]
@@ -204,7 +199,6 @@ local cachedLoadoutState = {}
 -- rule shows one. Never mutate it.
 local SATISFIED_LOADOUT_STATE = { satisfied = true }
 
-local IsAuraSpellTrackable = BR.Restrictions.IsAuraSpellTrackable
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
 local ForeignAuraCopy = Auras.ForeignCopy
@@ -219,7 +213,6 @@ local TrackingMode = BR.TrackingMode
 local SCOPE_HIDDEN = TrackingMode.HIDDEN
 local GetTrackingScope = TrackingMode.ScopeFor
 local BuffTargets = BR.BuffTargets
-local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
 
 local Plain = BR.Secret.Plain
 local AuraField = BR.Secret.AuraField
@@ -278,20 +271,6 @@ function BuffGates.PassesReadyCheck(buff, db)
     end
     local overrides = db.readyCheckOnlyOverrides
     return overrides ~= nil and overrides[buff.groupId or buff.key] == false
-end
-
----Where a custom buff looks for its items. With no item check, the click still
----needs an item that the player has.
----@param buff CustomBuff
----@return ItemMode
-local function CustomItemMode(buff)
-    local gate = buff.itemGate
-    if gate == "equipped" then
-        return "equipped"
-    elseif gate == "bags" then
-        return "bags"
-    end
-    return "owned"
 end
 
 -- ============================================================================
@@ -476,45 +455,6 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
     local hasBuff, remaining, _, duration = UnitHasBuff("player", spellIDs)
     local lead = remaining and Lead.Of(duration, threshold, floor, share)
     return not hasBuff, lead and remaining, lead
-end
-
----Check if the player must cast a self buff or weapon imbue (returns true if missing)
----@param buff SelfBuff|CustomBuff
----@param skipSpellKnownCheck? boolean Skip the "player knows spell" check (for custom buffs)
----@param isRestricted? boolean Passed to customCheck
----@return boolean? nil when the player cannot use this buff
-local function ShouldShowSelfBuff(buff, skipSpellKnownCheck, isRestricted)
-    local spellID, requiredClass, enchantID = buff.spellID, buff.class, buff.enchantID
-    local buffIdOverride, customCheck = buff.buffIdOverride, buff.customCheck
-    local requiresBuffWithEnchant = buff.requiresBuffWithEnchant
-    if requiredClass and playerClass ~= requiredClass then
-        return nil
-    end
-
-    if customCheck then
-        return customCheck(isRestricted == true)
-    end
-    if not spellID then
-        return nil
-    end
-
-    if not skipSpellKnownCheck and not KnowsAnySpell(spellID) then
-        return nil
-    end
-
-    if enchantID then
-        local hasEnchant = HasWeaponEnchant(enchantID)
-
-        if requiresBuffWithEnchant then
-            local hasBuff, _ = UnitHasBuff("player", buffIdOverride or spellID)
-            return not (hasEnchant and hasBuff)
-        end
-
-        return not hasEnchant
-    end
-
-    local hasBuff, _ = UnitHasBuff("player", buffIdOverride or spellID)
-    return not hasBuff
 end
 
 ---Check if a consumable buff is free or reusable (freeConsumable flag, or a permanent item of its category in bags)
@@ -1495,27 +1435,6 @@ function Reminders.GetGroupRank(ranks)
     return nil, known
 end
 
----@param sacrifice PetSacrifice
----@param isAuraRestricted boolean
----@return boolean
-local function IsPetSacrificed(sacrifice, isAuraRestricted)
-    if not IsPlayerSpellCached(sacrifice.spellID) then
-        return false
-    end
-    local reminder = sacrifice.reminderKey and Reminders.entries[sacrifice.reminderKey]
-    if reminder and reminder.visible then
-        return true
-    end
-    if isAuraRestricted then
-        for _, id in ipairs(sacrifice.auraIDs) do
-            if not IsAuraSpellTrackable(id) then
-                return true
-            end
-        end
-    end
-    return (UnitHasBuff("player", sacrifice.auraIDs))
-end
-
 ---The steps of one category in the refresh. A buff on the "glow" gate path skips detect.
 ---@class CategoryHandler
 ---@field list BuffDef[]
@@ -1662,36 +1581,6 @@ do
     }
 end
 
--- The player's own buffs on themselves, weapon imbues included.
-CategoryHandlers.self = {
-    list = SelfBuffs,
-    ---@param buff SelfBuff
-    detect = function(buff, ctx, out)
-        local shouldShow = ShouldShowSelfBuff(buff, false, ctx.restricted)
-        if shouldShow then
-            out.state = "missing"
-        elseif shouldShow == false then
-            out.state = "present"
-            if ExpiryWanted(buff) then
-                -- A weapon imbue times out on the enchant, not on an aura.
-                local remaining, expiringCastID, duration
-                local auraID = buff.buffIdOverride or buff.spellID
-                if buff.enchantID then
-                    remaining = GetWeaponEnchantRemaining(buff.enchantID)
-                    duration = buff.enchantDuration
-                elseif buff.getExpirationInfo then
-                    remaining, expiringCastID, duration = buff.getExpirationInfo()
-                    duration = duration or buff.enchantDuration
-                elseif auraID then
-                    _, remaining, _, duration = UnitHasBuff("player", auraID)
-                end
-                out.remaining, out.lead = remaining, Lead.Of(duration, ctx.threshold, ctx.floor, ctx.share)
-                out.icon = expiringCastID and BR.Icons.GetBuffTexture(expiringCastID) or nil
-            end
-        end
-    end,
-}
-
 do
     ---@class PresenceScratch
     ---@field isOwnCaster boolean
@@ -1836,37 +1725,6 @@ do
     }
 end
 
--- Pet summon reminders. A summon has no duration, so nothing tracks expiration.
-CategoryHandlers.pet = {
-    list = PetBuffs,
-    visibility = function()
-        return IsCategoryVisibleForContent("pet")
-            and not (GameContext.IsMounted() or GameContext.IsPetDismountSuppressed())
-    end,
-    ---@param buff SelfBuff
-    gate = function(buff, ctx)
-        return not (buff.petSacrifice and IsPetSacrificed(buff.petSacrifice, ctx.restricted))
-    end,
-    ---@param buff SelfBuff
-    detect = function(buff, ctx, out)
-        if ShouldShowSelfBuff(buff, false, ctx.restricted) then
-            out.state = "missing"
-        end
-    end,
-    ---@param buff SelfBuff
-    decorate = function(buff, _, entry)
-        local actions
-        if buff.getPetActions then
-            actions = buff.getPetActions()
-        elseif buff.groupId == "pets" and BR.PetHelpers then
-            actions = BR.PetHelpers.GetPetActions(playerClass)
-        end
-        if actions and #actions > 0 then
-            entry.petActions = actions
-        end
-    end,
-}
-
 CategoryHandlers.consumable = {
     list = Consumables,
     visibility = VisibleForEveryBuff,
@@ -1927,86 +1785,6 @@ CategoryHandlers.consumable = {
         end
     end,
 }
-
-do
-    ---@class CustomScratch
-    ---@field foundItemID? number
-
-    ---@type CustomScratch
-    local scratch = {}
-
-    -- User-defined buffs. They take the same path as self and pet buffs.
-    CategoryHandlers.custom = {
-        list = CustomBuffs,
-        visibility = VisibleForEveryBuff,
-        resetScratch = function()
-            scratch.foundItemID = nil
-        end,
-        ---@param buff CustomBuff
-        gate = function(buff)
-            if
-                not IsCustomBuffVisibleForContent(buff) or (buff.requireSpellKnown and not KnowsAnySpell(buff.spellID))
-            then
-                return false
-            end
-            local itemIDs = buff.itemIDs
-            local foundItemID = itemIDs and FirstOwnedItem(itemIDs, CustomItemMode(buff)) or nil
-            scratch.foundItemID = foundItemID
-            if itemIDs and buff.itemGate ~= "always" and not foundItemID then
-                return false
-            end
-            if foundItemID and buff.itemCooldownCondition and not CooldownsRestricted() then
-                -- pcall: foundItemID is user-entered and an invalid ID can throw.
-                local ok, _, duration = pcall(C_Item.GetItemCooldown, foundItemID)
-                duration = ok and Plain(duration) or nil
-                if duration then
-                    local isReady = duration == 0
-                    if
-                        (buff.itemCooldownCondition == "offCooldown" and not isReady)
-                        or (buff.itemCooldownCondition == "onCooldown" and isReady)
-                    then
-                        return false
-                    end
-                end
-            end
-            return true
-        end,
-        ---@param buff CustomBuff
-        detect = function(buff, _, out)
-            -- Custom buffs track buffs the player receives, not casts.
-            local shouldShow = ShouldShowSelfBuff(buff, true)
-            if shouldShow then
-                out.state = "missing"
-            elseif shouldShow == false then
-                out.state = "present"
-                local threshold = buff.expirationThreshold
-                if threshold and threshold > 0 and buff.spellID and ExpiryWanted(buff) then
-                    local _, duration
-                    _, out.remaining, _, duration = UnitHasBuff("player", buff.spellID)
-                    -- No proportional lead: the per-buff threshold is exact. An aura that
-                    -- fits in it never warns.
-                    local lead = threshold * 60
-                    if not (duration and duration > 0 and duration <= lead) then
-                        out.lead = lead
-                    end
-                end
-            end
-        end,
-        ---@param buff CustomBuff
-        decorate = function(buff, _, entry)
-            local itemIDs = buff.itemIDs
-            if itemIDs and buff.clickAction == "item" then
-                local foundItemID = scratch.foundItemID
-                -- Same pick as the click: the first found item, else the first listed item.
-                entry.dynamicIcon = GetItemIconCached(foundItemID or AsSpellList(itemIDs)[1])
-                local stack = foundItemID and GetItemCountCached(foundItemID) or 0
-                if stack > 1 then
-                    entry.stackText = tostring(stack)
-                end
-            end
-        end,
-    }
-end
 
 CategoryHandlers.loadout = {
     list = LoadoutRules,
@@ -2083,6 +1861,7 @@ end
 ---@class CategoryAPI
 Reminders.CategoryAPI = {
     ExpiryWanted = ExpiryWanted,
+    VisibleForEveryBuff = VisibleForEveryBuff,
 }
 
 ---@param category CategoryName
@@ -2330,7 +2109,6 @@ BR.StateHelpers = {
     IsPlayerSpellCached = IsPlayerSpellCached,
     GetItemCountCached = GetItemCountCached,
     FirstOwnedItem = FirstOwnedItem,
-    CustomItemMode = CustomItemMode,
     AsSpellList = AsSpellList,
 }
 

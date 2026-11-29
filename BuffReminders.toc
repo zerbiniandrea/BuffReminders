@@ -83,7 +83,11 @@ Core\Auras.lua
 Core\BuffTargets.lua
 Core\TrackingMode.lua
 Core\Reminders.lua
+Core\Categories\_Shared.lua
+Core\Categories\Self.lua
 Core\Categories\Utility.lua
+Core\Categories\Pet.lua
+Core\Categories\Custom.lua
 Core\State\CastTarget.lua
 Core\Ranks.lua
 Core\DriveBy.lua
