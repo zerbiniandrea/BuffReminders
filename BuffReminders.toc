@@ -86,6 +86,8 @@ Core\Reminders.lua
 Core\Categories\_Shared.lua
 Core\Categories\Self.lua
 Core\Categories\Utility.lua
+Core\Categories\Presence.lua
+Core\Categories\Targeted.lua
 Core\Categories\Pet.lua
 Core\Categories\Custom.lua
 Core\State\CastTarget.lua

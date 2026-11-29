@@ -1,0 +1,191 @@
+local _, ns = ...
+---@class BR
+local BR = ns
+
+-- Buffs the player keeps on units that the player picks.
+
+local Reminders = BR.Reminders
+local GameContext = BR.GameContext
+local Roster = GameContext.Roster
+local IsPlayerSpellCached = GameContext.Spells.IsKnown
+local KnowsAnySpell = GameContext.Spells.KnowsAny
+local IncludesNPCs = Roster.IncludesNPCs
+local HasCasterForBuff = Roster.HasCasterForBuff
+local IsPlayerTank = Roster.IsPlayerTank
+local IsUnitTank = Roster.IsUnitTank
+local currentValidUnits = Roster.GetValidUnits()
+local IsAlone = GameContext.IsAlone
+local IsInCombat = GameContext.IsInCombat
+local Auras = BR.Auras
+local UnitHasBuff = Auras.Has
+local IsPlayerBuffActive = Auras.IsPlayerBuffActive
+local LeadOf = Auras.Lead.Of
+local LeadPick = Auras.Lead.Pick
+local Observe = BR.TargetMemory.Observe
+local ResolveTarget = BR.BuffTargets.Resolve
+local TrackingMode = BR.TrackingMode
+local SCOPE_HIDDEN = TrackingMode.HIDDEN
+local GetTrackingScope = TrackingMode.ScopeFor
+local Plain = BR.Secret.Plain
+local playerClass = GameContext.PLAYER_CLASS
+local UnitIsUnit = UnitIsUnit
+local ipairs = ipairs
+local type = type
+
+---Reminder state of an "ally" or "allyOrSelf" buff: one copy of the player's cast on any member.
+---@param buff TargetedBuff
+---@param threshold number Input of Lead.Of
+---@param floor number Input of Lead.Of
+---@param share number Input of Lead.Of
+---@return boolean? shouldShow nil when the player cannot provide this buff
+---@return number? remainingTime
+---@return number? lead Lead of the copy that remainingTime reads
+---@return number? nextSlack Seconds until the next copy enters its window
+local function AllyTargetState(buff, threshold, floor, share)
+    local spellIDs, buffKey, casterBuffId = buff.spellID, buff.key, buff.casterBuffId
+    if playerClass ~= buff.class then
+        return nil
+    end
+
+    local spellID = (type(spellIDs) == "table" and spellIDs[1] or spellIDs) --[[@as number]]
+    if not IsPlayerSpellCached(spellID) then
+        return nil
+    end
+
+    if casterBuffId then
+        local hasBuff, remaining, _, duration = UnitHasBuff("player", casterBuffId)
+        -- Record only on a hit. A miss can come from a secret spell or a phased target,
+        -- so it must keep the memory.
+        if not IsInCombat() and hasBuff then
+            for _, data in ipairs(currentValidUnits) do
+                if not Plain(UnitIsUnit(data.unit, "player")) then
+                    local targetHas = UnitHasBuff(data.unit, spellIDs)
+                    if targetHas and data.name then
+                        Observe(buffKey, true, data.name, data.class)
+                        break
+                    end
+                end
+            end
+        end
+        local lead = remaining and LeadOf(duration, threshold, floor, share)
+        return not hasBuff, lead and remaining, lead
+    end
+
+    local isActive, remaining, targetEntry, lead, nextSlack =
+        IsPlayerBuffActive(spellID, buff.beneficiaryRole, threshold, floor, share)
+
+    -- Records in combat too, because the caller runs this path only for a trackable aura.
+    Observe(buffKey, isActive, targetEntry and targetEntry.name, targetEntry and targetEntry.class)
+
+    return not isActive, remaining, lead, nextSlack
+end
+
+---Reminder state of a "tankOrSelf" buff. The caster checks the first tank who
+---lacks the buff, else the player when the group has no tank. A tank of another class
+---checks themselves, if a caster who can cast the buff is in the group.
+---@param buff TargetedBuff
+---@param playerOnly boolean
+---@param threshold number Input of Lead.Of
+---@param floor number Input of Lead.Of
+---@param share number Input of Lead.Of
+---@return boolean? shouldShow nil when the player can neither cast nor request the buff
+---@return number? remainingTime
+---@return number? lead Lead of the copy that remainingTime reads
+---@return number? nextSlack Seconds until the next tank copy enters its window
+local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
+    local spellIDs = buff.spellID
+    if playerClass ~= buff.class then
+        if
+            not buff.chatRequestable
+            or playerOnly
+            or IsAlone()
+            or not IsPlayerTank()
+            or not HasCasterForBuff(buff.class, buff.levelRequired)
+        then
+            return nil
+        end
+    else
+        if not KnowsAnySpell(spellIDs) then
+            return nil
+        end
+        local target, hasTank = nil, false
+        local minRemaining, minLead, nextSlack
+        if not playerOnly and not IsAlone() then
+            local countNPCs = IncludesNPCs()
+            for _, data in ipairs(currentValidUnits) do
+                if (data.isPlayer or countNPCs) and IsUnitTank(data) then
+                    hasTank = true
+                    -- A phased member cannot receive a cast.
+                    if not data.isPhased then
+                        local has, remaining, _, duration = UnitHasBuff(data.unit, spellIDs)
+                        if not has then
+                            target = data
+                            break
+                        end
+                        local lead = remaining and LeadOf(duration, threshold, floor, share)
+                        if remaining and lead then
+                            minRemaining, minLead, nextSlack =
+                                LeadPick(remaining, lead, minRemaining, minLead, nextSlack)
+                        end
+                    end
+                end
+            end
+        end
+        local isSelf = target and (target.unit == "player" or Plain(UnitIsUnit(target.unit, "player")) == true)
+        Observe(buff.key, true, target and not isSelf and target.name or nil, target and target.class)
+        if target then
+            return true, nil
+        end
+        if hasTank then
+            return false, minRemaining, minLead, nextSlack
+        end
+    end
+    local hasBuff, remaining, _, duration = UnitHasBuff("player", spellIDs)
+    local lead = remaining and LeadOf(duration, threshold, floor, share)
+    return not hasBuff, lead and remaining, lead
+end
+
+---@class TargetedScratch
+---@field scope TrackingScope
+
+---@type TargetedScratch
+local scratch = { scope = SCOPE_HIDDEN }
+
+---@type CategoryHandler
+local handler = {
+    list = BR.BuffData.buffTables.targeted,
+    groupRefresh = true,
+    prepare = function(ctx)
+        local trackingMode = ctx.trackingMode
+        -- Targeted buffs sit on other units, so personal mode keeps the group scope.
+        ctx.scopeMode = trackingMode == "personal" and "all" or trackingMode
+        ctx.hidesOtherClasses = TrackingMode.HidesOtherClasses(trackingMode)
+    end,
+    resetScratch = function()
+        scratch.scope = SCOPE_HIDDEN
+    end,
+    ---@param buff TargetedBuff
+    gate = function(buff, ctx)
+        local scope = GetTrackingScope(ctx.scopeMode, buff.class, ResolveTarget(buff, "targeted"), true)
+        scratch.scope = scope
+        return scope.show and not (ctx.hidesOtherClasses and buff.class and buff.class ~= playerClass)
+    end,
+    ---@param buff TargetedBuff
+    detect = function(buff, ctx, out)
+        local shouldShow
+        if ResolveTarget(buff, "targeted") == "tankOrSelf" then
+            shouldShow, out.remaining, out.lead, out.nextSlack =
+                TankOrSelfState(buff, scratch.scope.playerOnly, ctx.threshold, ctx.floor, ctx.share)
+        else
+            shouldShow, out.remaining, out.lead, out.nextSlack =
+                AllyTargetState(buff, ctx.threshold, ctx.floor, ctx.share)
+        end
+        if shouldShow then
+            out.state, out.lead = "missing", nil
+        elseif shouldShow == false then
+            out.state = "present"
+        end
+    end,
+}
+
+Reminders.RegisterCategory("targeted", handler)
