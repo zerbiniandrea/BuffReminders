@@ -89,26 +89,6 @@ local IsCustomBuffVisibleForContent = BR.Visibility.IsCustomBuffVisibleForConten
 local IsLoadoutRuleVisibleForContent = BR.Visibility.IsLoadoutRuleVisibleForContent
 local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
 
--- A buff with class variants resolves to one spell ID per unit, so a scan does not
--- query every variant on each member.
-local UNIT_CLASS_BUFF_SPELLS = {
-    bronze = {
-        DEATHKNIGHT = 381732,
-        DEMONHUNTER = 381741,
-        DRUID = 381746,
-        EVOKER = 381748,
-        HUNTER = 381749,
-        MAGE = 381750,
-        MONK = 381751,
-        PALADIN = 381752,
-        PRIEST = 381753,
-        ROGUE = 381754,
-        SHAMAN = 381756,
-        WARLOCK = 381757,
-        WARRIOR = 381758,
-    },
-}
-
 -- Union of all spec IDs across SpecBeneficiaries tables.
 -- Specs not in this set (starter specs, future specs) fall back to class-based filtering.
 local knownSpecIds = {}
@@ -238,131 +218,21 @@ local cachedLoadoutState = {}
 local SATISFIED_LOADOUT_STATE = { satisfied = true }
 
 local IsAuraSpellTrackable = BR.Restrictions.IsAuraSpellTrackable
+local Auras = BR.Auras
+local UnitHasBuff = Auras.Has
+local UnitHasBuffFromPlayer = Auras.HasFromPlayer
+local GetUnitSpellIDs = Auras.UnitSpellIDs
+local AuraMatchesSpellIDs = Auras.MatchesSpellIDs
+local PlayerAuraByIcon = Auras.PlayerAuraByIcon
+local RecordAuraInstance = Auras.RecordInstance
+local IsAuraTrackable = Auras.IsTrackable
 local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
 
----The spell IDs that the aura check of a buff queries through UnitHasBuff.
----@param buff BuffDef
----@return SpellID|false|nil ids false: the check scans the aura list by icon. nil: the check reads no aura
-local function AuraQueryIDs(buff)
-    if buff.checkWeaponEnchant or buff.checkWeaponEnchantOH then
-        return nil
-    end
-    if buff.itemID and not buff.spellID and not buff.buffIconID then
-        return nil
-    end
-    if buff.enchantID and not buff.requiresBuffWithEnchant then
-        return nil
-    end
-    if buff.buffIconID then
-        return false
-    end
-    return buff.casterBuffId or buff.buffIdOverride or buff.spellID
-end
-
----Whether the detection of a buff works in aura-restricted contexts.
----A check that reads no aura is always safe. An aura list scan throws in restricted contexts.
----A spell ID query requires every queried ID except npcSpellID to classify as never secret.
----@param buff BuffDef
----@return boolean
-local function ComputeAuraTrackable(buff)
-    local idsToCheck = AuraQueryIDs(buff)
-    if idsToCheck == false then
-        return false
-    end
-    if not idsToCheck then
-        return true
-    end
-
-    if type(idsToCheck) == "number" then
-        return IsAuraSpellTrackable(idsToCheck)
-    end
-    for _, id in ipairs(idsToCheck) do
-        if id ~= buff.npcSpellID and not IsAuraSpellTrackable(id) then
-            return false
-        end
-    end
-    return true
-end
-
--- Keyed weakly by the buff def. A cache field on the def would leak into the saved
--- data, because custom buff and loadout defs are the live SavedVariables tables.
----@type table<table, boolean>
-local auraTrackableCache = setmetatable({}, { __mode = "k" })
-
----@param buff BuffDef
----@return boolean
-local function IsAuraTrackable(buff)
-    local result = auraTrackableCache[buff]
-    if result == nil then
-        result = ComputeAuraTrackable(buff)
-        auraTrackableCache[buff] = result
-    end
-    -- Outside follower content, no member can carry the NPC copy, so its secrecy does not matter.
-    local npcID = buff.npcSpellID
-    if result and npcID and IncludesNPCs() then
-        return IsAuraSpellTrackable(npcID)
-    end
-    return result
-end
-
 local Plain = BR.Secret.Plain
-local AuraList = BR.Secret.AuraList
 local AuraField = BR.Secret.AuraField
 local AuraByIndex = BR.Secret.AuraByIndex
 
 local ClassChoices = BR.ClassChoices
-
--- Spell IDs that the addon queries on group members, class variants included. An aura
--- change of a group unit outside this set cannot change the display. Custom buffs
--- scan only the player, so the set holds only the built-in tables.
-local groupTrackedSpells = {}
-do
-    local function addSpells(val)
-        if type(val) == "table" then
-            for _, id in ipairs(val) do
-                groupTrackedSpells[id] = true
-            end
-        elseif val then
-            groupTrackedSpells[val] = true
-        end
-    end
-    for _, buff in ipairs(RaidBuffs) do
-        addSpells(buff.spellID)
-    end
-    for _, buff in ipairs(PresenceBuffs) do
-        addSpells(buff.spellID)
-    end
-    for _, buff in ipairs(TargetedBuffs) do
-        addSpells(buff.spellID)
-    end
-    for _, perClass in pairs(UNIT_CLASS_BUFF_SPELLS) do
-        for _, id in pairs(perClass) do
-            groupTrackedSpells[id] = true
-        end
-    end
-end
-
--- Unit token -> auraInstanceIDs of the tracked auras that the last scan found. A
--- removal payload between refreshes matches against this set.
----@type table<string, table<number, true>>
-local trackedAuraInstances = {}
-
----Record the instance ID of a found tracked aura. A secret auraInstanceID is
----skipped, so the removal of that aura waits for the fallback ticker.
----@param unit string
----@param auraData table
-local function RecordAuraInstance(unit, auraData)
-    local inst = AuraField(auraData, "auraInstanceID")
-    if inst == nil then
-        return
-    end
-    local set = trackedAuraInstances[unit]
-    if not set then
-        set = {}
-        trackedAuraInstances[unit] = set
-    end
-    set[inst] = true
-end
 
 -- Gates that a buff definition declares. One table, so that Reminders.lua stays below the 200-local limit.
 local BuffGates = {}
@@ -522,121 +392,6 @@ function Lead.Pick(remaining, lead, bestRemaining, bestLead, nextSlack)
         return remaining, lead, nextSlack
     end
     return bestRemaining, bestLead, nextSlack
-end
-
----Check if unit has a specific buff (handles single spellID or table of spellIDs)
----@param unit string
----@param spellIDs SpellID
----@return boolean hasBuff
----@return number? remainingTime
----@return string? sourceUnit
----@return number? duration Full duration of the aura, nil or 0 when it never expires
-local function UnitHasBuff(unit, spellIDs)
-    if type(spellIDs) == "number" then
-        local auraData = C_UnitAuras.GetUnitAuraBySpellID(unit, spellIDs)
-        if auraData then
-            if unit ~= "player" then
-                RecordAuraInstance(unit, auraData)
-            end
-            local remaining
-            local exp = AuraField(auraData, "expirationTime")
-            if exp and exp > 0 then
-                remaining = exp - GetTime()
-            end
-            return true, remaining, AuraField(auraData, "sourceUnit"), AuraField(auraData, "duration")
-        end
-        return false, nil, nil
-    end
-
-    for _, id in ipairs(spellIDs) do
-        local auraData = C_UnitAuras.GetUnitAuraBySpellID(unit, id)
-        if auraData then
-            if unit ~= "player" then
-                RecordAuraInstance(unit, auraData)
-            end
-            local remaining
-            local exp = AuraField(auraData, "expirationTime")
-            if exp and exp > 0 then
-                remaining = exp - GetTime()
-            end
-            return true, remaining, AuraField(auraData, "sourceUnit"), AuraField(auraData, "duration")
-        end
-    end
-
-    return false, nil, nil
-end
-
----Resolve the specific spell ID(s) the addon queries for this unit.
----@param buffKey string?
----@param spellIDs SpellID
----@param class string?
----@return SpellID
-local function GetUnitSpellIDs(buffKey, spellIDs, class)
-    local perClass = buffKey and UNIT_CLASS_BUFF_SPELLS[buffKey]
-    if perClass and class then
-        return perClass[class] or spellIDs
-    end
-    return spellIDs
-end
-
--- Per-aura match tests. AuraField reads a secret field as nil, so a secret aura never
--- matches and the call site needs no pcall.
----@param auraData table
----@param singleId number?
----@param spellIDs SpellID
----@return boolean
-local function AuraMatchesSpellIDs(auraData, singleId, spellIDs)
-    local sid = AuraField(auraData, "spellId")
-    if sid == nil then
-        return false
-    end
-    if singleId then
-        return sid == singleId
-    end
-    local idList = spellIDs --[[@as number[] ]]
-    for _, id in ipairs(idList) do
-        if sid == id then
-            return true
-        end
-    end
-    return false
-end
-
----@param auraData table
----@param iconID number
----@return boolean
-local function AuraMatchesIcon(auraData, iconID)
-    return AuraField(auraData, "icon") == iconID
-end
-
----Scan the buffs that the player cast on a unit for a spell ID or any of a list.
----GetUnitAuraBySpellID can return the copy of another caster, for example when two
----Augmentation Evokers cast Blistering Scales on one tank.
----@param unit string
----@param spellIDs SpellID
----@return boolean found
----@return number? remainingTime
----@return number? duration
-local function UnitHasBuffFromPlayer(unit, spellIDs)
-    local singleId = type(spellIDs) == "number" and spellIDs or nil ---@type number?
-    local i = 1
-    local auraData = AuraByIndex(unit, i, "HELPFUL|PLAYER")
-    while auraData do
-        if AuraMatchesSpellIDs(auraData, singleId, spellIDs) then
-            if unit ~= "player" then
-                RecordAuraInstance(unit, auraData)
-            end
-            local remaining
-            local exp = AuraField(auraData, "expirationTime")
-            if exp and exp > 0 then
-                remaining = exp - GetTime()
-            end
-            return true, remaining, AuraField(auraData, "duration")
-        end
-        i = i + 1
-        auraData = AuraByIndex(unit, i, "HELPFUL|PLAYER")
-    end
-    return false, nil
 end
 
 ---Format remaining time in seconds to a short string, for example "5m" or "<1m"
@@ -1324,19 +1079,14 @@ local function ShouldShowConsumableBuff(buff)
 
     -- Match by icon, for example icon 136000 of every food buff
     if buff.buffIconID then
-        local i = 1
-        local auraData = AuraByIndex("player", i, "HELPFUL")
-        while auraData do
-            if AuraMatchesIcon(auraData, buff.buffIconID) then
-                local remaining = nil
-                local exp = AuraField(auraData, "expirationTime")
-                if exp and exp > 0 then
-                    remaining = exp - GetTime()
-                end
-                return false, remaining, nil, nil, AuraField(auraData, "duration")
+        local auraData = PlayerAuraByIcon(buff.buffIconID)
+        if auraData then
+            local remaining = nil
+            local exp = AuraField(auraData, "expirationTime")
+            if exp and exp > 0 then
+                remaining = exp - GetTime()
             end
-            i = i + 1
-            auraData = AuraByIndex("player", i, "HELPFUL")
+            return false, remaining, nil, nil, AuraField(auraData, "duration")
         end
     end
 
@@ -2895,9 +2645,7 @@ function Reminders.Refresh(refreshMode)
 
     RosterSnapshot()
     TargetMemory.PruneToRoster(activeNames)
-    for _, set in pairs(trackedAuraInstances) do
-        wipe(set)
-    end
+    Auras.BeginScan()
 
     local isAuraRestricted = Reminders.IsRestricted()
     local ctx = refreshCtx
@@ -3011,32 +2759,7 @@ function Reminders.GetHideAllReason(db)
     return nil
 end
 
----Whether an added aura is one that the addon tracks on group members. A secret spellId
----reads as not tracked, because in a restricted context the addon queries only
----NeverSecret spells on group members.
----@param aura table
----@return boolean
-local function IsTrackedAddedAura(aura)
-    local sid = AuraField(aura, "spellId")
-    return sid ~= nil and groupTrackedSpells[sid] == true
-end
-
----Whether a removal or update instance ID matches one that the last scan recorded. A
----secret ID never matches, because every recorded ID is plain.
----@param set table<number, true>
----@param id number
----@return boolean
-local function IsRecordedInstance(set, id)
-    id = Plain(id)
-    return id ~= nil and set[id] == true
-end
-
----Whether the UNIT_AURA payload of a group unit can change tracked buff state, so other
----aura changes skip the group rescan. A payload without incremental info matters.
----AuraList reads a secret container as empty, so the payload is skipped and the fallback
----ticker catches the change. In combat almost every container is secret, so the group
----refresh follows the ticker there. A rescan on each secret payload would run on every
----combat payload.
+---Whether the UNIT_AURA payload of a group unit can change tracked buff state.
 ---@param unit string
 ---@param updateInfo table?
 ---@return boolean
@@ -3045,33 +2768,7 @@ function Reminders.GroupAuraUpdateMatters(unit, updateInfo)
     for _, state in pairs(classChoiceStates) do
         state.foreign[unit] = nil
     end
-    if not updateInfo then
-        return true
-    end
-    -- isFullUpdate can be a secret boolean, and a boolean test on it throws. A secret
-    -- isFullUpdate reads as "not a full update".
-    if Plain(updateInfo.isFullUpdate) then
-        return true
-    end
-    for _, aura in ipairs(AuraList(updateInfo.addedAuras)) do
-        if IsTrackedAddedAura(aura) then
-            return true
-        end
-    end
-    local set = trackedAuraInstances[unit]
-    if set and next(set) then
-        for _, id in ipairs(AuraList(updateInfo.removedAuraInstanceIDs)) do
-            if IsRecordedInstance(set, id) then
-                return true
-            end
-        end
-        for _, id in ipairs(AuraList(updateInfo.updatedAuraInstanceIDs)) do
-            if IsRecordedInstance(set, id) then
-                return true
-            end
-        end
-    end
-    return false
+    return Auras.GroupPayloadMatters(unit, updateInfo)
 end
 
 -- ============================================================================
@@ -3083,12 +2780,6 @@ function Reminders.InvalidateForeignAuraCache()
     for _, state in pairs(classChoiceStates) do
         wipe(state.foreign)
     end
-end
-
----Invalidate the aura-trackable caches. A hotfix can reclassify a spell mid-session.
-function Reminders.InvalidateAuraTrackableCache()
-    auraTrackableCache = setmetatable({}, { __mode = "k" })
-    BR.Restrictions.InvalidateSpellSecrecyCache()
 end
 
 Reminders.InvalidateItemCache = GameContext.Items.Invalidate
@@ -3128,12 +2819,9 @@ BR.StateHelpers = {
     CustomItemMode = CustomItemMode,
     AsSpellList = AsSpellList,
     BuffTargets = BuffTargets,
-    AuraQueryIDs = AuraQueryIDs,
-    IsAuraTrackable = IsAuraTrackable,
 }
 
 BR.Reminders = Reminders
 
-BR.GameContext.RegisterCache("auraTrackable", Reminders.InvalidateAuraTrackableCache)
 BR.GameContext.RegisterCache("loadout", Reminders.InvalidateLoadoutCache)
 BR.GameContext.RegisterCache("foreignAura", Reminders.InvalidateForeignAuraCache)

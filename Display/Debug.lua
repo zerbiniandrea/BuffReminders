@@ -212,7 +212,7 @@ local SPELL_DEBUG_CATEGORIES = { "raid", "presence", "targeted", "self", "pet", 
 ---@return SpellDebugRow[]
 local function BuffSpellRows(buff)
     local rows = {}
-    local ids = BR.StateHelpers.AuraQueryIDs(buff)
+    local ids = BR.Auras.QueryIDs(buff)
     if ids == false then
         rows[1] = { role = "icon scan" }
     elseif ids then
@@ -303,7 +303,7 @@ local function ShowSpellDebug()
     }
     for _, category in ipairs(SPELL_DEBUG_CATEGORIES) do
         for _, buff in ipairs(BR.BuffData.buffTables[category] or {}) do
-            local trackable = tostring(BR.StateHelpers.IsAuraTrackable(buff))
+            local trackable = tostring(BR.Auras.IsTrackable(buff))
             for _, row in ipairs(BuffSpellRows(buff)) do
                 local id = row.id
                 local name, rank, known, levelName, onPlayer = "-", "-", "-", "-", "-"
