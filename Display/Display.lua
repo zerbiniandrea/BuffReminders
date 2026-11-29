@@ -813,26 +813,6 @@ end
 local expiringGlowCache = {} ---@type table<string, table>
 local missingGlowCache = {} ---@type table<string, table>
 
--- Prefixed key lists per glow type that BuildAdvancedParams reads.
-local GLOW_ADVANCED_KEYS = {
-    [BR.Glow.Type.Pixel] = {
-        glow = { "glowPixelLines", "glowPixelFrequency", "glowPixelLength" },
-        missingGlow = { "missingGlowPixelLines", "missingGlowPixelFrequency", "missingGlowPixelLength" },
-    },
-    [BR.Glow.Type.AutoCast] = {
-        glow = { "glowAutocastParticles", "glowAutocastFrequency", "glowAutocastScale" },
-        missingGlow = { "missingGlowAutocastParticles", "missingGlowAutocastFrequency", "missingGlowAutocastScale" },
-    },
-    [BR.Glow.Type.Border] = {
-        glow = { "glowBorderFrequency" },
-        missingGlow = { "missingGlowBorderFrequency" },
-    },
-    [BR.Glow.Type.Proc] = {
-        glow = { "glowProcDuration", "glowProcStartAnim" },
-        missingGlow = { "missingGlowProcDuration", "missingGlowProcStartAnim" },
-    },
-}
-
 ---Get the glow settings for a category and glow kind, read once per render cycle.
 ---@param category string
 ---@param kind GlowKind
@@ -845,6 +825,7 @@ local function GetCachedGlowSettings(category, kind)
     end
 
     local GetSetting = BR.Config.GetCategorySetting
+    ---@type GlowKeyPrefix
     local prefix = kind == "missing" and "missingGlow" or "glow"
     local typeFallback = kind == "missing" and BR.Glow.Type.Pixel or BR.Glow.Type.AutoCast
 
@@ -858,14 +839,13 @@ local function GetCachedGlowSettings(category, kind)
     local yOff = GetSetting(category, prefix .. "YOffset") or 0
 
     local params
-    local keySet = GLOW_ADVANCED_KEYS[typeIndex]
-    local keys = keySet and keySet[prefix]
+    local keys = BR.Glow.GetAdvancedKeys(typeIndex, prefix)
     if keys then
         local src = {}
-        for _, key in ipairs(keys) do
+        for _, key in pairs(keys) do
             src[key] = GetSetting(category, key)
         end
-        params = BR.Glow.BuildAdvancedParams(src, typeIndex, kind == "missing" and "missingGlow" or nil)
+        params = BR.Glow.BuildAdvancedParams(src, typeIndex, prefix)
     end
 
     cached = {

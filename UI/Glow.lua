@@ -371,43 +371,52 @@ local function ShallowEqual(a, b)
     return true
 end
 
----Reads short names (pixelLines) and prefixed names (glowPixelLines).
----@param t table Cached glow settings or db.defaults
+-- Per glow type: the param name that the Types starters read, mapped to the setting key suffix.
+local ADVANCED_PARAM_SUFFIXES = {
+    [GlowType.Pixel] = { lines = "PixelLines", frequency = "PixelFrequency", length = "PixelLength" },
+    [GlowType.AutoCast] = { particles = "AutocastParticles", frequency = "AutocastFrequency", scale = "AutocastScale" },
+    [GlowType.Border] = { frequency = "BorderFrequency" },
+    [GlowType.Proc] = { duration = "ProcDuration", startAnim = "ProcStartAnim" },
+}
+
+---@type table<GlowKeyPrefix, table<number, table<string, string>>>
+local ADVANCED_PARAM_KEYS = { glow = {}, missingGlow = {} }
+for prefix, byType in pairs(ADVANCED_PARAM_KEYS) do
+    for typeIndex, suffixes in pairs(ADVANCED_PARAM_SUFFIXES) do
+        local keys = {}
+        for param, suffix in pairs(suffixes) do
+            keys[param] = prefix .. suffix
+        end
+        byType[typeIndex] = keys
+    end
+end
+
+---The setting key of each advanced param of a glow type, by param name.
 ---@param typeIndex number
----@param keyPrefix? string "glow" by default, "missingGlow" for the missing-buff glow
----@return table? params Nil when every value is at its default
+---@param keyPrefix? GlowKeyPrefix
+---@return table<string, string>? keys Nil for an unknown type
+function BR.Glow.GetAdvancedKeys(typeIndex, keyPrefix)
+    return ADVANCED_PARAM_KEYS[keyPrefix or "glow"][typeIndex]
+end
+
+---@param t table Glow settings with prefixed keys, for example db.defaults
+---@param typeIndex number
+---@param keyPrefix? GlowKeyPrefix
+---@return table? params Nil when no advanced setting is set
 function BR.Glow.BuildAdvancedParams(t, typeIndex, keyPrefix)
-    keyPrefix = keyPrefix or "glow"
-    if typeIndex == GlowType.Pixel then
-        local lines = t.pixelLines or t[keyPrefix .. "PixelLines"]
-        local freq = t.pixelFrequency or t[keyPrefix .. "PixelFrequency"]
-        local len = t.pixelLength or t[keyPrefix .. "PixelLength"]
-        if lines or freq or len then
-            return { lines = lines, frequency = freq, length = len }
-        end
-    elseif typeIndex == GlowType.AutoCast then
-        local particles = t.autocastParticles or t[keyPrefix .. "AutocastParticles"]
-        local freq = t.autocastFrequency or t[keyPrefix .. "AutocastFrequency"]
-        local scale = t.autocastScale or t[keyPrefix .. "AutocastScale"]
-        if particles or freq or scale then
-            return { particles = particles, frequency = freq, scale = scale }
-        end
-    elseif typeIndex == GlowType.Border then
-        local freq = t.borderFrequency or t[keyPrefix .. "BorderFrequency"]
-        if freq then
-            return { frequency = freq }
-        end
-    elseif typeIndex == GlowType.Proc then
-        local dur = t.procDuration or t[keyPrefix .. "ProcDuration"]
-        local startAnim = t.procStartAnim
-        if startAnim == nil then
-            startAnim = t[keyPrefix .. "ProcStartAnim"]
-        end
-        if dur or startAnim then
-            return { duration = dur, startAnim = startAnim }
+    local keys = ADVANCED_PARAM_KEYS[keyPrefix or "glow"][typeIndex]
+    if not keys then
+        return nil
+    end
+    local params
+    for param, key in pairs(keys) do
+        local value = t[key]
+        if value ~= nil then
+            params = params or {}
+            params[param] = value
         end
     end
-    return nil
+    return params
 end
 
 ---@param frame table
