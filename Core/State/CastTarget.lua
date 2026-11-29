@@ -11,6 +11,7 @@ local Reminders = BR.Reminders
 local StateHelpers = BR.StateHelpers
 local BuffTargets = StateHelpers.BuffTargets
 local TargetMemory = BR.TargetMemory
+local Roster = BR.GameContext.Roster
 local Plain = BR.Secret.Plain
 
 ---The group unit of a character name: a roster name, else a name that the game
@@ -18,7 +19,7 @@ local Plain = BR.Secret.Plain
 ---@param name string
 ---@return string?
 local function ValidUnitOfName(name)
-    local units = StateHelpers.GetValidUnits()
+    local units = Roster.GetValidUnits()
     for _, data in ipairs(units) do
         if data.name == name then
             return data.unit
@@ -39,8 +40,8 @@ end
 ---@param role RoleType
 ---@return string?
 local function ValidUnitOfRole(role)
-    for _, data in ipairs(StateHelpers.GetValidUnits()) do
-        if data.isPlayer and not data.isPhased and StateHelpers.GetUnitRole(data) == role then
+    for _, data in ipairs(Roster.GetValidUnits()) do
+        if data.isPlayer and not data.isPhased and Roster.GetUnitRole(data) == role then
             return data.unit
         end
     end
@@ -78,7 +79,7 @@ local function MissingUnit(buff)
     local spellID = KnownRank(buff)
     local unmeasured
     for i = 1, #units do
-        local reach = Reminders.CastRange(units[i], spellID)
+        local reach = Roster.CastRange(units[i], spellID)
         if reach then
             return units[i]
         elseif reach == nil and not unmeasured then
@@ -90,7 +91,7 @@ local function MissingUnit(buff)
         local remaining = renew.remaining
         for i = 1, #renewUnits do
             local unit = renewUnits[i]
-            if (not soonest or remaining[unit] < remaining[soonest]) and Reminders.CastRange(unit, spellID) == true then
+            if (not soonest or remaining[unit] < remaining[soonest]) and Roster.CastRange(unit, spellID) == true then
                 soonest = unit
             end
         end

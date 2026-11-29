@@ -871,7 +871,7 @@ end
 ---@return boolean
 local function RighteousFuryWanted()
     local defaults = BR.profile.defaults
-    return (defaults ~= nil and defaults.righteousFuryShow == "always") or BR.StateHelpers.IsPlayerTank()
+    return (defaults ~= nil and defaults.righteousFuryShow == "always") or BR.GameContext.Roster.IsPlayerTank()
 end
 
 -- Ice Armor is the higher rank line of Frost Armor, so both are one choice. Highest rank first.
@@ -1647,7 +1647,7 @@ local function PredictShoutRemaining()
         return nil
     end
     local warriors = 0
-    for _, data in ipairs(BR.StateHelpers.GetValidUnits()) do
+    for _, data in ipairs(BR.GameContext.Roster.GetValidUnits()) do
         if data.class == "WARRIOR" then
             warriors = warriors + 1
         end
