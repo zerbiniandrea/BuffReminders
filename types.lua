@@ -1,7 +1,11 @@
 ---@meta
 -- Type definitions for LuaLS. WoW does not load this file.
 
--- AceDB creates profile and global on a live database. The schema type marks them optional.
+-- ============================================================================
+-- LIBRARY AND FRAME EXTENSIONS
+-- ============================================================================
+
+-- AceDB creates profile and global on a live database. The library type marks them optional.
 ---@class BRAceDB: AceDBObject-3.0
 ---@field profile table
 ---@field global table
@@ -15,8 +19,9 @@
 ---@class Cooldown
 ---@field noCooldownCount? boolean
 
----@alias BuffDef RaidBuff|PresenceBuff|TargetedBuff|SelfBuff|ConsumableBuff|UtilityBuff|CustomBuff|LoadoutRule
----@alias GroupBuff RaidBuff|PresenceBuff|TargetedBuff
+-- ============================================================================
+-- SHARED ALIASES
+-- ============================================================================
 
 ---@alias TooltipText {title: string, desc?: (string|fun(): string), atlas?: string}
 ---@alias SpellID number|number[]
@@ -27,7 +32,7 @@
 ---@alias IconSide "TOP"|"BOTTOM"|"LEFT"|"RIGHT"
 -- group: refresh only the entries that depend on the state of group members.
 ---@alias RefreshMode "full"|"group"
--- What one cast of the buff covers: the caster's party, or the whole raid.
+-- What one cast of the buff covers: the party of the caster, or the whole raid.
 ---@alias BuffReach "party"|"raid"
 -- Who receives the buff. The category gives the default.
 --   group: every member who benefits needs a copy (raid default)
@@ -37,13 +42,213 @@
 --   allyOrSelf: one unit that the caster picks, the player included. Also shown solo
 --   tankOrSelf: each tank (TANK role or Main Tank mark), one cast at a time. With no tank, the player
 ---@alias BuffTarget "group"|"anyone"|"self"|"ally"|"allyOrSelf"|"tankOrSelf"
--- Which copies satisfy the caster: any caster's copy, or only the player's own.
+-- Which copies satisfy the caster: the copy of any caster, or only the copy of the player.
 -- A viewer of another class always counts any copy. The category gives the default.
 ---@alias BuffCopies "any"|"own"
 -- When the Soulstone reminder shows. readyCheckSolo: at a ready check, and always while solo.
 ---@alias SoulstoneVisibility "readyCheck"|"readyCheckSolo"|"casterOnly"|"always"
 ---@alias BuffBeneficiaries table<string, table<ClassName, boolean>>
 ---@alias SpecBeneficiaries table<string, table<SpecId, boolean>>
+
+-- ============================================================================
+-- BUFF DEFINITIONS
+-- ============================================================================
+
+---Set exactly one of `textures` and `spells` for the static side, and at most one of `dynamic` and
+---`byRole` for the runtime side. Menus show the static side, and it is the default texture of the
+---frame. The runtime side replaces that texture at render time. nil: `spellID` gives the texture.
+---@class IconSpec
+---@field textures? number[] Texture IDs
+---@field spells? number[] Spell IDs, resolved to their textures
+---@field dynamic? fun(): number? Texture of each render
+---@field byRole? table<RoleType, number> Spell ID per role. It also picks the click-to-cast spell
+
+---@class RaidBuff
+---@field spellID SpellID
+---@field castSpellID? number Click-to-cast spell when different from spellID
+---@field key string
+---@field name string
+---@field class ClassName
+---@field reach BuffReach In a raid, "party" counts only the subgroup of the player
+---@field icons? IconSpec
+---@field levelRequired? number
+---@field playersOnly? boolean Exclude NPCs from the count, for a buff that NPCs have a variant of
+---@field npcSpellID? number The entry of spellID that follower NPCs cast. A restricted read needs it only where
+---follower NPCs join the group
+---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
+---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
+---@field castOnMissing? boolean The cast takes one target: the click casts on a member who lacks the buff
+---@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail. That unit counts
+---as buffed
+---@field renewBlocked? fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy
+---then gives the caster no warning
+---@field groupCast? GroupCastRank[] Group ranks that use a reagent, highest first. The user turns them on per buff
+---@field requiresKnownSpell? boolean Only a player who knows one of the spells sees it, except a chatRequestSpell
+---requester. The talents of other members are unreadable
+---@field chatRequestSpell? fun(): number? The spell that a player of another class asks for. That player checks only
+---their own aura, out of combat. The chat request names the spell
+---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
+---@field predictedRemaining? fun(): number? Seconds left on the copy of the player while auras read secret. nil: the
+---reminder hides
+---@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of
+---the largest class set
+---@field target? BuffTarget|fun(): BuffTarget A function reads a user setting. Default "group"
+---@field subChoices? SubChoiceRow Choice icons beside the reminder
+---@field infoTooltip? TooltipText
+
+---@class GroupCastRank
+---@field spellID number
+---@field reagent number Item ID that the cast uses
+
+---@class PresenceBuff
+---@field spellID SpellID
+---@field key string
+---@field name string
+---@field class ClassName
+---@field reach BuffReach In a raid, "party" counts only the subgroup of the player
+---@field levelRequired? number
+---@field overlayText string
+---@field groupId? string
+---@field icons? IconSpec
+---@field infoTooltip? TooltipText
+---@field noExpirationGlow? boolean
+---@field readyCheckOnly? boolean Show only during a ready check
+---@field showOnInstanceEntry? boolean Also show on instance entry, outside Mythic+
+---@field target? BuffTarget Default "anyone"
+---@field copies? BuffCopies Default "any"
+---@field pinnedTarget? fun(): string? Name of the target that the user pinned. nil when unset
+---@field fallbackRole? RoleType With no pin and no remembered target, the click casts on the first member with this
+---role
+---@field clickItem? fun(): number? Item that the click uses on the cast target. nil: the click casts castSpellID
+---@field glowDetectable? boolean Detect the buff by the action bar glow while auras are restricted
+---@field groupOnly? boolean Show only in a group
+---@field suppressedByEntry? string Hide while the entry with this key shows
+---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
+---@field castReady? fun(isRestricted: boolean): boolean?, number? For a caster of the class. false hides the missing
+---reminder. The number is the seconds until ready
+---@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known
+---spell
+---@field casterCheck? fun(isRestricted: boolean): string?, boolean? For a player of the class, replaces the group
+---scan. Returns the overlay text (nil: no reminder) and true when a click must cast nothing
+---@field choiceOrder? ChoiceOrderGrid The user lists the buff choices per content row. An empty row accepts any
+---@field clickMacro? fun(spellID: number?): string
+
+---@class TargetedBuff
+---@field spellID SpellID
+---@field key string
+---@field name string
+---@field class ClassName
+---@field overlayText string
+---@field groupId? string
+---@field beneficiaryRole? RoleType
+---@field excludeSpellID? number
+---@field icons? IconSpec
+---@field requireSpecId? number
+---@field infoTooltip? TooltipText
+---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
+---@field casterBuffId? number Buff that the check reads on the caster in place of a group scan
+---@field glowDetectable? boolean Detect the buff by the action bar glow while auras are restricted
+---@field target? BuffTarget Default "ally"
+---@field copies? BuffCopies Default "own"
+---@field targetHint? string Gray text after the remembered target name in the icon tooltip
+---@field fallbackRole? RoleType With no remembered target, the click casts on the first member with this role
+---@field levelRequired? number A caster in the group must have this level to count
+---@field noExpirationGlow? boolean
+---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
+---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
+---@field castReady? fun(): boolean?, number? For the caster. false hides the missing reminder. The number is the
+---seconds until ready
+
+---@class SelfBuff
+---@field spellID? SpellID
+---@field key string
+---@field name string
+---@field class? ClassName
+---@field overlayText string
+---@field groupId? string
+---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
+---@field enchantID? number|table<number, true> One enchant ID, or a set of accepted IDs
+---@field enchantDuration? number Full enchant duration in seconds. It sets the warning lead
+---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
+---@field requiresBuffWithEnchant? boolean Require both the enchant and the buff
+---@field getExpirationInfo? fun(): number?, number?, number? Remaining seconds, expiring spell ID, full duration. A
+---nil duration falls back to enchantDuration
+---@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known
+---spell
+---@field clickMacro? fun(spellID: number?): string Macro text of the click. Receives the castable spell ID
+---@field buffIdOverride? number|number[]
+---@field requireSpecId? number Show only when the spec of the player has this spec ID
+---@field requiresSpellID? number
+---@field excludeSpellID? number
+---@field icons? IconSpec
+---@field infoTooltip? TooltipText
+---@field customCheck? fun(isRestricted: boolean): boolean? Replaces the aura check. true: the reminder shows. false:
+---the buff is satisfied. nil: the check does not apply
+---@field getPetActions? fun(): PetAction[]? Replaces the pet actions of the click
+---@field petSacrifice? PetSacrifice The player can sacrifice the pet for a buff
+---@field glowDetectable? boolean Detect the buff by the action bar glow while auras are restricted
+---@field showWhenPresent? boolean Show the icon while the buff is on the player, not while it is missing
+---@field overlayTextFn? fun(): string Live overlay text, wins over overlayText
+---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
+---@field tooltipLines? fun(tooltip: table) Adds lines at the end of the description tooltip
+---@field noClickToCast? boolean Suppress the click-to-cast overlay, for a spell that CastSpellByID cannot toggle
+---@field noExpirationGlow? boolean Show only the missing state, never the expiring state. For example, a permanent
+---enchant or a short buff
+---@field skipSpellKnownCheck? boolean Skip the check that the player knows the spell, for a custom or dynamic entry
+
+---A known sacrifice spell hides the reminder while a sacrifice buff is up. If a restricted
+---context makes the buffs unreadable, the reminder hides.
+---@class PetSacrifice
+---@field spellID number
+---@field auraIDs number[] Buffs that the sacrifice gives
+---@field reminderKey? string Self-buff reminder of the sacrifice. While it shows, it covers the missing pet
+
+-- Returns the end of a countdown that replaces the label, the sweep length, the progress text and an icon.
+---@alias Countdown fun(): number?, number?, string?, number?
+
+---@class ConsumableBuff
+---@field spellID? SpellID
+---@field key string
+---@field name string
+---@field overlayText string
+---@field groupId? string
+---@field checkWeaponEnchant? boolean The reminder tracks a temporary enchant on the main hand: an oil, a stone or an
+---imbue
+---@field checkWeaponEnchantOH? boolean The reminder tracks a temporary enchant on the off hand
+---@field enchantDuration? number Full weapon enchant duration in seconds. It sets the warning lead
+---@field excludeIfSpellKnown? number[] Hide when the player knows any of these spells
+---@field buffIconID? number Any aura with this icon counts as the buff. Detection only: the displayed icon still needs
+---icons.textures
+---@field icons? IconSpec
+---@field itemID? number|number[] Item that the player must carry. The reminder shows while the bags hold none
+---@field itemHasCharges? boolean Count charges live: charges change with no bag event to invalidate a cache
+---@field itemMaxCharges? number Charges on a full item, for the low-stock count text
+---@field readyCheckOnly? boolean Show only during a ready check
+---@field casterClass? ClassName The group must hold a member of this class. Every player sees the reminder
+---@field infoTooltip? TooltipText
+---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
+---@field glowDetectable? boolean Detect the buff by the action bar glow while auras are restricted
+---@field consumableCategory? string Key of the item list in BR.ConsumableData.items that the bag scan reads. nil: no
+---bag items
+---@field freeConsumable? boolean Skip the content gates: the reminder shows wherever it is enabled
+---@field suppressedByEntry? string Hide while the entry with this key shows
+---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
+---@field showOnInstanceEntry? boolean Show only briefly on instance entry
+---@field disabledInCompetitivePvP? boolean Hide in arenas and rated battlegrounds, where the item is unusable
+---@field ignoresReadyCheckFilter? boolean Ignore the ready-check-only filter of the consumable category. The content
+---gates still apply
+---@field noExpirationGlow? boolean
+---@field addedIn? string Version cohort for the what's-new dot
+---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
+---@field countdown? Countdown Replaces the label while the reminder shows
+---@field customCheck? fun(): boolean Replaces the aura and item checks. true: the reminder shows
+---@field clickMacro? fun(spellID: number?): string Macro text of the click, when the bags hold no item of the category
+---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
+
+---@class BuffGroup
+---@field displayName string
+
+---@alias ClickAction "spell"|"item"|"macro"
 
 ---@class LoadConditions
 ---@field openWorld? boolean
@@ -58,16 +263,151 @@
 ---@field dungeonDifficulty? table<string, boolean>
 ---@field raidDifficulty? table<string, boolean>
 
+---@class CustomBuff
+---@field spellID SpellID
+---@field key string
+---@field name string
+---@field overlayText? string
+---@field class? ClassName
+---@field requireSpecId? number
+---@field requireSpellKnown? boolean Show only when the player knows one of the tracked spells
+---@field showWhenPresent? boolean Show the icon while the buff is on the player
+---@field glowMode? "whenGlowing"|"whenNotGlowing"|"disabled" Action bar glow fallback. nil: "whenGlowing"
+---@field clickAction? ClickAction nil: cast the tracked spell
+---@field castSpellID? number Spell that the click casts, when different from the tracked aura
+---@field castMacro? string Raw macro text of the click
+---@field itemIDs? number|number[] Items of the reminder: an "item" click uses the first one found, itemGate checks them
+---@field itemGate? "always"|"equipped"|"bags" When itemIDs show the icon. nil: one is in the bags or equipped
+---@field itemCooldownCondition? "offCooldown"|"onCooldown" Gate on the cooldown of the found item. nil: ignore the
+---cooldown
+---@field expirationThreshold? number Expiration threshold in minutes. 0: off
+---@field loadConditions? LoadConditions Content visibility. nil: show everywhere
+
+---A loadout reminder that the user defines. It shows when the setup of the player does not
+---match the rule for the current content. BR.profile.loadoutReminders stores the rules, and
+---BR.BuffData.buffTables.loadout mirrors them at runtime.
+---@class LoadoutRule
+---@field key string
+---@field name string
+---@field require "gear"|"talent"|"loadout"
+---@field overlayText? string
+---@field icon? number Fallback file ID of the icon, when no live icon resolves
+---@field gear? { setID: number, name?: string } For require == "gear"
+---@field spellID? number Talent spell, for require == "talent"
+---@field specID? number Spec binding, for require == "talent" or "loadout"
+---@field character? string Character binding ("Name - Realm"), for require == "gear" or "loadout"
+---@field class? ClassName Class of the character that made the rule. It sets the color of the binding label
+---@field loadout? { name: string, configID?: number, source?: "tlex" } For require == "loadout". "tlex": a Talent
+---Loadout Ex entry
+---@field when? LoadoutWhen nil: everywhere
+---@field clickToFix? boolean A click equips the set, loads the loadout, or opens the talent UI
+
+---Content scope for a loadout rule. `scope` is a content tier that the player sees.
+---`instances` narrows the rule to dungeons or raids by name. nil or empty: any.
+---@class LoadoutWhen
+---@field scope? string
+---@field readyCheckOnly? boolean
+---@field instances? { id: number, mapID: number?, name: string, kind: string }[]
+
+---A utility reminder is a chore, not an aura. It never tracks an aura and never shows
+---the expiration glow.
+---@class UtilityBuff
+---@field key string
+---@field name string
+---@field spellID? SpellID Icon, and the click-to-cast fallback
+---@field groupId? string Shared setting key. nil: key
+---@field class? ClassName Show only to this class
+---@field overlayText? string
+---@field overlayTextFn? fun(): string Live overlay text, wins over overlayText
+---@field icons? IconSpec
+---@field infoTooltip? TooltipText
+---@field castSpellID? number Click-to-cast spell. nil: spellID
+---@field castUnit? string Unit that the click casts on. nil: default targeting
+---@field clickSpell? fun(): number? Spell that the click casts, read at click time. nil casts nothing
+---@field clickItem? number Item that the click uses
+---@field clickMacroText? fun(): string? Macro that the click runs, read at each resolve. nil gives no click
+---@field subChoices? SubChoiceRow Choice icons beside the reminder
+---@field noClickToCast? boolean Suppress the click-to-cast overlay
+---@field showOnInstanceEntry? boolean Show only briefly on dungeon entry, in a group, outside Mythic+
+---@field visibilityCondition? fun(isRestricted: boolean): boolean?
+---@field customCheck? fun(isRestricted: boolean): boolean? true: the reminder shows
+---@field countdown? Countdown A running countdown shows the reminder
+---@field renewAuraID? number Aura that the chore gives. While customCheck is false, the reminder warns before the aura
+---ends
+---@field canRenew? fun(isRestricted: boolean): boolean Gates the warning on whether the player can do the chore now
+---@field addedIn? string Version cohort for the what's-new dot
+
+---@class BuffTables
+---@field raid RaidBuff[]
+---@field presence PresenceBuff[]
+---@field targeted TargetedBuff[]
+---@field self SelfBuff[]
+---@field pet SelfBuff[]
+---@field custom CustomBuff[]
+---@field loadout LoadoutRule[]
+---@field consumable ConsumableBuff[]
+---@field utility UtilityBuff[]
+
+---@alias BuffDef RaidBuff|PresenceBuff|TargetedBuff|SelfBuff|ConsumableBuff|UtilityBuff|CustomBuff|LoadoutRule
+---@alias GroupBuff RaidBuff|PresenceBuff|TargetedBuff
+
+-- ============================================================================
+-- CHOICE GRIDS
+-- ============================================================================
+
+---@class StanceChoice
+---@field key string Saved-variable key in the grid rows
+---@field spellIDs number[] Highest rank first. Empty for the caster choice (no form)
+---@field label? string Label of a choice with no spell
+---@field iconSpellID? number Icon of a choice with no spell
+---@field groupCast? GroupCastRank[] Group ranks of a buff choice, highest first
+---@field auraIDs? number[] Every aura ID that counts as the buff choice
+---@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail
+---@field resistance? boolean A paladin resistance aura: it reaches the whole raid and suits one boss
+
+---@class ChoiceOrderGrid
+---@field setting string Key in profile.defaults: row key -> choice keys in priority order, false in an unused slot
+---@field choices StanceChoice[] The choices that a slot can hold
+---@field rows string[] Row keys in grid order
+---@field slots integer Slots per row: the main choice, then the backups
+---@field castID fun(choice: StanceChoice): number? Highest known single-target rank of the choice
+---@field clusterEnds? table<string, boolean> Rows that end a cluster. A gap follows each one
+
+---@class ClassChoiceGrid : ChoiceOrderGrid
+---@field forClass fun(class: string): StanceChoice[] Known choices of the class list in priority order. The list is
+---reused
+
+---@class SubChoiceRow
+---@field pick fun(def: table): number?, string? Spell and unit of the main click. A clickMacroText click ignores them.
+---nil: no cast and no row
+---@field others fun(def: table, unit: string, spellID: number): SubChoice[] The other choices for the unit. The list
+---is reused
+---@field choiceUnit? fun(def: table): string Target of the choice buttons. nil: the unit of the main click
+
+---@class SubChoiceItem
+---@field itemID number Item that the choice button uses
+
+---@class SubChoiceSpell
+---@field spellID number Spell that the choice button casts as is, with no rank fit
+
+---@alias SubChoice number[]|SubChoiceItem|SubChoiceSpell A rank list, highest rank first, an item, or one spell
+
+---@class StanceGrid
+---@field setting string Key of the grid in profile.defaults
+---@field choices StanceChoice[] In grid order. The click prefers the first allowed choice
+---@field hint string
+
+---@class StanceRule
+---@field allowed fun(): table<number, boolean>? Allowed stance spells. BR.NO_STANCE: no stance. nil: no reminder
+---@field castID fun(): number? Stance spell that the click casts. BR.NO_STANCE: cancel the current form
+---@field grid? StanceGrid Allowed choices per talent group
+
+-- ============================================================================
+-- CLIENT DATA EXPORTS
+-- ============================================================================
+
 -- Each client exports the same typed table from its file of the same name in Data/Retail and
 -- Data/Forever. A field must not accept nil: LuaLS skips the missing-field check on a nil-able field.
-
----@class PoisonPreference
----@field spellID number
----@field enabled boolean
-
----@class RepairSources
----@field mounts number[] Mounts that summon a repair vendor, in preference order
----@field items number[] Items that repair on the spot, in preference order
 
 ---@class BuffData
 ---@field buffTables BuffTables
@@ -80,6 +420,48 @@
 ---@field repairSources RepairSources
 ---@field isRestingInBag fun(): boolean
 
+---@class DKRuneforge
+---@field enchantID number Permanent enchant ID, parsed from the weapon item link
+---@field spellID number Spell ID for the icon
+---@field key string
+
+---@class InstanceContent
+---@field contentTypes ContentType[] Segments of the content visibility bar, in bar order
+---@field difficulties table<string, string[]> Sub-toggle keys per content type, in bar order. No entry: no sub-row
+---@field difficultyIDs table<string, table<number, string>> Difficulty key per GetInstanceInfo difficultyID
+---@field titles? table<string, string> Content segment titles that replace the shared titles
+---@field legacyLoot boolean Old instances can run in legacy loot mode
+---@field keystones boolean Dungeons can run as Mythic Keystones
+
+---@class PetSpells
+---@field callPet number[] Call Pet spells, one per stable slot
+---@field stableSlots? boolean Each Call Pet spell summons the pet of its stable slot
+---@field demonFlyout? number Flyout that holds the demon summons
+---@field demonSummons? number[] Demon summon spells, for a client without the flyout
+---@field demonChoices string[] Demon keys of the warlockDemons grid, in grid order
+---@field demonPreference string[] Demon keys in the order that the summon click prefers
+---@field felguard? number
+---@field unbreakableBond? number
+---@field felDomination number
+
+---@class PoisonPreference
+---@field spellID number
+---@field enabled boolean
+
+---@class PoisonColumn
+---@field key string Key of the column list in roguePoisonPreferences
+---@field label string
+
+---@class RepairSources
+---@field mounts number[] Mounts that summon a repair vendor, in preference order
+---@field items number[] Items that repair on the spot, in preference order
+
+---@class ConsumableData
+---@field items table<string, table<number, ConsumableItemInfo|boolean>>
+---@field unrememberedFlasks table<number, boolean> Flasks that never become the remembered flask choice
+---@field previewTextures ConsumablePreviewTextures Sample icons for the item display preview in the options
+---@field features ConsumableFeatures
+
 ---@class ConsumablePreviewTextures
 ---@field flask number[]
 ---@field food number[]
@@ -90,8 +472,11 @@
 ---@field delveFood boolean
 ---@field legacyItems boolean
 
----@class ConsumableData
----@field items table<string, table<number, ConsumableItemInfo|boolean>>
----@field unrememberedFlasks table<number, boolean> Flasks that never become the remembered flask choice
----@field previewTextures ConsumablePreviewTextures Sample icons for the item display preview in the options
----@field features ConsumableFeatures
+---@class ConsumableItemInfo
+---@field label? string Stat abbreviation drawn on the icon
+---@field badge? string Bottom-left overlay text
+---@field priority? number Sort order. The lowest number sorts first
+---@field legacy? boolean Item of a prior expansion. The hideLegacyConsumables setting hides it
+---@field permanent? boolean A use does not consume the item. The icon shows no stack count
+---@field placed? boolean A feast or cauldron placed on the ground. The placeAtPlayer setting drops it at the player
+---@field weaponClass? "edged"|"blunt" The weapon item fits only this class of weapon. nil: any weapon

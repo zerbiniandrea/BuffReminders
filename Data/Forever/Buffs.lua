@@ -1700,7 +1700,7 @@ end
 
 ---@class ScrollStat
 ---@field items number[] Highest rank first
----@field auras number[] The aura of each item, in the same order
+---@field auras number[] The aura of each rank
 ---@field conflicts number[] Class buff auras that replace the scroll aura
 ---@field beneficiaries? string Key in BR.BuffBeneficiaries. Absent: every class benefits
 
@@ -1745,7 +1745,6 @@ do
     }
 
     ---The highest usable scroll of the first stat that the player lacks and benefits from.
-    ---IsUsableItem rejects a scroll above the player level.
     ---@return number? itemID
     function PickScroll()
         local getCount = BR.StateHelpers.GetItemCountCached
