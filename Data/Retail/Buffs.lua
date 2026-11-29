@@ -613,16 +613,16 @@ local BUFF_TABLES = {
             icons = {
                 spells = { 768, 5487, 24858 }, -- Cat, Bear, Moonkin
                 dynamic = function()
-                    local expected = BR.Reminders.GetExpectedDruidFormID()
+                    local expected = BR.GameContext.Stances.GetExpectedDruidFormID()
                     return expected and GetSpellTextureCached(expected)
                 end,
             },
             castSpellID = 768, -- Cat Form, known by every druid. clickMacro casts the right form.
             customCheck = function()
-                return BR.Reminders.IsWrongDruidForm()
+                return BR.GameContext.Stances.IsWrongDruidForm()
             end,
             clickMacro = function()
-                local expected = BR.Reminders.GetExpectedDruidFormID()
+                local expected = BR.GameContext.Stances.GetExpectedDruidFormID()
                 local name = expected and BR.GetSpellName(expected) or ""
                 return "/cast " .. name
             end,
@@ -712,7 +712,7 @@ local BUFF_TABLES = {
                     if not specPrefs then
                         return nil
                     end
-                    local isDW = BR.Reminders.HasOffHandWeapon()
+                    local isDW = BR.GameContext.Equipment.HasOffHandWeapon()
                     local accepted = specPrefs[isDW and "dw_mainhand" or "mainhand"]
                     if accepted then
                         for _, rune in ipairs(DK_RUNEFORGES) do
@@ -739,7 +739,7 @@ local BUFF_TABLES = {
                 if not specPrefs then
                     return nil
                 end
-                local isDW = BR.Reminders.HasOffHandWeapon()
+                local isDW = BR.GameContext.Equipment.HasOffHandWeapon()
                 local accepted = specPrefs[isDW and "dw_mainhand" or "mainhand"]
                 if not accepted or not next(accepted) then
                     return nil
@@ -773,7 +773,7 @@ local BUFF_TABLES = {
             noExpirationGlow = true,
             groupId = "dkRunes",
             customCheck = function(isAuraRestricted)
-                if isAuraRestricted or not BR.Reminders.HasOffHandWeapon() then
+                if isAuraRestricted or not BR.GameContext.Equipment.HasOffHandWeapon() then
                     return nil
                 end
                 local specId = BR.GameContext.GetPlayerSpecId()
@@ -802,7 +802,7 @@ local BUFF_TABLES = {
             castSpellID = BR.SHADOWFORM_SPELL_ID,
             noExpirationGlow = true, -- The short Voidform replaces Shadowform.
             customCheck = function()
-                return not BR.Reminders.IsShadowFormActive()
+                return not BR.GameContext.Stances.IsShadowFormActive()
             end,
         },
         -- Shaman weapon imbues, in alphabetical order.
@@ -837,7 +837,7 @@ local BUFF_TABLES = {
                 if not IsPlayerSpellCached(457481) then
                     return nil
                 end
-                if not BR.Reminders.HasShield() then
+                if not BR.GameContext.Equipment.HasShield() then
                     return nil
                 end
                 return BR.Reminders.GetOffHandEnchantID() ~= 7528
@@ -903,20 +903,20 @@ local BUFF_TABLES = {
                 spells = { 386164, 386208, 386196 }, -- Battle, Defensive, Berserker
                 dynamic = function()
                     -- The current wrong stance. Without a stance, the expected stance is the hint.
-                    local current = BR.Reminders.GetCurrentStanceIcon()
+                    local current = BR.GameContext.Stances.GetCurrentStanceIcon()
                     if current then
                         return current
                     end
-                    local expected = BR.Reminders.GetExpectedWarriorStanceID()
+                    local expected = BR.GameContext.Stances.GetExpectedWarriorStanceID()
                     return expected and GetSpellTextureCached(expected)
                 end,
             },
             castSpellID = 386208, -- Defensive Stance, known by every warrior. clickMacro casts the right stance.
             customCheck = function()
-                return BR.Reminders.IsWrongWarriorStance()
+                return BR.GameContext.Stances.IsWrongWarriorStance()
             end,
             clickMacro = function()
-                local expected = BR.Reminders.GetExpectedWarriorStanceID()
+                local expected = BR.GameContext.Stances.GetExpectedWarriorStanceID()
                 local name = expected and BR.GetSpellName(expected) or ""
                 return "/cast " .. name
             end,
@@ -1004,7 +1004,7 @@ local BUFF_TABLES = {
                 if defaults and defaults.warlockWrongDemon == false then
                     return false
                 end
-                return BR.Reminders.IsWrongDemonPet()
+                return BR.GameContext.Pets.IsWrongDemonPet()
             end,
             getPetActions = function()
                 return BR.PetHelpers.GetDesiredWarlockDemonList()
@@ -1201,7 +1201,7 @@ local BUFF_TABLES = {
                 433568, -- Rite of Sanctification
             },
             visibilityCondition = function(isAuraRestricted)
-                return not isAuraRestricted and BR.Reminders.HasOffHandWeapon()
+                return not isAuraRestricted and BR.GameContext.Equipment.HasOffHandWeapon()
             end,
             disabledInCompetitivePvP = true,
         },
@@ -1284,10 +1284,11 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.Repair"],
             -- floor, not round: 84.9% must never read as the 85% threshold that it crossed.
             overlayTextFn = function()
-                return REPAIR_LABEL .. "\n" .. floor(BR.Reminders.GetLowestDurability() * 100) .. "%"
+                return REPAIR_LABEL .. "\n" .. floor(BR.GameContext.Equipment.GetLowestDurability() * 100) .. "%"
             end,
             customCheck = function()
-                return BR.Reminders.GetLowestDurability() < (BR.Config.Get("defaults.repairThreshold", 20) / 100)
+                return BR.GameContext.Equipment.GetLowestDurability()
+                    < (BR.Config.Get("defaults.repairThreshold", 20) / 100)
             end,
             combatVisibility = BR.BuffGateSettings.RepairCombat,
         },

@@ -2,12 +2,11 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Pet state: the creature family of the current pet and its happiness.
-
----@class Reminders
-local Reminders = BR.Reminders
+-- Cached facts of the current pet.
 
 local Plain = BR.Secret.Plain
+
+local Pets = {}
 
 -- Creature family of the current pet (false = no pet, nil = unresolved).
 ---@type number|false|nil
@@ -21,7 +20,7 @@ local GetPetHappiness = C_PetInfo and C_PetInfo.GetPetHappiness
 
 ---Creature family of the current pet (cached).
 ---@return number|false|nil familyID false = no pet, nil = unresolved or secret, not cached so later refreshes retry
-function Reminders.GetPetFamily()
+function Pets.GetPetFamily()
     if cachedPetFamily == nil then
         if not UnitExists("pet") then
             cachedPetFamily = false
@@ -40,21 +39,21 @@ end
 ---Check whether the player's current pet is not an allowed demon. Returns false
 ---when there is no pet, no desired demon, or an unresolved family.
 ---@return boolean
-function Reminders.IsWrongDemonPet()
+function Pets.IsWrongDemonPet()
     if not BR.PetHelpers.GetDesiredWarlockDemon() then
         return false
     end
-    local familyID = Reminders.GetPetFamily()
+    local familyID = Pets.GetPetFamily()
     return familyID ~= nil and familyID ~= false and not BR.PetHelpers.IsAllowedWarlockFamily(familyID)
 end
 
-function Reminders.InvalidatePetCache()
+local function InvalidatePetCache()
     cachedPetFamily = nil
 end
 
 ---Happiness of the current pet (cached): 1 unhappy, 2 content, 3 happy.
 ---@return number? happiness nil without a pet or on a client without pet happiness
-function Reminders.GetPetHappiness()
+function Pets.GetPetHappiness()
     if not GetPetHappiness then
         return nil
     end
@@ -73,9 +72,11 @@ function Reminders.GetPetHappiness()
     return cachedPetHappiness or nil
 end
 
-function Reminders.InvalidatePetHappinessCache()
+local function InvalidatePetHappinessCache()
     cachedPetHappiness = nil
 end
 
-BR.GameContext.RegisterCache("pet", Reminders.InvalidatePetCache)
-BR.GameContext.RegisterCache("petHappiness", Reminders.InvalidatePetHappinessCache)
+BR.GameContext.Pets = Pets
+
+BR.GameContext.RegisterCache("pet", InvalidatePetCache)
+BR.GameContext.RegisterCache("petHappiness", InvalidatePetHappinessCache)

@@ -3710,7 +3710,6 @@ BR.StateHelpers = {
     IsBuffEnabled = IsBuffEnabled,
     IsPlayerSpellCached = IsPlayerSpellCached,
     GetItemCountCached = GetItemCountCached,
-    HasItemInBags = GameContext.Items.HasInBags,
     FirstOwnedItem = FirstOwnedItem,
     CustomItemMode = CustomItemMode,
     IsPlayerTank = IsPlayerTank,

@@ -59,7 +59,7 @@ end
 local function DefaultTabKey()
     local specId = BR.GameContext.GetPlayerSpecId()
     if specId == Spec.DeathKnightFrost then
-        return BR.Reminders.HasOffHandWeapon() and "frostdw" or "frost2h"
+        return BR.GameContext.Equipment.HasOffHandWeapon() and "frostdw" or "frost2h"
     elseif specId == Spec.DeathKnightUnholy then
         return "unholy"
     end

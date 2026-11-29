@@ -239,7 +239,7 @@ local PET_HAPPINESS = {
     requiresSpellID = FEED_PET,
     castSpellID = FEED_PET,
     customCheck = function()
-        local happiness = BR.Reminders.GetPetHappiness()
+        local happiness = BR.GameContext.Pets.GetPetHappiness()
         return happiness ~= nil and happiness < 3 and not UnitIsDead("pet") or nil
     end,
     clickMacro = FeedPetMacro,
@@ -302,7 +302,7 @@ local function DemonSetupStep()
     if not link then
         return nil
     end
-    local familyID = BR.Reminders.GetPetFamily()
+    local familyID = BR.GameContext.Pets.GetPetFamily()
     if familyID == nil then
         return nil
     end
@@ -552,7 +552,7 @@ local function DemonicSacrificeMacro(spellID)
     local sacrifice = BR.GetSpellName(spellID or DEMONIC_SACRIFICE.spellID) or ""
     local picked = GridDemonAction("warlockSacrificeDemons", TalentGroupRow())
     if picked then
-        local familyID = BR.Reminders.GetPetFamily()
+        local familyID = BR.GameContext.Pets.GetPetFamily()
         if familyID == nil then
             return "/cast [nopet] " .. picked.spellName .. "; " .. sacrifice
         end
@@ -622,9 +622,9 @@ local POISON_HANDS =
 ---@return boolean
 local function HandHoldsWeapon(slot)
     if slot == INVSLOT_OFFHAND then
-        return BR.Reminders.HasOffHandWeapon()
+        return BR.GameContext.Equipment.HasOffHandWeapon()
     end
-    local subclass = BR.Reminders.GetWeaponSubclass(INVSLOT_MAINHAND)
+    local subclass = BR.GameContext.Equipment.GetWeaponSubclass(INVSLOT_MAINHAND)
     return subclass ~= nil and subclass ~= FISHING_POLE
 end
 
@@ -1307,7 +1307,7 @@ end
 ---@return boolean anyKnown The player knows an aura
 ---@return boolean allOnBar Each known aura type has a slot on the stance bar
 local function KnownAurasOnStanceBar()
-    local bar = BR.Reminders.GetStanceBarSpells()
+    local bar = BR.GameContext.Stances.GetStanceBarSpells()
     local anyKnown, allOnBar = false, true
     for _, choice in ipairs(PALADIN_AURA_CHOICES) do
         if HighestKnownSpell(choice.spellIDs) then
@@ -1330,7 +1330,7 @@ end
 ---@return string?
 ---@return boolean? noClick
 local function CheckOwnPaladinAura(isAuraRestricted)
-    local stanceID, unstanced = BR.Reminders.GetActiveStance()
+    local stanceID, unstanced = BR.GameContext.Stances.GetActiveStance()
     if not stanceID and not unstanced then
         return nil
     end
@@ -1545,9 +1545,9 @@ end
 -- The client can lack the ranged slot, so the main hand is the fallback.
 ---@return number? subclassID A ranged weapon that fires ammo
 local function AmmoWeaponSubclass()
-    local subclass = INVSLOT_RANGED and BR.Reminders.GetWeaponSubclass(INVSLOT_RANGED)
+    local subclass = INVSLOT_RANGED and BR.GameContext.Equipment.GetWeaponSubclass(INVSLOT_RANGED)
     if not (subclass and AMMO_BY_WEAPON[subclass]) then
-        subclass = BR.Reminders.GetWeaponSubclass(INVSLOT_MAINHAND)
+        subclass = BR.GameContext.Equipment.GetWeaponSubclass(INVSLOT_MAINHAND)
     end
     return subclass and AMMO_BY_WEAPON[subclass] and subclass or nil
 end
@@ -1574,7 +1574,7 @@ local function AmmoShots(subclass)
     if not INVSLOT_AMMO then
         return total, total
     end
-    local itemID, count = BR.Reminders.GetEquippedAmmo()
+    local itemID, count = BR.GameContext.Equipment.GetEquippedAmmo()
     if itemID then
         for _, id in ipairs(AMMO_BY_WEAPON[subclass]) do
             if id == itemID then
@@ -2417,20 +2417,20 @@ local BUFF_TABLES = {
             icons = {
                 spells = { 5487, 768, 24858 }, -- Bear, Cat, Moonkin
                 dynamic = function()
-                    local expected = BR.Reminders.GetExpectedDruidFormID()
+                    local expected = BR.GameContext.Stances.GetExpectedDruidFormID()
                     if expected and expected ~= NO_STANCE then
                         return BR.Icons.GetBuffTexture(expected)
                     end
-                    return BR.Reminders.GetCurrentStanceIcon()
+                    return BR.GameContext.Stances.GetCurrentStanceIcon()
                 end,
             },
             -- Any known form enables the click. The caster choice cancels a form.
             castSpellID = { 9634, 5487, 768, 24858 },
             customCheck = function()
-                return BR.Reminders.IsWrongDruidForm()
+                return BR.GameContext.Stances.IsWrongDruidForm()
             end,
             clickMacro = function()
-                return StanceMacro(BR.Reminders.GetExpectedDruidFormID())
+                return StanceMacro(BR.GameContext.Stances.GetExpectedDruidFormID())
             end,
         },
         {
@@ -2534,7 +2534,7 @@ local BUFF_TABLES = {
             castSpellID = BR.SHADOWFORM_SPELL_ID,
             noExpirationGlow = true,
             customCheck = function()
-                return not BR.Reminders.IsShadowFormActive()
+                return not BR.GameContext.Stances.IsShadowFormActive()
             end,
         },
         -- Vanilla shamans do not dual-wield, so any imbue on the weapon counts.
@@ -2548,7 +2548,7 @@ local BUFF_TABLES = {
             enchantDuration = 3600, -- seconds
             -- An unarmed hand or a fishing pole takes no imbue.
             visibilityCondition = function()
-                local subclass = BR.Reminders.GetWeaponSubclass(INVSLOT_MAINHAND)
+                local subclass = BR.GameContext.Equipment.GetWeaponSubclass(INVSLOT_MAINHAND)
                 return subclass ~= nil and subclass ~= FISHING_POLE
             end,
             icons = {
@@ -2608,20 +2608,20 @@ local BUFF_TABLES = {
             icons = {
                 spells = { 2457, 71, 2458 }, -- Battle, Defensive, Berserker
                 dynamic = function()
-                    local current = BR.Reminders.GetCurrentStanceIcon()
+                    local current = BR.GameContext.Stances.GetCurrentStanceIcon()
                     if current then
                         return current
                     end
-                    local expected = BR.Reminders.GetExpectedWarriorStanceID()
+                    local expected = BR.GameContext.Stances.GetExpectedWarriorStanceID()
                     return expected and BR.Icons.GetBuffTexture(expected)
                 end,
             },
             castSpellID = 2457, -- Battle Stance: known from level 1
             customCheck = function()
-                return BR.Reminders.IsWrongWarriorStance()
+                return BR.GameContext.Stances.IsWrongWarriorStance()
             end,
             clickMacro = function()
-                return StanceMacro(BR.Reminders.GetExpectedWarriorStanceID())
+                return StanceMacro(BR.GameContext.Stances.GetExpectedWarriorStanceID())
             end,
         },
     },
@@ -2677,7 +2677,7 @@ local BUFF_TABLES = {
                 if defaults and defaults.warlockWrongDemon == false then
                     return false
                 end
-                return BR.Reminders.IsWrongDemonPet()
+                return BR.GameContext.Pets.IsWrongDemonPet()
             end,
             getPetActions = function()
                 return BR.PetHelpers.GetDesiredWarlockDemonList()
@@ -2868,7 +2868,7 @@ local BUFF_TABLES = {
             icons = { textures = { 134727, 135252 } }, -- Brilliant Wizard Oil, Dense Sharpening Stone
             consumableCategory = "weapon",
             visibilityCondition = function(isAuraRestricted)
-                return not isAuraRestricted and BR.Reminders.HasOffHandWeapon()
+                return not isAuraRestricted and BR.GameContext.Equipment.HasOffHandWeapon()
             end,
             disabledInCompetitivePvP = true,
         },
@@ -3030,10 +3030,11 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.Repair"],
             -- floor, not round: 84.9% must never read as the 85% threshold it crossed.
             overlayTextFn = function()
-                return REPAIR_LABEL .. "\n" .. floor(BR.Reminders.GetLowestDurability() * 100) .. "%"
+                return REPAIR_LABEL .. "\n" .. floor(BR.GameContext.Equipment.GetLowestDurability() * 100) .. "%"
             end,
             customCheck = function()
-                return BR.Reminders.GetLowestDurability() < (BR.Config.Get("defaults.repairThreshold", 20) / 100)
+                return BR.GameContext.Equipment.GetLowestDurability()
+                    < (BR.Config.Get("defaults.repairThreshold", 20) / 100)
             end,
             combatVisibility = BR.BuffGateSettings.RepairCombat,
         },

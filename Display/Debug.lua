@@ -25,8 +25,8 @@ local function PrintRuneDebug()
     end
     line("specId =", tostring(specId), "(" .. tostring(specName) .. ")")
 
-    local hasOH = BR.Reminders.HasOffHandWeapon()
-    line("HasOffHandWeapon =", tostring(hasOH), "| HasShield =", tostring(BR.Reminders.HasShield()))
+    local hasOH = BR.GameContext.Equipment.HasOffHandWeapon()
+    line("HasOffHandWeapon =", tostring(hasOH), "| HasShield =", tostring(BR.GameContext.Equipment.HasShield()))
     line("IsRestricted =", tostring(BR.Reminders.IsRestricted()), "(checks are suppressed when true)")
 
     -- The visibility lines below read the entries of a fresh refresh.

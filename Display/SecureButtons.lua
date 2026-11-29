@@ -1520,7 +1520,7 @@ local weaponFitCache = {}
 ---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
 ---@return table[]
 local function FilterForWeapon(items, slot)
-    local subclass = BR.Reminders.GetWeaponSubclass(slot) or false
+    local subclass = BR.GameContext.Equipment.GetWeaponSubclass(slot) or false
     local cached = weaponFitCache[slot]
     if cached and cached.source == items and cached.subclass == subclass then
         return cached.list
@@ -2409,7 +2409,7 @@ local function ResolveAction(frame, category, db)
         -- The macro summons the vendor mount where it can be summoned, and uses the
         -- repair item everywhere else. The conditions exclude each other, so one
         -- click never spends both. A player who owns neither gets an inert icon.
-        local sources = BR.Reminders.GetRepairSources()
+        local sources = BR.GameContext.Equipment.GetRepairSources()
         local mountName = sources.mountSpellID and BR.GetSpellName(sources.mountSpellID)
         local itemID = sources.itemID
         local macro, tipSpellID, tipItemID
@@ -2418,7 +2418,7 @@ local function ResolveAction(frame, category, db)
             -- can block mounts and still read as outdoors, and the conditional
             -- would send the click to a cast that fails.
             tipItemID = itemID
-            if BR.Reminders.IsRepairMountUsable() then
+            if BR.GameContext.Equipment.IsRepairMountUsable() then
                 macro = "/use [indoors] item:" .. itemID .. "\n/cast [outdoors] " .. mountName
                 tipSpellID = sources.mountSpellID
             else

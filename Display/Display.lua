@@ -3714,7 +3714,7 @@ UpdateAuraEventRegistration()
 -- lands: PLAYER_REGEN_ENABLED rebuilds every action button.
 local lastRepairMountUsable
 local function RefreshRepairAction()
-    local usable = BR.Reminders.IsRepairMountUsable()
+    local usable = GameContext.Equipment.IsRepairMountUsable()
     if usable == lastRepairMountUsable then
         return
     end
