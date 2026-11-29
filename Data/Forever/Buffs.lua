@@ -675,7 +675,7 @@ local function HandMissingPoison()
     for _, hand in ipairs(POISON_HANDS) do
         if
             HandHoldsWeapon(hand.slot)
-            and not BR.Reminders.GetWeaponImbue(hand.slot)
+            and not BR.GameContext.Weapons.GetImbue(hand.slot)
             and HasEnabledPoison(hand.column)
         then
             return hand
@@ -689,7 +689,7 @@ local function PoisonRemaining()
     local soonest
     for _, hand in ipairs(POISON_HANDS) do
         if HandHoldsWeapon(hand.slot) then
-            local id, remaining = BR.Reminders.GetWeaponImbue(hand.slot)
+            local id, remaining = BR.GameContext.Weapons.GetImbue(hand.slot)
             if id and remaining and (not soonest or remaining < soonest) then
                 soonest = remaining
             end
@@ -707,7 +707,7 @@ local function PoisonTargetHand()
     end
     local soonest
     for _, h in ipairs(POISON_HANDS) do
-        local id, remaining = BR.Reminders.GetWeaponImbue(h.slot)
+        local id, remaining = BR.GameContext.Weapons.GetImbue(h.slot)
         if HandHoldsWeapon(h.slot) and id and remaining and (not soonest or remaining < soonest) then
             hand, soonest = h, remaining
         end
@@ -2579,7 +2579,7 @@ local BUFF_TABLES = {
                 if not HighestKnownSpell(WARLOCK_STONE_CREATE) then
                     return nil
                 end
-                local id = BR.Reminders.GetWeaponImbue(INVSLOT_MAINHAND)
+                local id = BR.GameContext.Weapons.GetImbue(INVSLOT_MAINHAND)
                 local picked = PickedStone()
                 return not (id and (picked and picked.enchants or WARLOCK_STONE_ENCHANTS)[id])
             end,

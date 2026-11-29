@@ -76,6 +76,7 @@ Core\GameContext\Items.lua
 Core\GameContext\Stances.lua
 Core\GameContext\Pets.lua
 Core\GameContext\Equipment.lua
+Core\GameContext\Weapons.lua
 Core\Reminders.lua
 Core\State\CastTarget.lua
 Core\Ranks.lua

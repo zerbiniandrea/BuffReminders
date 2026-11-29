@@ -62,6 +62,10 @@ local HasItemByMode = GameContext.Items.Has
 local FirstOwnedItem = GameContext.Items.FirstOwned
 local GetItemCountCached = GameContext.Items.Count
 local GetItemIconCached = GameContext.Items.Icon
+local SnapshotWeaponEnchants = GameContext.Weapons.Snapshot
+local HasWeaponEnchant = GameContext.Weapons.HasEnchant
+local GetWeaponEnchantRemaining = GameContext.Weapons.GetEnchantRemaining
+local GetTempWeaponEnchant = GameContext.Weapons.GetTempEnchant
 local GetCurrentContentType = GameContext.GetContentType
 local GetCurrentDifficultyKey = GameContext.GetDifficultyKey
 local GetDifficultyIDCached = GameContext.GetDifficultyID
@@ -226,50 +230,6 @@ local cachedLoadoutState = {}
 -- rule shows one. Never mutate it.
 local SATISFIED_LOADOUT_STATE = { satisfied = true }
 
--- Weapon enchants of the current refresh.
-local currentWeaponEnchants = {
-    hasMainHand = false,
-    mainHandID = nil,
-    mainHandExpiration = nil,
-    hasOffHand = false,
-    offHandID = nil,
-    offHandExpiration = nil,
-    -- The temporary slot holds stones and oils. On a client with no separate imbue slot, it holds any enchant.
-    mainHandTempID = nil,
-    mainHandTempExpiration = nil,
-    offHandTempID = nil,
-    offHandTempExpiration = nil,
-    -- The imbue slot holds poisons and shaman imbues, on a client that has it.
-    mainHandImbueID = nil,
-    mainHandImbueExpiration = nil,
-    offHandImbueID = nil,
-    offHandImbueExpiration = nil,
-}
-
----@param enchantID number|table<number, true> One enchant ID, or a set of accepted IDs
----@param id number?
----@return boolean
-local function EnchantMatches(enchantID, id)
-    if type(enchantID) == "number" then
-        return id == enchantID
-    end
-    return id ~= nil and enchantID[id] == true
-end
-
----Seconds left on a temporary weapon enchant, from whichever hand carries it.
----Weapon enchant info is not an aura read, so it is safe in restricted contexts.
----@param enchantID number|table<number, true> One enchant ID, or a set of accepted IDs
----@return number? remaining nil when neither hand carries the enchant
-local function GetWeaponEnchantRemaining(enchantID)
-    local expiration
-    if EnchantMatches(enchantID, currentWeaponEnchants.mainHandID) then
-        expiration = currentWeaponEnchants.mainHandExpiration
-    elseif EnchantMatches(enchantID, currentWeaponEnchants.offHandID) then
-        expiration = currentWeaponEnchants.offHandExpiration
-    end
-    return expiration and expiration / 1000 or nil
-end
-
 -- Valid group members of the current refresh. A phased ally stays in the list with
 -- `isPhased`, so a buff on it still counts as covered. A counting path skips a phased
 -- member that lacks the buff.
@@ -378,32 +338,6 @@ local AuraByIndex = BR.Secret.AuraByIndex
 local AuraByInstanceID = BR.Secret.AuraByInstanceID
 
 local ClassChoices = BR.ClassChoices
-
--- The per-slot enchant list exists only on a client where one weapon holds a
--- temporary enchant and an imbue together. The legacy GetWeaponEnchantInfo
--- reports only the imbue then. Nil on a client without the list.
----@type (fun(weaponSlot: number): number?, number?, number?, number?)?
-local ReadWeaponEnchantSlots
-do
-    local GetWeaponEnchantList = C_Item.GetWeaponEnchantInfo
-    local ENCHANT_TYPE_IMBUE = Enum.ItemEnchantType and Enum.ItemEnchantType.Imbue
-    if GetWeaponEnchantList then
-        ---@return number? tempID, number? tempExpirationMs, number? imbueID, number? imbueExpirationMs
-        ReadWeaponEnchantSlots = function(weaponSlot)
-            local tempID, tempExp, imbueID, imbueExp
-            for _, info in ipairs(AuraList(GetWeaponEnchantList(weaponSlot))) do
-                if AuraField(info, "hasEnchant") then
-                    if AuraField(info, "enchantType") == ENCHANT_TYPE_IMBUE then
-                        imbueID, imbueExp = AuraField(info, "enchantID"), AuraField(info, "timeLeft")
-                    else
-                        tempID, tempExp = AuraField(info, "enchantID"), AuraField(info, "timeLeft")
-                    end
-                end
-            end
-            return tempID, tempExp, imbueID, imbueExp
-        end
-    end
-end
 
 -- Spell IDs that the addon queries on group members, class variants included. An aura
 -- change of a group unit outside this set cannot change the display. Custom buffs
@@ -1588,8 +1522,7 @@ local function ShouldShowSelfBuff(buff, skipSpellKnownCheck, isRestricted)
     end
 
     if enchantID then
-        local hasEnchant = EnchantMatches(enchantID, currentWeaponEnchants.mainHandID)
-            or EnchantMatches(enchantID, currentWeaponEnchants.offHandID)
+        local hasEnchant = HasWeaponEnchant(enchantID)
 
         if requiresBuffWithEnchant then
             local hasBuff, _ = UnitHasBuff("player", buffIdOverride or spellID)
@@ -1752,14 +1685,18 @@ local function ShouldShowConsumableBuff(buff)
         end
     end
 
-    if buff.checkWeaponEnchant and currentWeaponEnchants.mainHandTempID then
-        local exp = currentWeaponEnchants.mainHandTempExpiration
-        return false, exp and exp / 1000 or nil
+    if buff.checkWeaponEnchant then
+        local tempID, remaining = GetTempWeaponEnchant(INVSLOT_MAINHAND)
+        if tempID then
+            return false, remaining
+        end
     end
 
-    if buff.checkWeaponEnchantOH and currentWeaponEnchants.offHandTempID then
-        local exp = currentWeaponEnchants.offHandTempExpiration
-        return false, exp and exp / 1000 or nil
+    if buff.checkWeaponEnchantOH then
+        local tempID, remaining = GetTempWeaponEnchant(INVSLOT_OFFHAND)
+        if tempID then
+            return false, remaining
+        end
     end
 
     local itemID = buff.itemID
@@ -3331,34 +3268,7 @@ function Reminders.Refresh(refreshMode)
     BuildValidUnitCache()
 
     if not groupOnly then
-        local we = currentWeaponEnchants
-        if ReadWeaponEnchantSlots then
-            local mhTemp, mhTempExp, mhImbue, mhImbueExp = ReadWeaponEnchantSlots(Enum.WeaponSlot.MainHand)
-            local ohTemp, ohTempExp, ohImbue, ohImbueExp = ReadWeaponEnchantSlots(Enum.WeaponSlot.OffHand)
-            we.mainHandTempID, we.mainHandTempExpiration = mhTemp, mhTempExp
-            we.mainHandImbueID, we.mainHandImbueExpiration = mhImbue, mhImbueExp
-            we.offHandTempID, we.offHandTempExpiration = ohTemp, ohTempExp
-            we.offHandImbueID, we.offHandImbueExpiration = ohImbue, ohImbueExp
-            -- The combined fields report the imbue first, as the legacy API does.
-            we.mainHandID = mhImbue or mhTemp
-            we.mainHandExpiration = mhImbue and mhImbueExp or mhTempExp
-            we.offHandID = ohImbue or ohTemp
-            we.offHandExpiration = ohImbue and ohImbueExp or ohTempExp
-            we.hasMainHand = we.mainHandID ~= nil
-            we.hasOffHand = we.offHandID ~= nil
-        else
-            local hasMain, mainExp, _, mainID, hasOff, offExp, _, offID = GetWeaponEnchantInfo()
-            we.hasMainHand = hasMain or false
-            we.mainHandID = mainID
-            we.mainHandExpiration = mainExp
-            we.hasOffHand = hasOff or false
-            we.offHandID = offID
-            we.offHandExpiration = offExp
-            we.mainHandTempID = hasMain and (mainID or 0) or nil
-            we.mainHandTempExpiration = mainExp
-            we.offHandTempID = hasOff and (offID or 0) or nil
-            we.offHandTempExpiration = offExp
-        end
+        SnapshotWeaponEnchants()
     end
 
     local isAuraRestricted = Reminders.IsRestricted()
@@ -3566,56 +3476,6 @@ function Reminders.InvalidateSubgroupCache()
     raidSubgroupsValid = false
 end
 
----Get the cached off-hand enchant ID from the current refresh cycle
----@return number|nil
-function Reminders.GetOffHandEnchantID()
-    return currentWeaponEnchants.offHandID
-end
-
----The imbue on a weapon slot, from the current refresh cycle. Always nil on a client with no imbue slot.
----@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
----@return number? imbueID
----@return number? remaining seconds
-function Reminders.GetWeaponImbue(slot)
-    local we = currentWeaponEnchants
-    local id, exp
-    if slot == INVSLOT_MAINHAND then
-        id, exp = we.mainHandImbueID, we.mainHandImbueExpiration
-    else
-        id, exp = we.offHandImbueID, we.offHandImbueExpiration
-    end
-    return id, exp and exp / 1000 or nil
-end
-
--- Slot -> permanent enchant ID, or false for none. A missing key is unread.
----@type table<number, number|false>
-local cachedPermanentEnchants = {}
-
----Get the permanent enchant ID on a weapon slot (cached)
----@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
----@return number|nil
-function Reminders.GetPermanentWeaponEnchantID(slot)
-    local cached = cachedPermanentEnchants[slot]
-    if cached ~= nil then
-        return cached or nil
-    end
-    local link = GetInventoryItemLink("player", slot)
-    if not link then
-        -- An equipped item reads no link until its data loads, so only an empty slot is cached.
-        if not GetInventoryItemID("player", slot) then
-            cachedPermanentEnchants[slot] = false
-        end
-        return nil
-    end
-    local id = tonumber(link:match("item:%d+:(%d+)"))
-    cachedPermanentEnchants[slot] = id or false
-    return id
-end
-
-function Reminders.InvalidatePermanentEnchantCache()
-    wipe(cachedPermanentEnchants)
-end
-
 Reminders.InvalidateItemCache = GameContext.Items.Invalidate
 
 ---Aura spell of the consumable the player runs now, or nil when none is up.
@@ -3731,6 +3591,5 @@ BR.GameContext.RegisterCache("auraTrackable", Reminders.InvalidateAuraTrackableC
 BR.GameContext.RegisterCache("tank", Reminders.InvalidateTankCache)
 BR.GameContext.RegisterCache("subgroup", Reminders.InvalidateSubgroupCache)
 BR.GameContext.RegisterCache("allies", Reminders.PruneAllyCaches)
-BR.GameContext.RegisterCache("permanentEnchant", Reminders.InvalidatePermanentEnchantCache)
 BR.GameContext.RegisterCache("loadout", Reminders.InvalidateLoadoutCache)
 BR.GameContext.RegisterCache("foreignAura", Reminders.InvalidateForeignAuraCache)

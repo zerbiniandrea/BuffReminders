@@ -744,7 +744,7 @@ local BUFF_TABLES = {
                 if not accepted or not next(accepted) then
                     return nil
                 end
-                local current = BR.Reminders.GetPermanentWeaponEnchantID(INVSLOT_MAINHAND)
+                local current = BR.GameContext.Weapons.GetPermanentEnchantID(INVSLOT_MAINHAND)
                 return not accepted[current]
             end,
         },
@@ -786,7 +786,7 @@ local BUFF_TABLES = {
                 if not accepted or not next(accepted) then
                     return nil
                 end
-                local current = BR.Reminders.GetPermanentWeaponEnchantID(INVSLOT_OFFHAND)
+                local current = BR.GameContext.Weapons.GetPermanentEnchantID(INVSLOT_OFFHAND)
                 return not accepted[current]
             end,
         },
@@ -840,7 +840,7 @@ local BUFF_TABLES = {
                 if not BR.GameContext.Equipment.HasShield() then
                     return nil
                 end
-                return BR.Reminders.GetOffHandEnchantID() ~= 7528
+                return BR.GameContext.Weapons.GetOffHandEnchantID() ~= 7528
             end,
         },
         {
