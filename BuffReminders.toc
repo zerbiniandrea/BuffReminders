@@ -89,6 +89,7 @@ Core\Categories\Utility.lua
 Core\Categories\Presence.lua
 Core\Categories\Targeted.lua
 Core\Categories\Pet.lua
+Core\Categories\Consumable.lua
 Core\Categories\Custom.lua
 Core\State\CastTarget.lua
 Core\Ranks.lua

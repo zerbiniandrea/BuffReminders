@@ -28,6 +28,7 @@ local BuffTargets = BR.BuffTargets
 local IsCountdownEntry = BR.StateHelpers.IsCountdownEntry
 local FirstOwnedItem = BR.StateHelpers.FirstOwnedItem
 local CustomItemMode = BR.CustomCategory.ItemMode
+local GetActiveConsumableSpell = BR.ConsumableCategory.GetActiveSpell
 local AsSpellList = BR.StateHelpers.AsSpellList
 local SubIcons = BR.SubIcons
 local Pixels = BR.Pixels
@@ -1442,7 +1443,7 @@ local function RefreshConsumableCache()
         if #items > 0 then
             local rememberedSpell = BR.ConsumableMemory.GetRemembered(specId, category)
             -- A drink fires BAG_UPDATE_DELAYED after its aura lands, so a scan-time read is current.
-            local activeSpell = BR.Reminders.GetActiveConsumableSpell(category)
+            local activeSpell = GetActiveConsumableSpell(category)
             -- The stat label spans the regular and fleeting forms of one consumable. An
             -- unlabeled category, such as runes, keeps its priority order: every rune
             -- grants the same effect, so no item is "the same" one to refresh.

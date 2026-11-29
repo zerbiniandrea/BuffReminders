@@ -56,10 +56,8 @@ local GameContext = BR.GameContext
 local AsSpellList = GameContext.Spells.AsList
 local IsPlayerSpellCached = GameContext.Spells.IsKnown
 local KnowsAnySpell = GameContext.Spells.KnowsAny
-local HasItemByMode = GameContext.Items.Has
 local FirstOwnedItem = GameContext.Items.FirstOwned
 local GetItemCountCached = GameContext.Items.Count
-local GetTempWeaponEnchant = GameContext.Weapons.GetTempEnchant
 local Roster = GameContext.Roster
 local RosterSnapshot = Roster.Snapshot
 local IncludesNPCs = Roster.IncludesNPCs
@@ -77,7 +75,6 @@ local IsAlone = GameContext.IsAlone
 local GetPlayerSpecId = GameContext.GetPlayerSpecId
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
 local IsLoadoutRuleVisibleForContent = BR.Visibility.IsLoadoutRuleVisibleForContent
-local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
 
 local RaidBuffs = BUFF_TABLES.raid
 local PresenceBuffs = BUFF_TABLES.presence
@@ -202,7 +199,6 @@ local UnitHasBuff = Auras.Has
 local ForeignAuraCopy = Auras.ForeignCopy
 local Lead = Auras.Lead
 local CountMissingBuff = Auras.CountMissing
-local PlayerAuraByIcon = Auras.PlayerAuraByIcon
 local RecordAuraInstance = Auras.RecordInstance
 local IsAuraTrackable = Auras.IsTrackable
 local TrackingMode = BR.TrackingMode
@@ -211,7 +207,6 @@ local GetTrackingScope = TrackingMode.ScopeFor
 local BuffTargets = BR.BuffTargets
 
 local Plain = BR.Secret.Plain
-local AuraField = BR.Secret.AuraField
 
 local ClassChoices = BR.ClassChoices
 
@@ -334,132 +329,6 @@ local function IsBuffEnabled(key)
         return stored
     end
     return GetDefaultEnabledLookup()[key] ~= false
-end
-
--- ============================================================================
--- BUFF CHECK FUNCTIONS
--- ============================================================================
-
----Check if a consumable buff is free or reusable (freeConsumable flag, or a permanent item of its category in bags)
----@param buff ConsumableBuff
----@return boolean
-local function IsFreeConsumable(buff)
-    if buff.freeConsumable then
-        return true
-    end
-    local items = buff.consumableCategory and BR.ConsumableData.items[buff.consumableCategory]
-    if items then
-        for itemID, entry in pairs(items) do
-            if type(entry) == "table" and entry.permanent and HasItemByMode(itemID) then
-                return true
-            end
-        end
-    end
-    return false
-end
-
--- Aura spell of the consumable the player runs now, per consumable category. The
--- bag sort puts the matching item first, so a refresh drinks the same consumable.
----@type table<string, number>
-local activeConsumableSpells = {}
-
-local function SetActiveConsumableSpell(category, spellID)
-    if activeConsumableSpells[category] == spellID then
-        return
-    end
-    activeConsumableSpells[category] = spellID
-    BR.CallbackRegistry:TriggerEvent("ActiveConsumableChanged", category, spellID)
-end
-
----Check if player is missing a consumable buff, weapon enchant, or inventory item (returns true if missing)
----@param buff ConsumableBuff
----@return boolean shouldShow
----@return number? remainingTime seconds remaining if buff is present and has a duration
----@return number? activeSpellID the specific spell ID that matched (for multi-spell consumables)
----@return number? itemCount total count of items in inventory (for item-based consumables)
----@return number? duration Full duration of the matched aura. A weapon enchant reports nil
-local function ShouldShowConsumableBuff(buff)
-    if buff.customCheck then
-        return buff.customCheck()
-    end
-    if buff.spellID then
-        local category = buff.consumableCategory
-        for _, id in ipairs(AsSpellList(buff.spellID)) do
-            local hasBuff, remaining, _, duration = UnitHasBuff("player", id)
-            if hasBuff then
-                local CM = BR.ConsumableMemory
-                -- A count-tracked category remembers the item use spell, which can
-                -- differ from the aura (a food applies Well Fed).
-                if CM and category and not CM.IsCountTracked(category) and not CM.IsUnrememberedSpell(id) then
-                    CM.Remember(GetPlayerSpecId(), category, id, true)
-                end
-                if category then
-                    SetActiveConsumableSpell(category, id)
-                end
-                return false, remaining, id, nil, duration
-            end
-        end
-        if category then
-            SetActiveConsumableSpell(category, nil)
-        end
-    end
-
-    -- Match by icon, for example icon 136000 of every food buff
-    if buff.buffIconID then
-        local auraData = PlayerAuraByIcon(buff.buffIconID)
-        if auraData then
-            local remaining = nil
-            local exp = AuraField(auraData, "expirationTime")
-            if exp and exp > 0 then
-                remaining = exp - GetTime()
-            end
-            return false, remaining, nil, nil, AuraField(auraData, "duration")
-        end
-    end
-
-    if buff.checkWeaponEnchant then
-        local tempID, remaining = GetTempWeaponEnchant(INVSLOT_MAINHAND)
-        if tempID then
-            return false, remaining
-        end
-    end
-
-    if buff.checkWeaponEnchantOH then
-        local tempID, remaining = GetTempWeaponEnchant(INVSLOT_OFFHAND)
-        if tempID then
-            return false, remaining
-        end
-    end
-
-    local itemID = buff.itemID
-    if itemID then
-        local live = buff.itemHasCharges
-        local totalCount
-        if type(itemID) == "table" then
-            totalCount = 0
-            for _, id in ipairs(itemID) do
-                totalCount = totalCount + GetItemCountCached(id, live)
-            end
-        else
-            totalCount = GetItemCountCached(itemID, live)
-        end
-        if totalCount > 0 then
-            return false, nil, nil, totalCount
-        end
-    end
-
-    -- Nothing to check: report not missing.
-    if
-        not buff.spellID
-        and not buff.buffIconID
-        and not buff.checkWeaponEnchant
-        and not buff.checkWeaponEnchantOH
-        and not buff.itemID
-    then
-        return false, nil
-    end
-
-    return true, nil
 end
 
 ---How the caller detects the buff. glow: the action bar glow stands in for an unreadable aura.
@@ -1464,67 +1333,6 @@ do
     }
 end
 
-CategoryHandlers.consumable = {
-    list = Consumables,
-    visibility = VisibleForEveryBuff,
-    prepare = function(ctx)
-        local db = ctx.db
-        ctx.consumableVisible = IsCategoryVisibleForContent("consumable")
-        -- Delve food ignores the consumable ready-check-only filter (still respects content gates)
-        local visibleNoReadyCheck = IsCategoryVisibleForContent("consumable", true)
-        ctx.consumableVisibleNoReadyCheck = visibleNoReadyCheck
-        ctx.delveFoodOnly = db.defaults and db.defaults.delveFoodOnly and GameContext.IsInDelve()
-        local freeMode = db.defaults and db.defaults.freeConsumableMode or "override"
-        ctx.freeVisible = freeMode == "override" and IsFreeConsumableVisible(db) or false
-        -- In follow mode, healthstones use consumable category content gates (without ready check)
-        ctx.freeContentVisible = freeMode == "follow" and visibleNoReadyCheck or false
-    end,
-    ---@param buff ConsumableBuff
-    gate = function(buff, ctx)
-        local catVisible = buff.ignoresReadyCheckFilter and ctx.consumableVisibleNoReadyCheck or ctx.consumableVisible
-        if
-            not (
-                catVisible
-                or (ctx.freeVisible and IsFreeConsumable(buff))
-                or (buff.freeConsumable and ctx.freeContentVisible)
-            )
-        then
-            return false
-        end
-        return (not buff.casterClass or HasCasterForBuff(buff.casterClass))
-            and not (ctx.delveFoodOnly and buff.key ~= "delveFood")
-    end,
-    ---@param buff ConsumableBuff
-    detect = function(buff, ctx, out)
-        local db = ctx.db
-        local shouldShow, remainingTime, activeSpellID, itemCount, auraDuration = ShouldShowConsumableBuff(buff)
-        if buff.countdown then
-            out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = buff.countdown()
-        end
-        if shouldShow then
-            out.state = "missing"
-        elseif
-            buff.key == "healthstone"
-            and buff.itemMaxCharges
-            and itemCount
-            and db.defaults
-            and db.defaults.healthstoneLowStock
-        then
-            if itemCount <= (db.defaults.healthstoneThreshold or 1) then
-                out.state, out.text = "lowStock", itemCount .. "/" .. buff.itemMaxCharges
-            end
-        else
-            out.state, out.remaining = "present", remainingTime
-            if ExpiryWanted(buff) then
-                out.lead = Lead.Of(auraDuration or buff.enchantDuration, ctx.threshold, ctx.floor, ctx.share)
-                if activeSpellID and type(buff.spellID) == "table" then
-                    out.icon = BR.Icons.GetBuffTexture(activeSpellID)
-                end
-            end
-        end
-    end,
-}
-
 CategoryHandlers.loadout = {
     list = LoadoutRules,
     visibility = VisibleForEveryBuff,
@@ -1816,13 +1624,6 @@ function Reminders.InvalidateForeignAuraCache()
 end
 
 Reminders.InvalidateItemCache = GameContext.Items.Invalidate
-
----Aura spell of the consumable the player runs now, or nil when none is up.
----@param category string Consumable category
----@return number? spellID
-function Reminders.GetActiveConsumableSpell(category)
-    return activeConsumableSpells[category]
-end
 
 function Reminders.InvalidateLoadoutCache()
     cachedLoadoutState = {}
