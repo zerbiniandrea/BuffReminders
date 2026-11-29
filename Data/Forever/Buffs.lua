@@ -908,6 +908,7 @@ local SYMBOL_OF_KINGS = 21177
 ---@class RankedBuff : StanceChoice, RankSpec
 ---@field blockers number[][] The auras exclude each other, so the first one found decides
 ---@field renewBlocked fun(unit: string): boolean
+---@field blockerAuras fun(add: SpellSink)
 
 -- A rank lands only on a target whose level is at least the rank level minus this span.
 local RANK_LEVEL_SPAN = 10
@@ -937,14 +938,14 @@ local function RankBlockers(buff)
     end
     return function(unit)
         for _, blocker in ipairs(buff.blockers) do
-            if BR.Auras.Find(unit, blocker[1]) then
+            if BR.Auras.Has(unit, blocker[1]) then
                 return blocker[2] >= CastPoints(unit)
             end
         end
         return false
     end, function(unit)
         for _, id in ipairs(buff.auraIDs) do
-            if BR.Auras.Find(unit, id) then
+            if BR.Auras.Has(unit, id) then
                 return (RANK_POINTS[id] or 0) > CastPoints(unit)
             end
         end
@@ -974,6 +975,15 @@ local function Ranked(spec)
     spec.auraIDs = auraIDs
     spec.blockers = spec.blockers or {}
     spec.castBlocked, spec.renewBlocked = RankBlockers(spec)
+    -- Reads the blockers at call time, because a camp feature can add one after this call.
+    spec.blockerAuras = function(add)
+        for _, blocker in ipairs(spec.blockers) do
+            add(blocker[1])
+        end
+        for _, id in ipairs(spec.auraIDs) do
+            add(id)
+        end
+    end
     return spec
 end
 
@@ -1706,7 +1716,7 @@ local otherBlessings = {}
 ---@param auraIDs number[]
 ---@return boolean
 local function UnitHasAnyAura(unit, auraIDs)
-    return BR.Auras.Find(unit, auraIDs) ~= nil
+    return (BR.Auras.Has(unit, auraIDs))
 end
 
 ---@class ScrollStat
@@ -2138,6 +2148,7 @@ local BUFF_TABLES = {
             spellID = ARCANE_INTELLECT.auraIDs,
             castBlocked = ARCANE_INTELLECT.castBlocked,
             renewBlocked = ARCANE_INTELLECT.renewBlocked,
+            blockerAuras = ARCANE_INTELLECT.blockerAuras,
             key = "intellect",
             name = L["Buff.ArcaneIntellect"],
             class = "MAGE",
@@ -2161,6 +2172,7 @@ local BUFF_TABLES = {
             spellID = DIVINE_SPIRIT.auraIDs,
             castBlocked = DIVINE_SPIRIT.castBlocked,
             renewBlocked = DIVINE_SPIRIT.renewBlocked,
+            blockerAuras = DIVINE_SPIRIT.blockerAuras,
             key = "spirit",
             name = L["Buff.DivineSpirit"],
             class = "PRIEST",
@@ -2175,6 +2187,7 @@ local BUFF_TABLES = {
             spellID = MARK_OF_THE_WILD.auraIDs,
             castBlocked = MARK_OF_THE_WILD.castBlocked,
             renewBlocked = MARK_OF_THE_WILD.renewBlocked,
+            blockerAuras = MARK_OF_THE_WILD.blockerAuras,
             key = "versatility",
             name = L["Buff.MarkOfTheWild"],
             class = "DRUID",
@@ -2208,6 +2221,7 @@ local BUFF_TABLES = {
             spellID = POWER_WORD_FORTITUDE.auraIDs,
             castBlocked = POWER_WORD_FORTITUDE.castBlocked,
             renewBlocked = POWER_WORD_FORTITUDE.renewBlocked,
+            blockerAuras = POWER_WORD_FORTITUDE.blockerAuras,
             key = "stamina",
             name = L["Buff.PowerWordFortitude"],
             class = "PRIEST",

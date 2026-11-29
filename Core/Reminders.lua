@@ -642,6 +642,8 @@ end
 ---@field detect fun(buff: BuffDef, ctx: RefreshContext, out: EmitRecord)
 ---@field decorate? fun(buff: BuffDef, ctx: RefreshContext, entry: ReminderEntry) Runs after a shown emit
 ---@field onGroupAura? fun(unit: string) Runs on each UNIT_AURA of a group unit, before the payload check
+---@field groupSpells? fun(add: SpellSink) Passes add each spell ID that the category reads on group members. Runs
+---once, at registration
 
 ---@type table<CategoryName, CategoryHandler>
 local CategoryHandlers = {}
@@ -664,6 +666,9 @@ function Reminders.RegisterCategory(category, handler)
     for _, known in ipairs(REFRESH_ORDER) do
         if known == category then
             CategoryHandlers[category] = handler
+            if handler.groupSpells then
+                handler.groupSpells(Auras.TrackGroupSpell)
+            end
             return
         end
     end

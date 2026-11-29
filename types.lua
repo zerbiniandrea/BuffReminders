@@ -25,6 +25,7 @@
 
 ---@alias TooltipText {title: string, desc?: (string|fun(): string), atlas?: string}
 ---@alias SpellID number|number[]
+---@alias SpellSink fun(spellID: number)
 ---@alias ClassName "WARRIOR"|"PALADIN"|"HUNTER"|"ROGUE"|"PRIEST"|"DEATHKNIGHT"|"SHAMAN"|"MAGE"|"WARLOCK"|"MONK"|"DRUID"|"DEMONHUNTER"|"EVOKER"
 ---@alias RoleType "TANK"|"HEALER"|"DAMAGER"
 ---@alias ContentType "openWorld"|"dungeon"|"scenario"|"raid"|"housing"|"pvp"
@@ -92,6 +93,7 @@
 ---as buffed
 ---@field renewBlocked? fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy
 ---then gives the caster no warning
+---@field blockerAuras? fun(add: SpellSink) Passes add each aura ID that castBlocked and renewBlocked read
 ---@field groupCast? GroupCastRank[] Group ranks that use a reagent, highest first. The user turns them on per buff
 ---@field requiresKnownSpell? boolean Only a player who knows one of the spells sees it, except a chatRequestSpell
 ---requester. The talents of other members are unreadable
@@ -391,6 +393,7 @@
 ---@field groupCast? GroupCastRank[] Group ranks of a buff choice, highest first
 ---@field auraIDs? number[] Every aura ID that counts as the buff choice
 ---@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail
+---@field blockerAuras? fun(add: SpellSink) Passes add each aura ID that the blocked checks of the choice read
 ---@field resistance? boolean A paladin resistance aura: it reaches the whole raid and suits one boss
 
 ---@class ChoiceOrderGrid

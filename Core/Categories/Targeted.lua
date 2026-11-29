@@ -162,6 +162,9 @@ local scratch = { scope = SCOPE_HIDDEN }
 local handler = {
     list = BR.BuffData.buffTables.targeted,
     groupRefresh = true,
+    groupSpells = function(add)
+        BR.CategoryShared.AddBuffSpells(BR.BuffData.buffTables.targeted, add)
+    end,
     prepare = function(ctx)
         local trackingMode = ctx.trackingMode
         -- Targeted buffs sit on other units, so personal mode keeps the group scope.

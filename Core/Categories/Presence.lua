@@ -48,6 +48,9 @@ local scratch = { isOwnCaster = false, scanned = false, scanHasBuff = false, sco
 local handler = {
     list = BR.BuffData.buffTables.presence,
     groupRefresh = true,
+    groupSpells = function(add)
+        BR.CategoryShared.AddBuffSpells(BR.BuffData.buffTables.presence, add)
+    end,
     skipsTrackability = UsesCasterCheck,
     resetScratch = function()
         scratch.isOwnCaster, scratch.scanned, scratch.scanHasBuff = false, false, false

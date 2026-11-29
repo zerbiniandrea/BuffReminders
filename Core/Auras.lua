@@ -20,7 +20,6 @@ local GetUnitRole = Roster.GetUnitRole
 local currentValidUnits = Roster.GetValidUnits()
 local allySpecCache = Roster.GetAllySpecs()
 
-local BUFF_TABLES = BR.BuffData.buffTables
 local BuffBeneficiaries = BR.BuffBeneficiaries
 local SpecBeneficiaries = BR.SpecBeneficiaries
 
@@ -63,32 +62,14 @@ local UNIT_CLASS_BUFF_SPELLS = {
 -- GROUP AURA INSTANCES
 -- ============================================================================
 
--- Spell IDs of the raid, presence and targeted buff tables, class variants included.
+-- Spell IDs that the categories read on group members.
+---@type table<number, true>
 local groupTrackedSpells = {}
-do
-    local function addSpells(val)
-        if type(val) == "table" then
-            for _, id in ipairs(val) do
-                groupTrackedSpells[id] = true
-            end
-        elseif val then
-            groupTrackedSpells[val] = true
-        end
-    end
-    for _, buff in ipairs(BUFF_TABLES.raid) do
-        addSpells(buff.spellID)
-    end
-    for _, buff in ipairs(BUFF_TABLES.presence) do
-        addSpells(buff.spellID)
-    end
-    for _, buff in ipairs(BUFF_TABLES.targeted) do
-        addSpells(buff.spellID)
-    end
-    for _, perClass in pairs(UNIT_CLASS_BUFF_SPELLS) do
-        for _, id in pairs(perClass) do
-            groupTrackedSpells[id] = true
-        end
-    end
+
+---Add a spell ID that a category reads on group members. An added aura of it refreshes the group.
+---@param spellID number
+function Auras.TrackGroupSpell(spellID)
+    groupTrackedSpells[spellID] = true
 end
 
 -- Unit token -> auraInstanceIDs of the tracked auras that the last scan found. A
@@ -290,6 +271,13 @@ local function Each(unit, filter)
         eachIterators[filter] = iterator
     end
     return iterator, unit, 0
+end
+
+---The spell ID of each class for a buff with class variants.
+---@param buffKey string
+---@return table<string, number>? perClass nil when the buff has no class variants
+function Auras.ClassVariants(buffKey)
+    return UNIT_CLASS_BUFF_SPELLS[buffKey]
 end
 
 ---Resolve the specific spell ID(s) the addon queries for this unit.

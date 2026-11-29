@@ -544,6 +544,25 @@ local handler = {
     list = BR.BuffData.buffTables.raid,
     groupRefresh = true,
     gateUntracked = true,
+    groupSpells = function(add)
+        local AddSpellIDs = BR.CategoryShared.AddSpellIDs
+        local list = BR.BuffData.buffTables.raid
+        BR.CategoryShared.AddBuffSpells(list, add)
+        for _, buff in ipairs(list) do
+            if buff.blockerAuras then
+                buff.blockerAuras(add)
+            end
+            local grid = buff.classChoices
+            if grid then
+                for _, choice in ipairs(grid.choices) do
+                    AddSpellIDs(choice.auraIDs or choice.spellIDs, add)
+                    if choice.blockerAuras then
+                        choice.blockerAuras(add)
+                    end
+                end
+            end
+        end
+    end,
     prepare = function(ctx)
         refresh.readSources = not ctx.restricted and not GameContext.IsInCombat()
         refresh.missingCountOnly = ctx.db.showMissingCountOnly
