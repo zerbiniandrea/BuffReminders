@@ -70,7 +70,7 @@ local BR = ns
 ---@field healthstoneVisibility? "readyCheck"|"always"|"casterOnly"
 ---@field healthstoneThreshold? number
 ---@field healthstoneLowStock? boolean
----@field soulstoneVisibility? SoulstoneVisibility
+---@field soulstoneVisibility? ReadyCheckMode
 ---@field soulstoneHideCooldown? boolean
 ---@field soulstonePinnedTarget? string
 ---@field repairThreshold? number Durability percent

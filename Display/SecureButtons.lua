@@ -84,10 +84,10 @@ end
 ---@param buff BuffDef
 ---@return number?
 local function GetActionSpellID(buff)
-    if buff.excludeSpellID and IsSpellKnown(buff.excludeSpellID) then
+    if buff.excludeSpellIDs and GetCastableSpellID(buff.excludeSpellIDs) then
         return nil
     end
-    if buff.requiresSpellID and not IsSpellKnown(buff.requiresSpellID) then
+    if buff.requiresSpellID and not GetCastableSpellID(buff.requiresSpellID) then
         return nil
     end
     if buff.requireSpecId then

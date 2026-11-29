@@ -107,8 +107,35 @@ BR.SHADOWFORM_SPELL_ID = BR.ByClient({ retail = 232698, forever = 15473 })
 -- Icon of the eating channel aura, the same for all food types.
 BR.EATING_AURA_ICON = BR.ByClient({ retail = 133950, forever = 134062 })
 
----@type SoulstoneVisibility
+---@type ReadyCheckMode
 BR.SOULSTONE_DEFAULT_VISIBILITY = BR.ByClient({ retail = "readyCheck", forever = "readyCheckSolo" })
+
+-- Each function reads a user setting into the value of a gate field of a buff definition.
+BR.BuffGateSettings = {}
+
+---@return ReadyCheckMode
+function BR.BuffGateSettings.SoulstoneReadyCheck()
+    local defaults = BR.profile.defaults
+    return defaults and defaults.soulstoneVisibility or BR.SOULSTONE_DEFAULT_VISIBILITY
+end
+
+---@return ReadyCheckMode
+function BR.BuffGateSettings.HealthstoneReadyCheck()
+    local defaults = BR.profile.defaults
+    local mode = defaults and defaults.healthstoneVisibility or "readyCheck"
+    return (mode == "readyCheck" or mode == "casterOnly") and mode or "always"
+end
+
+---@return CombatVisibility?
+function BR.BuffGateSettings.RepairCombat()
+    local defaults = BR.profile.defaults
+    return defaults and defaults.repairHideInCombat ~= false and "hideInCombat" or nil
+end
+
+---@return CombatVisibility?
+function BR.BuffGateSettings.PetPassiveCombat()
+    return BR.profile.petPassiveOnlyInCombat and "onlyInCombat" or nil
+end
 
 BR.Client = {}
 

@@ -380,6 +380,9 @@ local BUFF_TABLES = {
             levelRequired = 30,
             playersOnly = true, -- NPCs have their own bronze variant, for example 432658
             chatRequestable = true,
+            combatVisibility = function()
+                return BR.profile.bronzeHideInCombat and "hideInCombat" or nil
+            end,
         },
         {
             spellID = { 1126, 432661 },
@@ -444,7 +447,7 @@ local BUFF_TABLES = {
             levelRequired = 13,
             overlayText = L["Overlay.NoSoulstone"],
             chatRequestable = true,
-            readyCheckOnly = true,
+            readyCheckMode = BR.BuffGateSettings.SoulstoneReadyCheck,
             target = "ally",
             copies = "own",
             noExpirationGlow = true,
@@ -496,8 +499,8 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoLight"],
             groupId = "beacons",
             requireSpecId = Spec.PaladinHoly,
-            glowDetectable = true,
-            excludeSpellID = 200025, -- Hide when Beacon of Virtue is known
+            glowMode = "whenGlowing",
+            excludeSpellIDs = 200025, -- Hide when Beacon of Virtue is known
             icons = { textures = { 236247 } }, -- Talents replace the spell texture.
         },
         {
@@ -508,8 +511,8 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoFaith"],
             groupId = "beacons",
             requireSpecId = Spec.PaladinHoly,
-            glowDetectable = true,
-            excludeSpellID = 200025, -- Hide when Beacon of Virtue is known
+            glowMode = "whenGlowing",
+            excludeSpellIDs = 200025, -- Hide when Beacon of Virtue is known
         },
         {
             spellID = 360827,
@@ -597,7 +600,7 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.BurningRush"],
             showWhenPresent = true,
             noClickToCast = true,
-            glowDetectable = true,
+            glowMode = "whenGlowing",
         },
         -- The stance bar stays readable where aura reads are restricted.
         {
@@ -882,7 +885,7 @@ local BUFF_TABLES = {
             name = L["Buff.ShieldNoTalent"],
             class = "SHAMAN",
             overlayText = L["Overlay.NoShield"],
-            excludeSpellID = 383010,
+            excludeSpellIDs = 383010,
             groupId = "shamanShields",
             icons = {
                 spells = { 52127 }, -- Water Shield (menu fallback)
@@ -930,6 +933,7 @@ local BUFF_TABLES = {
             customCheck = function()
                 return BR.PetHelpers.IsPetOnPassive()
             end,
+            combatVisibility = BR.BuffGateSettings.PetPassiveCombat,
         },
         -- Pet reminders, in alphabetical order.
         {
@@ -968,7 +972,7 @@ local BUFF_TABLES = {
             class = "WARLOCK",
             overlayText = L["Overlay.NoPet"],
             icons = { textures = { 136082 } }, -- Summon Demon flyout icon
-            excludeSpellID = 108503, -- Grimoire of Sacrifice consumes the pet
+            excludeSpellIDs = 108503, -- Grimoire of Sacrifice consumes the pet
             groupId = "pets",
             customCheck = function()
                 return not UnitExists("pet")
@@ -993,7 +997,7 @@ local BUFF_TABLES = {
             class = "WARLOCK",
             overlayText = L["Overlay.WrongPet"],
             icons = { textures = { 136216 } }, -- Felguard icon
-            excludeSpellID = 108503, -- Grimoire of Sacrifice consumes the pet
+            excludeSpellIDs = 108503, -- Grimoire of Sacrifice consumes the pet
             groupId = "pets",
             customCheck = function()
                 local defaults = BR.profile.defaults
@@ -1071,7 +1075,11 @@ local BUFF_TABLES = {
             name = L["Buff.DelveFood"],
             overlayText = L["Overlay.NoFood"],
             groupId = "delveFood",
-            showOnInstanceEntry = true,
+            entryMode = function()
+                local defaults = BR.profile.defaults
+                return defaults and defaults.delveFoodTimer and "only" or nil
+            end,
+            entryWindow = "delve",
             noExpirationGlow = true, -- The 10-minute buff is too short for the expiration thresholds.
             visibilityCondition = function()
                 return BR.GameContext.IsInDelve()
@@ -1110,6 +1118,7 @@ local BUFF_TABLES = {
             groupId = "healthstone",
             icons = { textures = { 538745 } }, -- Healthstone icon
             freeConsumable = true,
+            readyCheckMode = BR.BuffGateSettings.HealthstoneReadyCheck,
             chatRequestable = true,
             clickMacro = function()
                 local spellID = (GetNumGroupMembers() > 0 and IsInInstance()) and 29893 or 6201
@@ -1118,7 +1127,7 @@ local BUFF_TABLES = {
             end,
         },
         -- Mage food for healers: a mage can conjure it, a healer cannot. The click asks the mage in chat.
-        -- The Show toggle of the drawer controls readyCheckOnly, so the entry ignores the shared
+        -- The Show toggle of the drawer controls the ready-check gate, so the entry ignores the shared
         -- ready-check filter of the consumables.
         {
             itemID = { 113509 }, -- Conjured Mana Bun
@@ -1134,7 +1143,7 @@ local BUFF_TABLES = {
                 desc = L["Tooltip.MageFood.Desc"],
             },
             chatRequestable = true,
-            readyCheckOnly = true,
+            readyCheckMode = "readyCheck",
             ignoresReadyCheckFilter = true,
             visibilityCondition = function()
                 local ct = BR.GameContext.GetContentType()
@@ -1159,7 +1168,7 @@ local BUFF_TABLES = {
             groupId = "weaponBuff",
             icons = { textures = { 7548987, 7548941, 7548938 } }, -- Thalassian Phoenix Oil, Refulgent Whetstone, Refulgent Weightstone
             consumableCategory = "weapon",
-            excludeIfSpellKnown = {
+            excludeSpellIDs = {
                 -- Shaman imbues
                 382021, -- Earthliving Weapon
                 318038, -- Flametongue Weapon
@@ -1182,7 +1191,7 @@ local BUFF_TABLES = {
             groupId = "weaponBuff",
             icons = { textures = { 7548987, 7548941, 7548938 } }, -- Thalassian Phoenix Oil, Refulgent Whetstone, Refulgent Weightstone
             consumableCategory = "weapon",
-            excludeIfSpellKnown = {
+            excludeSpellIDs = {
                 -- Shaman imbues
                 382021, -- Earthliving Weapon
                 318038, -- Flametongue Weapon
@@ -1206,7 +1215,8 @@ local BUFF_TABLES = {
             name = L["Buff.CreateSoulwell"],
             class = "WARLOCK",
             overlayText = L["Overlay.DropWell"],
-            showOnInstanceEntry = true,
+            entryMode = "only",
+            entryWindow = "dungeon",
             infoTooltip = {
                 title = L["Tooltip.InstanceEntryReminder"],
                 desc = L["Tooltip.InstanceEntryReminder.Desc"],
@@ -1234,7 +1244,8 @@ local BUFF_TABLES = {
             name = L["Buff.RefreshmentTable"],
             class = "MAGE",
             overlayText = L["Overlay.DropTable"],
-            showOnInstanceEntry = true,
+            entryMode = "only",
+            entryWindow = "dungeon",
             infoTooltip = {
                 title = L["Tooltip.InstanceEntryReminder"],
                 desc = L["Tooltip.InstanceEntryReminder.Desc"],
@@ -1278,6 +1289,7 @@ local BUFF_TABLES = {
             customCheck = function()
                 return BR.BuffState.GetLowestDurability() < (BR.Config.Get("defaults.repairThreshold", 20) / 100)
             end,
+            combatVisibility = BR.BuffGateSettings.RepairCombat,
         },
     },
 }

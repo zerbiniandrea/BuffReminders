@@ -803,6 +803,21 @@ function GameContext.IsInDelveEntry()
     return delveEntryTimer ~= nil
 end
 
+---@type table<EntryWindow, fun(): boolean>
+local ENTRY_WINDOW_CHECKS = {
+    dungeon = GameContext.IsInDungeonEntry,
+    delve = GameContext.IsInDelveEntry,
+}
+
+---@param window EntryWindow?
+---@return boolean
+function GameContext.IsInEntryWindow(window)
+    if not window then
+        return false
+    end
+    return ENTRY_WINDOW_CHECKS[window]()
+end
+
 ---@return boolean inPvPPrepPhase True in a battleground or arena before the match starts
 function GameContext.IsPvPPrepPhase()
     return inPvPPrepPhase
@@ -826,7 +841,7 @@ local function IsGlowTracked(buff)
     if buff.enchantID or buff.customCheck or buff.glowMode == "disabled" then
         return false
     end
-    if buff.readyCheckOnly then
+    if buff.readyCheckMode then
         local db = BR.profile
         local overrides = db and db.readyCheckOnlyOverrides
         return overrides ~= nil and overrides[buff.groupId or buff.key] == false
