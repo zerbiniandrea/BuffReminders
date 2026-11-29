@@ -117,12 +117,12 @@
 ---@field reach BuffReach In a raid, "party" counts only the subgroup of the player
 ---@field levelRequired? number
 ---@field overlayText string
----@field groupId? string
+---@field groupId? string Shared setting key. nil: key
 ---@field icons? IconSpec
 ---@field infoTooltip? TooltipText
 ---@field noExpirationGlow? boolean
 ---@field readyCheckMode? ReadyCheckMode|fun(): ReadyCheckMode A function reads a user setting. nil: no ready-check gate
----@field entryMode? EntryMode
+---@field entryMode? EntryMode|fun(): EntryMode? A function reads a user setting
 ---@field entryWindow? EntryWindow
 ---@field target? BuffTarget Default "anyone"
 ---@field copies? BuffCopies Default "any"
@@ -205,7 +205,6 @@
 ---@field noClickToCast? boolean Suppress the click-to-cast overlay, for a spell that CastSpellByID cannot toggle
 ---@field noExpirationGlow? boolean Show only the missing state, never the expiring state. For example, a permanent
 ---enchant or a short buff
----@field skipSpellKnownCheck? boolean Skip the check that the player knows the spell, for a custom or dynamic entry
 
 ---A known sacrifice spell hides the reminder while a sacrifice buff is up. If a restricted
 ---context makes the buffs unreadable, the reminder hides.
@@ -353,7 +352,7 @@
 ---@field clickMacroText? fun(): string? Macro that the click runs, read at each resolve. nil gives no click
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field noClickToCast? boolean Suppress the click-to-cast overlay
----@field entryMode? EntryMode
+---@field entryMode? EntryMode|fun(): EntryMode? A function reads a user setting
 ---@field entryWindow? EntryWindow
 ---@field combatVisibility? CombatVisibility|fun(): CombatVisibility? A function reads a user setting
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean?
