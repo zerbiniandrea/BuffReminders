@@ -9,6 +9,7 @@ local BR = ns
 ---@class Reminders
 local Reminders = BR.Reminders
 local StateHelpers = BR.StateHelpers
+local RaidCategory = BR.RaidCategory
 local BuffTargets = BR.BuffTargets
 local TargetMemory = BR.TargetMemory
 local Roster = BR.GameContext.Roster
@@ -65,8 +66,8 @@ end
 ---@param buff GroupBuff
 ---@return string? unit nil: no member who lacks the buff or needs a renewal is in range
 local function MissingUnit(buff)
-    local units = Reminders.GetMissingUnits(buff.key)
-    local renew = Reminders.GetRenewTargets(buff.key)
+    local units = RaidCategory.GetMissingUnits(buff.key)
+    local renew = RaidCategory.GetRenewTargets(buff.key)
     local renewUnits = renew and renew.units
     if not units or not (units[1] or (renewUnits and renewUnits[1])) then
         return "player"

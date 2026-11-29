@@ -29,6 +29,7 @@ local IsCountdownEntry = BR.StateHelpers.IsCountdownEntry
 local FirstOwnedItem = BR.StateHelpers.FirstOwnedItem
 local CustomItemMode = BR.CustomCategory.ItemMode
 local GetActiveConsumableSpell = BR.ConsumableCategory.GetActiveSpell
+local RaidCategory = BR.RaidCategory
 local AsSpellList = BR.StateHelpers.AsSpellList
 local SubIcons = BR.SubIcons
 local Pixels = BR.Pixels
@@ -502,7 +503,7 @@ local GROUP_VARIANT_ROW = {
         return BR.Reminders.GetCastUnit(def, "raid") or "player"
     end,
     pick = function(def)
-        local groupID, groupUnit = BR.Reminders.GetGroupCastSpellID(def)
+        local groupID, groupUnit = RaidCategory.GetGroupCastSpellID(def)
         if groupID then
             return groupID, groupUnit or "player"
         end
@@ -762,8 +763,8 @@ local function RememberedPick(frame)
     end
     local key = def.key
     if
-        not IsListed(BR.Reminders.GetMissingUnits(key), unit)
-        and not IsListed(BR.Reminders.GetChoiceRenewUnits(key), unit)
+        not IsListed(RaidCategory.GetMissingUnits(key), unit)
+        and not IsListed(RaidCategory.GetChoiceRenewUnits(key), unit)
     then
         return nil
     end
@@ -800,12 +801,12 @@ local function PickDefCast(pickDef, frame, spellID)
     if pickDef.subChoices then
         return CurrentPick(frame)
     end
-    local groupSpellID, groupUnit, group = BR.Reminders.GetGroupCastSpellID(pickDef)
+    local groupSpellID, groupUnit, group = RaidCategory.GetGroupCastSpellID(pickDef)
     if groupSpellID then
         return groupSpellID, groupUnit, nil, group
     end
     if pickDef.classChoices then
-        return BR.Reminders.GetChoiceCast(pickDef)
+        return RaidCategory.GetChoiceCast(pickDef)
     end
     local unit, blocked = BR.Reminders.GetCastUnit(pickDef, "raid")
     if blocked then

@@ -1689,11 +1689,11 @@ end
 ---@return number? spellID
 ---@return string? unit
 local function BlessingPick(def)
-    local spellID, unit = BR.Reminders.GetGroupCastSpellID(def)
+    local spellID, unit = BR.RaidCategory.GetGroupCastSpellID(def)
     if spellID then
         return spellID, unit or "player"
     end
-    spellID, unit = BR.Reminders.GetChoiceCast(def)
+    spellID, unit = BR.RaidCategory.GetChoiceCast(def)
     if not spellID then
         return nil
     end
