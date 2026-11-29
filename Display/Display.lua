@@ -1755,13 +1755,15 @@ local function GenerateTestEntries()
     end
 
     local raidIndex = 1
+    local defs = BR.profile and BR.profile.defaults
+    local share = (defs and defs.expirationShare or 25) / 100
 
     for _, category in ipairs(CATEGORIES) do
         local exGlowEnabled = BR.Config.GetCategorySetting(category, "showExpirationGlow") ~= false
         local missGlowEnabled = BR.Config.GetCategorySetting(category, "showMissingGlow") ~= false
         local threshold = BR.Config.GetCategorySetting(category, "expirationThreshold") or 15
         -- The sample buff lasts 60 min.
-        local testLead = BR.StateHelpers.AuraLead(3600, threshold * 60) or 0
+        local testLead = BR.Auras.Lead.Of(3600, threshold * 60, nil, share) or 0
         local testRemaining = min(testModeData.fakeRemaining, testLead)
         local expiringShown = false
 

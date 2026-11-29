@@ -22,7 +22,7 @@ local LayoutSectionHeader = Helpers.LayoutSectionHeader
 local LayoutSectionNote = Helpers.LayoutSectionNote
 local MakeDefaultsGetter = Helpers.MakeDefaultsGetter
 local MakeDefaultsSetter = Helpers.MakeDefaultsSetter
-local AuraLead = BR.StateHelpers.AuraLead
+local AuraLead = BR.Auras.Lead.Of
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local SECTION_GAP = BR.Options.Constants.SECTION_GAP

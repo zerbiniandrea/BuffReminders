@@ -139,8 +139,8 @@ local function PrintSecretDebug(arg)
     line("ShouldCooldownsBeSecret =", ask(S.ShouldCooldownsBeSecret))
     line("ShouldUnitIdentityBeSecret(player) =", ask(S.ShouldUnitIdentityBeSecret, "player"))
 
-    -- Group-unit identity sample: the ally class/role caches in Reminders.lua exist
-    -- because these reads can degrade to secrets.
+    -- Group-unit identity sample: the ally class and role caches of GameContext.Roster
+    -- exist because these reads can degrade to secrets.
     if IsInGroup() then
         local unit = UnitExists("party1") and "party1" or "raid1"
         line(
