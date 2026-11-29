@@ -215,6 +215,10 @@ local IsPlayerBuffActive = Auras.IsPlayerBuffActive
 local PlayerAuraByIcon = Auras.PlayerAuraByIcon
 local RecordAuraInstance = Auras.RecordInstance
 local IsAuraTrackable = Auras.IsTrackable
+local TrackingMode = BR.TrackingMode
+local SCOPE_HIDDEN = TrackingMode.HIDDEN
+local GetTrackingScope = TrackingMode.ScopeFor
+local BuffTargets = BR.BuffTargets
 local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
 
 local Plain = BR.Secret.Plain
@@ -355,164 +359,6 @@ local function IsBuffEnabled(key)
         return stored
     end
     return GetDefaultEnabledLookup()[key] ~= false
-end
-
----@alias TrackingScope { show: boolean, playerOnly: boolean }
-
--- Shared results of GetTrackingScope. A caller must not mutate them.
----@type TrackingScope
-local SCOPE_HIDDEN = { show = false, playerOnly = false }
-local SCOPE_PLAYER_ONLY = { show = true, playerOnly = true }
-local SCOPE_GROUP = { show = true, playerOnly = false }
-
----Modes that hide buffs from classes other than the player's.
----@param trackingMode BuffTrackingMode
----@return boolean
-local function ModeHidesOtherClasses(trackingMode)
-    return trackingMode == "my_buffs" or trackingMode == "self_only"
-end
-
--- A higher rank is a narrower scope. Among the base mode and every active context
--- override, the highest rank wins.
-local MODE_RANK = {
-    all = 1,
-    smart = 2,
-    my_buffs = 3,
-    personal = 4,
-    self_only = 5,
-}
-
----Apply a single context override, keeping whichever mode is more restrictive.
----A nil or "default" override leaves the current mode untouched.
----@param mode BuffTrackingMode
----@param rank number
----@param override? BuffTrackingMode|"default"
----@return BuffTrackingMode mode
----@return number rank
-local function ApplyOverride(mode, rank, override)
-    if override and override ~= "default" then
-        local r = MODE_RANK[override]
-        if r and r > rank then
-            local narrowed = override --[[@as BuffTrackingMode]]
-            return narrowed, r
-        end
-    end
-    return mode, rank
-end
-
----Resolve the active tracking mode. A context override can only narrow the base mode,
----so a wider override has no effect.
----@param db BRProfile
----@return BuffTrackingMode
-local function GetEffectiveTrackingMode(db)
-    local mode = db.buffTrackingMode or "all"
-    local rank = MODE_RANK[mode] or 1
-
-    local outside = db.outsideInstancesMode
-    if outside and outside ~= "default" then
-        local ct = GetCurrentContentType()
-        if ct ~= "raid" and ct ~= "dungeon" and ct ~= "pvp" and ct ~= "scenario" then
-            mode, rank = ApplyOverride(mode, rank, outside)
-        end
-    end
-    if GameContext.IsInCombat() then
-        mode, rank = ApplyOverride(mode, rank, db.combatMode)
-    end
-    if GameContext.GetPlayerLevel() < GameContext.GetMaxExpansionLevel() then
-        mode = ApplyOverride(mode, rank, db.levelingMode)
-    end
-
-    return mode
-end
-
--- Target and copies rules. One table, so that Reminders.lua stays below the 200-local limit.
-local BuffTargets = {
-    ---@type table<string, BuffTarget>
-    DEFAULT_TARGET = { raid = "group", presence = "anyone", targeted = "ally" },
-    ---@type table<string, BuffCopies>
-    DEFAULT_COPIES = { raid = "any", presence = "any", targeted = "own" },
-}
-
----@param buff BuffDef
----@param category GroupBuffCategory
----@return BuffTarget
-function BuffTargets.Resolve(buff, category)
-    local target = buff.target
-    if type(target) == "function" then
-        target = target()
-    end
-    return target or BuffTargets.DEFAULT_TARGET[category]
-end
-
----@param buff BuffDef
----@param category GroupBuffCategory
----@return BuffCopies
-function BuffTargets.Copies(buff, category)
-    return buff.copies or BuffTargets.DEFAULT_COPIES[category]
-end
-
----Whether each cast goes on one unit that the caster picks, so target memory applies.
----@param target BuffTarget
----@return boolean
-function BuffTargets.PicksUnit(target)
-    return target == "ally" or target == "allyOrSelf" or target == "tankOrSelf"
-end
-
----Whether the player is a valid receiver of the buff. "Just on me" modes show only these buffs.
----@param target BuffTarget
----@return boolean
-function BuffTargets.IncludesPlayer(target)
-    if target == "ally" then
-        return false
-    end
-    if target == "allyOrSelf" then
-        return IsAlone()
-    end
-    return true
-end
-
----Determine visibility and scan scope for a buff based on tracking mode.
----"group" buffs go on everyone, so "scan group" means showing coverage numbers.
----"anyone" buffs need one copy, so "scan group" means finding if anyone has the aura.
----@param trackingMode BuffTrackingMode
----@param buffClass ClassName
----@param target BuffTarget
----@param hasCaster boolean
----@return TrackingScope
-local function GetTrackingScope(trackingMode, buffClass, target, hasCaster)
-    if not hasCaster then
-        return SCOPE_HIDDEN
-    end
-    if ModeHidesOtherClasses(trackingMode) and buffClass ~= playerClass then
-        return SCOPE_HIDDEN
-    end
-    if target == "ally" and IsAlone() then
-        return SCOPE_HIDDEN
-    end
-    if target == "self" then
-        return SCOPE_PLAYER_ONLY
-    end
-
-    if trackingMode == "self_only" then
-        return BuffTargets.IncludesPlayer(target) and SCOPE_PLAYER_ONLY or SCOPE_HIDDEN
-    elseif trackingMode == "personal" then
-        -- An "anyone" buff of another class sits on its caster, never on the player.
-        if target == "anyone" and buffClass ~= playerClass then
-            return SCOPE_HIDDEN
-        end
-        return BuffTargets.IncludesPlayer(target) and SCOPE_PLAYER_ONLY or SCOPE_HIDDEN
-    elseif trackingMode == "smart" then
-        local isMyClass = buffClass == playerClass
-        if target == "group" then
-            return isMyClass and SCOPE_GROUP or SCOPE_PLAYER_ONLY
-        elseif target == "anyone" and isMyClass then
-            return SCOPE_PLAYER_ONLY
-        end
-        return SCOPE_GROUP
-    elseif trackingMode == "my_buffs" then
-        return target == "anyone" and SCOPE_PLAYER_ONLY or SCOPE_GROUP
-    end
-    return SCOPE_GROUP
 end
 
 -- ============================================================================
@@ -1986,7 +1832,7 @@ do
             local trackingMode = ctx.trackingMode
             -- Targeted buffs sit on other units, so personal mode keeps the group scope.
             ctx.scopeMode = trackingMode == "personal" and "all" or trackingMode
-            ctx.hidesOtherClasses = ModeHidesOtherClasses(trackingMode)
+            ctx.hidesOtherClasses = TrackingMode.HidesOtherClasses(trackingMode)
         end,
         resetScratch = function()
             scratch.scope = SCOPE_HIDDEN
@@ -2312,7 +2158,7 @@ function Reminders.Refresh(refreshMode)
     ctx.restricted = isAuraRestricted
     ctx.hideExpiring = isAuraRestricted and db.hideExpiringInCombat ~= false
     ctx.competitivePvP = IsInCompetitivePvP()
-    ctx.trackingMode = GetEffectiveTrackingMode(db)
+    ctx.trackingMode = TrackingMode.Effective(db)
     ctx.missingCountOnly = db.showMissingCountOnly
 
     for _, category in ipairs(REFRESH_ORDER) do
@@ -2476,7 +2322,6 @@ BR.StateHelpers = {
     FirstOwnedItem = FirstOwnedItem,
     CustomItemMode = CustomItemMode,
     AsSpellList = AsSpellList,
-    BuffTargets = BuffTargets,
 }
 
 BR.Reminders = Reminders

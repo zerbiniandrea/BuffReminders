@@ -9,7 +9,7 @@ local BR = ns
 ---@class Reminders
 local Reminders = BR.Reminders
 local StateHelpers = BR.StateHelpers
-local BuffTargets = StateHelpers.BuffTargets
+local BuffTargets = BR.BuffTargets
 local TargetMemory = BR.TargetMemory
 local Roster = BR.GameContext.Roster
 local Plain = BR.Secret.Plain
