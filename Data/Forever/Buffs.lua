@@ -1607,8 +1607,14 @@ local shoutExpiresAt
 -- A talent lengthens the shout, so the last plain read sets the duration.
 local shoutDuration = 120
 
----@return number expiresAt 0 when the shout is absent
-local function ReadShoutExpiry()
+---The shout expiry, read live while auras are readable. Restricted, the last plain value.
+---@param isAuraRestricted boolean
+---@return number? expiresAt 0 when the shout is absent. nil: unknown
+local function ShoutExpiresAt(isAuraRestricted)
+    if isAuraRestricted then
+        return shoutExpiresAt
+    end
+    shoutExpiresAt = 0
     for _, id in ipairs(BATTLE_SHOUT) do
         local aura = C_UnitAuras.GetPlayerAuraBySpellID(id)
         if aura then
@@ -1616,10 +1622,11 @@ local function ReadShoutExpiry()
             if duration and duration > 0 then
                 shoutDuration = duration
             end
-            return Plain(aura.expirationTime) or 0
+            shoutExpiresAt = Plain(aura.expirationTime) or 0
+            break
         end
     end
-    return 0
+    return shoutExpiresAt
 end
 
 -- The cast event carries a plain spell ID in combat, for the player only.
@@ -1635,7 +1642,8 @@ end)
 -- The shout of another warrior refreshes the copy of the player unseen.
 ---@return number?
 local function PredictShoutRemaining()
-    if not shoutExpiresAt then
+    local expiresAt = ShoutExpiresAt(true)
+    if not expiresAt then
         return nil
     end
     local warriors = 0
@@ -1647,7 +1655,7 @@ local function PredictShoutRemaining()
     if warriors > 1 then
         return nil
     end
-    return max(shoutExpiresAt - GetTime(), 0)
+    return max(expiresAt - GetTime(), 0)
 end
 
 -- By default the reminder shows only while the shout is castable, in combat too.
@@ -1655,11 +1663,8 @@ end
 ---@param isAuraRestricted boolean
 ---@return boolean
 local function BattleShoutReady(isAuraRestricted)
-    if not isAuraRestricted then
-        shoutExpiresAt = ReadShoutExpiry()
-        if shoutExpiresAt > 0 then
-            return false
-        end
+    if not isAuraRestricted and ShoutExpiresAt(false) > 0 then
+        return false
     end
     local castID = HighestKnownSpell(BATTLE_SHOUT)
     if castID == nil then
