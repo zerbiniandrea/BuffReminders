@@ -1160,6 +1160,9 @@ end
 -- DIMENSION LINK (chain toggle between Width/Height sliders)
 -- ============================================================================
 
+local LINK_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\link.tga"
+local UNLINK_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\unlink.tga"
+
 ---@class DimensionLinkConfig
 ---@field isLinked fun(): boolean
 ---@field onLink fun()
@@ -1172,57 +1175,24 @@ end
 function Components.DimensionLink(parent, config)
     local colors = Theme.link
     local ICON_SIZE = 16
-    local BAR_W = 2
-    local BAR_H = 10
-    local BRIDGE_W = 6
-    local BRIDGE_H = 2
-    local BREAK_OFFSET = 3 -- Vertical shift of the bars while unlinked.
 
     local holder = CreateFrame("Button", nil, parent)
     holder:SetSize(ICON_SIZE, 20)
 
-    local leftBar = holder:CreateTexture(nil, "ARTWORK")
-    leftBar:SetSize(BAR_W, BAR_H)
+    local glyph = holder:CreateTexture(nil, "ARTWORK")
+    glyph:SetSize(ICON_SIZE, ICON_SIZE)
+    glyph:SetPoint("CENTER")
 
-    local rightBar = holder:CreateTexture(nil, "ARTWORK")
-    rightBar:SetSize(BAR_W, BAR_H)
-
-    local topBridge = holder:CreateTexture(nil, "ARTWORK")
-    topBridge:SetSize(BRIDGE_W, BRIDGE_H)
-
-    local bottomBridge = holder:CreateTexture(nil, "ARTWORK")
-    bottomBridge:SetSize(BRIDGE_W, BRIDGE_H)
-
-    local allParts = { leftBar, rightBar, topBridge, bottomBridge }
     local isEnabled = true
 
-    local function PositionParts(linked)
-        leftBar:ClearAllPoints()
-        rightBar:ClearAllPoints()
-        topBridge:ClearAllPoints()
-        bottomBridge:ClearAllPoints()
-        if linked then
-            leftBar:SetPoint("LEFT", holder, "CENTER", -BRIDGE_W / 2, 0)
-            rightBar:SetPoint("RIGHT", holder, "CENTER", BRIDGE_W / 2, 0)
-            topBridge:SetPoint("TOP", holder, "CENTER", 0, BAR_H / 2 - 1)
-            bottomBridge:SetPoint("BOTTOM", holder, "CENTER", 0, -(BAR_H / 2 - 1))
-        else
-            leftBar:SetPoint("LEFT", holder, "CENTER", -BRIDGE_W / 2, BREAK_OFFSET)
-            rightBar:SetPoint("RIGHT", holder, "CENTER", BRIDGE_W / 2, -BREAK_OFFSET)
-            topBridge:SetPoint("TOP", holder, "CENTER", 0, BAR_H / 2 - 1)
-            bottomBridge:SetPoint("BOTTOM", holder, "CENTER", 0, -(BAR_H / 2 - 1))
-        end
+    local function PaintGlyph(color)
+        glyph:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
     end
 
     local function UpdateVisual()
         local linked = config.isLinked()
-        local color = isEnabled and (linked and colors.linked or colors.unlinked) or colors.disabled
-        for _, part in ipairs(allParts) do
-            part:SetColorTexture(unpack(color))
-        end
-        topBridge:SetShown(linked)
-        bottomBridge:SetShown(linked)
-        PositionParts(linked)
+        glyph:SetTexture(linked and LINK_TEXTURE or UNLINK_TEXTURE)
+        PaintGlyph(isEnabled and (linked and colors.linked or colors.unlinked) or colors.disabled)
     end
 
     holder:SetScript("OnClick", function()
@@ -1239,10 +1209,7 @@ function Components.DimensionLink(parent, config)
 
     holder:SetScript("OnEnter", function()
         if isEnabled then
-            local color = colors.hover
-            for _, part in ipairs(allParts) do
-                part:SetColorTexture(unpack(color))
-            end
+            PaintGlyph(colors.hover)
             local tipText = config.isLinked() and L["DimensionLink.Unlink"] or L["DimensionLink.Link"]
             ShowTooltip(holder, tipText, L["DimensionLink.Desc"], "ANCHOR_TOP")
         end
