@@ -1680,6 +1680,7 @@ local function UpdateAnchor()
                     detachedMoverFrames[key] = CreateDetachedMover(key, BR.Helpers.GetBuffDisplayName(key))
                 end
                 if detachedMoverFrames[key] then
+                    detachedMoverFrames[key].label:SetText(BR.Helpers.GetBuffDisplayName(key))
                     detachedMoverFrames[key]:UpdateSize()
                     PositionDetachedMoverFrame(key)
                     detachedMoverFrames[key]:Show()
