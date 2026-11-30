@@ -4,8 +4,6 @@ local BR = ns
 
 -- Maps game events to the caches that each event makes stale, and owns the game facts that
 -- Reminders and Display read: player flags, group, instance context, context windows and glow state.
--- The Display event dispatcher calls HandleEvent before the Display handler runs, so each
--- handler reads fresh values.
 -- RenderRequested asks for the render that a change needs. urgent = true asks for it now.
 
 -- The combat flag tracks events, because InCombatLockdown() can lag behind PLAYER_REGEN_DISABLED
@@ -569,10 +567,23 @@ local PLAYER_UNIT_EVENTS = {
     UNIT_ENTERED_VEHICLE = true,
     UNIT_EXITED_VEHICLE = true,
     PLAYER_SPECIALIZATION_CHANGED = true,
+    UNIT_AURA = true,
 }
 
 local function RequestRender()
     NotifyChanged(false)
+end
+
+local function InvalidateLoadout()
+    GameContext.Invalidate("loadout")
+    NotifyChanged(false)
+end
+
+-- An external loadout addon rebuilds its list after a short delay, so the loadout verdicts
+-- clear again.
+local function OnTalentsChanged()
+    PruneGlowingSpells()
+    C_Timer.After(0.5, InvalidateLoadout)
 end
 
 -- Each handler runs after the caches of its event clear, with the event payload.
@@ -588,7 +599,7 @@ local EVENT_HANDLERS = {
         ComputePvPPrep()
         C_Timer.After(1, OnEnteredWorldSettled)
         SeedGlowingSpells()
-        BR.Reminders.EndSnoozes("all")
+        GameContext.Eating.Scan()
     end,
     ZONE_CHANGED_NEW_AREA = function()
         C_Timer.After(0.5, OnZoneSettled)
@@ -604,6 +615,7 @@ local EVENT_HANDLERS = {
     PLAYER_REGEN_DISABLED = OnCombatStart,
     PLAYER_REGEN_ENABLED = function()
         inCombat = inEncounter
+        GameContext.Eating.Scan()
     end,
     ENCOUNTER_START = function()
         inEncounter = true
@@ -633,13 +645,16 @@ local EVENT_HANDLERS = {
     PLAYER_DEAD = RequestRender,
     PLAYER_ALIVE = RequestRender,
     PLAYER_UNGHOST = RequestRender,
-    PLAYER_SPECIALIZATION_CHANGED = PruneGlowingSpells,
-    TRAIT_CONFIG_UPDATED = PruneGlowingSpells,
+    PLAYER_SPECIALIZATION_CHANGED = OnTalentsChanged,
+    TRAIT_CONFIG_UPDATED = OnTalentsChanged,
     SPELL_ACTIVATION_OVERLAY_GLOW_SHOW = function(spellID)
         glowingSpells[spellID] = true
     end,
     SPELL_ACTIVATION_OVERLAY_GLOW_HIDE = function(spellID)
         glowingSpells[spellID] = nil
+    end,
+    UNIT_AURA = function(_, updateInfo)
+        GameContext.Eating.Update(updateInfo)
     end,
     -- A temporary weapon enchant starts and ends with no aura event.
     UNIT_INVENTORY_CHANGED = RequestRender,
@@ -724,6 +739,7 @@ end
 
 ---Clear the caches of the event, run its handler, then request a render if a clear asks for one.
 ---Safe to call for every event.
+---Call it before any other handler of the event, so that each handler reads fresh values.
 ---@param event string
 ---@param ... any The event payload
 function GameContext.HandleEvent(event, ...)

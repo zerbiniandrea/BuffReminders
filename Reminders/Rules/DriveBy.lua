@@ -354,8 +354,7 @@ BR.Client.RegisterEvent(eventFrame, "SPELLS_CHANGED")
 BR.Client.RegisterEvent(eventFrame, "UNIT_SPELLCAST_SENT", "player")
 BR.Client.RegisterEvent(eventFrame, "UNIT_SPELLCAST_SUCCEEDED", "player")
 
--- The reminder hides in combat, so a combat event only clears the cache.
--- PLAYER_REGEN_ENABLED renders through the display handler.
+-- The reminder hides in combat, so a combat event only clears the cache, and combat end refreshes.
 eventFrame:SetScript("OnEvent", function(_, event, _, arg2, arg3, arg4)
     if event == "UNIT_SPELLCAST_SENT" then
         OnSpellcastSent(arg2, arg3, arg4)

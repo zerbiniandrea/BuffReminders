@@ -101,6 +101,7 @@ Reminders\ClickActions.lua
 Reminders\Rules\DriveBy.lua
 Reminders\Rules\Tracking.lua
 Reminders\Rules\Reagents.lua
+Reminders\Scheduler.lua
 UI\ZoneAxes.lua
 UI\Components.lua
 UI\Glow.lua

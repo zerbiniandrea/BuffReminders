@@ -377,9 +377,7 @@ local buffFrames = {}
 -- Per-category index over buffFrames (category -> key -> frame). Per-category
 -- consumers run on every display cycle and must not rescan the full frame table.
 local buffFramesByCategory = {}
-local updateTicker
 local testMode = false
-local eventFrame
 
 ---@class TestModeData
 ---@field fakeTotal number Total group size for fake counts
@@ -393,12 +391,6 @@ local testEntries = {}
 ---@type table<CategoryName, VisibleEntryList>
 local testVisibleByCategory = {}
 local playerClass = GameContext.PLAYER_CLASS
-
--- Events set the dirty flag, and a throttled OnUpdate renders it.
-local dirty = false
-local dirtyMode = "full"
-local lastUpdateTime = 0
-local MIN_UPDATE_INTERVAL = 0.5 -- Seconds
 
 ---Track a buff frame in both the flat table and the per-category index
 ---@param key string
@@ -422,43 +414,6 @@ local function UnregisterBuffFrame(key)
         buffFramesByCategory[frame.buffCategory][key] = nil
     end
     buffFrames[key] = nil
-end
-
----@param mode? RefreshMode
-local function SetDirty(mode)
-    dirty = true
-    if mode == "full" or dirtyMode ~= "full" then
-        dirtyMode = mode or "full"
-    end
-end
-
--- Buff state depends only on the player, the pet, and group-member units. Pet-heavy
--- specs cause much raidpet, partypet and nameplate aura traffic.
----@param unit string?
----@return boolean
-local function IsTrackedDisplayUnit(unit)
-    if not unit then
-        return false
-    end
-    return unit == "player" or unit == "pet" or unit:match("^party%d+$") ~= nil or unit:match("^raid%d+$") ~= nil
-end
-
--- Narrow UNIT_AURA to the player and pet when group payloads cannot matter: in combat they
--- read secret and the ticker owns group refresh, and alone there are no group units.
--- The game filters a narrow registration, so group and nameplate aura churn never reaches Lua.
-local auraEventsNarrow -- nil forces the first call to register
-local function UpdateAuraEventRegistration()
-    local narrow = GameContext.IsInCombat() or GameContext.IsAlone()
-    if narrow == auraEventsNarrow then
-        return
-    end
-    auraEventsNarrow = narrow
-    if narrow then
-        BR.Client.RegisterEvent(eventFrame, "UNIT_AURA", "player", "pet")
-    else
-        BR.Client.RegisterEvent(eventFrame, "UNIT_AURA")
-        SetDirty("group") -- catch group changes missed while narrowed
-    end
 end
 
 ---@type table<CategoryName, CategoryFrame>
@@ -753,7 +708,7 @@ local function InvalidateBuffIconBySpellID(spellID)
             end
         end
     end
-    SetDirty()
+    BR.CallbackRegistry:TriggerEvent("RenderRequested", false)
 end
 
 local UpdateDisplay, ToggleTestMode
@@ -1864,11 +1819,10 @@ ToggleTestMode = function()
         lastMainSignature = ""
         wipe(lastSplitSignatures)
         BR.CallbackRegistry:TriggerEvent("TestModeChanged", false)
-        UpdateDisplay()
         return false
     else
         -- Seed the fake values before testMode turns true. If the seed throws, testMode stays
-        -- false, and OnUpdate never calls GenerateTestEntries with nil testModeData.
+        -- false, and UpdateDisplay never calls GenerateTestEntries with nil testModeData.
         local db = BR.profile
         local threshold = max(1, (db.defaults and db.defaults.expirationThreshold) or 15)
         local data = {
@@ -2583,14 +2537,14 @@ function BR.Snooze(scope, id, label)
     if not record then
         return
     end
-    UpdateDisplay()
+    BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
     local message = record.rest and L["Display.SnoozeChat.Rest"] or L["Display.SnoozeChat.Loading"]
     print("|cff00ccffBuffReminders:|r " .. format(message, label))
 end
 
 local function ClearSnoozes()
     BR.Reminders.EndSnoozes("all")
-    UpdateDisplay()
+    BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
     print("|cff00ccffBuffReminders:|r " .. L["Display.UnsnoozeChat"])
 end
 
@@ -2656,39 +2610,6 @@ local function TryPlayBuffSound(key, buffSounds)
         end
         soundPlayedThisCycle[settingKey] = true
     end
-end
-
--- One armed timer for the next time-driven display change that Reminders.Refresh computes,
--- for example a minute tick of a text, a threshold crossing, or a weapon enchant expiry.
--- Out of restricted contexts, it replaces fast polling. The slow safety tick in
--- StartUpdates bounds any change that the refresh missed.
-local nextChangeTimer, nextChangeAt
-local function ArmNextChangeTimer(refreshMode)
-    local delay = BR.Reminders.GetNextTimedChange()
-    local now = GetTime()
-    -- A group refresh recomputes only the group categories, so its candidate set is
-    -- incomplete. It keeps an earlier alarm of the last full refresh and only tightens it.
-    -- An early alarm costs one extra refresh. A late alarm leaves stale text.
-    if refreshMode == "group" and nextChangeAt and (not delay or now + delay >= nextChangeAt) then
-        return
-    end
-    if nextChangeTimer then
-        nextChangeTimer:Cancel()
-        nextChangeTimer = nil
-        nextChangeAt = nil
-    end
-    if not delay then
-        return
-    end
-    if delay < 0.5 then
-        delay = 0.5
-    end
-    nextChangeAt = now + delay
-    nextChangeTimer = C_Timer.NewTimer(delay, function()
-        nextChangeTimer = nil
-        nextChangeAt = nil
-        SetDirty("full")
-    end)
 end
 
 do
@@ -2905,20 +2826,15 @@ do
         end
     end
 
-    ---@param refreshMode? RefreshMode
-    UpdateDisplay = function(refreshMode)
+    UpdateDisplay = function()
         if not mainFrame then
             return
         end
-        refreshMode = refreshMode or "full"
         if testMode then
-            Render(GenerateTestEntries(), refreshMode, nil)
+            Render(GenerateTestEntries(), "full", nil)
             return
         end
-        BR.Reminders.Compute(refreshMode)
-        if not BR.Reminders.hideReason then
-            ArmNextChangeTimer(refreshMode)
-        end
+        BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
     end
 
     BR.CallbackRegistry:RegisterCallback("StateChanged", function(_, refreshMode)
@@ -2927,42 +2843,6 @@ do
         end
         Render(BR.Reminders.visibleByCategory, refreshMode, BR.Reminders.hideReason)
     end)
-end
-
-local function StartUpdates()
-    if updateTicker then
-        updateTicker:Cancel()
-    end
-    -- In restricted contexts, secret group payloads make the aura events unreadable, so
-    -- the ticker refreshes on every tick. Elsewhere, the armed next-change timer owns the
-    -- time-driven updates, and the ticker fires only a slow safety refresh.
-    -- NewTicker passes the ticker to its callback, and a table argument corrupts dirtyMode.
-    local safetyTicks = 0
-    updateTicker = C_Timer.NewTicker(3, function()
-        safetyTicks = safetyTicks + 1
-        if safetyTicks >= 10 or BR.Reminders.IsRestricted() then
-            safetyTicks = 0
-            SetDirty("full")
-        end
-    end)
-    eventFrame:SetScript("OnUpdate", function()
-        if not dirty then
-            return
-        end
-        local now = GetTime()
-        if now - lastUpdateTime < MIN_UPDATE_INTERVAL then
-            return
-        end
-        local refreshMode = dirtyMode
-        dirty = false
-        dirtyMode = "full"
-        lastUpdateTime = now
-        UpdateDisplay(refreshMode)
-    end)
-    dirty = false
-    dirtyMode = "full"
-    lastUpdateTime = GetTime()
-    UpdateDisplay("full")
 end
 
 local ReparentBuffFrames
@@ -3463,14 +3343,6 @@ CallbackRegistry:RegisterCallback("VisibilityRefresh", function()
     UpdateDisplay()
 end)
 
-CallbackRegistry:RegisterCallback("RenderRequested", function(_, urgent)
-    if urgent then
-        UpdateDisplay()
-    else
-        SetDirty()
-    end
-end)
-
 CallbackRegistry:RegisterCallback("FramesReparent", function()
     ResetLayoutSignatures()
     InvalidateSortedCategories()
@@ -3573,9 +3445,6 @@ BR.Masque = {
     end,
 }
 
-eventFrame = CreateFrame("Frame")
-UpdateAuraEventRegistration()
-
 -- The repair macro branches on whether the repair mount can be summoned here, and
 -- that answer follows the subzone. Subzone crossings are frequent, so the secure
 -- rebuild waits for a changed verdict. A verdict that changes in combat still
@@ -3593,8 +3462,6 @@ end
 local eventHandlers = {}
 
 eventHandlers.PLAYER_ENTERING_WORLD = function()
-    UpdateAuraEventRegistration()
-    GameContext.Eating.Scan()
     DisplayFonts.Resolve()
     if not mainFrame then
         InitializeFrames()
@@ -3629,19 +3496,25 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
     -- the repair macro waits for the zone to settle.
     lastRepairMountUsable = nil
     C_Timer.After(1, RefreshRepairAction)
-    if not GameContext.IsInCombat() then
-        StartUpdates()
-    end
-    -- Glow events can fire after a reload.
-    C_Timer.After(0.5, SetDirty)
     C_Timer.After(1.5, BR.Icons.PreFillIconCaches)
 end
 
--- Instance-group state can flip on a zone change without GROUP_ROSTER_UPDATE
--- (delves and follower dungeons have no loading screen).
+-- In test mode, the Scheduler computes nothing, so a request re-renders the preview. The render
+-- waits one frame, so that a handler of the same event that hides the frames runs first.
+local testRenderPending = false
+local function RenderTestPreview()
+    testRenderPending = false
+    if testMode then
+        UpdateDisplay()
+    end
+end
+
 CallbackRegistry:RegisterCallback("RenderRequested", function(_, _, reason)
+    if testMode and not testRenderPending then
+        testRenderPending = true
+        C_Timer.After(0, RenderTestPreview)
+    end
     if reason == "zoneSettled" then
-        UpdateAuraEventRegistration()
         RefreshRepairAction()
     end
 end)
@@ -3650,153 +3523,42 @@ end)
 eventHandlers.ZONE_CHANGED = RefreshRepairAction
 eventHandlers.ZONE_CHANGED_INDOORS = RefreshRepairAction
 
+-- The chat-request prefix follows the party, raid and instance transitions. A rebuild in
+-- PreClick comes too late: the secure dispatcher can read the old macrotext and send to
+-- the wrong channel.
 eventHandlers.GROUP_ROSTER_UPDATE = function()
-    UpdateAuraEventRegistration()
-    SetDirty("group")
-    -- The chat-request prefix follows the party, raid and instance transitions. A rebuild in
-    -- PreClick comes too late: the secure dispatcher can read the old macrotext and send to
-    -- the wrong channel.
     BR.SecureButtons.RefreshChatRequestMacros()
 end
 eventHandlers.GROUP_FORMED = eventHandlers.GROUP_ROSTER_UPDATE
 
--- A role can change without a roster change, and the roles decide whether the
--- refreshment-table reminder shows.
-eventHandlers.PLAYER_ROLES_ASSIGNED = function()
-    SetDirty("group")
-end
-
 eventHandlers.PLAYER_REGEN_ENABLED = function()
-    UpdateAuraEventRegistration()
-    GameContext.Eating.Scan()
     BR.SecureButtons.RefreshOverlaySpells()
-    StartUpdates()
-end
-
-eventHandlers.PLAYER_REGEN_DISABLED = function()
-    UpdateAuraEventRegistration()
-    SetDirty()
-end
-eventHandlers.ENCOUNTER_START = eventHandlers.PLAYER_REGEN_DISABLED
-
-eventHandlers.ENCOUNTER_END = function()
-    UpdateAuraEventRegistration()
-    SetDirty()
 end
 
 eventHandlers.PLAYER_DEAD = function()
     HideAllDisplayFrames()
 end
 
+-- A ghost cannot mount, so a corpse run resolves the repair macro to the item.
 eventHandlers.PLAYER_UNGHOST = function()
-    SetDirty("full")
-    -- A ghost cannot mount, so a corpse run resolves the repair macro to the item.
     RefreshRepairAction()
 end
-
-eventHandlers.UNIT_AURA = function(arg1, arg2)
-    if not IsTrackedDisplayUnit(arg1) then
-        return
-    end
-    if arg1 == "player" then
-        GameContext.Eating.Update(arg2)
-        SetDirty("full")
-    elseif arg1 == "pet" then
-        SetDirty("full")
-    elseif BR.Reminders.GroupAuraUpdateMatters(arg1, arg2) then
-        -- Most group payloads, for example HoTs, procs and debuffs, cannot affect the display
-        -- and skip the rescan. The 3-second fallback ticker bounds what the filter cannot
-        -- see: secret values and unrecordable instance IDs.
-        SetDirty("group")
-    end
-end
-
-eventHandlers.UNIT_FLAGS = function(arg1)
-    if IsTrackedDisplayUnit(arg1) then
-        if arg1 == "player" or arg1 == "pet" then
-            SetDirty("full")
-        else
-            SetDirty("group")
-        end
-    end
-end
-eventHandlers.UNIT_CONNECTION = eventHandlers.UNIT_FLAGS
-eventHandlers.UNIT_PHASE = eventHandlers.UNIT_FLAGS
-
-eventHandlers.UNIT_PET = function(arg1)
-    if arg1 == "player" then
-        SetDirty("full")
-    end
-end
-
-eventHandlers.PET_BAR_UPDATE = function()
-    SetDirty()
-end
-
-eventHandlers.UPDATE_SHAPESHIFT_FORM = function()
-    SetDirty()
-end
-eventHandlers.UPDATE_SHAPESHIFT_FORMS = eventHandlers.UPDATE_SHAPESHIFT_FORM
-
-eventHandlers.PET_STABLE_UPDATE = function()
-    SetDirty()
-end
-
-eventHandlers.PLAYER_DIFFICULTY_CHANGED = function()
-    SetDirty()
-end
-
--- A keystone changes the challenge map ID and the difficulty without a loading screen,
--- so the cached instance context must refill. PLAYER_DIFFICULTY_CHANGED does not fire
--- for every member.
-eventHandlers.CHALLENGE_MODE_START = function()
-    SetDirty()
-end
-eventHandlers.CHALLENGE_MODE_COMPLETED = eventHandlers.CHALLENGE_MODE_START
-eventHandlers.CHALLENGE_MODE_RESET = eventHandlers.CHALLENGE_MODE_START
-
-eventHandlers.PVP_MATCH_STATE_CHANGED = function()
-    SetDirty()
-end
-
--- GameContext updates the state for these events. Display only requests the render.
--- SetDirty cannot be the handler: it takes the first event argument as its mode.
-eventHandlers.PLAYER_UPDATE_RESTING = function()
-    SetDirty()
-end
-eventHandlers.PLAYER_LEVEL_UP = eventHandlers.PLAYER_UPDATE_RESTING
-eventHandlers.UPDATE_EXPANSION_LEVEL = eventHandlers.PLAYER_UPDATE_RESTING
-eventHandlers.PLAYER_MOUNT_DISPLAY_CHANGED = eventHandlers.PLAYER_UPDATE_RESTING
-eventHandlers.SPELL_ACTIVATION_OVERLAY_GLOW_SHOW = eventHandlers.PLAYER_UPDATE_RESTING
-eventHandlers.SPELL_ACTIVATION_OVERLAY_GLOW_HIDE = eventHandlers.PLAYER_UPDATE_RESTING
-eventHandlers.ACTIVE_TALENT_GROUP_CHANGED = eventHandlers.PLAYER_UPDATE_RESTING
 
 eventHandlers.PLAYER_SPECIALIZATION_CHANGED = function(arg1)
     if arg1 ~= "player" then
         return
     end
     BR.SecureButtons.RefreshOverlaySpells()
-    UpdateDisplay()
-    -- Spells can become available shortly after a spec swap. An external loadout addon
-    -- rebuilds its list after a short delay, so the loadout verdicts clear again too.
+    -- Spells can become available shortly after a spec swap.
     C_Timer.After(0.5, function()
         if not InCombatLockdown() then
             BR.SecureButtons.RefreshOverlaySpells()
         end
-        GameContext.Invalidate("loadout")
-        SetDirty()
     end)
 end
 
 eventHandlers.TRAIT_CONFIG_UPDATED = function()
     BR.SecureButtons.RefreshOverlaySpells()
-    SetDirty()
-    -- An external loadout addon rebuilds its list after a short delay, so the loadout
-    -- verdicts clear again.
-    C_Timer.After(0.5, function()
-        GameContext.Invalidate("loadout")
-        SetDirty()
-    end)
 end
 
 do
@@ -3807,10 +3569,9 @@ do
         BR.SecureButtons.RefreshOverlaySpells()
     end
 
+    -- A stored click action keeps its spell ID, so a newly learned rank needs a resolve.
+    -- The event comes in bursts, so one resolve covers the burst.
     eventHandlers.SPELLS_CHANGED = function()
-        SetDirty()
-        -- A stored click action keeps its spell ID, so a newly learned rank needs a resolve.
-        -- The event comes in bursts, so one resolve covers the burst.
         if not overlayRefreshPending then
             overlayRefreshPending = true
             C_Timer.After(0.2, RefreshOverlaySpellsSoon)
@@ -3818,21 +3579,7 @@ do
     end
 end
 
-eventHandlers.PLAYER_EQUIPMENT_CHANGED = function()
-    SetDirty()
-end
-
-eventHandlers.UPDATE_INVENTORY_DURABILITY = function()
-    SetDirty()
-end
-
--- The loadout cache clear requests no render.
-eventHandlers.EQUIPMENT_SETS_CHANGED = function()
-    SetDirty()
-end
-
 eventHandlers.BAG_UPDATE_DELAYED = function()
-    SetDirty()
     BR.SecureButtons.UpdateActionButtons("consumable")
     BR.SecureButtons.UpdateActionButtons("utility")
 end
@@ -3842,28 +3589,22 @@ eventHandlers.NEW_MOUNT_ADDED = function()
     BR.SecureButtons.UpdateActionButtons("utility")
 end
 
-eventHandlers.UNIT_ENTERED_VEHICLE = function(arg1)
-    if arg1 == "player" then
-        UpdateDisplay()
-    end
-end
-eventHandlers.UNIT_EXITED_VEHICLE = eventHandlers.UNIT_ENTERED_VEHICLE
-
 -- Icon sizes, borders and gaps snap to the screen pixel grid, which moves with the scale and
 -- the resolution. UIParent:SetScale() from another addon fires no event, and a scale slider
 -- calls it every frame, so one refresh covers the calls of a short window.
+local pixelGridPending = false
 local function OnPixelGridChanged()
     if not mainFrame then
         -- No layout yet, but the externals can hold pixel-sized fonts already.
         DisplayFonts.Resolve()
         return
     end
-    if eventFrame._br_pixelGridPending then
+    if pixelGridPending then
         return
     end
-    eventFrame._br_pixelGridPending = true
+    pixelGridPending = true
     C_Timer.After(0.2, function()
-        eventFrame._br_pixelGridPending = nil
+        pixelGridPending = false
         CallbackRegistry:TriggerEvent("VisualsRefresh")
     end)
 end
@@ -3876,23 +3617,4 @@ eventHandlers.EDIT_MODE_LAYOUTS_UPDATED = function()
     BR.SecureButtons.ScheduleSecureSync()
 end
 
-eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
-    GameContext.HandleEvent(event, arg1, arg2, arg3)
-    local handler = eventHandlers[event]
-    if handler then
-        handler(arg1, arg2, arg3)
-    end
-end)
-
-local SELF_REGISTERED_EVENTS = { UNIT_AURA = true }
-local function RegisterIfValid(event)
-    if not SELF_REGISTERED_EVENTS[event] then
-        BR.Client.RegisterEvent(eventFrame, event)
-    end
-end
-for event in pairs(eventHandlers) do
-    RegisterIfValid(event)
-end
-for event in GameContext.EachEvent() do
-    RegisterIfValid(event)
-end
+BR.Scheduler.SetEventListener(eventHandlers)
