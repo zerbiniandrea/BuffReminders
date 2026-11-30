@@ -275,7 +275,7 @@ local BR = ns
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
 local random = math.random
-local tinsert, tremove, tsort, tconcat = table.insert, table.remove, table.sort, table.concat
+local tinsert, tsort, tconcat = table.insert, table.sort, table.concat
 
 local L = BR.L
 local GameContext = BR.GameContext
@@ -303,8 +303,6 @@ local BUFF_TABLES = BR.BuffData.buffTables
 
 local RaidBuffs = BUFF_TABLES.raid
 local SelfBuffs = BUFF_TABLES.self
-local CustomBuffs = BUFF_TABLES.custom
-local LoadoutRules = BUFF_TABLES.loadout
 
 -- A grouped buff stores its settings under its groupId.
 local buffKeyToSettingKey = {}
@@ -364,48 +362,6 @@ local function ValidateItemID(itemID)
     end)
     return name ~= nil, name, iconID
 end
-
----Rebuild BUFF_TABLES.custom from db.customBuffs. The table keeps its identity.
-local function BuildCustomBuffArray()
-    local db = BR.profile
-    wipe(CustomBuffs)
-    if not db or not db.customBuffs then
-        return
-    end
-    local sortedKeys = {}
-    for k in pairs(db.customBuffs) do
-        sortedKeys[#sortedKeys + 1] = k
-    end
-    tsort(sortedKeys)
-    for _, k in ipairs(sortedKeys) do
-        CustomBuffs[#CustomBuffs + 1] = db.customBuffs[k]
-    end
-end
-
----Rebuild BUFF_TABLES.loadout from db.loadoutReminders. The table keeps its identity.
----Icons resolve at render time and never go onto a rule, so no derived value lands in SavedVariables.
-local function BuildLoadoutRulesArray()
-    local db = BR.profile
-    -- The cached per-rule verdicts can belong to the definitions of the previous rule set.
-    GameContext.Invalidate("loadout")
-    wipe(LoadoutRules)
-    if not db or not db.loadoutReminders or not BR.IsCategoryAvailable("loadout") then
-        return
-    end
-    local sortedKeys = {}
-    for k in pairs(db.loadoutReminders) do
-        sortedKeys[#sortedKeys + 1] = k
-    end
-    tsort(sortedKeys)
-    for _, k in ipairs(sortedKeys) do
-        LoadoutRules[#LoadoutRules + 1] = db.loadoutReminders[k]
-    end
-end
-
-BR.CallbackRegistry:RegisterCallback("ProfileChanged", function()
-    BuildCustomBuffArray()
-    BuildLoadoutRulesArray()
-end)
 
 local IsBuffEnabled = BR.Config.IsBuffEnabled
 
@@ -3101,8 +3057,6 @@ local function CreateCustomBuffFrameRuntime(customBuff)
     end
     local frame = CreateBuffFrame(customBuff, "custom")
     RegisterBuffFrame(customBuff.key, frame, "custom")
-    tinsert(CustomBuffs, customBuff)
-    GameContext.RebuildGlowRegistry()
     if BR.SecureButtons then
         BR.SecureButtons.UpdateActionButtons("custom")
     end
@@ -3261,20 +3215,9 @@ local function RemoveCustomBuffFrame(key)
             BR.SecureButtons.UnregisterSecureHost(frame)
         end
     end
-    local db = BR.profile
-    if db.detachedIcons then
-        db.detachedIcons[key] = nil
-    end
     if detachedFrames[key] then
         detachedFrames[key]:Hide()
     end
-    for i = #CustomBuffs, 1, -1 do
-        if CustomBuffs[i].key == key then
-            tremove(CustomBuffs, i)
-            break
-        end
-    end
-    GameContext.RebuildGlowRegistry()
     -- The next UpdateDisplay of the caller then reclaims the slot.
     ResetLayoutSignatures()
 end
@@ -3285,9 +3228,6 @@ end
 local function UpdateCustomBuffFrame(frame, customBuff)
     frame.displayName = customBuff.name
     frame.spellIDs = customBuff.spellID
-    -- An edit writes a new table to db.customBuffs[key], so the array holds a stale one.
-    BuildCustomBuffArray()
-    GameContext.RebuildGlowRegistry()
     -- The click actions read the new fields through buffDef.
     frame.buffDef = customBuff
     if BR.SecureButtons then
@@ -3309,49 +3249,28 @@ local function SyncCustomBuff(key)
     end
 end
 
----Create a frame for a newly added loadout rule (runtime add from the dialog).
+---Create the frame of a loadout rule at runtime.
 ---@param rule LoadoutRule
 local function CreateLoadoutRuleFrameRuntime(rule)
-    -- An edited rule keeps its key but can require another set, talent or loadout. The
-    -- invalidation must run before the mainFrame guard.
-    GameContext.Invalidate("loadout")
     if not mainFrame then
         return
     end
     local frame = CreateBuffFrame(rule, "loadout")
     RegisterBuffFrame(rule.key, frame, "loadout")
     WireLoadoutFrameClick(frame)
-    tinsert(LoadoutRules, rule)
-    -- Reminders derives sortOrder from the array index, so the array keeps the key order of
-    -- BuildLoadoutRulesArray. The display order then matches the order after a reload.
-    tsort(LoadoutRules, function(a, b)
-        return a.key < b.key
-    end)
     ResetLayoutSignatures()
 end
 
----Tear down a loadout rule's frame and drop it from the runtime array.
 ---@param key string
 local function RemoveLoadoutRuleFrame(key)
-    GameContext.Invalidate("loadout")
     local frame = buffFrames[key]
     if frame then
         frame:Hide()
         frame:SetParent(nil)
         UnregisterBuffFrame(key)
     end
-    local db = BR.profile
-    if db.detachedIcons then
-        db.detachedIcons[key] = nil
-    end
     if detachedFrames[key] then
         detachedFrames[key]:Hide()
-    end
-    for i = #LoadoutRules, 1, -1 do
-        if LoadoutRules[i].key == key then
-            tremove(LoadoutRules, i)
-            break
-        end
     end
     ResetLayoutSignatures()
 end
@@ -3512,18 +3431,10 @@ local function RefreshDisplay()
 end
 CallbackRegistry:RegisterCallback("DisplayRefresh", RefreshDisplay)
 
--- The path names one entry, so only that frame changes.
-CallbackRegistry:RegisterCallback("CustomBuffsChanged", function(_, path)
-    local key = path and path:match("^customBuffs%.([^.]+)")
-    if key then
+CallbackRegistry:RegisterCallback("BuffListsChanged", function(_, list, key)
+    if key and list == "custom" then
         SyncCustomBuff(key)
-    end
-    RefreshDisplay()
-end)
-
-CallbackRegistry:RegisterCallback("LoadoutRulesChanged", function(_, path)
-    local key = path and path:match("^loadoutReminders%.([^.]+)")
-    if key then
+    elseif key then
         SyncLoadoutRule(key)
     end
     RefreshDisplay()
@@ -3608,8 +3519,6 @@ end
 
 BR.Display.ToggleTestMode = ToggleTestMode
 BR.Display.ClearSnoozes = ClearSnoozes
-BR.Display.BuildCustomBuffArray = BuildCustomBuffArray
-BR.Display.BuildLoadoutRulesArray = BuildLoadoutRulesArray
 BR.Display.ToggleLock = ToggleLock
 BR.Display.IsFrameLocked = IsFrameLocked
 BR.Display.SetFrameLocked = SetFrameLocked
@@ -3898,9 +3807,8 @@ eventHandlers.UPDATE_INVENTORY_DURABILITY = function()
     SetDirty()
 end
 
+-- The loadout cache clear requests no render.
 eventHandlers.EQUIPMENT_SETS_CHANGED = function()
-    -- A set icon can change too, so the rule array rebuilds. The rebuild clears the loadout cache.
-    BuildLoadoutRulesArray()
     SetDirty()
 end
 

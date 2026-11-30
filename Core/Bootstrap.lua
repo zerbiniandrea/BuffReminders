@@ -7,7 +7,6 @@ local L = BR.L
 -- ============================================================================
 -- ADDON BOOTSTRAP
 -- ============================================================================
--- Must load after Display.lua, because ADDON_LOADED calls the BR.Display.* builders.
 
 local defaults = BR.defaults
 local CATEGORIES = BR.CATEGORY_ORDER
@@ -48,12 +47,12 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
     if not db.customBuffs then
         db.customBuffs = {}
     end
-    BR.Display.BuildCustomBuffArray()
+    BR.UserBuffs.RebuildCustom()
 
     if not db.loadoutReminders then
         db.loadoutReminders = {}
     end
-    BR.Display.BuildLoadoutRulesArray()
+    BR.UserBuffs.RebuildLoadout()
 
     -- A fresh install acknowledges every current what's-new cohort, because
     -- nothing is new to a new user. An upgrade starts with an empty set, so the

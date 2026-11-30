@@ -63,6 +63,7 @@ Data\Beneficiaries.lua
 Data\Externals.lua
 Data\AlertSounds.lua
 Core\Settings\Sounds.lua
+Core\Settings\UserBuffs.lua
 Reminders\ChatRequest.lua
 Context\ConsumableMemory.lua
 Reminders\TargetMemory.lua

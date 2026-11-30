@@ -336,21 +336,25 @@ Reminders.visibleByCategory = {}
 ---Create or update an entry
 ---@param key string
 ---@param category CategoryName
----@param sortOrder? number Position within category for display ordering
+---@param sortOrder number Position within category for display ordering
 ---@return ReminderEntry
 local function GetOrCreateEntry(key, category, sortOrder)
-    if not Reminders.entries[key] then
+    local entry = Reminders.entries[key]
+    if not entry then
         ---@type ReminderEntry
-        Reminders.entries[key] = {
+        entry = {
             key = key,
             category = category,
-            sortOrder = sortOrder or 0,
+            sortOrder = sortOrder,
             visible = false,
             displayType = "text",
             shouldGlow = false,
         }
+        Reminders.entries[key] = entry
     end
-    return Reminders.entries[key]
+    -- A user buff list rebuild can shift the index of an existing key.
+    entry.sortOrder = sortOrder
+    return entry
 end
 
 ---Mark an entry as visible with overlay text and optional glow
