@@ -609,7 +609,7 @@ for _, cat in ipairs(BR.CATEGORY_ORDER) do
 end
 
 ---A category with nothing to show on this client stays out of the options UI and the movers.
----Loadout reads as unavailable until Core/Loadouts.lua loads.
+---Loadout reads as unavailable until the loadout module loads.
 ---@param category string
 ---@return boolean
 function BR.IsCategoryAvailable(category)

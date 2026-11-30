@@ -151,7 +151,7 @@ Components.Slider(parent, {
 ### SavedVariables compatibility
 
 `BuffRemindersDB` keeps the settings of a user between sessions. Data from every version at or
-above `MIN_DB_VERSION` (`Core/Migrations.lua`) is still in use. Every change must stay
+above `MIN_DB_VERSION` (`Core/Settings/Migrations.lua`) is still in use. Every change must stay
 compatible with that data. At login, a profile below `MIN_DB_VERSION` resets to empty.
 
 CAUTION: Do not rename or remove a database key without a migration. A bad migration crashes
@@ -166,7 +166,7 @@ Rules:
 
 Migrations run in `ADDON_LOADED` on the raw saved profiles, before AceDB fills in the default
 keys. In a migration, a key with a default reads `nil`. Add a migration as a new numbered entry
-at the end of `Core/Migrations.lua`, then increase `DB_VERSION`. A migration must do three
+at the end of `Core/Settings/Migrations.lua`, then increase `DB_VERSION`. A migration must do three
 things:
 
 1. Make sure that the old shape is present.

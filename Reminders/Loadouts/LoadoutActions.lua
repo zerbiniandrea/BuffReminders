@@ -9,11 +9,8 @@ end
 -- ============================================================================
 -- LOADOUT ACTIONS (click-to-fix)
 -- ============================================================================
--- The write half of the loadout category: equip a gear set, load a talent
--- loadout, or open the talent UI. Core/Loadouts.lua stays read-only detection.
---
--- The client blocks gear swaps and talent edits in combat, so ApplyFix guards on
--- lockdown and tells the user instead of failing in silence.
+-- The click fix of an unsatisfied loadout rule.
+-- The client blocks gear swaps and talent edits in combat.
 
 local LoadoutActions = {}
 

@@ -33,7 +33,7 @@ local Spec = BR.Spec
 ---@field casterNameOffsetX number
 ---@field casterNameOffsetY number
 ---@field entries table<string, true> Tracked keys. Empty = the display is off
----@field sound? string nil = no sound. Core/Sounds.lua owns the value format
+---@field sound? string nil = no sound. BR.Sounds owns the value format
 ---@field sounds table<string, string> Per-entry override: nil inherits `sound`
 ---@field custom table<string, ExternalCustomEntry> The player's own entries, keyed like the curated ones
 

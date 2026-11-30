@@ -75,7 +75,7 @@ def fetch(url: str, attempts: int = 3) -> str:
 
 
 def derive_global(key: str) -> str:
-    """Mirror the run-time derivation in Core/Sounds.lua."""
+    """Mirror the run-time derivation of the global string name of a sound in the Sounds module."""
     spaced = re.sub(r"(\d)", r"\1_", key)
     spaced = re.sub(r"([a-z])([A-Z])", r"\1_\2", spaced)
     return "CDMSND_" + spaced.upper()
