@@ -35,15 +35,11 @@ local _, playerClass = UnitClass("player")
 local IsSpellOverlayed = C_SpellActivationOverlay and C_SpellActivationOverlay.IsSpellOverlayed
 local Plain = BR.Secret.Plain
 
----@class GlowRegistryEntry
----@field buff table
----@field category CategoryName
-
 -- Spell IDs whose action-bar overlay glow is up. The overlay events set any spell ID,
 -- so this set does not depend on the registry.
 ---@type table<number, true>
 local glowingSpells = {}
----@type table<number, GlowRegistryEntry>
+---@type table<number, BuffDef>
 local glowSpellToBuff = {}
 
 local GameContext = {}
@@ -451,8 +447,8 @@ local function SeedGlowingSpells()
     if not IsSpellOverlayed then
         return
     end
-    for spellID, entry in pairs(glowSpellToBuff) do
-        if (not entry.buff.class or entry.buff.class == playerClass) and IsSpellOverlayed(spellID) then
+    for spellID, buff in pairs(glowSpellToBuff) do
+        if (not buff.class or buff.class == playerClass) and IsSpellOverlayed(spellID) then
             glowingSpells[spellID] = true
         end
     end
@@ -863,14 +859,13 @@ end
 
 ---Add the spell IDs of the buff to the glow registry, if the buff qualifies.
 ---@param buff BuffDef
----@param category string
-local function RegisterGlowBuff(buff, category)
+local function RegisterGlowBuff(buff)
     if not IsGlowTracked(buff) then
         return
     end
     for _, id in ipairs(GameContext.Spells.AsList(buff.spellID)) do
         if id and id ~= 0 then
-            glowSpellToBuff[id] = { buff = buff, category = category }
+            glowSpellToBuff[id] = buff
         end
     end
 end
@@ -880,16 +875,14 @@ function GameContext.RebuildGlowRegistry()
     wipe(glowSpellToBuff)
     local buffTables = BR.BuffData.buffTables
     -- A loadout rule checks a talent, not an aura, so it never joins.
-    for category, buffs in pairs(buffTables) do
-        if not BR.VIRTUAL_CATEGORIES[category] then
-            for _, buff in ipairs(buffs) do
-                RegisterGlowBuff(buff, category)
-            end
+    for _, category in ipairs(BR.STATIC_CATEGORIES) do
+        for _, buff in ipairs(buffTables[category]) do
+            RegisterGlowBuff(buff)
         end
     end
     -- Custom buffs register last, so a custom buff keeps a spell ID that a built-in buff also uses.
     for _, buff in ipairs(buffTables.custom) do
-        RegisterGlowBuff(buff, "custom")
+        RegisterGlowBuff(buff)
     end
 end
 
