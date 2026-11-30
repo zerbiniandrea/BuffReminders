@@ -11,6 +11,7 @@ local GetRenewTargets = RaidCategory.GetRenewTargets
 local GetChoiceState = RaidCategory.GetChoiceState
 local BuffTargets = BR.BuffTargets
 local TargetMemory = BR.TargetMemory
+local CustomItemMode = BR.CustomCategory.ItemMode
 local Roster = BR.GameContext.Roster
 local CastRange = Roster.CastRange
 local GetRaidSubgroups = Roster.GetRaidSubgroups
@@ -171,6 +172,30 @@ function ClickActions.GetCastUnit(buff, category)
         return "player"
     end
     return nil
+end
+
+---The unit that a click on the buff casts on, from the target rule of its category.
+---@param def BuffDef?
+---@param category string
+---@return string? unit nil: default targeting
+---@return boolean? blocked The click casts nothing
+function ClickActions.GetTarget(def, category)
+    if def and BuffTargets.DEFAULT_TARGET[category] then
+        return ClickActions.GetCastUnit(def --[[@as GroupBuff]], category)
+    end
+    if category == "self" then
+        return "player"
+    end
+    return nil
+end
+
+---Whether a click on the buff casts on one member that the addon picks.
+---@param def BuffDef
+---@param category string
+---@return boolean?
+function ClickActions.PicksMember(def, category)
+    return BuffTargets.DEFAULT_TARGET[category]
+        and BuffTargets.PicksUnit(BuffTargets.Resolve(def, category --[[@as GroupBuffCategory]]))
 end
 
 -- Range of each listed member, read once per pick.
@@ -392,7 +417,17 @@ function ClickActions.NeedsBuff(key, unit)
     return IsListed(GetMissingUnits(key), unit) or IsListed(state and state.renewUnits, unit)
 end
 
+---The item that a click on the custom buff uses.
+---@param buff CustomBuff
+---@return number?
+function ClickActions.GetCustomItem(buff)
+    local items = buff.itemIDs
+    if not items then
+        return nil
+    end
+    return StateHelpers.FirstOwnedItem(items, CustomItemMode(buff)) or StateHelpers.AsSpellList(items)[1]
+end
+
 ClickActions.GetConsumableSpell = BR.ConsumableCategory.GetActiveSpell
-ClickActions.GetCustomItemMode = BR.CustomCategory.ItemMode
 
 BR.ClickActions = ClickActions

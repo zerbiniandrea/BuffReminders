@@ -24,13 +24,9 @@ local ChatRequest = BR.ChatRequest
 local GetTime = GetTime
 local IsSpellKnown = C_SpellBook.IsSpellKnown
 local Plain = BR.Secret.Plain
-local BuffTargets = BR.BuffTargets
 local IsCountdownEntry = BR.StateHelpers.IsCountdownEntry
-local FirstOwnedItem = BR.StateHelpers.FirstOwnedItem
 local ClickActions = BR.ClickActions
-local CustomItemMode = ClickActions.GetCustomItemMode
 local GetActiveConsumableSpell = ClickActions.GetConsumableSpell
-local AsSpellList = BR.StateHelpers.AsSpellList
 local SubIcons = BR.SubIcons
 local Pixels = BR.Pixels
 
@@ -125,9 +121,8 @@ local function ResolveCustomClickAction(buff)
         return nil, nil
     end
     if action == "item" then
-        local items = buff.itemIDs
-        if items then
-            return "item", FirstOwnedItem(items, CustomItemMode(buff)) or AsSpellList(items)[1]
+        if buff.itemIDs then
+            return "item", ClickActions.GetCustomItem(buff)
         end
         return nil, nil
     end
@@ -796,21 +791,6 @@ local function PickDefCast(pickDef, frame, spellID)
     return spellID, unit
 end
 
----The target of a click on the frame, from the target rule of its category.
----@param def BuffDef?
----@param category string
----@return string? unit nil: default targeting
----@return boolean? blocked The click casts nothing
-local function CastTarget(def, category)
-    if def and BuffTargets.DEFAULT_TARGET[category] then
-        return ClickActions.GetCastUnit(def --[[@as GroupBuff]], category)
-    end
-    if category == "self" then
-        return "player"
-    end
-    return nil
-end
-
 ---Shown above the anchor, because the choice row can open below it.
 ---@param anchor table
 ---@param unit string
@@ -1101,12 +1081,11 @@ local function CreateClickOverlay(frame)
         local name, class, hint
         if
             def
-            and BuffTargets.DEFAULT_TARGET[frame.buffCategory]
-            and BuffTargets.PicksUnit(BuffTargets.Resolve(def, frame.buffCategory --[[@as GroupBuffCategory]]))
+            and ClickActions.PicksMember(def, frame.buffCategory)
             and not (def.class and def.class ~= playerClass)
         then
             local pinned = def.pinnedTarget and def.pinnedTarget()
-            local unit, blocked = CastTarget(def, frame.buffCategory)
+            local unit, blocked = ClickActions.GetTarget(def, frame.buffCategory)
             if blocked then
                 name, hint = pinned, L["Tooltip.PinNotInGroup"]
             elseif
@@ -2433,7 +2412,7 @@ local function ResolveAction(frame, category, db)
             itemID = itemID()
         end
         if itemID then
-            local unit, blocked = CastTarget(def, category)
+            local unit, blocked = ClickActions.GetTarget(def, category)
             if blocked then
                 return NewAction("none", "pinblocked", true)
             end
@@ -2479,7 +2458,7 @@ local function ResolveAction(frame, category, db)
             return action
         end
         -- A pin blocks only a cast that takes a target, so Create Soulstone still casts.
-        local unit, blocked = CastTarget(def, category)
+        local unit, blocked = ClickActions.GetTarget(def, category)
         if blocked and C_Spell.SpellHasRange(castableID) then
             return NewAction("none", "pinblocked", true)
         end
