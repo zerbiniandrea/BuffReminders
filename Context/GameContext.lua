@@ -878,7 +878,7 @@ function GameContext.RebuildGlowRegistry()
     local buffTables = BR.BuffData.buffTables
     -- A loadout rule checks a talent, not an aura, so it never joins.
     for category, buffs in pairs(buffTables) do
-        if category ~= "custom" and category ~= "loadout" then
+        if not BR.VIRTUAL_CATEGORIES[category] then
             for _, buff in ipairs(buffs) do
                 RegisterGlowBuff(buff, category)
             end

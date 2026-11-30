@@ -2657,86 +2657,49 @@ do
                 end
                 anyVisible = true
 
-                if IsCategorySplit(category) then
-                    local frames = {}
-                    for _, entry in ipairs(entries) do
-                        local frame = buffFrames[entry.key]
-                        if frame then
-                            local shown = RenderVisibleEntry(frame, entry)
-                            if shown then
-                                if buffSounds and not previouslyVisibleKeys[entry.key] then
-                                    TryPlayBuffSound(entry.key, buffSounds)
-                                end
-                                if IsIconDetached(entry.key) then
-                                    PositionDetachedIcon(entry.key, frame)
-                                else
-                                    frames[#frames + 1] = frame
-                                end
-                                reusableVisibleKeys[entry.key] = true
+                local split = IsCategorySplit(category)
+                local sink = split and {} or reusableMainBuffs
+                for _, entry in ipairs(entries) do
+                    local frame = buffFrames[entry.key]
+                    if frame then
+                        local shown = RenderVisibleEntry(frame, entry)
+                        if shown then
+                            if buffSounds and not previouslyVisibleKeys[entry.key] then
+                                TryPlayBuffSound(entry.key, buffSounds)
                             end
-                            if category == "consumable" then
-                                if IsIconDetached(entry.key) then
-                                    wipe(reusableDetachedSink)
-                                    ApplyConsumableDisplayMode(frame, entry, reusableDetachedSink, frame:GetParent())
-                                    if shown then
-                                        PositionDetachedIcon(entry.key, frame)
-                                    end
-                                else
-                                    ApplyConsumableDisplayMode(frame, entry, frames, frame:GetParent())
+                            if IsIconDetached(entry.key) then
+                                PositionDetachedIcon(entry.key, frame)
+                            else
+                                sink[#sink + 1] = frame
+                            end
+                            reusableVisibleKeys[entry.key] = true
+                        end
+                        if category == "consumable" then
+                            if IsIconDetached(entry.key) then
+                                wipe(reusableDetachedSink)
+                                ApplyConsumableDisplayMode(frame, entry, reusableDetachedSink, frame:GetParent())
+                                if shown then
+                                    PositionDetachedIcon(entry.key, frame)
                                 end
-                            elseif category == "pet" then
-                                if IsIconDetached(entry.key) then
-                                    -- The first positioning pass sees the extras of the last render.
-                                    -- A second pass fits the container to the current ones.
-                                    ApplyPetDisplayMode(frame, entry, nil)
-                                    if shown then
-                                        PositionDetachedIcon(entry.key, frame)
-                                    end
-                                else
-                                    ApplyPetDisplayMode(frame, entry, frames)
+                            else
+                                ApplyConsumableDisplayMode(frame, entry, sink, frame:GetParent())
+                            end
+                        elseif category == "pet" then
+                            if IsIconDetached(entry.key) then
+                                -- The first positioning pass sees the extras of the last render.
+                                -- A second pass fits the container to the current ones.
+                                ApplyPetDisplayMode(frame, entry, nil)
+                                if shown then
+                                    PositionDetachedIcon(entry.key, frame)
                                 end
+                            else
+                                ApplyPetDisplayMode(frame, entry, sink)
                             end
                         end
                     end
-                    PositionSplitCategory(category, frames)
-                else
-                    for _, entry in ipairs(entries) do
-                        local frame = buffFrames[entry.key]
-                        if frame then
-                            local shown = RenderVisibleEntry(frame, entry)
-                            if shown then
-                                if buffSounds and not previouslyVisibleKeys[entry.key] then
-                                    TryPlayBuffSound(entry.key, buffSounds)
-                                end
-                                if IsIconDetached(entry.key) then
-                                    PositionDetachedIcon(entry.key, frame)
-                                else
-                                    reusableMainBuffs[#reusableMainBuffs + 1] = frame
-                                end
-                                reusableVisibleKeys[entry.key] = true
-                            end
-                            if category == "consumable" then
-                                if IsIconDetached(entry.key) then
-                                    wipe(reusableDetachedSink)
-                                    ApplyConsumableDisplayMode(frame, entry, reusableDetachedSink, frame:GetParent())
-                                    if shown then
-                                        PositionDetachedIcon(entry.key, frame)
-                                    end
-                                else
-                                    ApplyConsumableDisplayMode(frame, entry, reusableMainBuffs, frame:GetParent())
-                                end
-                            elseif category == "pet" then
-                                if IsIconDetached(entry.key) then
-                                    ApplyPetDisplayMode(frame, entry, nil)
-                                    if shown then
-                                        PositionDetachedIcon(entry.key, frame)
-                                    end
-                                else
-                                    ApplyPetDisplayMode(frame, entry, reusableMainBuffs)
-                                end
-                            end
-                        end
-                    end
+                end
+                if split then
+                    PositionSplitCategory(category, sink)
                 end
             end
         end
@@ -3482,18 +3445,7 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
     DisplayFonts.Resolve()
     if not mainFrame then
         InitializeFrames()
-        -- Wire the categories that can resolve a click action: click-to-cast on,
-        -- custom buffs with their own action, or a category that hosts a chat
-        -- request, which answers the Chat Requests toggle instead.
-        for _, cat in ipairs(CATEGORIES) do
-            if
-                BR.Config.GetCategorySetting(cat, "clickable") == true
-                or cat == "custom"
-                or BR.ChatRequest.WantsCategory(cat)
-            then
-                BR.SecureButtons.UpdateActionButtons(cat)
-            end
-        end
+        BR.SecureButtons.RefreshOverlaySpells()
         -- The client applies some cosmetic overrides after login, for example warlock green
         -- fire on Burning Rush. The resolve also covers a custom buff with the same spell ID.
         C_Timer.After(2, function()

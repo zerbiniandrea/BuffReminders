@@ -68,7 +68,7 @@ function Template.Build(content, scrollFrame, category, opts)
     }
 
     local Sections = BR.Options.BuffSections
-    local userAuthored = category == "custom" or category == "loadout"
+    local userAuthored = BR.VIRTUAL_CATEGORIES[category] == true
 
     if category == "pet" then
         Sections.PetDisplay(ctx, layout)

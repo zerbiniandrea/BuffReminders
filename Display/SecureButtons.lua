@@ -34,6 +34,15 @@ local function IsCategoryClickable(category)
     return category ~= nil and GetCategorySetting(category, "clickable") == true
 end
 
+---Whether the frames of a category can resolve a click action. A category with click-to-cast
+---off still resolves when it can host a chat request: only the resolver knows whether a given
+---frame lands on one. A custom buff resolves its own click action.
+---@param category string
+---@return boolean
+local function MayResolveAction(category)
+    return IsCategoryClickable(category) or category == "custom" or ChatRequest.WantsCategory(category)
+end
+
 -- ============================================================================
 -- SPELL HELPERS
 -- ============================================================================
@@ -2320,9 +2329,7 @@ local function UpdateActionButtons(category)
     local enabled = IsCategoryClickable(category)
     local showHighlight = enabled and GetCategorySetting(category, "clickableHighlight") ~= false
 
-    -- A category with click-to-cast off still resolves its frames when it can host
-    -- a chat request: only the resolver knows whether a given frame lands on one.
-    local mayOverride = enabled or category == "custom" or ChatRequest.WantsCategory(category)
+    local mayOverride = MayResolveAction(category)
 
     for _, frame in pairs(frames) do
         if frame.buffCategory == category then
@@ -2404,7 +2411,7 @@ local function RefreshOverlaySpells()
         return
     end
     for cat in pairs(framesByCategory) do
-        if IsCategoryClickable(cat) or cat == "custom" or ChatRequest.WantsCategory(cat) then
+        if MayResolveAction(cat) then
             UpdateActionButtons(cat)
         end
     end
