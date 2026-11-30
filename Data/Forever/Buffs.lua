@@ -26,8 +26,6 @@ local REAGENTS_TEXT = L["Overlay.Reagents"]
 local AMMO_TEXT = L["Overlay.Ammo"]
 local AMMO_EQUIP_TEXT = L["Overlay.EquipAmmo"]
 
-local _, playerClass = UnitClass("player")
-
 -- Forever has no housing, scenarios or arenas, and all its dungeons have one difficulty.
 -- The raid map holds the raid difficultyIDs that Forever raids use.
 ---@type InstanceContent
@@ -1176,9 +1174,10 @@ end
 local function RequestedBlessing()
     local defaults = BR.profile.defaults
     local byClass = defaults and defaults.paladinBlessingsByClass
-    local order = type(byClass) == "table" and byClass[playerClass]
+    local class = BR.GameContext.PLAYER_CLASS
+    local order = type(byClass) == "table" and byClass[class]
     if order == nil or order == false then
-        order = BR.defaults.defaults.paladinBlessingsByClass[playerClass]
+        order = BR.defaults.defaults.paladinBlessingsByClass[class]
     end
     local choice = FirstBlessing(order)
     return choice and choice.spellIDs[1]
@@ -1497,6 +1496,8 @@ local REAGENTS = {
 ---The icon of the first reagent of the class, else Arcane Powder.
 ---@return number
 local function DefaultReagentIcon()
+    -- Runs at file load, before GameContext.
+    local _, playerClass = UnitClass("player")
     for _, reagent in ipairs(REAGENTS) do
         for _, class in ipairs(reagent.classes) do
             if class == playerClass then
@@ -1593,7 +1594,7 @@ end
 ---@return number threshold In ammo, not stacks
 local function AmmoThreshold()
     local defaults = BR.profile.defaults
-    if playerClass == "HUNTER" then
+    if BR.GameContext.PLAYER_CLASS == "HUNTER" then
         return (defaults and defaults.ammoThresholdStacks or 1) * AMMO_STACK_SIZE
     end
     return defaults and defaults.ammoThresholdShots or 20
@@ -1770,7 +1771,7 @@ do
         local getCount = BR.GameContext.Items.Count
         for _, stat in ipairs(SCROLLS) do
             local classes = stat.beneficiaries and BR.BuffBeneficiaries[stat.beneficiaries]
-            if not classes or classes[playerClass] then
+            if not classes or classes[BR.GameContext.PLAYER_CLASS] then
                 for _, itemID in ipairs(stat.items) do
                     if getCount(itemID) > 0 and C_Item.IsUsableItem(itemID) then
                         if
@@ -2285,7 +2286,7 @@ local BUFF_TABLES = {
             copies = "own",
             castSpellID = CREATE_SOULSTONE,
             castReady = function()
-                if playerClass ~= "WARLOCK" then
+                if BR.GameContext.PLAYER_CLASS ~= "WARLOCK" then
                     return nil
                 end
                 local defaults = BR.profile.defaults
@@ -2340,7 +2341,7 @@ local BUFF_TABLES = {
             -- A tank of another class sees the request only when the user turns it on.
             visibilityCondition = function()
                 local defaults = BR.profile.defaults
-                return playerClass == "DRUID" or (defaults ~= nil and defaults.thornsRequest == true)
+                return BR.GameContext.PLAYER_CLASS == "DRUID" or (defaults ~= nil and defaults.thornsRequest == true)
             end,
             infoTooltip = { title = L["Tooltip.TankTarget"], desc = L["Tooltip.ThornsTank.Desc"] },
         },
@@ -2798,7 +2799,7 @@ local BUFF_TABLES = {
             freeConsumable = true,
             readyCheckMode = BR.BuffGateSettings.HealthstoneReadyCheck,
             visibilityCondition = function()
-                return playerClass == "MAGE" and HighestKnownSpell(CONJURE_MANA_GEM) ~= nil
+                return BR.GameContext.PLAYER_CLASS == "MAGE" and HighestKnownSpell(CONJURE_MANA_GEM) ~= nil
             end,
             clickMacro = function()
                 return CastHighestKnownMacro(CONJURE_MANA_GEM)
@@ -2815,7 +2816,7 @@ local BUFF_TABLES = {
             defaultEnabled = false,
             suppressedByEntry = "soulstone", -- the Soulstone click creates a stone too
             visibilityCondition = function()
-                return playerClass == "WARLOCK" and HighestKnownSpell(CREATE_SOULSTONE) ~= nil
+                return BR.GameContext.PLAYER_CLASS == "WARLOCK" and HighestKnownSpell(CREATE_SOULSTONE) ~= nil
             end,
             clickMacro = function()
                 return CastHighestKnownMacro(CREATE_SOULSTONE)

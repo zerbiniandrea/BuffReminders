@@ -16,8 +16,6 @@ local floor = math.floor
 -- cannot break the icon text with a bad format specifier.
 local REPAIR_LABEL = L["Overlay.RepairLabel"]
 
-local _, playerClass = UnitClass("player")
-
 local function GetSpellTextureCached(spellID)
     return BR.Icons.GetBuffTexture(spellID)
 end
@@ -451,7 +449,7 @@ local BUFF_TABLES = {
             copies = "own",
             expiryWarning = "never",
             castReady = function()
-                if playerClass ~= "WARLOCK" then
+                if BR.GameContext.PLAYER_CLASS ~= "WARLOCK" then
                     return nil
                 end
                 local db = BR.profile
