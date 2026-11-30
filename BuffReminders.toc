@@ -115,6 +115,7 @@ Display\AuraTracker.lua
 Display\AuraSounds.lua
 Display\Debug.lua
 Core\Bootstrap.lua
+Core\Commands.lua
 Options\Context.lua
 Options\WhatsNew.lua
 Options\Dialogs\Glow.lua
