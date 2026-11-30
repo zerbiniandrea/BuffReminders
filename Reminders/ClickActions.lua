@@ -68,6 +68,27 @@ local function KnownRank(buff)
     return nil
 end
 
+---The unit in range whose renewal ends first, else the seed, which is not range-checked.
+---@param units string[]
+---@param remaining table<string, number>
+---@param seed string?
+---@param spellID number?
+---@param acceptPlayer boolean Accept the player's own raid unit, whatever its range reads
+---@return string?
+local function SoonestInRange(units, remaining, seed, spellID, acceptPlayer)
+    local soonest = seed
+    for i = 1, #units do
+        local unit = units[i]
+        if
+            (not soonest or remaining[unit] < remaining[soonest])
+            and (CastRange(unit, spellID) == true or (acceptPlayer and Plain(UnitIsUnit(unit, "player")) == true))
+        then
+            soonest = unit
+        end
+    end
+    return soonest
+end
+
 ---The player if listed, else the first missing member in range, else the renewal in
 ---range that ends first, else the first missing member whose range is unmeasured.
 ---@param buff GroupBuff
@@ -94,16 +115,7 @@ local function MissingUnit(buff)
             unmeasured = units[i]
         end
     end
-    local soonest
-    if renew and renewUnits then
-        local remaining = renew.remaining
-        for i = 1, #renewUnits do
-            local unit = renewUnits[i]
-            if (not soonest or remaining[unit] < remaining[soonest]) and CastRange(unit, spellID) == true then
-                soonest = unit
-            end
-        end
-    end
+    local soonest = renew and renewUnits and SoonestInRange(renewUnits, renew.remaining, nil, spellID, false)
     return soonest or unmeasured
 end
 
@@ -230,16 +242,7 @@ function ClickActions.GetChoiceCast(buff)
         end
         return buff.classChoices.castID(state.selfWanted), "player"
     end
-    local renewUnits, renewRemaining = state.renewUnits, state.renewRemaining
-    for i = 1, #renewUnits do
-        local candidate = renewUnits[i]
-        if
-            (not unit or renewRemaining[candidate] < renewRemaining[unit])
-            and (CastRange(candidate) == true or Plain(UnitIsUnit(candidate, "player")) == true)
-        then
-            unit = candidate
-        end
-    end
+    unit = SoonestInRange(state.renewUnits, state.renewRemaining, unit, nil, true)
     if not unit then
         return nil
     end
