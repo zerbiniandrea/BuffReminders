@@ -640,7 +640,10 @@ local EVENT_HANDLERS = {
     end,
     UNIT_HAPPINESS = RequestRender,
     MINIMAP_UPDATE_TRACKING = RequestRender,
-    PLAYER_DEAD = RequestRender,
+    -- Urgent, so that the display hides at death and not at the next throttled pass.
+    PLAYER_DEAD = function()
+        NotifyChanged(true)
+    end,
     PLAYER_ALIVE = RequestRender,
     PLAYER_UNGHOST = RequestRender,
     PLAYER_SPECIALIZATION_CHANGED = OnTalentsChanged,

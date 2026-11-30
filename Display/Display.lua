@@ -3504,10 +3504,6 @@ eventHandlers.PLAYER_REGEN_ENABLED = function()
     BR.SecureButtons.RefreshOverlaySpells()
 end
 
-eventHandlers.PLAYER_DEAD = function()
-    HideAllDisplayFrames()
-end
-
 -- A ghost cannot mount, so a corpse run resolves the repair macro to the item.
 eventHandlers.PLAYER_UNGHOST = function()
     RefreshRepairAction()
