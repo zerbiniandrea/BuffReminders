@@ -671,6 +671,19 @@ function ClickActions.GetCustomSpell(buff)
     return nil
 end
 
+---Click to cast governs casting. A chat request and a custom buff with its own click action
+---answer their own settings, so both stay clickable where click-to-cast is off.
+---@param category string?
+---@param def BuffDef?
+---@param hasChatRequest boolean
+---@return boolean
+function ClickActions.KeepsClickWhenCastOff(category, def, hasChatRequest)
+    if hasChatRequest then
+        return true
+    end
+    return category == "custom" and def ~= nil and def.clickAction ~= nil
+end
+
 ---The rank that the level of the unit accepts, else the highest known rank.
 ---@param ranks number[] Highest rank first
 ---@param unit string

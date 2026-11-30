@@ -25,6 +25,7 @@ local Plain = BR.Secret.Plain
 local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 local ClickActions = BR.ClickActions
 local GetCastableSpell = ClickActions.GetCastableSpell
+local KeepsClickWhenCastOff = ClickActions.KeepsClickWhenCastOff
 local SubIcons = BR.SubIcons
 local Pixels = BR.Pixels
 
@@ -91,15 +92,6 @@ local function ResolveCustomClickAction(buff)
         return "spell", spellID
     end
     return nil, nil
-end
-
----@param def CustomBuff?
----@return boolean
-local function HasCustomClickAction(def)
-    if not def then
-        return false
-    end
-    return def.clickAction ~= nil
 end
 
 -- ============================================================================
@@ -1639,13 +1631,7 @@ local function SyncSecureButtons()
         local overlay = frame.clickOverlay
         if overlay then
             local clickable = IsCategoryClickable(frame.buffCategory)
-            -- Click to cast governs casting. A chat request answers its own toggle
-            -- on the Chat Requests page, and a custom buff its own click action, so
-            -- both stay clickable where the category turned click-to-cast off.
-            if not clickable then
-                clickable = overlay._br_chatRequestKey ~= nil
-                    or (frame.buffCategory == "custom" and HasCustomClickAction(frame.buffDef))
-            end
+                or KeepsClickWhenCastOff(frame.buffCategory, frame.buffDef, overlay._br_chatRequestKey ~= nil)
             if SyncOverlay(overlay, frame, clickable and overlay._br_has_action == true) then
                 -- The cooldown timer clears the timestamp when it expires.
                 -- The next sync run then re-enables the mouse.
@@ -2348,10 +2334,11 @@ local function UpdateActionButtons(category)
 
             local frameEnabled = enabled
             local frameHighlight = showHighlight
-            -- Click to cast governs casting. A chat request answers its own toggle
-            -- on the Chat Requests page, and a custom buff its own click action, so
-            -- both stay clickable where the category turned click-to-cast off.
-            if not frameEnabled and action and (action.chatKey or category == "custom") then
+            if
+                not frameEnabled
+                and action
+                and KeepsClickWhenCastOff(category, frame.buffDef, action.chatKey ~= nil)
+            then
                 frameEnabled = true
                 frameHighlight = true
             end
