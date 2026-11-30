@@ -54,12 +54,8 @@ local function ApplyEdit(list, path)
     local db = BR.profile
     local root = list == "custom" and "customBuffs" or "loadoutReminders"
     local key = path and path:match("^" .. root .. "%.([^.]+)")
-    if key and db.detachedIcons then
-        local removed = not (db[root] and db[root][key])
-        -- An edit reattaches the icon of a loadout rule.
-        if removed or list == "loadout" then
-            db.detachedIcons[key] = nil
-        end
+    if key and db.detachedIcons and not (db[root] and db[root][key]) then
+        db.detachedIcons[key] = nil
     end
     if list == "custom" then
         UserBuffs.RebuildCustom()
