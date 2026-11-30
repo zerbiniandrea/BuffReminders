@@ -1669,7 +1669,11 @@ local function BattleShoutReady()
         return false
     end
     local defaults = BR.profile.defaults
-    return (defaults ~= nil and defaults.battleShoutWithoutRage == true) or BR.BuffState.IsSpellUsable(castID)
+    local withoutRage = defaults and defaults.battleShoutWithoutRage or "combat"
+    if withoutRage == "show" or (withoutRage == "combat" and BR.GameContext.IsInCombat()) then
+        return true
+    end
+    return BR.BuffState.IsSpellUsable(castID)
 end
 
 ---A single-target blessing rank that the level of the unit accepts.

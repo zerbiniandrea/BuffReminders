@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 76
+BR.Migrations.DB_VERSION = 77
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---Move a category's growth direction from growDirection, read only under the
@@ -953,6 +953,18 @@ function BR.Migrations.RunProfile(profile, isImport)
                 }
             end
             profileDefaults.shamanImbue = nil
+        end,
+        [77] = function()
+            local profileDefaults = profile.defaults
+            if type(profileDefaults) ~= "table" then
+                return
+            end
+            -- The boolean became a mode. true showed the reminder without rage.
+            if profileDefaults.battleShoutWithoutRage == true then
+                profileDefaults.battleShoutWithoutRage = "show"
+            elseif type(profileDefaults.battleShoutWithoutRage) ~= "string" then
+                profileDefaults.battleShoutWithoutRage = nil
+            end
         end,
     }
 

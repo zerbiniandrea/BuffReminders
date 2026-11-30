@@ -494,3 +494,6 @@
 ---@field permanent? boolean A use does not consume the item. The icon shows no stack count
 ---@field placed? boolean A feast or cauldron placed on the ground. The placeAtPlayer setting drops it at the player
 ---@field weaponClass? "edged"|"blunt" The weapon item fits only this class of weapon. nil: any weapon
+
+---What the Battle Shout reminder does while the player lacks the rage to cast it. combat: shows only in combat.
+---@alias BattleShoutWithoutRage "hide"|"combat"|"show"

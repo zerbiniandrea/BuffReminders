@@ -1326,19 +1326,28 @@ local SPECIAL_SECTIONS = {
         retail = BR.NONE,
         forever = {
             build = function(layout)
-                AddSpecialCheckbox(layout, {
+                local drop = Components.Dropdown(body, {
                     label = L["BuffPanel.BattleShoutWithoutRage"],
+                    labelWidth = 110,
+                    width = DRAWER_LABEL_W + DRAWER_FIELD_W - 110,
+                    options = {
+                        { label = L["BuffPanel.BattleShoutWithoutRage.Hide"], value = "hide" },
+                        { label = L["BuffPanel.BattleShoutWithoutRage.Combat"], value = "combat" },
+                        { label = L["BuffPanel.BattleShoutWithoutRage.Show"], value = "show" },
+                    },
                     get = function()
-                        return BR.Config.Get("defaults.battleShoutWithoutRage") == true
+                        return BR.Config.Get("defaults.battleShoutWithoutRage", "combat")
                     end,
                     tooltip = {
                         title = L["BuffPanel.BattleShoutWithoutRage"],
                         desc = L["BuffPanel.BattleShoutWithoutRage.Desc"],
                     },
-                    onChange = function(checked)
-                        BR.Config.Set("defaults.battleShoutWithoutRage", checked)
+                    onChange = function(val)
+                        BR.Config.Set("defaults.battleShoutWithoutRage", val)
                     end,
                 })
+                tinsert(bodyHolders, drop)
+                layout:Add(drop, 26, COMPONENT_GAP)
                 local secondsHolder = Components.Slider(body, {
                     label = L["BuffPanel.BattleShoutSeconds"],
                     labelWidth = 110,
