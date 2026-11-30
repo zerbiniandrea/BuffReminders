@@ -117,6 +117,7 @@ function Items.Count(itemID, live)
     return 0
 end
 
+-- An item keeps its icon for the session, so no event clears this cache.
 ---@type table<number, number>
 local cachedItemIcons = {}
 
@@ -139,7 +140,6 @@ end
 function Items.Invalidate()
     cachedItemOwnership = {}
     cachedItemCounts = {}
-    cachedItemIcons = {}
 end
 
 local GetItemCooldown = C_Item.GetItemCooldown
