@@ -11,7 +11,6 @@ local L = BR.L
 -- ============================================================================
 
 local floor, max = math.floor, math.max
-local tsort = table.sort
 local wipe = wipe
 
 local playerClass = BR.GameContext.PLAYER_CLASS
@@ -25,7 +24,6 @@ local GetTime = GetTime
 local Plain = BR.Secret.Plain
 local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 local ClickActions = BR.ClickActions
-local GetActiveConsumableSpell = ClickActions.GetConsumableSpell
 local GetCastableSpell = ClickActions.GetCastableSpell
 local SubIcons = BR.SubIcons
 local Pixels = BR.Pixels
@@ -1177,28 +1175,6 @@ local function CreateActionButton()
     return btn
 end
 
--- The bags are rescanned only when BAG_UPDATE_DELAYED fires.
-local consumableCache = {}
-local consumableCacheDirty = true
-
-local function InvalidateConsumableCache()
-    consumableCacheDirty = true
-end
-
--- The item filters change the cached arrays, not the bag scan. Invalidate them so
--- the next render rebuilds them with the new filter.
-BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
-    if path == "defaults.hideLegacyConsumables" or path == "defaults.preferReusableRunes" then
-        consumableCacheDirty = true
-    end
-end)
-
--- The sort reads the running aura, and a world-entry resolve can build the arrays
--- before the first state refresh reports it.
-BR.CallbackRegistry:RegisterCallback("ActiveConsumableChanged", function()
-    consumableCacheDirty = true
-end)
-
 ---Stack count text for a bag item. A permanent item shows none.
 ---@param item table?
 ---@return string
@@ -1231,212 +1207,6 @@ local function GetItemCooldown(itemID)
         return nil
     end
     return start, duration
-end
-
-local function RefreshConsumableCache()
-    if not consumableCacheDirty then
-        return
-    end
-    consumableCacheDirty = false
-
-    if not C_Container or not C_Container.GetContainerNumSlots then
-        wipe(consumableCache)
-        return
-    end
-
-    local specId = BR.GameContext.GetPlayerSpecId()
-    local itemSets = BR.ConsumableData.items
-    local defs = BR.profile and BR.profile.defaults or {}
-    local hideLegacy = defs.hideLegacyConsumables ~= false
-    local preferReusableRunes = defs.preferReusableRunes == true
-    local buckets = {}
-    for bag = 0, (NUM_BAG_SLOTS or 4) do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local itemID = C_Container.GetContainerItemID(bag, slot)
-            if itemID then
-                for category, allowedSet in pairs(itemSets) do
-                    local allowedEntry = allowedSet[itemID]
-                    if allowedEntry and not (buckets[category] and buckets[category][itemID]) then
-                        if not buckets[category] then
-                            buckets[category] = {}
-                        end
-                        -- A failed count skips the item until the next bag scan.
-                        local ok, count = pcall(C_Item.GetItemCount, itemID, false, true)
-                        count = (ok and count) or 0
-                        if count > 0 then
-                            local info = C_Container.GetContainerItemInfo(bag, slot)
-                            local icon = info and info.iconFileID or nil
-                            local bucket = {
-                                itemID = itemID,
-                                count = count,
-                                icon = icon,
-                            }
-                            if type(allowedEntry) == "table" then
-                                bucket.statLabel = allowedEntry.label
-                                bucket.badge = allowedEntry.badge
-                                bucket.weaponClass = allowedEntry.weaponClass
-                            end
-                            -- The item link carries the crafted quality tier.
-                            local hyperlink = info and info.hyperlink
-                            if hyperlink then
-                                local suffix = hyperlink:match("Quality%-[%w%-]*Tier%d")
-                                if suffix then
-                                    bucket.qualityAtlas = "Professions-Icon-" .. suffix
-                                end
-                            end
-                            -- ConsumableMemory looks the item up by the spell it casts.
-                            local okSpell, _, useSpellID = pcall(C_Item.GetItemSpell, itemID)
-                            if okSpell and useSpellID then
-                                bucket.useSpellID = useSpellID
-                            end
-                            buckets[category][itemID] = bucket
-                        end
-                    end
-                end
-            end
-        end
-    end
-
-    BR.ConsumableMemory.DetectConsumedItems(buckets, specId)
-
-    -- The legacy filter runs here, not during the bag scan: ConsumableMemory must
-    -- see unfiltered data or its consumption counts go wrong.
-    wipe(consumableCache)
-    for category, entries in pairs(buckets) do
-        local items = {}
-        local allowedSet = itemSets[category]
-        local runeFallback = preferReusableRunes and category == "rune" and {} or nil
-        for itemID, item in pairs(entries) do
-            local entry = allowedSet and allowedSet[itemID]
-            item.permanent = type(entry) == "table" and entry.permanent or nil
-            item.placed = type(entry) == "table" and entry.placed or nil
-            if not (hideLegacy and type(entry) == "table" and entry.legacy) then
-                if runeFallback and not item.permanent then
-                    runeFallback[#runeFallback + 1] = item
-                else
-                    items[#items + 1] = item
-                end
-            end
-        end
-        -- The preference must never leave the player with nothing to click. With no
-        -- reusable rune in the bags, the consumed runes come back.
-        if runeFallback and #items == 0 then
-            items = runeFallback
-        end
-        if #items > 0 then
-            local rememberedSpell = BR.ConsumableMemory.GetRemembered(specId, category)
-            -- A drink fires BAG_UPDATE_DELAYED after its aura lands, so a scan-time read is current.
-            local activeSpell = GetActiveConsumableSpell(category)
-            -- The stat label spans the regular and fleeting forms of one consumable. An
-            -- unlabeled category, such as runes, keeps its priority order: every rune
-            -- grants the same effect, so no item is "the same" one to refresh.
-            local activeLabel
-            if activeSpell then
-                for _, item in ipairs(items) do
-                    if item.useSpellID == activeSpell then
-                        activeLabel = item.statLabel
-                        break
-                    end
-                end
-            end
-            tsort(items, function(a, b)
-                -- The stat of the running aura sorts first, so a refresh keeps the stat
-                -- and the main icon shows the aura it extends.
-                if activeLabel then
-                    local aAct = a.statLabel == activeLabel
-                    local bAct = b.statLabel == activeLabel
-                    if aAct ~= bAct then
-                        return aAct
-                    end
-                end
-                -- A lower priority value sorts first.
-                local aPri = allowedSet and allowedSet[a.itemID]
-                local bPri = allowedSet and allowedSet[b.itemID]
-                local aNum = type(aPri) == "number" and aPri or (type(aPri) == "table" and aPri.priority) or nil
-                local bNum = type(bPri) == "number" and bPri or (type(bPri) == "table" and bPri.priority) or nil
-                if (aNum ~= nil) ~= (bNum ~= nil) then
-                    return aNum ~= nil
-                end
-                if aNum and bNum and aNum ~= bNum then
-                    return aNum < bNum
-                end
-                if rememberedSpell then
-                    local aRem = a.useSpellID == rememberedSpell
-                    local bRem = b.useSpellID == rememberedSpell
-                    if aRem ~= bRem then
-                        return aRem
-                    end
-                end
-                if a.count == b.count then
-                    return a.itemID < b.itemID
-                end
-                return a.count > b.count
-            end)
-            consumableCache[category] = items
-        end
-    end
-    BR.ConsumableMemory.SnapshotCounts(buckets)
-end
-
-local BUFF_KEY_TO_CATEGORY = BR.BUFF_KEY_TO_CATEGORY
-
--- Weapon subclasses that each weaponClass accepts.
-local WEAPON = Enum.ItemWeaponSubclass
-local WEAPON_CLASS_SUBCLASSES = {
-    edged = {
-        [WEAPON.Axe1H] = true,
-        [WEAPON.Axe2H] = true,
-        [WEAPON.Polearm] = true,
-        [WEAPON.Sword1H] = true,
-        [WEAPON.Sword2H] = true,
-        [WEAPON.Dagger] = true,
-    },
-    blunt = { [WEAPON.Mace1H] = true, [WEAPON.Mace2H] = true, [WEAPON.Staff] = true, [WEAPON.Unarmed] = true },
-}
-
--- Filtered weapon item list per hand slot. It is rebuilt when the bag scan makes a
--- new list or the weapon in the hand changes.
----@type table<number, { source: table, subclass: number|false, list: table[] }>
-local weaponFitCache = {}
-
----Drop the items that do not fit the weapon in the hand. The order of the sorted list stays.
----@param items table[] Sorted bag scan items of the weapon category
----@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
----@return table[]
-local function FilterForWeapon(items, slot)
-    local subclass = BR.GameContext.Equipment.GetWeaponSubclass(slot) or false
-    local cached = weaponFitCache[slot]
-    if cached and cached.source == items and cached.subclass == subclass then
-        return cached.list
-    end
-    local list = {}
-    for _, item in ipairs(items) do
-        local accepted = item.weaponClass and WEAPON_CLASS_SUBCLASSES[item.weaponClass]
-        if not accepted or (subclass and accepted[subclass]) then
-            list[#list + 1] = item
-        end
-    end
-    weaponFitCache[slot] = { source = items, subclass = subclass, list = list }
-    return list
-end
-
----@param buff BuffDef
----@return table[]? items Bag scan items in click order, or nil when the bags hold none
-local function GetConsumableActionItems(buff)
-    if not buff then
-        return nil
-    end
-    local category = BUFF_KEY_TO_CATEGORY[buff.key]
-    if not category then
-        return nil
-    end
-    RefreshConsumableCache()
-    local items = consumableCache[category]
-    local slot = buff.checkWeaponEnchant and INVSLOT_MAINHAND or buff.checkWeaponEnchantOH and INVSLOT_OFFHAND or nil
-    if items and slot then
-        items = FilterForWeapon(items, slot)
-    end
-    return items and #items > 0 and items or nil
 end
 
 ---Set the item row of a consumable buff frame to actionItems[startIndex..]. If no
@@ -2259,7 +2029,7 @@ local function ResolveAction(frame, category, db)
     end
 
     if category == "consumable" then
-        local actionItems = GetConsumableActionItems(def)
+        local actionItems = ClickActions.GetConsumableItems(def)
         if actionItems then
             return ConsumableItemAction(actionItems[1], frame), actionItems
         end
@@ -2647,9 +2417,7 @@ BR.SecureButtons = {
     UnregisterSecureHost = UnregisterSecureHost,
     RefreshOverlaySpells = RefreshOverlaySpells,
     RefreshChatRequestMacros = RefreshChatRequestMacros,
-    GetConsumableActionItems = GetConsumableActionItems,
     SetItemRow = SetItemRow,
-    InvalidateConsumableCache = InvalidateConsumableCache,
     HideAllSecureFrames = HideAllSecureFrames,
     HideSecureFramesForCatKey = HideSecureFramesForCatKey,
     ScheduleSecureSync = ScheduleSecureSync,
@@ -2659,5 +2427,3 @@ BR.SecureButtons = {
     BADGE_COLORS = BADGE_COLORS,
     ReapplyPetSpecIconIfHovered = ReapplyPetSpecIconIfHovered,
 }
-
-BR.GameContext.RegisterCache("consumables", InvalidateConsumableCache)

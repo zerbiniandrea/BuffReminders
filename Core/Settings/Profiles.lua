@@ -249,9 +249,7 @@ function BR.Profiles.RefreshAfterProfileChange()
     registry:TriggerEvent("ExternalsRefresh")
 
     -- The remembered items and the legacy filter can differ between profiles.
-    if BR.SecureButtons and BR.SecureButtons.InvalidateConsumableCache then
-        BR.SecureButtons.InvalidateConsumableCache()
-    end
+    BR.GameContext.Invalidate("consumables")
 
     -- chatRequestMessages can differ between profiles.
     if BR.SecureButtons and BR.SecureButtons.RefreshChatRequestMacros then

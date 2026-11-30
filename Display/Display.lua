@@ -2033,14 +2033,13 @@ local function RestoreFallbackIcon(frame)
     end
 end
 
--- Bag items for a consumable frame, memoized for the render cycle. `false` records a
--- scan that found nothing, so an empty bag never repeats it.
+-- Bag items for a consumable frame, memoized for the render cycle. false records an empty result.
 ---@param frame BuffFrame
 ---@return table[]|false items
 local function GetCachedItems(frame)
     local items = frame._cachedItems
     if items == nil then
-        items = BR.SecureButtons.GetConsumableActionItems(frame.buffDef) or false
+        items = BR.ClickActions.GetConsumableItems(frame.buffDef) or false
         frame._cachedItems = items
     end
     return items
@@ -2071,7 +2070,7 @@ local function GetSameStatItems(frame, items)
     return list
 end
 
--- Drop the memo so the next read rescans the bags.
+-- Drop the memo so the next read asks for the current click order.
 ---@param frame BuffFrame
 local function InvalidateCachedItems(frame)
     frame._cachedItems = nil

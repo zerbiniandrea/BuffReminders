@@ -20,6 +20,14 @@ local Plain = BR.Secret.Plain
 local IsInRaid = IsInRaid
 local IsSpellKnown = C_SpellBook.IsSpellKnown
 local IsPlayerSpellKnown = BR.GameContext.Spells.IsKnown
+local GetWeaponSubclass = BR.GameContext.Equipment.GetWeaponSubclass
+local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
+local GetBagItems = BR.ConsumableMemory.GetBagItems
+local GetRemembered = BR.ConsumableMemory.GetRemembered
+local BUFF_KEY_TO_CATEGORY = BR.BUFF_KEY_TO_CATEGORY
+local INVSLOT_MAINHAND = INVSLOT_MAINHAND
+local INVSLOT_OFFHAND = INVSLOT_OFFHAND
+local tsort = table.sort
 local pairs = pairs
 local wipe = wipe
 
@@ -435,6 +443,169 @@ function ClickActions.GetCustomItem(buff)
 end
 
 ClickActions.GetConsumableSpell = BR.ConsumableCategory.GetActiveSpell
+
+-- Bag items in click order per consumable category, built from the bag scan in clickOrderSource.
+---@type table<string, BagItem[]>
+local clickOrder = {}
+---@type BagBuckets?
+local clickOrderSource = nil
+local clickOrderDirty = false
+
+-- The sort reads these settings and the running consumable.
+BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
+    if path == "defaults.hideLegacyConsumables" or path == "defaults.preferReusableRunes" then
+        clickOrderDirty = true
+    end
+end)
+BR.CallbackRegistry:RegisterCallback("ActiveConsumableChanged", function()
+    clickOrderDirty = true
+end)
+
+---@param buckets BagBuckets
+local function BuildClickOrder(buckets)
+    local specId = GetPlayerSpecId()
+    local itemSets = BR.ConsumableData.items
+    local defs = BR.profile and BR.profile.defaults or {}
+    local hideLegacy = defs.hideLegacyConsumables ~= false
+    local preferReusableRunes = defs.preferReusableRunes == true
+    wipe(clickOrder)
+    for category, entries in pairs(buckets) do
+        ---@type BagItem[]
+        local items = {}
+        local allowedSet = itemSets[category]
+        local runeFallback = preferReusableRunes and category == "rune" and {} or nil
+        for itemID, item in pairs(entries) do
+            local entry = allowedSet and allowedSet[itemID]
+            if not (hideLegacy and type(entry) == "table" and entry.legacy) then
+                if runeFallback and not item.permanent then
+                    runeFallback[#runeFallback + 1] = item
+                else
+                    items[#items + 1] = item
+                end
+            end
+        end
+        -- The preference must never leave the player with nothing to click. With no
+        -- reusable rune in the bags, the consumed runes come back.
+        if runeFallback and #items == 0 then
+            items = runeFallback
+        end
+        if #items > 0 then
+            local rememberedSpell = GetRemembered(specId, category)
+            local activeSpell = ClickActions.GetConsumableSpell(category)
+            -- The stat label spans the regular and fleeting forms of one consumable. An
+            -- unlabeled category, such as runes, keeps its priority order: every rune
+            -- grants the same effect, so no item is "the same" one to refresh.
+            local activeLabel
+            if activeSpell then
+                for _, item in ipairs(items) do
+                    if item.useSpellID == activeSpell then
+                        activeLabel = item.statLabel
+                        break
+                    end
+                end
+            end
+            tsort(items, function(a, b)
+                -- The stat of the running aura sorts first, so a refresh keeps the stat
+                -- and the main icon shows the aura it extends.
+                if activeLabel then
+                    local aAct = a.statLabel == activeLabel
+                    local bAct = b.statLabel == activeLabel
+                    if aAct ~= bAct then
+                        return aAct
+                    end
+                end
+                -- A lower priority value sorts first.
+                local aPri = allowedSet and allowedSet[a.itemID]
+                local bPri = allowedSet and allowedSet[b.itemID]
+                local aNum = type(aPri) == "number" and aPri or (type(aPri) == "table" and aPri.priority) or nil
+                local bNum = type(bPri) == "number" and bPri or (type(bPri) == "table" and bPri.priority) or nil
+                if (aNum ~= nil) ~= (bNum ~= nil) then
+                    return aNum ~= nil
+                end
+                if aNum and bNum and aNum ~= bNum then
+                    return aNum < bNum
+                end
+                if rememberedSpell then
+                    local aRem = a.useSpellID == rememberedSpell
+                    local bRem = b.useSpellID == rememberedSpell
+                    if aRem ~= bRem then
+                        return aRem
+                    end
+                end
+                if a.count == b.count then
+                    return a.itemID < b.itemID
+                end
+                return a.count > b.count
+            end)
+            clickOrder[category] = items
+        end
+    end
+    clickOrderSource = buckets
+    clickOrderDirty = false
+end
+
+-- Weapon subclasses that each weaponClass accepts.
+local WEAPON = Enum.ItemWeaponSubclass
+local WEAPON_CLASS_SUBCLASSES = {
+    edged = {
+        [WEAPON.Axe1H] = true,
+        [WEAPON.Axe2H] = true,
+        [WEAPON.Polearm] = true,
+        [WEAPON.Sword1H] = true,
+        [WEAPON.Sword2H] = true,
+        [WEAPON.Dagger] = true,
+    },
+    blunt = { [WEAPON.Mace1H] = true, [WEAPON.Mace2H] = true, [WEAPON.Staff] = true, [WEAPON.Unarmed] = true },
+}
+
+-- Filtered weapon item list per hand slot. It is rebuilt when the click order makes a
+-- new list or the weapon in the hand changes.
+---@type table<number, { source: BagItem[], subclass: number|false, list: BagItem[] }>
+local weaponFitCache = {}
+
+---Drop the items that do not fit the weapon in the hand. The order of the sorted list stays.
+---@param items BagItem[] Weapon category items in click order
+---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
+---@return BagItem[]
+local function FilterForWeapon(items, slot)
+    local subclass = GetWeaponSubclass(slot) or false
+    local cached = weaponFitCache[slot]
+    if cached and cached.source == items and cached.subclass == subclass then
+        return cached.list
+    end
+    local list = {}
+    for _, item in ipairs(items) do
+        local accepted = item.weaponClass and WEAPON_CLASS_SUBCLASSES[item.weaponClass]
+        if not accepted or (subclass and accepted[subclass]) then
+            list[#list + 1] = item
+        end
+    end
+    weaponFitCache[slot] = { source = items, subclass = subclass, list = list }
+    return list
+end
+
+---The bag items that a click on the consumable buff uses, in click order.
+---@param buff BuffDef
+---@return BagItem[]? items nil when the bags hold none
+function ClickActions.GetConsumableItems(buff)
+    if not buff then
+        return nil
+    end
+    local category = BUFF_KEY_TO_CATEGORY[buff.key]
+    if not category then
+        return nil
+    end
+    local buckets = GetBagItems()
+    if clickOrderDirty or buckets ~= clickOrderSource then
+        BuildClickOrder(buckets)
+    end
+    local items = clickOrder[category]
+    local slot = buff.checkWeaponEnchant and INVSLOT_MAINHAND or buff.checkWeaponEnchantOH and INVSLOT_OFFHAND or nil
+    if items and slot then
+        items = FilterForWeapon(items, slot)
+    end
+    return items and #items > 0 and items or nil
+end
 
 ---@param spellIDs number|number[]|nil
 ---@return number?

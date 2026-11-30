@@ -5,9 +5,9 @@ local BR = ns
 -- ============================================================================
 -- CONSUMABLE MEMORY
 -- ============================================================================
--- Tracks which consumable the player last used per spec. The display layer sorts
--- the preferred item first. Items used outside the addon have no event, so the
--- module detects them from item count deltas between bag refreshes.
+-- Tracks which consumable the player last used per spec, and scans the bags for
+-- consumable items. Items used outside the addon have no event, so the scan detects
+-- them from count deltas.
 
 local GetItemSpell = C_Item.GetItemSpell
 
@@ -142,7 +142,7 @@ end
 local previousCounts = {}
 
 ---Remember the use spell of each food or weapon item whose count dropped since the last snapshot.
----@param buckets table Current bag scan buckets: category -> { [itemID] = { count, useSpellID, ... } }
+---@param buckets BagBuckets
 ---@param specId number?
 local function DetectConsumedItems(buckets, specId)
     specId = MemoryKey(specId)
@@ -169,7 +169,7 @@ local function DetectConsumedItems(buckets, specId)
 end
 
 ---Store the counts for the next DetectConsumedItems. The snapshot tables are reused to limit garbage.
----@param buckets table Current bag scan buckets: category -> { [itemID] = { count, useSpellID, ... } }
+---@param buckets BagBuckets
 local function SnapshotCounts(buckets)
     for category, catTable in pairs(previousCounts) do
         if not buckets[category] then
@@ -196,6 +196,109 @@ local function SnapshotCounts(buckets)
 end
 
 -- ============================================================================
+-- BAG SCAN
+-- ============================================================================
+
+---@class BagItem
+---@field itemID number
+---@field count number
+---@field icon? number
+---@field statLabel? string
+---@field badge? string
+---@field weaponClass? "edged"|"blunt"
+---@field qualityAtlas? string
+---@field useSpellID? number
+---@field permanent? boolean
+---@field placed? boolean
+
+---@alias BagBuckets table<string, table<number, BagItem>> Consumable category -> item ID -> bag item
+
+-- A scan makes a new table, so a reader detects a new scan by table identity.
+---@type BagBuckets
+local bagBuckets = {}
+local bagScanDirty = true
+
+local function InvalidateBagScan()
+    bagScanDirty = true
+end
+
+local function ScanBags()
+    if not C_Container or not C_Container.GetContainerNumSlots then
+        bagBuckets = {}
+        return
+    end
+
+    local itemSets = BR.ConsumableData.items
+    ---@type BagBuckets
+    local buckets = {}
+    for bag = 0, (NUM_BAG_SLOTS or 4) do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            local itemID = C_Container.GetContainerItemID(bag, slot)
+            if itemID then
+                for category, allowedSet in pairs(itemSets) do
+                    local allowedEntry = allowedSet[itemID]
+                    if allowedEntry and not (buckets[category] and buckets[category][itemID]) then
+                        if not buckets[category] then
+                            buckets[category] = {}
+                        end
+                        -- A failed count skips the item until the next bag scan.
+                        local ok, count = pcall(C_Item.GetItemCount, itemID, false, true)
+                        count = (ok and count) or 0
+                        if count > 0 then
+                            local info = C_Container.GetContainerItemInfo(bag, slot)
+                            local icon = info and info.iconFileID or nil
+                            ---@type BagItem
+                            local bucket = {
+                                itemID = itemID,
+                                count = count,
+                                icon = icon,
+                            }
+                            if type(allowedEntry) == "table" then
+                                bucket.statLabel = allowedEntry.label
+                                bucket.badge = allowedEntry.badge
+                                bucket.weaponClass = allowedEntry.weaponClass
+                                bucket.permanent = allowedEntry.permanent or nil
+                                bucket.placed = allowedEntry.placed or nil
+                            end
+                            -- The item link carries the crafted quality tier.
+                            local hyperlink = info and info.hyperlink
+                            if hyperlink then
+                                local suffix = hyperlink:match("Quality%-[%w%-]*Tier%d")
+                                if suffix then
+                                    bucket.qualityAtlas = "Professions-Icon-" .. suffix
+                                end
+                            end
+                            -- The memory looks the item up by the spell it casts.
+                            local okSpell, _, useSpellID = pcall(GetItemSpell, itemID)
+                            if okSpell and useSpellID then
+                                bucket.useSpellID = useSpellID
+                            end
+                            buckets[category][itemID] = bucket
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    DetectConsumedItems(buckets, BR.GameContext.GetPlayerSpecId())
+    SnapshotCounts(buckets)
+    bagBuckets = buckets
+end
+
+---The consumable items in the bags, unfiltered. The bags are scanned on the first read after an invalidation.
+---@return BagBuckets
+local function GetBagItems()
+    if bagScanDirty then
+        bagScanDirty = false
+        ScanBags()
+    end
+    return bagBuckets
+end
+
+BR.GameContext.RegisterCache("consumables", InvalidateBagScan)
+
+-- ============================================================================
 -- EXPORT
 -- ============================================================================
 
@@ -206,6 +309,5 @@ BR.ConsumableMemory = {
     IsUnrememberedItem = IsUnrememberedItem,
     IsCountTracked = IsCountTracked,
     RememberChoice = RememberChoice,
-    DetectConsumedItems = DetectConsumedItems,
-    SnapshotCounts = SnapshotCounts,
+    GetBagItems = GetBagItems,
 }
