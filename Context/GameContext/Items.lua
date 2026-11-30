@@ -13,16 +13,26 @@ local Items = {}
 ---@type table<string, table<number, boolean>>
 local cachedItemOwnership = {}
 
----Whether the player has the item equipped
+---@param itemID number
+---@return number
+local function CountEquipped(itemID)
+    local ok, equipped = pcall(C_Item.IsEquippedItem, itemID)
+    if ok and equipped == false then
+        return 0
+    end
+    local count = 0
+    for slot = 1, 19 do
+        if GetInventoryItemID("player", slot) == itemID then
+            count = count + 1
+        end
+    end
+    return count
+end
+
 ---@param itemID number
 ---@return boolean
 local function HasEquipped(itemID)
-    for slot = 1, 19 do
-        if GetInventoryItemID("player", slot) == itemID then
-            return true
-        end
-    end
-    return false
+    return CountEquipped(itemID) > 0
 end
 
 ---Check if player has an item in bags (excludes equipped items)
@@ -33,11 +43,8 @@ function Items.HasInBags(itemID)
     if not ok or not count or count <= 0 then
         return false
     end
-    -- GetItemCount also counts an equipped copy.
-    if HasEquipped(itemID) then
-        count = count - 1
-    end
-    return count > 0
+    -- GetItemCount also counts the equipped copies.
+    return count - CountEquipped(itemID) > 0
 end
 local HasInBags = Items.HasInBags
 
