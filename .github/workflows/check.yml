@@ -24,11 +24,11 @@ jobs:
           sudo luarocks --lua-version=5.1 install luacheck "$LUACHECK_VERSION"
 
           mkdir -p "$RUNNER_TEMP/luals"
-          curl -sSL "https://github.com/LuaLS/lua-language-server/releases/download/${LUALS_VERSION}/lua-language-server-${LUALS_VERSION}-linux-x64.tar.gz" \
+          curl -fsSL --retry 3 "https://github.com/LuaLS/lua-language-server/releases/download/${LUALS_VERSION}/lua-language-server-${LUALS_VERSION}-linux-x64.tar.gz" \
             | tar xz -C "$RUNNER_TEMP/luals"
           echo "$RUNNER_TEMP/luals/bin" >> "$GITHUB_PATH"
 
-          curl -sSL -o "$RUNNER_TEMP/stylua.zip" \
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/stylua.zip" \
             "https://github.com/JohnnyMorganz/StyLua/releases/download/v${STYLUA_VERSION}/stylua-linux-x86_64.zip"
           unzip -q "$RUNNER_TEMP/stylua.zip" -d "$RUNNER_TEMP/stylua"
           echo "$RUNNER_TEMP/stylua" >> "$GITHUB_PATH"
