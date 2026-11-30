@@ -2,9 +2,7 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Maps game events to the caches that each event makes stale, and owns the game facts that
--- Reminders and Display read: player flags, group, instance context, context windows and glow state.
--- RenderRequested asks for the render that a change needs. urgent = true asks for it now.
+-- Maps game events to the caches that each event makes stale, and owns the cached game facts.
 
 -- The combat flag tracks events, because InCombatLockdown() can lag behind PLAYER_REGEN_DISABLED
 -- and ENCOUNTER_START. It gates fighting-dependent behavior, not restriction detection.
