@@ -895,8 +895,6 @@ function Reminders.GroupAuraUpdateMatters(unit, updateInfo)
     return Auras.GroupPayloadMatters(unit, updateInfo)
 end
 
-Reminders.InvalidateItemCache = GameContext.Items.Invalidate
-
 Reminders.IsTrackingActive = GameContext.Spells.IsTrackingActive
 Reminders.IsSpellUsable = GameContext.Spells.IsUsable
 

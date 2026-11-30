@@ -3610,7 +3610,6 @@ local function ToggleLock()
     return frameLocked
 end
 
-BR.Display.Update = UpdateDisplay
 BR.Display.ToggleTestMode = ToggleTestMode
 BR.Display.BuildCustomBuffArray = BuildCustomBuffArray
 BR.Display.BuildLoadoutRulesArray = BuildLoadoutRulesArray

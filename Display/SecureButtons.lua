@@ -935,19 +935,16 @@ local function CreateClickOverlay(frame)
             return
         end
         if self._br_chatRequestKey then
-            -- Anti-spam gate. Some players report that it stops the chat dispatch
-            -- in restricted contexts. The cause is not known, so the Chat Requests
-            -- page can turn it off.
+            -- Anti-spam gate. It can stop the chat dispatch in restricted contexts for an
+            -- unknown cause, so a setting turns it off.
             if BR.profile.chatRequestCooldown ~= false then
                 self._br_chatRequestCooldownUntil = GetTime() + 5
                 self:EnableMouse(false)
                 ShowRequestLockout(self, frame)
                 C_Timer.After(5, function()
-                    -- ApplyAction and DisableOverlay clear the flag, so a stale
-                    -- fire after a role change does nothing.
-                    -- If combat started inside the window, skip EnableMouse: it is
-                    -- protected during lockdown. UpdateActionButtons re-enables the
-                    -- mouse after combat.
+                    -- A cleared flag makes a stale fire after a role change do nothing.
+                    -- EnableMouse is protected during lockdown. The post-combat button
+                    -- update restores the mouse.
                     if self._br_chatRequestKey then
                         self._br_chatRequestCooldownUntil = nil
                         if not InCombatLockdown() then
@@ -961,9 +958,9 @@ local function CreateClickOverlay(frame)
         BR.ConsumableMemory.RememberChoice(self.itemID, frame)
         C_Timer.After(0.3, function()
             if not InCombatLockdown() then
-                BR.Reminders.InvalidateItemCache()
-                BR.SecureButtons.InvalidateConsumableCache()
-                BR.Display.Update()
+                BR.GameContext.Invalidate("item")
+                BR.GameContext.Invalidate("consumables")
+                BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
                 -- The tooltip must not name the target of the last cast.
                 if frame.buffDef and frame.buffDef.subChoices and self:IsVisible() and self:IsMouseOver() then
                     if not ShowNextPick(self, frame) then
@@ -976,9 +973,9 @@ local function CreateClickOverlay(frame)
         if self._br_clickMacroFn then
             C_Timer.After(2, function()
                 if not InCombatLockdown() then
-                    BR.Reminders.InvalidateItemCache()
-                    BR.SecureButtons.InvalidateConsumableCache()
-                    BR.Display.Update()
+                    BR.GameContext.Invalidate("item")
+                    BR.GameContext.Invalidate("consumables")
+                    BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
                 end
             end)
         end
@@ -1164,9 +1161,9 @@ local function CreateActionButton()
         BR.ConsumableMemory.RememberChoice(self.itemID, self._br_buff_frame)
         C_Timer.After(0.3, function()
             if not InCombatLockdown() then
-                BR.Reminders.InvalidateItemCache()
-                BR.SecureButtons.InvalidateConsumableCache()
-                BR.Display.Update()
+                BR.GameContext.Invalidate("item")
+                BR.GameContext.Invalidate("consumables")
+                BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
             end
         end)
     end)
