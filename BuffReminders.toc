@@ -78,6 +78,7 @@ Context\GameContext\Equipment.lua
 Context\GameContext\Weapons.lua
 Context\GameContext\Roster.lua
 Context\GameContext\Eating.lua
+Context\Ranks.lua
 Reminders\Rules\StanceRules.lua
 Reminders\Rules\PetHelpers.lua
 Context\Auras.lua
@@ -94,8 +95,7 @@ Reminders\Categories\Pet.lua
 Reminders\Categories\Consumable.lua
 Reminders\Categories\Custom.lua
 Reminders\Categories\Loadout.lua
-Reminders\CastTarget.lua
-Context\Ranks.lua
+Reminders\ClickActions.lua
 Reminders\Rules\DriveBy.lua
 Reminders\Rules\Tracking.lua
 Reminders\Rules\Reagents.lua

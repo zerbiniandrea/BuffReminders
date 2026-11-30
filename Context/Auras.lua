@@ -487,10 +487,9 @@ function Lead.Pick(remaining, lead, bestRemaining, bestLead, nextSlack)
     return bestRemaining, bestLead, nextSlack
 end
 
----Copies in their warning window that a click on a castOnMissing buff can renew, from
----the last refresh. The player, if listed, is "player".
+---Copies in their warning window that a cast can renew.
 ---@class RenewTargets
----@field units string[]
+---@field units string[] The player, if listed, is "player", also in a raid
 ---@field remaining table<string, number> Remaining time of the copy of each unit
 
 ---Add a copy in its warning window to the renew targets, unless a cast cannot renew it.
@@ -520,7 +519,8 @@ end
 ---@param threshold number Input of Lead.Of
 ---@param floor number Input of Lead.Of
 ---@param share number Input of Lead.Of
----@param missingUnits? string[] Wiped, then filled with the unit of each counted member who lacks the buff
+---@param missingUnits? string[] Wiped, then filled with the unit of each counted member who lacks the buff. The
+---player is "player", also in a raid
 ---@param castBlocked? fun(unit: string): boolean
 ---@param renew? RenewTargets Filled with each copy in its warning window that a cast can renew
 ---@param renewBlocked? fun(unit: string): boolean A blocked copy does not warn the caster
@@ -597,7 +597,6 @@ local function CountMissingBuff(
                     if not hasBuff then
                         missing = missing + 1
                         if missingUnits then
-                            -- The player is listed as "player", also as a raidN unit.
                             local isSelf = data.unit == "player" or Plain(UnitIsUnit(data.unit, "player")) == true
                             missingUnits[missing] = isSelf and "player" or data.unit
                         end

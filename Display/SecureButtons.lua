@@ -27,9 +27,9 @@ local Plain = BR.Secret.Plain
 local BuffTargets = BR.BuffTargets
 local IsCountdownEntry = BR.StateHelpers.IsCountdownEntry
 local FirstOwnedItem = BR.StateHelpers.FirstOwnedItem
-local CustomItemMode = BR.CustomCategory.ItemMode
-local GetActiveConsumableSpell = BR.ConsumableCategory.GetActiveSpell
-local RaidCategory = BR.RaidCategory
+local ClickActions = BR.ClickActions
+local CustomItemMode = ClickActions.GetCustomItemMode
+local GetActiveConsumableSpell = ClickActions.GetConsumableSpell
 local AsSpellList = BR.StateHelpers.AsSpellList
 local SubIcons = BR.SubIcons
 local Pixels = BR.Pixels
@@ -500,15 +500,15 @@ end
 ---@type SubChoiceRow
 local GROUP_VARIANT_ROW = {
     choiceUnit = function(def)
-        return BR.Reminders.GetCastUnit(def, "raid") or "player"
+        return ClickActions.GetCastUnit(def, "raid") or "player"
     end,
     pick = function(def)
-        local groupID, groupUnit = RaidCategory.GetGroupCastSpellID(def)
+        local groupID, groupUnit = ClickActions.GetGroupCast(def)
         if groupID then
             return groupID, groupUnit or "player"
         end
         local spellID = GetActionSpellID(def)
-        return spellID, spellID and BR.Reminders.GetCastUnit(def, "raid")
+        return spellID, spellID and ClickActions.GetCastUnit(def, "raid")
     end,
     others = function(def, _, spellID)
         wipe(variantChoices)
@@ -519,7 +519,7 @@ local GROUP_VARIANT_ROW = {
         if isGroup then
             variantChoices[1] = SingleRanks(def)
         else
-            local groupID = BR.Reminders.GetGroupRank(def.groupCast)
+            local groupID = BR.Ranks.GroupRank(def.groupCast)
             if groupID then
                 local choice = groupRankByKey[def.key]
                 if choice then
@@ -733,21 +733,6 @@ local function FitRank(ranks, unit)
     return nil
 end
 
----@param units string[]?
----@param unit string
----@return boolean
-local function IsListed(units, unit)
-    if not units then
-        return false
-    end
-    for i = 1, #units do
-        if units[i] == unit then
-            return true
-        end
-    end
-    return false
-end
-
 ---The pick of the hover, while its unit is the same player and still lacks or
 ---renews the buff, is in range and is not phased. Only a classChoices buff keeps
 ---a pick, because its pick can change with range.
@@ -761,11 +746,7 @@ local function RememberedPick(frame)
     if not def.classChoices or not unit or not guid or Plain(UnitGUID(unit)) ~= guid then
         return nil
     end
-    local key = def.key
-    if
-        not IsListed(RaidCategory.GetMissingUnits(key), unit)
-        and not IsListed(RaidCategory.GetChoiceRenewUnits(key), unit)
-    then
+    if not ClickActions.NeedsBuff(def.key, unit) then
         return nil
     end
     if unit ~= "player" and (Plain(UnitInRange(unit)) ~= true or Plain(UnitPhaseReason(unit)) ~= nil) then
@@ -801,14 +782,14 @@ local function PickDefCast(pickDef, frame, spellID)
     if pickDef.subChoices then
         return CurrentPick(frame)
     end
-    local groupSpellID, groupUnit, group = RaidCategory.GetGroupCastSpellID(pickDef)
+    local groupSpellID, groupUnit, group = ClickActions.GetGroupCast(pickDef)
     if groupSpellID then
         return groupSpellID, groupUnit, nil, group
     end
     if pickDef.classChoices then
-        return RaidCategory.GetChoiceCast(pickDef)
+        return ClickActions.GetChoiceCast(pickDef)
     end
-    local unit, blocked = BR.Reminders.GetCastUnit(pickDef, "raid")
+    local unit, blocked = ClickActions.GetCastUnit(pickDef, "raid")
     if blocked then
         return nil, nil, true
     end
@@ -822,7 +803,7 @@ end
 ---@return boolean? blocked The click casts nothing
 local function CastTarget(def, category)
     if def and BuffTargets.DEFAULT_TARGET[category] then
-        return BR.Reminders.GetCastUnit(def --[[@as GroupBuff]], category)
+        return ClickActions.GetCastUnit(def --[[@as GroupBuff]], category)
     end
     if category == "self" then
         return "player"

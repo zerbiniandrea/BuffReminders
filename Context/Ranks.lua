@@ -10,10 +10,11 @@ end
 
 local LEVELS = BR.SPELL_RANKS.levels
 local LEVEL_SPAN = BR.SPELL_RANKS.levelSpan
-local IsPlayerSpellCached = BR.StateHelpers.IsPlayerSpellCached
-
 -- IsSpellKnown answers true only for the highest learned rank, so every rank
 -- below it counts as known too.
+local IsPlayerSpellCached = BR.GameContext.Spells.IsKnown
+local GetItemCountCached = BR.GameContext.Items.Count
+
 ---@param ranks number[] Highest rank first. An ID with no level is skipped
 ---@param level number Target level, -1 when unknown
 ---@return number?
@@ -31,6 +32,23 @@ local function Fit(ranks, level)
     return nil
 end
 
+---Highest rank in the list that the player knows and has the reagent for.
+---@param ranks GroupCastRank[]
+---@return number? spellID nil when no known rank has its reagent in the bags
+---@return boolean known The player knows a rank of the list
+local function GroupRank(ranks)
+    local known = false
+    for i = 1, #ranks do
+        local rank = ranks[i]
+        known = known or IsPlayerSpellCached(rank.spellID)
+        if known and GetItemCountCached(rank.reagent) > 0 then
+            return rank.spellID, true
+        end
+    end
+    return nil, known
+end
+
 BR.Ranks = {
     Fit = Fit,
+    GroupRank = GroupRank,
 }
