@@ -1318,7 +1318,7 @@ local SPECIAL_SECTIONS = {
             })
         end,
         warn = DRUID_FORM_GRID and function()
-            return BR.StateHelpers.IsBuffEnabled("druidWrongForm") and StanceGridNeedsSetup(DRUID_FORM_GRID)
+            return BR.Config.IsBuffEnabled("druidWrongForm") and StanceGridNeedsSetup(DRUID_FORM_GRID)
         end,
     },
 
@@ -1431,7 +1431,7 @@ local SPECIAL_SECTIONS = {
             AddStanceGrid(layout, WARRIOR_STANCE_GRID)
         end,
         warn = function()
-            return BR.StateHelpers.IsBuffEnabled("warriorWrongStance") and StanceGridNeedsSetup(WARRIOR_STANCE_GRID)
+            return BR.Config.IsBuffEnabled("warriorWrongStance") and StanceGridNeedsSetup(WARRIOR_STANCE_GRID)
         end,
     },
 
@@ -1722,7 +1722,7 @@ local SPECIAL_SECTIONS = {
             AddContentGrid(layout, "trackingSpells", L["BuffPanel.Tracking.Hint"], {}, nil, rows)
         end,
         warn = function()
-            if not BR.StateHelpers.IsBuffEnabled("tracking") then
+            if not BR.Config.IsBuffEnabled("tracking") then
                 return false
             end
             for _, spell in ipairs(TRACKING_SPELLS) do
@@ -1841,7 +1841,7 @@ for _, buff in ipairs(BR.BuffData.buffTables.raid) do
                 groupCast.build(layout)
             end,
             warn = function()
-                return BR.StateHelpers.IsBuffEnabled(buff.key) and ChoiceOrderNeedsSetup(grid)
+                return BR.Config.IsBuffEnabled(buff.key) and ChoiceOrderNeedsSetup(grid)
             end,
         }
     elseif buff.groupCast and not SPECIAL_SECTIONS[buff.key] then

@@ -15,7 +15,7 @@ local function PrintRuneDebug()
         print(PREFIX .. table.concat({ ... }, " "))
     end
 
-    local _, class = UnitClass("player")
+    local class = BR.GameContext.PLAYER_CLASS
     line("class =", tostring(class))
 
     local specId = BR.GameContext.GetPlayerSpecId()
@@ -216,7 +216,7 @@ local function BuffSpellRows(buff)
     if ids == false then
         rows[1] = { role = "icon scan" }
     elseif ids then
-        for _, id in ipairs(BR.StateHelpers.AsSpellList(ids)) do
+        for _, id in ipairs(BR.GameContext.Spells.AsList(ids)) do
             rows[#rows + 1] = { id = id, role = id == buff.npcSpellID and "npc" or "aura" }
         end
     end
@@ -287,7 +287,7 @@ end
 -- of the active client.
 local function ShowSpellDebug()
     local S = C_Secrets
-    local _, class = UnitClass("player")
+    local class = BR.GameContext.PLAYER_CLASS
     local version, build = GetBuildInfo()
     local lines = {
         string.format(

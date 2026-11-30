@@ -23,7 +23,7 @@ local function GetSpellTextureCached(spellID)
 end
 
 local function IsPlayerSpellCached(spellID)
-    return BR.StateHelpers.IsPlayerSpellCached(spellID)
+    return BR.GameContext.Spells.IsKnown(spellID)
 end
 
 local AuraField = BR.Secret.AuraField

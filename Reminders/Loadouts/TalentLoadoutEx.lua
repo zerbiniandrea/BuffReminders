@@ -21,7 +21,6 @@ local TalentLoadoutEx = {}
 
 local GetTime = GetTime
 local InCombatLockdown = InCombatLockdown
-local UnitClass = UnitClass
 local GetSpecialization = GetSpecialization
 local C_AddOns = C_AddOns
 local C_ClassTalents = C_ClassTalents
@@ -101,7 +100,7 @@ local function GetSpecTable()
     if not savedVariables then
         return nil
     end
-    local _, class = UnitClass("player")
+    local class = BR.GameContext.PLAYER_CLASS
     local specIndex = GetSpecialization and GetSpecialization()
     if not class or not specIndex then
         return nil

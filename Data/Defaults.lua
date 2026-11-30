@@ -7,7 +7,7 @@ local Spec = BR.Spec
 -- The default profile of the addon, exported as BR.defaults. Read it directly, not
 -- through a module alias.
 -- enabledBuffs holds only explicit user choices and ships empty. A buff declares its
--- default on its definition (`defaultEnabled = false`), and StateHelpers.IsBuffEnabled
+-- default on its definition (`defaultEnabled = false`), and `BR.Config.IsBuffEnabled`
 -- resolves it at read time, so a new off-by-default buff needs no migration.
 
 ---@alias BuffTrackingMode "all"|"my_buffs"|"personal"|"self_only"|"smart"

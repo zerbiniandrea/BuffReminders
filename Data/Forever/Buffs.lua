@@ -282,7 +282,7 @@ end
 
 ---@return boolean
 local function KnowsDemonicPact()
-    local IsKnown = BR.StateHelpers.IsPlayerSpellCached
+    local IsKnown = BR.GameContext.Spells.IsKnown
     return IsKnown(SOUL_LINK) and IsKnown(DEMONIC_PACT)
 end
 
@@ -291,7 +291,7 @@ end
 ---Next step of the sacrifice and Soul Link setup, nil when the setup is complete or does not apply.
 ---@return DemonSetupStep?
 local function DemonSetupStep()
-    local link = BR.StateHelpers.IsPlayerSpellCached(SOUL_LINK)
+    local link = BR.GameContext.Spells.IsKnown(SOUL_LINK)
     local pact = link and KnowsDemonicPact()
     local sacrificed = SacrificedDemon()
     if not sacrificed and (pact or not link) then
@@ -459,7 +459,7 @@ end
 ---@return number?
 local function HighestKnownSpell(spellIDs)
     for _, id in ipairs(spellIDs) do
-        if BR.StateHelpers.IsPlayerSpellCached(id) then
+        if BR.GameContext.Spells.IsKnown(id) then
             return id
         end
     end
@@ -497,7 +497,7 @@ end
 ---@return number? itemID
 local function SoulstoneInBags()
     for _, id in ipairs(SOULSTONE_ITEMS) do
-        if BR.StateHelpers.GetItemCountCached(id) > 0 then
+        if BR.GameContext.Items.Count(id) > 0 then
             return id
         end
     end
@@ -642,7 +642,7 @@ end
 ---@return number? itemID
 ---@return number? spellID rank 1 spell of the poison type
 local function PickPoison(column)
-    local GetItemCountCached = BR.StateHelpers.GetItemCountCached
+    local GetItemCountCached = BR.GameContext.Items.Count
     for _, entry in ipairs(PoisonList(column)) do
         local items = entry.enabled and POISON_ITEMS[entry.spellID]
         if items then
@@ -738,7 +738,7 @@ end
 ---@param stone WarlockStone
 ---@return number? itemID
 local function StoneInBags(stone)
-    local GetItemCountCached = BR.StateHelpers.GetItemCountCached
+    local GetItemCountCached = BR.GameContext.Items.Count
     for _, itemID in ipairs(stone.items) do
         if GetItemCountCached(itemID) > 0 then
             return itemID
@@ -1560,7 +1560,7 @@ end
 ---@param subclass number
 ---@return number
 local function AmmoCount(subclass)
-    local getCount = BR.StateHelpers.GetItemCountCached
+    local getCount = BR.GameContext.Items.Count
     local total = 0
     for _, itemID in ipairs(AMMO_BY_WEAPON[subclass]) do
         total = total + getCount(itemID)
@@ -1768,7 +1768,7 @@ do
     ---The highest usable scroll of the first stat that the player lacks and benefits from.
     ---@return number? itemID
     function PickScroll()
-        local getCount = BR.StateHelpers.GetItemCountCached
+        local getCount = BR.GameContext.Items.Count
         for _, stat in ipairs(SCROLLS) do
             local classes = stat.beneficiaries and BR.BuffBeneficiaries[stat.beneficiaries]
             if not classes or classes[playerClass] then
@@ -1902,8 +1902,7 @@ local function CanPlaceSleepingBag(isAuraRestricted)
     if GameContext.GetPlayerLevel() >= GameContext.GetMaxExpansionLevel() then
         return false
     end
-    return BR.StateHelpers.GetItemCountCached(SLEEPING_BAG.itemID) > 0
-        and BR.Reminders.IsItemOffCooldown(SLEEPING_BAG.itemID)
+    return BR.GameContext.Items.Count(SLEEPING_BAG.itemID) > 0 and BR.Reminders.IsItemOffCooldown(SLEEPING_BAG.itemID)
 end
 
 local CAMP = {
@@ -1990,7 +1989,7 @@ local function ComputeCampStage()
     -- IsUsableItem also answers false indoors, so a cached answer goes stale on the way out.
     local kitID
     for _, itemID in ipairs(CAMP.kits) do
-        if BR.StateHelpers.GetItemCountCached(itemID) > 0 and C_Item.IsUsableItem(itemID) then
+        if BR.GameContext.Items.Count(itemID) > 0 and C_Item.IsUsableItem(itemID) then
             kitID = itemID
             break
         end
@@ -2000,7 +1999,7 @@ local function ComputeCampStage()
     end
     -- A campfire alone gives no benefit: the benefits come from the features placed near it.
     for itemID in pairs(CAMP_FEATURE_CHOICES) do
-        if BR.StateHelpers.GetItemCountCached(itemID) > 0 then
+        if BR.GameContext.Items.Count(itemID) > 0 then
             return "camp", kitID
         end
     end
@@ -2054,7 +2053,7 @@ local function CampFeatureChoices()
     if CampStage() ~= "sit" then
         return campChoices
     end
-    local GetItemCount = BR.StateHelpers.GetItemCountCached
+    local GetItemCount = BR.GameContext.Items.Count
     local covered = 0
     for _, feature in ipairs(CAMP_FEATURES) do
         local conflictIDs = feature.conflict and feature.conflict.auraIDs or feature.conflictAuras

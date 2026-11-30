@@ -112,7 +112,7 @@ local function CreateBuffRow(
         -- The full column width right-aligns the trailing link and glyphs at the column edge.
         holderWidth = rowWidth,
         get = function()
-            return BR.StateHelpers.IsBuffEnabled(key)
+            return BR.Config.IsBuffEnabled(key)
         end,
         onChange = function(checked)
             BR.Config.Set("enabledBuffs." .. key, checked)

@@ -34,7 +34,7 @@ local type = type
 local mfloor = math.floor
 local wipe = wipe
 
-local _, playerClass = UnitClass("player")
+local playerClass = BR.GameContext.PLAYER_CLASS
 
 local Auras = {}
 

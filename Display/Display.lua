@@ -407,9 +407,7 @@ BR.CallbackRegistry:RegisterCallback("ProfileChanged", function()
     BuildLoadoutRulesArray()
 end)
 
-local IsBuffEnabled = function(key)
-    return BR.StateHelpers.IsBuffEnabled(key)
-end
+local IsBuffEnabled = BR.Config.IsBuffEnabled
 
 local defaults = BR.defaults
 
@@ -434,8 +432,7 @@ local eventFrame
 
 ---@type TestModeData?
 local testModeData = nil
----@type ClassName?
-local playerClass = nil -- Set once at init
+local playerClass = GameContext.PLAYER_CLASS
 
 -- Events set the dirty flag, and a throttled OnUpdate renders it.
 local dirty = false
@@ -739,9 +736,9 @@ local function SetCountText(frame, text, key)
     frame.count:SetText(text)
 end
 
-local FormatRemainingTime = BR.StateHelpers.FormatRemainingTime
-local FormatCountdownTime = BR.StateHelpers.FormatCountdownTime
-local IsCountdownEntry = BR.StateHelpers.IsCountdownEntry
+local FormatRemainingTime = BR.Reminders.FormatRemainingTime
+local FormatCountdownTime = BR.Reminders.FormatCountdownTime
+local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 
 local GetBuffIcons = BR.Icons.GetBuffIcons
 local ResolveFrameTexture = BR.Icons.ResolveFrameTexture
@@ -3574,9 +3571,6 @@ BR.Display.Update = UpdateDisplay
 BR.Display.ToggleTestMode = ToggleTestMode
 BR.Display.BuildCustomBuffArray = BuildCustomBuffArray
 BR.Display.BuildLoadoutRulesArray = BuildLoadoutRulesArray
-BR.Display.SetPlayerClass = function(class)
-    playerClass = class
-end
 BR.Display.ToggleLock = ToggleLock
 BR.Display.IsFrameLocked = IsFrameLocked
 BR.Display.SetFrameLocked = SetFrameLocked

@@ -20,7 +20,6 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
     end
     bootstrapFrame:UnregisterEvent("ADDON_LOADED")
 
-    BR.Display.SetPlayerClass((select(2, UnitClass("player"))))
     -- A database without profiles and global predates AceDB and starts fresh.
     local isFirstInstall = not BuffRemindersDB or (not BuffRemindersDB.profiles and not BuffRemindersDB.global)
     if not BuffRemindersDB then

@@ -11,13 +11,13 @@ end
 -- below its count.
 
 local L = BR.L
-local IsPlayerSpellCached = BR.StateHelpers.IsPlayerSpellCached
-local GetItemCountCached = BR.StateHelpers.GetItemCountCached
 local GameContext = BR.GameContext
+local IsPlayerSpellCached = GameContext.Spells.IsKnown
+local GetItemCountCached = GameContext.Items.Count
 
 local WINDOW_SECONDS = 15
 
-local _, playerClass = UnitClass("player")
+local playerClass = GameContext.PLAYER_CLASS
 
 ---@type ForeverReagent[]
 local PLAYER_REAGENTS = {}

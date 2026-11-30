@@ -4,7 +4,8 @@ local BR = ns
 
 -- What a click casts and on whom.
 
-local StateHelpers = BR.StateHelpers
+local AsSpellList = BR.GameContext.Spells.AsList
+local FirstOwnedItem = BR.GameContext.Items.FirstOwned
 local RaidCategory = BR.RaidCategory
 local GetMissingUnits = RaidCategory.GetMissingUnits
 local GetRenewTargets = RaidCategory.GetRenewTargets
@@ -70,7 +71,7 @@ end
 ---@param buff GroupBuff
 ---@return number?
 local function KnownRank(buff)
-    for _, id in ipairs(StateHelpers.AsSpellList(buff.spellID)) do
+    for _, id in ipairs(AsSpellList(buff.spellID)) do
         if IsPlayerSpellKnown(id) then
             return id
         end
@@ -430,7 +431,7 @@ function ClickActions.GetCustomItem(buff)
     if not items then
         return nil
     end
-    return StateHelpers.FirstOwnedItem(items, CustomItemMode(buff)) or StateHelpers.AsSpellList(items)[1]
+    return FirstOwnedItem(items, CustomItemMode(buff)) or AsSpellList(items)[1]
 end
 
 ClickActions.GetConsumableSpell = BR.ConsumableCategory.GetActiveSpell

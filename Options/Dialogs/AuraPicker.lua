@@ -54,7 +54,7 @@ local function FormatRemaining(aura)
     if not aura.expirationTime or aura.expirationTime <= 0 then
         return ""
     end
-    return BR.StateHelpers.FormatRemainingTime(aura.expirationTime - GetTime())
+    return BR.Reminders.FormatRemainingTime(aura.expirationTime - GetTime())
 end
 
 ---@param copied? boolean

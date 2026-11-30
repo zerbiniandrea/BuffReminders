@@ -9,7 +9,7 @@ local GetContentType = GameContext.GetContentType
 local IsAlone = GameContext.IsAlone
 local BuffTargets = BR.BuffTargets
 
-local _, playerClass = UnitClass("player")
+local playerClass = GameContext.PLAYER_CLASS
 
 ---@alias TrackingScope { show: boolean, playerOnly: boolean }
 

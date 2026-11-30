@@ -10,7 +10,7 @@ end
 -- cast, kept per character, else the first known spell of BR.TRACKING_SPELLS.
 -- Only the spells that defaults.trackingSpells allows count.
 
-local IsPlayerSpellCached = BR.StateHelpers.IsPlayerSpellCached
+local IsPlayerSpellCached = BR.GameContext.Spells.IsKnown
 local IsContentChoiceAllowed = BR.Visibility.IsContentChoiceAllowed
 local Plain = BR.Secret.Plain
 

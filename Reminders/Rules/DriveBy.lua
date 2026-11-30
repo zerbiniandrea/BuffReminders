@@ -12,8 +12,8 @@ end
 
 local L = BR.L
 local GameContext = BR.GameContext
-local StateHelpers = BR.StateHelpers
-local IsBuffEnabled = StateHelpers.IsBuffEnabled
+local IsBuffEnabled = BR.Config.IsBuffEnabled
+local AsSpellList = GameContext.Spells.AsList
 local Plain = BR.Secret.Plain
 local AuraField = BR.Secret.AuraField
 local BuffBeneficiaries = BR.BuffBeneficiaries
@@ -25,12 +25,12 @@ local RANK_LEVELS = BR.SPELL_RANKS.levels
 local FitRank = BR.Ranks.Fit
 local FEATURE_KEY = "driveByBuffs"
 
-local _, playerClass = UnitClass("player")
+local playerClass = GameContext.PLAYER_CLASS
 
 ---@param spellIDs SpellID?
 ---@return boolean
 local function HasRankLevels(spellIDs)
-    for _, id in ipairs(StateHelpers.AsSpellList(spellIDs)) do
+    for _, id in ipairs(AsSpellList(spellIDs)) do
         if RANK_LEVELS[id] then
             return true
         end
@@ -150,7 +150,7 @@ end
 ---@param buff RaidBuff
 ---@return boolean
 local function TargetCanTake(buff)
-    return not TargetHasAura(StateHelpers.AsSpellList(buff.spellID)) and not TargetBlocked(buff.castBlocked)
+    return not TargetHasAura(AsSpellList(buff.spellID)) and not TargetBlocked(buff.castBlocked)
 end
 
 ---A ChoiceRead of the target. A choice with no rank for the target level reads as blocked.
@@ -199,7 +199,7 @@ local function Pick()
                 spellID = FitRank(choice.spellIDs, current.level)
             end
         elseif TargetBenefits(buff.key, current.class) and TargetCanTake(buff) then
-            spellID = FitRank(StateHelpers.AsSpellList(buff.spellID), current.level)
+            spellID = FitRank(AsSpellList(buff.spellID), current.level)
         end
         if spellID then
             return spellID
@@ -213,7 +213,7 @@ end
 local rankLists = {}
 for _, buff in ipairs(candidates) do
     local ranks = {}
-    for _, id in ipairs(StateHelpers.AsSpellList(buff.spellID)) do
+    for _, id in ipairs(AsSpellList(buff.spellID)) do
         if RANK_LEVELS[id] then
             ranks[#ranks + 1] = id
         end

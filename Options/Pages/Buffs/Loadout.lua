@@ -84,7 +84,7 @@ local function FillRowBody(body, key, rule, onEdit, onDelete)
         label = "",
         holderWidth = 18,
         get = function()
-            return BR.StateHelpers.IsBuffEnabled(key)
+            return BR.Config.IsBuffEnabled(key)
         end,
         onChange = function(checked)
             BR.Config.Set("enabledBuffs." .. key, checked)

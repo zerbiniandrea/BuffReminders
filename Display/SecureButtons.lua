@@ -14,7 +14,7 @@ local floor, max = math.floor, math.max
 local tsort = table.sort
 local wipe = wipe
 
-local _, playerClass = UnitClass("player")
+local playerClass = BR.GameContext.PLAYER_CLASS
 local GetCategorySettings = BR.Helpers.GetCategorySettings
 local IsCategorySplit = BR.Helpers.IsCategorySplit
 local GetCategorySetting = BR.Config.GetCategorySetting
@@ -23,7 +23,7 @@ local ChatRequest = BR.ChatRequest
 
 local GetTime = GetTime
 local Plain = BR.Secret.Plain
-local IsCountdownEntry = BR.StateHelpers.IsCountdownEntry
+local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 local ClickActions = BR.ClickActions
 local GetActiveConsumableSpell = ClickActions.GetConsumableSpell
 local GetCastableSpell = ClickActions.GetCastableSpell

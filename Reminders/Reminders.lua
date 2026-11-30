@@ -41,15 +41,11 @@ local FMT_MINUTES = BR.L["Overlay.MinutesFormat"]
 local FMT_LESS_THAN_ONE = BR.L["Overlay.LessThanOneMinute"]
 local FMT_SECONDS = BR.L["Overlay.SecondsFormat"]
 
-local BUFF_TABLES = BR.BuffData.buffTables
-
 local TargetMemory = BR.TargetMemory
 local GameContext = BR.GameContext
 local AsSpellList = GameContext.Spells.AsList
 local IsPlayerSpellCached = GameContext.Spells.IsKnown
 local KnowsAnySpell = GameContext.Spells.KnowsAny
-local FirstOwnedItem = GameContext.Items.FirstOwned
-local GetItemCountCached = GameContext.Items.Count
 local Roster = GameContext.Roster
 local RosterSnapshot = Roster.Snapshot
 local currentValidUnits = Roster.GetValidUnits()
@@ -62,6 +58,8 @@ local IsInCompetitivePvP = GameContext.IsInCompetitivePvP
 local IsAlone = GameContext.IsAlone
 local GetPlayerSpecId = GameContext.GetPlayerSpecId
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
+local GetBuffSettingKey = BR.Config.GetBuffSettingKey
+local IsBuffEnabled = BR.Config.IsBuffEnabled
 
 -- ============================================================================
 -- MODULE STATE
@@ -75,8 +73,7 @@ local Reminders = {
     lastUpdate = 0,
 }
 
--- Player class is constant for the session
-local _, playerClass = UnitClass("player")
+local playerClass = GameContext.PLAYER_CLASS
 
 ---@alias SnoozeScope "reminder"|"category"|"all"
 
@@ -233,45 +230,6 @@ local function FormatCountdownTime(seconds)
     else
         return format(FMT_SECONDS, ceil(seconds))
     end
-end
-
----Get the effective setting key for a buff (groupId if present, otherwise individual key)
----@param buff BuffDef
----@return string
-local function GetBuffSettingKey(buff)
-    return buff.groupId or buff.key
-end
-
--- Ship defaults of opt-in buffs, keyed by setting key. A buff absent here ships enabled.
--- The default resolves at read time, because a profile created after install never
--- runs migrations.
----@type table<string, boolean>|nil
-local defaultEnabledByKey = nil
-local function GetDefaultEnabledLookup()
-    local lookup = defaultEnabledByKey
-    if not lookup then
-        lookup = {}
-        for _, category in pairs(BUFF_TABLES) do
-            for _, buff in ipairs(category) do
-                if buff.defaultEnabled == false then
-                    lookup[buff.groupId or buff.key] = false
-                end
-            end
-        end
-        defaultEnabledByKey = lookup
-    end
-    return lookup
-end
-
----Whether a buff is enabled. An explicit user choice wins over the defaultEnabled of the buff def.
----@param key string setting key (groupId or individual key)
----@return boolean
-local function IsBuffEnabled(key)
-    local stored = BR.profile.enabledBuffs[key]
-    if stored ~= nil then
-        return stored
-    end
-    return GetDefaultEnabledLookup()[key] ~= false
 end
 
 ---How the caller detects the buff. glow: the action bar glow stands in for an unreadable aura.
@@ -933,22 +891,14 @@ Reminders.IsSpellUsable = GameContext.Spells.IsUsable
 
 Reminders.IsItemOffCooldown = GameContext.Items.IsOffCooldown
 
--- Utility functions the display layer uses.
-BR.StateHelpers = {
-    FormatRemainingTime = FormatRemainingTime,
-    FormatCountdownTime = FormatCountdownTime,
-    ---A countdown entry only reports progress toward a goal, so its click has nothing to do.
-    ---@param entry ReminderEntry
-    ---@return boolean
-    IsCountdownEntry = function(entry)
-        return entry.countdownExpirationTime ~= nil
-    end,
-    GetBuffSettingKey = GetBuffSettingKey,
-    IsBuffEnabled = IsBuffEnabled,
-    IsPlayerSpellCached = IsPlayerSpellCached,
-    GetItemCountCached = GetItemCountCached,
-    FirstOwnedItem = FirstOwnedItem,
-    AsSpellList = AsSpellList,
-}
+Reminders.FormatRemainingTime = FormatRemainingTime
+Reminders.FormatCountdownTime = FormatCountdownTime
+
+---A countdown entry only reports progress toward a goal, so its click has nothing to do.
+---@param entry ReminderEntry
+---@return boolean
+function Reminders.IsCountdownEntry(entry)
+    return entry.countdownExpirationTime ~= nil
+end
 
 BR.Reminders = Reminders

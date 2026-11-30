@@ -4,7 +4,7 @@ local BR = ns
 
 -- Cached stance and shapeshift facts of the player.
 
-local _, playerClass = UnitClass("player")
+local playerClass = BR.GameContext.PLAYER_CLASS
 
 local Stances = {}
 
