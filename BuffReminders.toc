@@ -99,11 +99,13 @@ Context\Ranks.lua
 Reminders\Rules\DriveBy.lua
 Reminders\Rules\Tracking.lua
 Reminders\Rules\Reagents.lua
+UI\ZoneAxes.lua
 UI\Components.lua
 UI\Glow.lua
 Display\Icons.lua
 Display\Fonts.lua
 Display\Pixels.lua
+Display\TextAnchors.lua
 Display\Display.lua
 Core\Settings\ImportExport.lua
 Display\Movers.lua

@@ -253,7 +253,7 @@ local function BuildOverlays(ctx, layout)
         return val == 0 and L["Options.Auto"] or (val .. "px")
     end
 
-    ---@param item string
+    ---@param item TextItem
     ---@param label string
     ---@param off? TextOffToggle
     local function TextItemRow(item, label, off)

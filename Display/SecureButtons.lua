@@ -1255,7 +1255,7 @@ local BADGE_COLORS = {
     [L["Badge.Cauldron"]] = { r = 0.4, g = 0.7, b = 1 },
 }
 
----@param item string? A BR.TextPositions.SizedItems key, or nil for the shared base
+---@param item TextItem?
 ---@return number fontSize Screen pixels
 local function ComputeConsumableFontSize(item)
     return BR.TextPositions.GetSizePixels(item)

@@ -1862,17 +1862,16 @@ end
 -- ============================================================================
 -- ZONE PICKER (vertical + alignment dropdowns)
 -- ============================================================================
--- BR.TextPositions.ToVA and FromVA convert between the two dropdown axes and a zone string.
 
 ---@class ZonePickerConfig
 ---@field label string
 ---@field labelWidth? number
 ---@field verticalWidth? number
 ---@field alignWidth? number
----@field get fun(): string Zone name
+---@field get fun(): TextZone
 ---@field enabled? fun(): boolean
 ---@field disabledReason? string|fun(): string Hover text while `enabled` returns false
----@field onChange fun(zone: string)
+---@field onChange fun(zone: TextZone)
 ---@field off? TextOffToggle Adds "Off" as the first position
 
 ---@class TextOffToggle
@@ -1884,14 +1883,14 @@ end
 local ZONE_PICKER_DD_PADDING = 10
 
 local ZONE_PICKER_VERTICAL_OPTIONS = {}
-for _, opt in ipairs(BR.TextPositions.VERTICAL_OPTIONS) do
+for _, opt in ipairs(BR.ZoneAxes.VERTICAL_OPTIONS) do
     ZONE_PICKER_VERTICAL_OPTIONS[#ZONE_PICKER_VERTICAL_OPTIONS + 1] = {
         value = opt.value,
         label = BR.L[opt.labelKey],
     }
 end
 local ZONE_PICKER_ALIGN_OPTIONS = {}
-for _, opt in ipairs(BR.TextPositions.ALIGN_OPTIONS) do
+for _, opt in ipairs(BR.ZoneAxes.ALIGN_OPTIONS) do
     ZONE_PICKER_ALIGN_OPTIONS[#ZONE_PICKER_ALIGN_OPTIONS + 1] = {
         value = opt.value,
         label = BR.L[opt.labelKey],
@@ -1946,7 +1945,7 @@ function Components.ZonePicker(parent, config)
             if isOff() then
                 return "OFF"
             end
-            local v = BR.TextPositions.ToVA(currentZone())
+            local v = BR.ZoneAxes.ToVA(currentZone())
             return v
         end,
         enabled = config.enabled,
@@ -1960,9 +1959,9 @@ function Components.ZonePicker(parent, config)
             if off and wasOff then
                 off.set(false)
             end
-            local _, a = BR.TextPositions.ToVA(currentZone())
+            local _, a = BR.ZoneAxes.ToVA(currentZone())
             if config.onChange then
-                config.onChange(BR.TextPositions.FromVA(v, a))
+                config.onChange(BR.ZoneAxes.FromVA(v, a))
             end
             if wasOff then
                 Components.RefreshAll()
@@ -1977,14 +1976,14 @@ function Components.ZonePicker(parent, config)
         width = A_W,
         options = ZONE_PICKER_ALIGN_OPTIONS,
         get = function()
-            local _, a = BR.TextPositions.ToVA(currentZone())
+            local _, a = BR.ZoneAxes.ToVA(currentZone())
             return a
         end,
         enabled = config.enabled,
         onChange = function(a)
-            local v = BR.TextPositions.ToVA(currentZone())
+            local v = BR.ZoneAxes.ToVA(currentZone())
             if config.onChange then
-                config.onChange(BR.TextPositions.FromVA(v, a))
+                config.onChange(BR.ZoneAxes.FromVA(v, a))
             end
         end,
     })

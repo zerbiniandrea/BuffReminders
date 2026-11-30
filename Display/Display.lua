@@ -129,8 +129,8 @@ local BR = ns
 ---@field battleShoutSeconds? number Seconds before the end of Battle Shout when its reminder warns
 ---@field mageArmors? table<string, table<string, boolean>> Content row -> the armor that the icon shows and the click
 ---casts, at most one (WoW Forever)
----@field textPositions? table<string, {zone: string, offsetX: number, offsetY: number}>
----@field textSizes? table<string, number> Screen pixels
+---@field textPositions? table<TextItem, {zone: TextZone?, offsetX: number?, offsetY: number?}>
+---@field textSizes? table<TextItem, number> Screen pixels
 
 ---@class CategorySetting
 ---@field position CategoryPosition
@@ -1319,7 +1319,7 @@ local function CreateBuffFrame(buff, category)
     frame.count = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
     do
         local cz, cx, cy = BR.TextPositions.Get("count")
-        BR.TextPositions.Apply(frame.count, frame, cz, cx, cy)
+        BR.TextAnchors.Apply(frame.count, frame, cz, cx, cy)
     end
     frame.count:SetTextColor(textColor[1], textColor[2], textColor[3], textAlpha)
     ApplyFont(frame.count, catSettings.countTextSize)
@@ -1327,7 +1327,7 @@ local function CreateBuffFrame(buff, category)
     frame.stackCount = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     do
         local sz, sx, sy = BR.TextPositions.Get("stackCount")
-        BR.TextPositions.Apply(frame.stackCount, frame, sz, sx, sy)
+        BR.TextAnchors.Apply(frame.stackCount, frame, sz, sx, sy)
     end
     frame.stackCount:Hide()
 
@@ -1339,7 +1339,7 @@ local function CreateBuffFrame(buff, category)
         frame.buffText = frame:CreateFontString(nil, "OVERLAY")
         local raidCs = db.categorySettings and db.categorySettings.raid
         local bz, bx, by = BR.TextPositions.Get("buffReminder")
-        BR.TextPositions.Apply(frame.buffText, frame, bz, bx, by)
+        BR.TextAnchors.Apply(frame.buffText, frame, bz, bx, by)
         ApplyFont(frame.buffText, (db.defaults and db.defaults.captionTextSize) or CODE_DEFAULTS.captionTextSize)
         frame.buffText:SetTextColor(textColor[1], textColor[2], textColor[3], textAlpha)
         frame.buffText:SetText(L["Overlay.Buff"])
@@ -1356,7 +1356,7 @@ local function CreateBuffFrame(buff, category)
         frame.subLabel:SetJustifyH("CENTER")
         frame.subLabel:SetWidth(iconWidth * SUBLABEL_WIDTH_FACTOR)
         local lz, lx, ly = BR.TextPositions.Get("buffReminder")
-        BR.TextPositions.Apply(frame.subLabel, frame, lz, lx, ly)
+        BR.TextAnchors.Apply(frame.subLabel, frame, lz, lx, ly)
         ApplyFont(frame.subLabel, (db.defaults and db.defaults.captionTextSize) or CODE_DEFAULTS.captionTextSize)
         frame.subLabel:SetTextColor(textColor[1], textColor[2], textColor[3], textAlpha)
         frame.subLabel:Hide()
@@ -1408,7 +1408,7 @@ local function GetOrCreateExtraFrame(frame, index)
     extra.stackCount = extra:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     do
         local sz, sx, sy = BR.TextPositions.Get("stackCount")
-        BR.TextPositions.Apply(extra.stackCount, extra, sz, sx, sy)
+        BR.TextAnchors.Apply(extra.stackCount, extra, sz, sx, sy)
     end
     extra.stackCount:Hide()
 
@@ -1418,7 +1418,7 @@ local function GetOrCreateExtraFrame(frame, index)
     extra.count = extra:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
     do
         local cz, cx, cy = BR.TextPositions.Get("count")
-        BR.TextPositions.Apply(extra.count, extra, cz, cx, cy)
+        BR.TextAnchors.Apply(extra.count, extra, cz, cx, cy)
     end
     extra.count:SetTextColor(textColor[1], textColor[2], textColor[3], textAlpha)
     ApplyFont(extra.count, catSettings.countTextSize)
@@ -1946,7 +1946,7 @@ local function ApplyConsumableOverlays(frame, item, iconSize)
         end
         do
             local sz, sx, sy = BR.TextPositions.Get("statLabel")
-            BR.TextPositions.Apply(frame.statLabel, frame, sz, sx, sy)
+            BR.TextAnchors.Apply(frame.statLabel, frame, sz, sx, sy)
         end
         ApplyFont(frame.statLabel, BR.SecureButtons.ComputeConsumableFontSize("statLabel"))
         frame.statLabel:SetTextColor(1, 1, 1, 1)
@@ -1982,7 +1982,7 @@ local function ApplyConsumableOverlays(frame, item, iconSize)
             end
             do
                 local bz, bx, by = BR.TextPositions.Get("badge")
-                BR.TextPositions.Apply(frame.badgeLabel, frame, bz, bx, by)
+                BR.TextAnchors.Apply(frame.badgeLabel, frame, bz, bx, by)
             end
             ApplyFont(frame.badgeLabel, BR.SecureButtons.ComputeConsumableFontSize("badge"))
             frame.badgeLabel:SetTextColor(bc.r, bc.g, bc.b, 1)
@@ -2485,7 +2485,7 @@ local function UpdatePetLabels(frame, petAction)
     local nameSize = size
     local familySize = size * 0.85
     ApplyFont(frame._br_pet_name_text, nameSize)
-    BR.TextPositions.Apply(frame._br_pet_name_text, frame, zone, offX, offY)
+    BR.TextAnchors.Apply(frame._br_pet_name_text, frame, zone, offX, offY)
     frame._br_pet_name_text:SetText(petAction.label or "")
     frame._br_pet_name_text:SetTextColor(1, 1, 1)
     frame._br_pet_name_text:Show()
@@ -3347,11 +3347,11 @@ local function UpdateVisuals()
 
         do
             local cz, cx, cy = BR.TextPositions.Get("count")
-            BR.TextPositions.Apply(frame.count, frame, cz, cx, cy)
+            BR.TextAnchors.Apply(frame.count, frame, cz, cx, cy)
         end
         if frame.stackCount then
             local sz, sx, sy = BR.TextPositions.Get("stackCount")
-            BR.TextPositions.Apply(frame.stackCount, frame, sz, sx, sy)
+            BR.TextAnchors.Apply(frame.stackCount, frame, sz, sx, sy)
         end
 
         local tc = catSettings.textColor or { 1, 1, 1 }
@@ -3365,12 +3365,12 @@ local function UpdateVisuals()
             if frame.statLabel then
                 ApplyFont(frame.statLabel, BR.SecureButtons.ComputeConsumableFontSize("statLabel"))
                 local sz, sx, sy = BR.TextPositions.Get("statLabel")
-                BR.TextPositions.Apply(frame.statLabel, frame, sz, sx, sy)
+                BR.TextAnchors.Apply(frame.statLabel, frame, sz, sx, sy)
             end
             if frame.badgeLabel then
                 ApplyFont(frame.badgeLabel, BR.SecureButtons.ComputeConsumableFontSize("badge"))
                 local bz, bx, by = BR.TextPositions.Get("badge")
-                BR.TextPositions.Apply(frame.badgeLabel, frame, bz, bx, by)
+                BR.TextAnchors.Apply(frame.badgeLabel, frame, bz, bx, by)
             end
             if frame.qualityIcon then
                 local qOffset = (frame._br_borderInset or 0) - floor(artSize * 0.125)
@@ -3387,7 +3387,7 @@ local function UpdateVisuals()
             )
             frame.buffText:SetTextColor(tc[1], tc[2], tc[3], ta)
             local bz, bx, by = BR.TextPositions.Get("buffReminder")
-            BR.TextPositions.Apply(frame.buffText, frame, bz, bx, by)
+            BR.TextAnchors.Apply(frame.buffText, frame, bz, bx, by)
             frame.buffText:SetShown(frame.buffCategory == "raid" and ShouldShowBuffText())
         end
         if frame.subLabel then
@@ -3398,7 +3398,7 @@ local function UpdateVisuals()
             frame.subLabel:SetTextColor(tc[1], tc[2], tc[3], ta)
             frame.subLabel:SetWidth(width * SUBLABEL_WIDTH_FACTOR)
             local lz, lx, ly = BR.TextPositions.Get("buffReminder")
-            BR.TextPositions.Apply(frame.subLabel, frame, lz, lx, ly)
+            BR.TextAnchors.Apply(frame.subLabel, frame, lz, lx, ly)
         end
 
         ApplyBuffFrameMouse(frame, frame.buffCategory)
@@ -3414,9 +3414,9 @@ local function UpdateVisuals()
                 UpdateIconStyling(extra, catSettings)
                 do
                     local sz, sx, sy = BR.TextPositions.Get("stackCount")
-                    BR.TextPositions.Apply(extra.stackCount, extra, sz, sx, sy)
+                    BR.TextAnchors.Apply(extra.stackCount, extra, sz, sx, sy)
                     local cz, cx, cy = BR.TextPositions.Get("count")
-                    BR.TextPositions.Apply(extra.count, extra, cz, cx, cy)
+                    BR.TextAnchors.Apply(extra.count, extra, cz, cx, cy)
                 end
                 extra:SetAlpha(catSettings.iconAlpha or 1)
             end
