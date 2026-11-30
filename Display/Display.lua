@@ -3053,11 +3053,32 @@ local function GetBuffDisplayName(key)
     return key
 end
 
+---Masque and the glow pool hold a frame and its extras until this call.
+---@param frame BuffFrame
+local function ReleaseBuffFrame(frame)
+    if frame._br_countdown_onupdate then
+        frame:SetScript("OnUpdate", nil)
+        frame._br_countdown_onupdate = nil
+    end
+    ApplyCountdownSweep(frame, nil)
+    SetExpirationGlow(frame, false)
+    if masqueGroup then
+        masqueGroup:RemoveButton(frame)
+    end
+    for _, extra in ipairs(frame.extraFrames or {}) do
+        SetExpirationGlow(extra, false)
+        if masqueGroup then
+            masqueGroup:RemoveButton(extra)
+        end
+    end
+end
+
 ---Remove the frame of a custom buff that the user deletes at runtime.
 ---@param key string
 local function RemoveCustomBuffFrame(key)
     local frame = buffFrames[key]
     if frame then
+        ReleaseBuffFrame(frame)
         -- Unregister the state driver before the hide.
         if frame.clickOverlay and not InCombatLockdown() then
             UnregisterStateDriver(frame.clickOverlay, "visibility")
@@ -3144,6 +3165,7 @@ end
 local function RemoveLoadoutRuleFrame(key)
     local frame = buffFrames[key]
     if frame then
+        ReleaseBuffFrame(frame)
         frame:Hide()
         frame:SetParent(nil)
         UnregisterBuffFrame(key)
