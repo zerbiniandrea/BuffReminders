@@ -336,7 +336,7 @@ CallbackRegistry:GenerateCallbackEvents({
     "ProfileChanged", -- The profile data was switched, copied, reset or imported
     "CustomBuffsChanged", -- A custom buff entry was added, edited or deleted: (path)
     "LoadoutRulesChanged", -- A loadout rule entry was added, edited or deleted: (path)
-    "BuffListsChanged", -- A user buff list was rebuilt after an edit: (list, key?)
+    "BuffListsChanged", -- A user buff list was rebuilt: (list, key?)
     "DisplayRefresh", -- The display needs a full refresh
     "VisualsRefresh", -- Size, zoom or border changed
     "LayoutRefresh", -- Spacing or direction changed

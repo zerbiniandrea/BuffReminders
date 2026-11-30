@@ -3431,13 +3431,32 @@ local function RefreshDisplay()
 end
 CallbackRegistry:RegisterCallback("DisplayRefresh", RefreshDisplay)
 
+---The keys of the existing frames join the list keys, so a removed entry loses its frame.
+---@param list UserBuffList
+local function SyncUserBuffList(list)
+    local sync = list == "custom" and SyncCustomBuff or SyncLoadoutRule
+    local keys = {}
+    for key in pairs(buffFramesByCategory[list] or {}) do
+        keys[key] = true
+    end
+    for _, buff in ipairs(BUFF_TABLES[list]) do
+        keys[buff.key] = true
+    end
+    for key in pairs(keys) do
+        sync(key)
+    end
+end
+
+---@param list UserBuffList
+---@param key? string The entry that changed. Without it, the whole list changed.
 CallbackRegistry:RegisterCallback("BuffListsChanged", function(_, list, key)
     if key and list == "custom" then
         SyncCustomBuff(key)
     elseif key then
         SyncLoadoutRule(key)
+    else
+        SyncUserBuffList(list)
     end
-    RefreshDisplay()
 end)
 
 CallbackRegistry:RegisterCallback("VisibilityRefresh", function()

@@ -64,6 +64,7 @@ local function ApplyEdit(list, path)
         UserBuffs.RebuildLoadout()
     end
     CallbackRegistry:TriggerEvent("BuffListsChanged", list, key)
+    CallbackRegistry:TriggerEvent("DisplayRefresh")
 end
 
 CallbackRegistry:RegisterCallback("CustomBuffsChanged", function(_, path)
@@ -77,6 +78,8 @@ end)
 CallbackRegistry:RegisterCallback("ProfileChanged", function()
     UserBuffs.RebuildCustom()
     UserBuffs.RebuildLoadout()
+    CallbackRegistry:TriggerEvent("BuffListsChanged", "custom")
+    CallbackRegistry:TriggerEvent("BuffListsChanged", "loadout")
 end)
 
 BR.UserBuffs = UserBuffs
