@@ -664,7 +664,7 @@ local function RefreshCategory(category, handler)
 end
 
 ---@param refreshMode? RefreshMode
-function Reminders.Refresh(refreshMode)
+local function Refresh(refreshMode)
     local db = BR.profile
     if not db then
         return
@@ -826,7 +826,7 @@ function Reminders.Compute(refreshMode)
     refreshMode = refreshMode or "full"
     Reminders.hideReason = Reminders.GetHideAllReason(BR.profile)
     if not Reminders.hideReason then
-        Reminders.Refresh(refreshMode)
+        Refresh(refreshMode)
     end
     BR.CallbackRegistry:TriggerEvent("StateChanged", refreshMode)
 end

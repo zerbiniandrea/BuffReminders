@@ -29,8 +29,9 @@ local function PrintRuneDebug()
     line("HasOffHandWeapon =", tostring(hasOH), "| HasShield =", tostring(BR.GameContext.Equipment.HasShield()))
     line("IsRestricted =", tostring(BR.Reminders.IsRestricted()), "(checks are suppressed when true)")
 
-    -- The visibility lines below read the entries of a fresh refresh.
-    BR.Reminders.Refresh("full")
+    -- The visibility lines below read the entries of a fresh compute.
+    BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
+    line("hideReason =", tostring(BR.Reminders.hideReason), "(the entries stay stale while it is set)")
 
     local runeByEnchant = {}
     for _, rune in ipairs(BR.BuffData.dkRuneforges) do

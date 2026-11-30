@@ -63,7 +63,7 @@ local function UpdateAuraEventRegistration()
     end
 end
 
--- One armed timer for the next time-driven display change that Reminders.Refresh computes,
+-- One armed timer for the next time-driven display change that the compute finds,
 -- for example a minute tick of a text, a threshold crossing, or a weapon enchant expiry.
 local nextChangeTimer, nextChangeAt
 local function ArmNextChangeTimer(refreshMode)
