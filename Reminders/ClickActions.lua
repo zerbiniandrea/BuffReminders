@@ -17,6 +17,8 @@ local CastRange = Roster.CastRange
 local GetRaidSubgroups = Roster.GetRaidSubgroups
 local Plain = BR.Secret.Plain
 local IsInRaid = IsInRaid
+local IsSpellKnown = C_SpellBook.IsSpellKnown
+local IsPlayerSpellKnown = BR.GameContext.Spells.IsKnown
 local pairs = pairs
 local wipe = wipe
 
@@ -57,12 +59,19 @@ local function ValidUnitOfRole(role)
     return nil
 end
 
+---@param ranks GroupCastRank[]
+---@return number?
+local function GroupRank(ranks)
+    local groupRank = BR.Ranks and BR.Ranks.GroupRank
+    return groupRank and groupRank(ranks)
+end
+
 ---The first rank of the buff that the player knows. The ranks share one range.
 ---@param buff GroupBuff
 ---@return number?
 local function KnownRank(buff)
     for _, id in ipairs(StateHelpers.AsSpellList(buff.spellID)) do
-        if StateHelpers.IsPlayerSpellCached(id) then
+        if IsPlayerSpellKnown(id) then
             return id
         end
     end
@@ -371,7 +380,7 @@ function ClickActions.GetGroupCast(buff)
         then
             return nil
         end
-        local spellID = choice.groupCast and BR.Ranks.GroupRank(choice.groupCast)
+        local spellID = choice.groupCast and GroupRank(choice.groupCast)
         if not spellID then
             return nil
         end
@@ -381,7 +390,7 @@ function ClickActions.GetGroupCast(buff)
     if #missingUnits + (renew and #renew.units or 0) < minCount then
         return nil
     end
-    local spellID = buff.groupCast and BR.Ranks.GroupRank(buff.groupCast)
+    local spellID = buff.groupCast and GroupRank(buff.groupCast)
     if not spellID then
         return nil
     end
@@ -429,5 +438,103 @@ function ClickActions.GetCustomItem(buff)
 end
 
 ClickActions.GetConsumableSpell = BR.ConsumableCategory.GetActiveSpell
+
+---@param spellIDs number|number[]|nil
+---@return number?
+local function GetCastableSpellID(spellIDs)
+    if spellIDs == nil then
+        return nil
+    end
+    if type(spellIDs) ~= "table" then
+        return IsSpellKnown(spellIDs) and spellIDs or nil
+    end
+    for _, id in ipairs(spellIDs) do
+        if IsSpellKnown(id) then
+            return id
+        end
+    end
+    return nil
+end
+
+---The spell that a click on the buff casts.
+---@param buff BuffDef
+---@return number?
+function ClickActions.GetCastableSpell(buff)
+    if buff.excludeSpellIDs and GetCastableSpellID(buff.excludeSpellIDs) then
+        return nil
+    end
+    if buff.requiresSpellID and not GetCastableSpellID(buff.requiresSpellID) then
+        return nil
+    end
+    if buff.requireSpecId then
+        local specId = BR.GameContext.GetPlayerSpecId()
+        if specId and specId ~= buff.requireSpecId then
+            return nil
+        end
+    end
+    -- Prefer the role spell so the cast matches the icon the player sees.
+    if not buff.castSpellID and buff.icons and buff.icons.byRole then
+        local role = BR.GameContext.GetPlayerRole()
+        local roleSpell = role and buff.icons.byRole[role]
+        if roleSpell and IsSpellKnown(roleSpell) then
+            return roleSpell
+        end
+    end
+    return GetCastableSpellID(buff.castSpellID or buff.spellID)
+end
+
+---The known spell that a click on the custom buff casts. A caller resolves macro and item actions first.
+---@param buff CustomBuff
+---@return number?
+function ClickActions.GetCustomSpell(buff)
+    if buff.clickAction == "spell" then
+        if buff.castSpellID and IsSpellKnown(buff.castSpellID) then
+            return buff.castSpellID
+        end
+        return nil
+    end
+    local spellID = buff.spellID
+    if type(spellID) == "table" then
+        spellID = spellID[1]
+    end
+    if spellID and IsSpellKnown(spellID) then
+        return spellID
+    end
+    return nil
+end
+
+---The rank that the level of the unit accepts, else the highest known rank.
+---@param ranks number[] Highest rank first
+---@param unit string
+---@return number?
+function ClickActions.FitRank(ranks, unit)
+    local fit = BR.Ranks and BR.Ranks.Fit
+    local rank = fit and fit(ranks, Plain(UnitLevel(unit)) or -1)
+    if rank then
+        return rank
+    end
+    for _, id in ipairs(ranks) do
+        if IsPlayerSpellKnown(id) then
+            return id
+        end
+    end
+    return nil
+end
+
+---Only for a buff with groupCast.
+---@param buff RaidBuff
+---@return number?
+function ClickActions.GetGroupRank(buff)
+    return GroupRank(buff.groupCast)
+end
+
+local FEL_DOMINATION_ID = BR.BuffData.petSpells.felDomination
+ClickActions.FEL_DOMINATION_ID = FEL_DOMINATION_ID
+
+---Whether a pet summon casts Fel Domination first.
+---@return boolean?
+function ClickActions.UsesFelDomination()
+    return (BR.profile.defaults or {}).useFelDomination and IsSpellKnown(FEL_DOMINATION_ID)
+end
 
 BR.ClickActions = ClickActions

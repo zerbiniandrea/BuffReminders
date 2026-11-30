@@ -22,11 +22,11 @@ local GetCategorySetting = BR.Config.GetCategorySetting
 local ChatRequest = BR.ChatRequest
 
 local GetTime = GetTime
-local IsSpellKnown = C_SpellBook.IsSpellKnown
 local Plain = BR.Secret.Plain
 local IsCountdownEntry = BR.StateHelpers.IsCountdownEntry
 local ClickActions = BR.ClickActions
 local GetActiveConsumableSpell = ClickActions.GetConsumableSpell
+local GetCastableSpell = ClickActions.GetCastableSpell
 local SubIcons = BR.SubIcons
 local Pixels = BR.Pixels
 
@@ -40,26 +40,6 @@ end
 -- SPELL HELPERS
 -- ============================================================================
 
----Given one or more spell IDs, return the first that the player knows.
----@param spellIDs number|number[]|nil
----@return number?
-local function GetCastableSpellID(spellIDs)
-    if spellIDs == nil then
-        return nil
-    end
-    if type(spellIDs) ~= "table" then
-        return IsSpellKnown(spellIDs) and spellIDs or nil
-    end
-    for _, id in ipairs(spellIDs) do
-        if IsSpellKnown(id) then
-            return id
-        end
-    end
-    return nil
-end
-
-local FEL_DOMINATION_ID = BR.BuffData.petSpells.felDomination
-
 -- Spell names never change once the client resolves them. An unresolved name at
 -- login is not cached, so the next display cycle retries it.
 local felDomMacroCache = {}
@@ -69,7 +49,7 @@ local function GetFelDomPetMacro(petSpell)
     if cached then
         return cached
     end
-    local felDomName = C_Spell.GetSpellName(FEL_DOMINATION_ID)
+    local felDomName = C_Spell.GetSpellName(ClickActions.FEL_DOMINATION_ID)
     local spellName = BR.GetSpellName(petSpell)
     if not felDomName or not spellName then
         return nil
@@ -79,33 +59,6 @@ local function GetFelDomPetMacro(petSpell)
     return macro
 end
 
----@param buff BuffDef
----@return number?
-local function GetActionSpellID(buff)
-    if buff.excludeSpellIDs and GetCastableSpellID(buff.excludeSpellIDs) then
-        return nil
-    end
-    if buff.requiresSpellID and not GetCastableSpellID(buff.requiresSpellID) then
-        return nil
-    end
-    if buff.requireSpecId then
-        local specId, specIndex = BR.Client.GetSpecID()
-        if specIndex and specId ~= buff.requireSpecId then
-            return nil
-        end
-    end
-    -- Prefer the role spell so the cast matches the icon the player sees.
-    if not buff.castSpellID and buff.icons and buff.icons.byRole then
-        local role = BR.GameContext.GetPlayerRole()
-        local roleSpell = role and buff.icons.byRole[role]
-        if roleSpell and IsSpellKnown(roleSpell) then
-            return roleSpell
-        end
-    end
-    return GetCastableSpellID(buff.castSpellID or buff.spellID)
-end
-
----With no click action, a click casts the first tracked spell that the player knows.
 ---@param buff CustomBuff?
 ---@return ClickAction? actionType
 ---@return any actionValue The spell ID, item ID, or macro text
@@ -126,17 +79,8 @@ local function ResolveCustomClickAction(buff)
         end
         return nil, nil
     end
-    if action == "spell" then
-        if buff.castSpellID and IsSpellKnown(buff.castSpellID) then
-            return "spell", buff.castSpellID
-        end
-        return nil, nil
-    end
-    local spellID = buff.spellID
-    if type(spellID) == "table" then
-        spellID = spellID[1]
-    end
-    if spellID and IsSpellKnown(spellID) then
+    local spellID = ClickActions.GetCustomSpell(buff)
+    if spellID then
         return "spell", spellID
     end
     return nil, nil
@@ -502,7 +446,7 @@ local GROUP_VARIANT_ROW = {
         if groupID then
             return groupID, groupUnit or "player"
         end
-        local spellID = GetActionSpellID(def)
+        local spellID = GetCastableSpell(def)
         return spellID, spellID and ClickActions.GetCastUnit(def, "raid")
     end,
     others = function(def, _, spellID)
@@ -514,7 +458,7 @@ local GROUP_VARIANT_ROW = {
         if isGroup then
             variantChoices[1] = SingleRanks(def)
         else
-            local groupID = BR.Ranks.GroupRank(def.groupCast)
+            local groupID = ClickActions.GetGroupRank(def)
             if groupID then
                 local choice = groupRankByKey[def.key]
                 if choice then
@@ -708,25 +652,6 @@ local NEXT_LEAD = L["Tooltip.Next"]
 
 -- Frames whose row is open in "hover" mode.
 local openRows = setmetatable({}, { __mode = "k" })
-
----The rank that the level of the unit accepts, else the highest known rank.
----@param ranks number[] Highest rank first
----@param unit string
----@return number?
-local function FitRank(ranks, unit)
-    local fit = BR.Ranks and BR.Ranks.Fit
-    local rank = fit and fit(ranks, Plain(UnitLevel(unit)) or -1)
-    if rank then
-        return rank
-    end
-    local isKnown = BR.StateHelpers.IsPlayerSpellCached
-    for _, id in ipairs(ranks) do
-        if isKnown(id) then
-            return id
-        end
-    end
-    return nil
-end
 
 ---The pick of the hover, while its unit is the same player and still lacks or
 ---renews the buff, is in range and is not phased. Only a classChoices buff keeps
@@ -1659,7 +1584,7 @@ end
 ---@param unit string
 ---@return number? spellID
 local function ChoiceCast(btn, unit)
-    return btn._br_spell or (btn._br_ranks and FitRank(btn._br_ranks, unit))
+    return btn._br_spell or (btn._br_ranks and ClickActions.FitRank(btn._br_ranks, unit))
 end
 
 ---A consumable action button that casts one choice of a choice row, or uses the
@@ -1741,7 +1666,7 @@ local function UpdateChoiceRow(frame, active, shown)
             local itemID = choice.itemID
             local fixedID = choice.spellID
             local ranks = not itemID and not fixedID and choice or nil
-            local castID = fixedID or (ranks and FitRank(ranks, unit))
+            local castID = fixedID or (ranks and ClickActions.FitRank(ranks, unit))
             local usable = itemID ~= nil or castID ~= nil
             if usable then
                 valid = valid + 1
@@ -2177,12 +2102,9 @@ end
 
 ---Summon a pet, wrapped in Fel Domination when the warlock has the option on.
 ---@param spell string Pet summon spell name
----@param db BRProfile
 ---@return BRSecureAction
-local function PetAction(spell, db)
-    local felMacro = (db.defaults or {}).useFelDomination
-        and IsSpellKnown(FEL_DOMINATION_ID)
-        and GetFelDomPetMacro(spell)
+local function PetAction(spell)
+    local felMacro = ClickActions.UsesFelDomination() and GetFelDomPetMacro(spell)
     if felMacro then
         return MacroAction("petmacro", felMacro)
     end
@@ -2277,8 +2199,7 @@ end
 ---safe to pass: the function does nothing.
 ---@param frame BuffFrame The main buff frame
 ---@param frameHighlight boolean Whether to show the highlight texture
----@param db BRProfile
-local function UpdateExtraFrameOverlays(frame, frameHighlight, db)
+local function UpdateExtraFrameOverlays(frame, frameHighlight)
     if not frame.extraFrames then
         return
     end
@@ -2286,7 +2207,7 @@ local function UpdateExtraFrameOverlays(frame, frameHighlight, db)
         local petSpell = extra._br_pet_action and extra._br_pet_action.spellName
         if extra:IsShown() and petSpell then
             local eOverlay = extra.clickOverlay or CreateClickOverlay(extra)
-            ApplyAction(eOverlay, PetAction(petSpell, db))
+            ApplyAction(eOverlay, PetAction(petSpell))
             eOverlay:EnableMouse(true)
             if eOverlay.highlight then
                 eOverlay.highlight:SetShown(frameHighlight)
@@ -2434,7 +2355,7 @@ local function ResolveAction(frame, category, db)
             return ItemAction(customValue, nil, "customitem")
         end
     else
-        castableID = GetActionSpellID(def)
+        castableID = GetCastableSpell(def)
     end
 
     if castableID and not (def and def.noClickToCast) then
@@ -2442,7 +2363,7 @@ local function ResolveAction(frame, category, db)
             return ClickMacroAction(def.clickMacro, castableID)
         end
         if petSpell then
-            return PetAction(castableID, db)
+            return PetAction(castableID)
         end
         -- The stored unit is the current pick, for the hover highlight. PreClick
         -- picks again at click time, because the group can change in between.
@@ -2529,7 +2450,7 @@ local function ResolveDescriptionSubject(frame)
             return "spell", spellID
         end
     end
-    local spellID = GetActionSpellID(def) or (type(def.spellID) == "table" and def.spellID[1] or def.spellID)
+    local spellID = GetCastableSpell(def) or (type(def.spellID) == "table" and def.spellID[1] or def.spellID)
     if spellID then
         return "spell", spellID
     end
@@ -2681,7 +2602,7 @@ local function UpdateActionButtons(category)
                 if category == "consumable" then
                     UpdateConsumableSubElements(frame, actionItems, frameHighlight, db)
                 else
-                    UpdateExtraFrameOverlays(frame, frameHighlight, db)
+                    UpdateExtraFrameOverlays(frame, frameHighlight)
                 end
             end
         end
