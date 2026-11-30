@@ -98,9 +98,9 @@ end
 ---they differ
 ---@field selfWanted StanceChoice? The choice that the player lacks
 ---@field renewUnits string[] Members whose choice from the player is in its warning window. Filled only when sources
----are read
----@field renewChoices table<string, StanceChoice>
----@field renewRemaining table<string, number>
+---are read. The player, if listed, is "player", also in a raid
+---@field renewChoices table<string, StanceChoice> By unit of renewUnits
+---@field renewRemaining table<string, number> By unit of renewUnits
 ---@field foreign table<string, table<string, table|false>> Foreign copies found by a scan, by unit, then choice key.
 ---Survives refreshes
 
@@ -113,6 +113,15 @@ local classChoiceStates = {}
 ---@return ClassChoiceState?
 function RaidCategory.GetChoiceState(key)
     return classChoiceStates[key]
+end
+
+---@param unit string
+---@return string unit "player" for the player's own unit
+local function ListedUnit(unit)
+    if unit ~= "player" and Plain(UnitIsUnit(unit, "player")) == true then
+        return "player"
+    end
+    return unit
 end
 
 ---@param unit string
@@ -190,7 +199,8 @@ end
 ---@param threshold number Input of Lead.Of
 ---@param floor number Input of Lead.Of
 ---@param share number Input of Lead.Of
----@param missingUnits? string[] Wiped, then filled with the unit of each counted member who lacks the choice
+---@param missingUnits? string[] Wiped, then filled with the unit of each counted member who lacks the choice. The
+---player is "player", also in a raid
 ---@param readSources boolean Tell the choices of the player from the choices of other casters
 ---@return number missing
 ---@return number total
@@ -280,10 +290,8 @@ local function CountMissingClassChoice(buff, playerOnly, threshold, floor, share
                     if choice and not has then
                         missing = missing + 1
                         firstWanted = firstWanted or choice
-                        -- In a raid the player is a raidN unit. The range check reads "player" as in range.
-                        local listed = data.unit
-                        if isSelf or Plain(UnitIsUnit(listed, "player")) == true then
-                            listed = "player"
+                        local listed = isSelf and "player" or ListedUnit(data.unit)
+                        if listed == "player" then
                             state.selfWanted = choice
                         end
                         if missingUnits then
@@ -302,9 +310,10 @@ local function CountMissingClassChoice(buff, playerOnly, threshold, floor, share
                         end
                         -- Without a source read, the copy can come from another caster.
                         if lead and readSources and remaining < lead then
-                            state.renewUnits[#state.renewUnits + 1] = data.unit
-                            state.renewChoices[data.unit] = choice
-                            state.renewRemaining[data.unit] = remaining
+                            local listed = ListedUnit(data.unit)
+                            state.renewUnits[#state.renewUnits + 1] = listed
+                            state.renewChoices[listed] = choice
+                            state.renewRemaining[listed] = remaining
                         end
                     end
                 end

@@ -83,16 +83,12 @@ end
 ---@param remaining table<string, number>
 ---@param seed string?
 ---@param spellID number?
----@param acceptPlayer boolean Accept the player's own raid unit, whatever its range reads
 ---@return string?
-local function SoonestInRange(units, remaining, seed, spellID, acceptPlayer)
+local function SoonestInRange(units, remaining, seed, spellID)
     local soonest = seed
     for i = 1, #units do
         local unit = units[i]
-        if
-            (not soonest or remaining[unit] < remaining[soonest])
-            and (CastRange(unit, spellID) == true or (acceptPlayer and Plain(UnitIsUnit(unit, "player")) == true))
-        then
+        if (not soonest or remaining[unit] < remaining[soonest]) and CastRange(unit, spellID) == true then
             soonest = unit
         end
     end
@@ -125,7 +121,7 @@ local function MissingUnit(buff)
             unmeasured = units[i]
         end
     end
-    local soonest = renew and renewUnits and SoonestInRange(renewUnits, renew.remaining, nil, spellID, false)
+    local soonest = renew and renewUnits and SoonestInRange(renewUnits, renew.remaining, nil, spellID)
     return soonest or unmeasured
 end
 
@@ -276,7 +272,7 @@ function ClickActions.GetChoiceCast(buff)
         end
         return buff.classChoices.castID(state.selfWanted), "player"
     end
-    unit = SoonestInRange(state.renewUnits, state.renewRemaining, unit, nil, true)
+    unit = SoonestInRange(state.renewUnits, state.renewRemaining, unit)
     if not unit then
         return nil
     end
