@@ -6,7 +6,7 @@ local BR = ns
 -- REMINDERS MODULE
 -- ============================================================================
 -- Computes the missing buffs and holds no UI code.
--- The display render loop calls Reminders.Refresh, then reads the entries.
+-- Reminders.Compute refreshes the state and fires StateChanged.
 
 -- ============================================================================
 -- TYPE DEFINITIONS
@@ -68,6 +68,7 @@ local IsBuffEnabled = BR.Config.IsBuffEnabled
 ---@class Reminders
 ---@field entries table<string, ReminderEntry>
 ---@field lastUpdate number
+---@field hideReason HideAllReason? Why the last Compute hid every frame
 local Reminders = {
     entries = {},
     lastUpdate = 0,
@@ -868,6 +869,16 @@ function Reminders.GetHideAllReason(db)
         return "leveling"
     end
     return nil
+end
+
+---@param refreshMode? RefreshMode
+function Reminders.Compute(refreshMode)
+    refreshMode = refreshMode or "full"
+    Reminders.hideReason = Reminders.GetHideAllReason(BR.profile)
+    if not Reminders.hideReason then
+        Reminders.Refresh(refreshMode)
+    end
+    BR.CallbackRegistry:TriggerEvent("StateChanged", refreshMode)
 end
 
 ---Whether the UNIT_AURA payload of a group unit can change tracked buff state.

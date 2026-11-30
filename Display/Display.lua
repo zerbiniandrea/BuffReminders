@@ -799,7 +799,7 @@ end
 local UpdateDisplay, ToggleTestMode
 local ResetLayoutSignatures
 
--- UpdateDisplay wipes and reuses these tables on each cycle.
+-- Render wipes and reuses these tables on each cycle.
 local reusableVisibleKeys = {} ---@type table<string, boolean>
 local reusableMainBuffs = {}
 local reusableDetachedSink = {} -- Throw-away target for detached consumable post-processing
@@ -2738,227 +2738,243 @@ local function ArmNextChangeTimer(refreshMode)
     end)
 end
 
----@param refreshMode? RefreshMode
-UpdateDisplay = function(refreshMode)
-    if not mainFrame then
-        return
-    end
-    refreshMode = refreshMode or "full"
-    local groupOnly = refreshMode == "group"
+do
+    ---@param visibleByCategory table<CategoryName, VisibleEntryList>
+    ---@param refreshMode RefreshMode
+    ---@param hideReason HideAllReason?
+    local function Render(visibleByCategory, refreshMode, hideReason)
+        local groupOnly = refreshMode == "group"
 
-    -- Clear the per-cycle caches before any early return.
-    wipe(categorySettingsCache)
-    if not groupOnly then
-        wipe(expiringGlowCache)
-        wipe(missingGlowCache)
-        for key in pairs(BUFF_KEY_TO_CATEGORY) do
-            local frame = buffFrames[key]
-            if frame then
-                InvalidateCachedItems(frame)
+        -- Clear the per-cycle caches before any early return.
+        wipe(categorySettingsCache)
+        if not groupOnly then
+            wipe(expiringGlowCache)
+            wipe(missingGlowCache)
+            for key in pairs(BUFF_KEY_TO_CATEGORY) do
+                local frame = buffFrames[key]
+                if frame then
+                    InvalidateCachedItems(frame)
+                end
             end
         end
-    end
 
-    if testMode then
-        GenerateTestEntries()
-    else
-        if BR.Reminders.GetHideAllReason(BR.profile) then
+        if hideReason then
             HideAllDisplayFrames()
             return
         end
 
-        BR.Reminders.Refresh(refreshMode)
-    end
+        local anyVisible = false
 
-    local visibleByCategory = BR.Reminders.visibleByCategory
-    local anyVisible = false
+        -- nil skips every sound check of the cycle.
+        local buffSounds = (not testMode and not suppressSound) and BR.profile.buffSounds or nil
+        if buffSounds and not next(buffSounds) then
+            buffSounds = nil
+        end
+        wipe(soundPlayedThisCycle)
 
-    -- nil skips every sound check of the cycle.
-    local buffSounds = (not testMode and not suppressSound) and BR.profile.buffSounds or nil
-    if buffSounds and not next(buffSounds) then
-        buffSounds = nil
-    end
-    wipe(soundPlayedThisCycle)
+        wipe(reusableVisibleKeys)
+        wipe(reusableMainBuffs)
 
-    wipe(reusableVisibleKeys)
-    wipe(reusableMainBuffs)
+        for _, catEntry in ipairs(GetSortedCategories()) do
+            local category = catEntry.name
+            local entries = visibleByCategory[category]
 
-    for _, catEntry in ipairs(GetSortedCategories()) do
-        local category = catEntry.name
-        local entries = visibleByCategory[category]
+            if entries and #entries > 0 then
+                if not entries._sorted then
+                    tsort(entries, sortComparator)
+                end
+                anyVisible = true
 
-        if entries and #entries > 0 then
-            if not entries._sorted then
-                tsort(entries, sortComparator)
-            end
-            anyVisible = true
-
-            if IsCategorySplit(category) then
-                local frames = {}
-                for _, entry in ipairs(entries) do
-                    local frame = buffFrames[entry.key]
-                    if frame then
-                        local shown = RenderVisibleEntry(frame, entry)
-                        if shown then
-                            if buffSounds and not previouslyVisibleKeys[entry.key] then
-                                TryPlayBuffSound(entry.key, buffSounds)
-                            end
-                            if IsIconDetached(entry.key) then
-                                PositionDetachedIcon(entry.key, frame)
-                            else
-                                frames[#frames + 1] = frame
-                            end
-                            reusableVisibleKeys[entry.key] = true
-                        end
-                        if category == "consumable" then
-                            if IsIconDetached(entry.key) then
-                                wipe(reusableDetachedSink)
-                                ApplyConsumableDisplayMode(frame, entry, reusableDetachedSink, frame:GetParent())
-                                if shown then
-                                    PositionDetachedIcon(entry.key, frame)
+                if IsCategorySplit(category) then
+                    local frames = {}
+                    for _, entry in ipairs(entries) do
+                        local frame = buffFrames[entry.key]
+                        if frame then
+                            local shown = RenderVisibleEntry(frame, entry)
+                            if shown then
+                                if buffSounds and not previouslyVisibleKeys[entry.key] then
+                                    TryPlayBuffSound(entry.key, buffSounds)
                                 end
-                            else
-                                ApplyConsumableDisplayMode(frame, entry, frames, frame:GetParent())
-                            end
-                        elseif category == "pet" then
-                            if IsIconDetached(entry.key) then
-                                -- The first positioning pass sees the extras of the last render.
-                                -- A second pass fits the container to the current ones.
-                                ApplyPetDisplayMode(frame, entry, nil)
-                                if shown then
+                                if IsIconDetached(entry.key) then
                                     PositionDetachedIcon(entry.key, frame)
+                                else
+                                    frames[#frames + 1] = frame
                                 end
-                            else
-                                ApplyPetDisplayMode(frame, entry, frames)
+                                reusableVisibleKeys[entry.key] = true
+                            end
+                            if category == "consumable" then
+                                if IsIconDetached(entry.key) then
+                                    wipe(reusableDetachedSink)
+                                    ApplyConsumableDisplayMode(frame, entry, reusableDetachedSink, frame:GetParent())
+                                    if shown then
+                                        PositionDetachedIcon(entry.key, frame)
+                                    end
+                                else
+                                    ApplyConsumableDisplayMode(frame, entry, frames, frame:GetParent())
+                                end
+                            elseif category == "pet" then
+                                if IsIconDetached(entry.key) then
+                                    -- The first positioning pass sees the extras of the last render.
+                                    -- A second pass fits the container to the current ones.
+                                    ApplyPetDisplayMode(frame, entry, nil)
+                                    if shown then
+                                        PositionDetachedIcon(entry.key, frame)
+                                    end
+                                else
+                                    ApplyPetDisplayMode(frame, entry, frames)
+                                end
                             end
                         end
                     end
-                end
-                PositionSplitCategory(category, frames)
-            else
-                for _, entry in ipairs(entries) do
-                    local frame = buffFrames[entry.key]
-                    if frame then
-                        local shown = RenderVisibleEntry(frame, entry)
-                        if shown then
-                            if buffSounds and not previouslyVisibleKeys[entry.key] then
-                                TryPlayBuffSound(entry.key, buffSounds)
-                            end
-                            if IsIconDetached(entry.key) then
-                                PositionDetachedIcon(entry.key, frame)
-                            else
-                                reusableMainBuffs[#reusableMainBuffs + 1] = frame
-                            end
-                            reusableVisibleKeys[entry.key] = true
-                        end
-                        if category == "consumable" then
-                            if IsIconDetached(entry.key) then
-                                wipe(reusableDetachedSink)
-                                ApplyConsumableDisplayMode(frame, entry, reusableDetachedSink, frame:GetParent())
-                                if shown then
-                                    PositionDetachedIcon(entry.key, frame)
+                    PositionSplitCategory(category, frames)
+                else
+                    for _, entry in ipairs(entries) do
+                        local frame = buffFrames[entry.key]
+                        if frame then
+                            local shown = RenderVisibleEntry(frame, entry)
+                            if shown then
+                                if buffSounds and not previouslyVisibleKeys[entry.key] then
+                                    TryPlayBuffSound(entry.key, buffSounds)
                                 end
-                            else
-                                ApplyConsumableDisplayMode(frame, entry, reusableMainBuffs, frame:GetParent())
-                            end
-                        elseif category == "pet" then
-                            if IsIconDetached(entry.key) then
-                                ApplyPetDisplayMode(frame, entry, nil)
-                                if shown then
+                                if IsIconDetached(entry.key) then
                                     PositionDetachedIcon(entry.key, frame)
+                                else
+                                    reusableMainBuffs[#reusableMainBuffs + 1] = frame
                                 end
-                            else
-                                ApplyPetDisplayMode(frame, entry, reusableMainBuffs)
+                                reusableVisibleKeys[entry.key] = true
+                            end
+                            if category == "consumable" then
+                                if IsIconDetached(entry.key) then
+                                    wipe(reusableDetachedSink)
+                                    ApplyConsumableDisplayMode(frame, entry, reusableDetachedSink, frame:GetParent())
+                                    if shown then
+                                        PositionDetachedIcon(entry.key, frame)
+                                    end
+                                else
+                                    ApplyConsumableDisplayMode(frame, entry, reusableMainBuffs, frame:GetParent())
+                                end
+                            elseif category == "pet" then
+                                if IsIconDetached(entry.key) then
+                                    ApplyPetDisplayMode(frame, entry, nil)
+                                    if shown then
+                                        PositionDetachedIcon(entry.key, frame)
+                                    end
+                                else
+                                    ApplyPetDisplayMode(frame, entry, reusableMainBuffs)
+                                end
                             end
                         end
                     end
                 end
             end
         end
-    end
 
-    for key in pairs(previouslyVisibleKeys) do
-        if not reusableVisibleKeys[key] then
-            local frame = buffFrames[key]
-            if frame then
-                -- The glow overlay is a child of the frame, so Hide() pauses its OnUpdate.
-                -- On re-show the glow continues, and SetExpirationGlow clears it if not needed.
-                frame:Hide()
-                InvalidateCachedItems(frame)
-                UpdatePetLabels(frame, nil)
-                if frame.extraFrames then
-                    for _, extra in ipairs(frame.extraFrames) do
-                        extra:Hide()
-                        UpdatePetLabels(extra, nil)
+        for key in pairs(previouslyVisibleKeys) do
+            if not reusableVisibleKeys[key] then
+                local frame = buffFrames[key]
+                if frame then
+                    -- The glow overlay is a child of the frame, so Hide() pauses its OnUpdate.
+                    -- On re-show the glow continues, and SetExpirationGlow clears it if not needed.
+                    frame:Hide()
+                    InvalidateCachedItems(frame)
+                    UpdatePetLabels(frame, nil)
+                    if frame.extraFrames then
+                        for _, extra in ipairs(frame.extraFrames) do
+                            extra:Hide()
+                            UpdatePetLabels(extra, nil)
+                        end
+                    end
+                    local detachKey = GetDetachKey(key)
+                    if detachedFrames[detachKey] then
+                        -- Grouped buffs share one container. It stays while another member is visible.
+                        local containerInUse = false
+                        for visibleKey in pairs(reusableVisibleKeys) do
+                            if GetDetachKey(visibleKey) == detachKey then
+                                containerInUse = true
+                                break
+                            end
+                        end
+                        if not containerInUse then
+                            detachedFrames[detachKey]:Hide()
+                        end
                     end
                 end
-                local detachKey = GetDetachKey(key)
-                if detachedFrames[detachKey] then
-                    -- Grouped buffs share one container. It stays while another member is visible.
-                    local containerInUse = false
-                    for visibleKey in pairs(reusableVisibleKeys) do
-                        if GetDetachKey(visibleKey) == detachKey then
-                            containerInUse = true
+            end
+        end
+        wipe(previouslyVisibleKeys)
+        for key in pairs(reusableVisibleKeys) do
+            previouslyVisibleKeys[key] = true
+        end
+        suppressSound = false
+
+        PositionMainContainer(reusableMainBuffs)
+
+        PositionSplitCategories(visibleByCategory)
+
+        if not anyVisible then
+            HideAllDisplayFrames()
+        end
+        BR.Movers.UpdateAnchor()
+
+        -- Test mode hides the secure frames.
+        if not testMode then
+            BR.SecureButtons.ScheduleSecureSync()
+
+            -- Only UpdateActionButtons wires the click overlays of the expanded extra frames.
+            if not groupOnly and not InCombatLockdown() then
+                local displayMode = (BR.profile.defaults or {}).consumableDisplayMode
+                local resolveConsumables = displayMode == "expanded"
+                -- The bag event that starts a meal resolves before the refresh, and the end of a meal fires none.
+                local consumables = visibleByCategory.consumable
+                if not resolveConsumables and consumables then
+                    for _, entry in ipairs(consumables) do
+                        local frame = buffFrames[entry.key]
+                        if frame and frame._br_resolvedCountdown ~= IsCountdownEntry(entry) then
+                            resolveConsumables = true
                             break
                         end
                     end
-                    if not containerInUse then
-                        detachedFrames[detachKey]:Hide()
-                    end
                 end
-            end
-        end
-    end
-    wipe(previouslyVisibleKeys)
-    for key in pairs(reusableVisibleKeys) do
-        previouslyVisibleKeys[key] = true
-    end
-    suppressSound = false
-
-    PositionMainContainer(reusableMainBuffs)
-
-    PositionSplitCategories(visibleByCategory)
-
-    if not anyVisible then
-        HideAllDisplayFrames()
-    end
-    BR.Movers.UpdateAnchor()
-
-    -- Test mode hides the secure frames.
-    if not testMode then
-        ArmNextChangeTimer(refreshMode)
-        BR.SecureButtons.ScheduleSecureSync()
-
-        -- Only UpdateActionButtons wires the click overlays of the expanded extra frames.
-        if not groupOnly and not InCombatLockdown() then
-            local displayMode = (BR.profile.defaults or {}).consumableDisplayMode
-            local resolveConsumables = displayMode == "expanded"
-            -- The bag event that starts a meal resolves before the refresh, and the end of a meal fires none.
-            local consumables = visibleByCategory.consumable
-            if not resolveConsumables and consumables then
-                for _, entry in ipairs(consumables) do
-                    local frame = buffFrames[entry.key]
-                    if frame and frame._br_resolvedCountdown ~= IsCountdownEntry(entry) then
-                        resolveConsumables = true
-                        break
-                    end
+                if resolveConsumables then
+                    BR.SecureButtons.UpdateActionButtons("consumable")
                 end
+                BR.SecureButtons.UpdateActionButtons("pet")
+                BR.SecureButtons.UpdateActionButtons("custom")
+                -- An aura can change the action of a utility reminder (the camp stage).
+                BR.SecureButtons.UpdateActionButtons("utility")
             end
-            if resolveConsumables then
-                BR.SecureButtons.UpdateActionButtons("consumable")
+            -- The cast unit follows the roster, the auras, the remembered target and the bags.
+            if not InCombatLockdown() then
+                BR.SecureButtons.UpdateActionButtons("raid")
+                BR.SecureButtons.UpdateActionButtons("presence")
+                BR.SecureButtons.UpdateActionButtons("targeted")
             end
-            BR.SecureButtons.UpdateActionButtons("pet")
-            BR.SecureButtons.UpdateActionButtons("custom")
-            -- An aura can change the action of a utility reminder (the camp stage).
-            BR.SecureButtons.UpdateActionButtons("utility")
-        end
-        -- The cast unit follows the roster, the auras, the remembered target and the bags.
-        if not InCombatLockdown() then
-            BR.SecureButtons.UpdateActionButtons("raid")
-            BR.SecureButtons.UpdateActionButtons("presence")
-            BR.SecureButtons.UpdateActionButtons("targeted")
         end
     end
+
+    ---@param refreshMode? RefreshMode
+    UpdateDisplay = function(refreshMode)
+        if not mainFrame then
+            return
+        end
+        refreshMode = refreshMode or "full"
+        if testMode then
+            GenerateTestEntries()
+            Render(BR.Reminders.visibleByCategory, refreshMode, nil)
+            return
+        end
+        BR.Reminders.Compute(refreshMode)
+        if not BR.Reminders.hideReason then
+            ArmNextChangeTimer(refreshMode)
+        end
+    end
+
+    BR.CallbackRegistry:RegisterCallback("StateChanged", function(_, refreshMode)
+        if not mainFrame or testMode then
+            return
+        end
+        Render(BR.Reminders.visibleByCategory, refreshMode, BR.Reminders.hideReason)
+    end)
 end
 
 local function StartUpdates()
