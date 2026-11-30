@@ -26,6 +26,7 @@ local DRUID_TRAVEL_FORM_IDS = {
 ---@field shadowFormActive boolean|nil
 ---@field activeSpellID number|false|nil        -- false = unstanced, nil = not computed or transient
 ---@field barSpells table<number, true>|nil      -- spell IDs of the stance bar slots
+---@field formID number|false|nil              -- GetShapeshiftFormID, false = no form
 ---@type StanceCache
 local stanceCache = {}
 
@@ -121,10 +122,15 @@ function Stances.IsShadowFormActive()
     return stanceCache.shadowFormActive
 end
 
----Whether the active form is in the druid travel family. Reads live.
+---Whether the active form is in the druid travel family. Cached.
 ---@return boolean
 function Stances.IsTravelFamilyForm()
-    return DRUID_TRAVEL_FORM_IDS[GetShapeshiftFormID()] == true
+    local formID = stanceCache.formID
+    if formID == nil then
+        formID = GetShapeshiftFormID() or false
+        stanceCache.formID = formID
+    end
+    return DRUID_TRAVEL_FORM_IDS[formID] == true
 end
 
 local function InvalidateStanceCache()
