@@ -2536,7 +2536,7 @@ local BUFF_TABLES = {
             icons = { textures = { 136200 } }, -- spell_shadow_shadowform
             requiresSpellID = BR.SHADOWFORM_SPELL_ID,
             castSpellID = BR.SHADOWFORM_SPELL_ID,
-            noExpirationGlow = true,
+            expiryWarning = "never",
             customCheck = function()
                 return not BR.GameContext.Stances.IsShadowFormActive()
             end,

@@ -1759,7 +1759,7 @@ local function GenerateTestEntries()
                     end
 
                     -- The first buff previews the expiration countdown.
-                    if threshold > 0 and not buff.noExpirationGlow and not expiringShown then
+                    if threshold > 0 and buff.expiryWarning ~= "never" and not expiringShown then
                         entry.displayType = "expiring"
                         entry.expiresAt = GetTime() + testRemaining
                         entry.shouldGlow = exGlowEnabled

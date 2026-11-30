@@ -58,9 +58,10 @@
 -- class.
 ---@alias ReadyCheckMode "readyCheck"|"readyCheckSolo"|"casterOnly"|"always"
 ---@alias CombatVisibility "hideInCombat"|"onlyInCombat"
--- When the expiring state of a buff shows. inCombat: also under the combat hide, for a buff that gets recast in
--- combat. nil: the expiration settings decide.
----@alias ExpiryWarning "inCombat"
+-- When the expiring state of a buff shows. never: only the missing state shows, for example for a permanent enchant
+-- or a short buff. inCombat: also under the combat hide, for a buff that gets recast in combat. nil: the expiration
+-- settings decide.
+---@alias ExpiryWarning "never"|"inCombat"
 -- A key of the profile defaults that holds a warning lead in seconds.
 ---@alias LeadSettingKey "battleShoutSeconds"
 -- Action bar glow fallback while auras are restricted. nil: no fallback.
@@ -136,7 +137,7 @@
 ---@field groupId? string Shared setting key. nil: key
 ---@field icons? IconSpec
 ---@field infoTooltip? TooltipText
----@field noExpirationGlow? boolean
+---@field expiryWarning? ExpiryWarning
 ---@field readyCheckMode? ReadyCheckMode|fun(): ReadyCheckMode
 ---@field entryMode? EntryMode|fun(): EntryMode?
 ---@field entryWindow? EntryWindow
@@ -179,7 +180,7 @@
 ---@field targetHint? string Gray text after the remembered target name in the icon tooltip
 ---@field fallbackRole? RoleType With no remembered target, the click casts on the first member with this role
 ---@field levelRequired? number A caster in the group must have this level to count
----@field noExpirationGlow? boolean
+---@field expiryWarning? ExpiryWarning
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
 ---@field castReady? fun(isRestricted: boolean): boolean?, number? For the caster. false hides the missing
@@ -220,8 +221,7 @@
 ---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
 ---@field tooltipLines? fun(tooltip: table) Adds lines at the end of the description tooltip
 ---@field noClickToCast? boolean Suppress the click-to-cast overlay, for a spell that CastSpellByID cannot toggle
----@field noExpirationGlow? boolean Show only the missing state, never the expiring state. For example, a permanent
----enchant or a short buff
+---@field expiryWarning? ExpiryWarning
 
 ---A known sacrifice spell hides the reminder while a sacrifice buff is up. If a restricted
 ---context makes the buffs unreadable, the reminder hides.
@@ -264,7 +264,7 @@
 ---@field disabledInCompetitivePvP? boolean Hide in arenas and rated battlegrounds, where the item is unusable
 ---@field ignoresReadyCheckFilter? boolean Ignore the ready-check-only filter of the consumable category. The content
 ---gates still apply
----@field noExpirationGlow? boolean
+---@field expiryWarning? ExpiryWarning
 ---@field addedIn? string Version cohort for the what's-new dot
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field customCheck? fun(): boolean Replaces the aura and item checks. true: the reminder shows

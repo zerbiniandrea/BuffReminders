@@ -449,7 +449,7 @@ local BUFF_TABLES = {
             readyCheckMode = BR.BuffGateSettings.SoulstoneReadyCheck,
             target = "ally",
             copies = "own",
-            noExpirationGlow = true,
+            expiryWarning = "never",
             castReady = function()
                 if playerClass ~= "WARLOCK" then
                     return nil
@@ -726,7 +726,7 @@ local BUFF_TABLES = {
             name = L["Buff.RuneforgeMH"],
             class = "DEATHKNIGHT",
             overlayText = L["Overlay.DKWrongRune"],
-            noExpirationGlow = true,
+            expiryWarning = "never",
             groupId = "dkRunes",
             customCheck = function(isAuraRestricted)
                 if isAuraRestricted then
@@ -769,7 +769,7 @@ local BUFF_TABLES = {
             name = L["Buff.RuneforgeOH"],
             class = "DEATHKNIGHT",
             overlayText = L["Overlay.DKWrongRuneOH"],
-            noExpirationGlow = true,
+            expiryWarning = "never",
             groupId = "dkRunes",
             customCheck = function(isAuraRestricted)
                 if isAuraRestricted or not BR.GameContext.Equipment.HasOffHandWeapon() then
@@ -799,7 +799,7 @@ local BUFF_TABLES = {
             icons = { textures = { 136200 } }, -- spell_shadow_shadowform
             requiresSpellID = BR.SHADOWFORM_SPELL_ID,
             castSpellID = BR.SHADOWFORM_SPELL_ID,
-            noExpirationGlow = true, -- The short Voidform replaces Shadowform.
+            expiryWarning = "never", -- The short Voidform replaces Shadowform.
             customCheck = function()
                 return not BR.GameContext.Stances.IsShadowFormActive()
             end,
@@ -1079,7 +1079,7 @@ local BUFF_TABLES = {
                 return defaults and defaults.delveFoodTimer and "only" or nil
             end,
             entryWindow = "delve",
-            noExpirationGlow = true, -- The 10-minute buff is too short for the expiration thresholds.
+            expiryWarning = "never", -- The 10-minute buff is too short for the expiration thresholds.
             visibilityCondition = function()
                 return BR.GameContext.IsInDelve()
             end,

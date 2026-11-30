@@ -1336,7 +1336,7 @@ local SPECIAL_SECTIONS = {
                         { label = L["BuffPanel.BattleShoutWithoutRage.Show"], value = "show" },
                     },
                     get = function()
-                        return BR.Config.Get("defaults.battleShoutWithoutRage", "combat")
+                        return BR.Config.Get("defaults.battleShoutWithoutRage")
                     end,
                     tooltip = {
                         title = L["BuffPanel.BattleShoutWithoutRage"],
@@ -1355,7 +1355,7 @@ local SPECIAL_SECTIONS = {
                     max = 60,
                     step = 5,
                     get = function()
-                        return BR.Config.Get("defaults.battleShoutSeconds") or 15
+                        return BR.Config.Get("defaults.battleShoutSeconds")
                     end,
                     tooltip = {
                         title = L["BuffPanel.BattleShoutSeconds"],

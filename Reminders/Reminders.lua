@@ -463,7 +463,7 @@ local emitRecord = {}
 ---@param buff BuffDef
 ---@return boolean
 local function ExpiryWanted(buff)
-    return not buff.noExpirationGlow
+    return buff.expiryWarning ~= "never"
         and not buff.showWhenPresent
         and (buff.expiryWarning == "inCombat" or not refreshCtx.hideExpiring)
 end
