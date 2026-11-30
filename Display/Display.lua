@@ -814,12 +814,18 @@ local function GetCachedGlowSettings(category, kind)
     return cached
 end
 
+---@param entry ReminderEntry
+---@return GlowKind
+local function GlowKindOf(entry)
+    return entry.glowKindOverride or (entry.displayType == "expiring" and "expiring" or "missing")
+end
+
 ---Whether the glow of a shown entry is on.
 ---@param entry ReminderEntry
 ---@return boolean
 local function IsGlowOn(entry)
     local settings = GetCategorySettings(entry.category)
-    if entry.displayType == "expiring" then
+    if GlowKindOf(entry) == "expiring" then
         return settings.expiringGlowOn
     end
     return settings.missingGlowOn
@@ -2185,8 +2191,7 @@ local function RenderVisibleEntry(frame, entry)
     end
     ApplyCountdown(frame, entry.expiresAt)
 
-    local glowKind = entry.glowKindOverride or (entry.displayType == "expiring" and "expiring" or "missing")
-    local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, glowKind) or nil
+    local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, GlowKindOf(entry)) or nil
     local shouldGlow = IsGlowOn(entry)
 
     -- The render owns the icon. The consumable and pet paths below paint over it.
@@ -2345,12 +2350,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
     else
         BR.SecureButtons.SetItemRow(frame, nil)
         if displayMode == "expanded" and items and #items > 1 then
-            local cachedGlow = entry.category
-                    and GetCachedGlowSettings(
-                        entry.category,
-                        entry.glowKindOverride or (expiring and "expiring" or "missing")
-                    )
-                or nil
+            local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, GlowKindOf(entry)) or nil
             local expandedSize = ArtSize(frame)
             local shouldGlow = IsGlowOn(entry)
             local stackFontSize = BR.SecureButtons.ComputeConsumableFontSize("stackCount")
@@ -2529,7 +2529,7 @@ local function ApplyPetDisplayMode(frame, entry, frameList)
     end
     BR.SecureButtons.ReapplyPetSpecIconIfHovered(frame)
 
-    local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, "missing") or nil
+    local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, GlowKindOf(entry)) or nil
     local extraIndex = 0
     for i, action in ipairs(entry.petActions) do
         local showAsExtra = (petMode == "expanded" and i >= 2)
