@@ -432,6 +432,10 @@ local eventFrame
 
 ---@type TestModeData?
 local testModeData = nil
+---@type table<string, ReminderEntry>
+local testEntries = {}
+---@type table<CategoryName, VisibleEntryList>
+local testVisibleByCategory = {}
 local playerClass = GameContext.PLAYER_CLASS
 
 -- Events set the dirty flag, and a throttled OnUpdate renders it.
@@ -1759,12 +1763,12 @@ local function PositionDetachedIcon(key, frame)
     container:Show()
 end
 
----Generate fake state entries for test mode, so that UpdateDisplay renders them through
----the normal pipeline.
+---Build the fake entries of test mode in Display tables, so that the engine state stays real.
+---@return table<CategoryName, VisibleEntryList>
 local function GenerateTestEntries()
     assert(testModeData, "GenerateTestEntries called with nil testModeData")
 
-    for _, entry in pairs(BR.Reminders.entries) do
+    for _, entry in pairs(testEntries) do
         entry.visible = false
         entry.shouldGlow = false
         entry.countText = nil
@@ -1794,7 +1798,7 @@ local function GenerateTestEntries()
         for i, buff in ipairs(BUFF_TABLES[category]) do
             local settingKey = buff.groupId or buff.key
             if IsBuffEnabled(settingKey) then
-                local entry = BR.Reminders.entries[buff.key]
+                local entry = testEntries[buff.key]
                 if not entry then
                     entry = {
                         key = buff.key,
@@ -1804,7 +1808,7 @@ local function GenerateTestEntries()
                         displayType = "text",
                         shouldGlow = false,
                     }
-                    BR.Reminders.entries[buff.key] = entry
+                    testEntries[buff.key] = entry
                 end
                 entry.category = category
                 entry.sortOrder = i
@@ -1838,8 +1842,7 @@ local function GenerateTestEntries()
                     entry.overlayText = buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText
                     entry.shouldGlow = missGlowEnabled
 
-                    -- A loadout rule has no saved icon. The real evaluation sets dynamicIcon
-                    -- and subLabel, so the preview must set them too.
+                    -- A loadout rule has no saved icon, so the preview sets the icon and the label.
                     if category == "loadout" then
                         entry.dynamicIcon = BR.Loadouts.GetRuleIcon(buff)
                         entry.subLabel = buff.name
@@ -1857,20 +1860,20 @@ local function GenerateTestEntries()
         end
     end
 
-    for _, list in pairs(BR.Reminders.visibleByCategory) do
+    for _, list in pairs(testVisibleByCategory) do
         wipe(list)
     end
-    for _, entry in pairs(BR.Reminders.entries) do
+    for _, entry in pairs(testEntries) do
         if entry.visible then
             local cat = entry.category
-            if not BR.Reminders.visibleByCategory[cat] then
-                BR.Reminders.visibleByCategory[cat] = {}
+            if not testVisibleByCategory[cat] then
+                testVisibleByCategory[cat] = {}
             end
-            tinsert(BR.Reminders.visibleByCategory[cat], entry)
+            tinsert(testVisibleByCategory[cat], entry)
         end
     end
 
-    for _, list in pairs(BR.Reminders.visibleByCategory) do
+    for _, list in pairs(testVisibleByCategory) do
         local sorted = true
         for j = 2, #list do
             if list[j].sortOrder < list[j - 1].sortOrder then
@@ -1880,6 +1883,7 @@ local function GenerateTestEntries()
         end
         list._sorted = sorted
     end
+    return testVisibleByCategory
 end
 
 -- Returns true when test mode is on after the toggle.
@@ -1887,8 +1891,9 @@ ToggleTestMode = function()
     if testMode then
         testMode = false
         testModeData = nil
-        -- previouslyVisibleKeys lacks the frames that test mode showed, so UpdateDisplay
-        -- would leave them visible.
+        wipe(testEntries)
+        wipe(testVisibleByCategory)
+        -- The wipe of previouslyVisibleKeys below stops the real render from hiding the test frames.
         for _, frame in pairs(buffFrames) do
             SetExpirationGlow(frame, false)
             frame:Hide()
@@ -2951,8 +2956,7 @@ do
         end
         refreshMode = refreshMode or "full"
         if testMode then
-            GenerateTestEntries()
-            Render(BR.Reminders.visibleByCategory, refreshMode, nil)
+            Render(GenerateTestEntries(), refreshMode, nil)
             return
         end
         BR.Reminders.Compute(refreshMode)
