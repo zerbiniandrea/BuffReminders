@@ -255,7 +255,6 @@
 ---@field noExpirationGlow? boolean
 ---@field addedIn? string Version cohort for the what's-new dot
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
----@field countdown? Countdown Replaces the label while the reminder shows
 ---@field customCheck? fun(): boolean Replaces the aura and item checks. true: the reminder shows
 ---@field clickMacro? fun(spellID: number?): string Macro text of the click, when the bags hold no item of the category
 ---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time

@@ -15,6 +15,7 @@ local GetItemCountCached = GameContext.Items.Count
 local GetTempWeaponEnchant = GameContext.Weapons.GetTempEnchant
 local HasCasterForBuff = GameContext.Roster.HasCasterForBuff
 local GetPlayerSpecId = GameContext.GetPlayerSpecId
+local EatingCountdown = GameContext.Eating.Countdown
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
 local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
 local Auras = BR.Auras
@@ -196,8 +197,8 @@ local handler = {
     detect = function(buff, ctx, out)
         local db = ctx.db
         local shouldShow, remainingTime, activeSpellID, itemCount, auraDuration = ShouldShowConsumableBuff(buff)
-        if buff.countdown then
-            out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = buff.countdown()
+        if buff.consumableCategory == "food" then
+            out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = EatingCountdown()
         end
         if shouldShow then
             out.state = "missing"

@@ -1095,9 +1095,6 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoFood"],
             groupId = "food",
             consumableCategory = "food",
-            countdown = function()
-                return BR.GameContext.Eating.Countdown()
-            end,
             visibilityCondition = IsNotEarthen,
             disabledInCompetitivePvP = true,
         },
