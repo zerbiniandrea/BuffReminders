@@ -58,6 +58,11 @@
 -- class.
 ---@alias ReadyCheckMode "readyCheck"|"readyCheckSolo"|"casterOnly"|"always"
 ---@alias CombatVisibility "hideInCombat"|"onlyInCombat"
+-- When the expiring state of a buff shows. inCombat: also under the combat hide, for a buff that gets recast in
+-- combat. nil: the expiration settings decide.
+---@alias ExpiryWarning "inCombat"
+-- A key of the profile defaults that holds a warning lead in seconds.
+---@alias LeadSettingKey "battleShoutSeconds"
 -- Action bar glow fallback while auras are restricted. nil: no fallback.
 ---@alias GlowMode "whenGlowing"|"whenNotGlowing"
 -- also: the entry window also lifts the ready-check gate. only: the reminder shows only in the entry window.
@@ -108,7 +113,8 @@
 ---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
 ---@field predictedRemaining? fun(): number? Seconds left on the copy of the player while auras read secret. nil: the
 ---reminder hides
----@field expiryLead? fun(): number Warning lead in seconds, in place of the lead from the expiration settings
+---@field expiryLead? LeadSettingKey The setting of the warning lead, in place of the lead from the expiration settings
+---@field expiryWarning? ExpiryWarning
 ---@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of
 ---the largest class set
 ---@field target? BuffTarget|fun(): BuffTarget A function reads a user setting. Default "group"

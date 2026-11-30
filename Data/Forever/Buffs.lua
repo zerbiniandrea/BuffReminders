@@ -2166,9 +2166,8 @@ local BUFF_TABLES = {
             requiresKnownSpell = true,
             visibilityCondition = BattleShoutReady,
             predictedRemaining = PredictShoutRemaining,
-            expiryLead = function()
-                return BR.profile.defaults.battleShoutSeconds
-            end,
+            expiryWarning = "inCombat",
+            expiryLead = "battleShoutSeconds",
         },
         {
             spellID = DIVINE_SPIRIT.auraIDs,

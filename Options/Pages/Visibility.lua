@@ -48,7 +48,10 @@ local HIDE_WHEN_ROWS = {
         default = true,
         labelKey = "Options.HideWhen.Expiring",
         tooltipTitle = "Options.HideWhen.Expiring.Title",
-        tooltipDesc = "Options.HideWhen.Expiring.Desc",
+        tooltipDesc = BR.ByClient({
+            retail = "Options.HideWhen.Expiring.Desc",
+            forever = "Options.HideWhen.Expiring.Desc.Forever",
+        }),
         enabled = function()
             return BR.profile.hideInCombat ~= true
         end,

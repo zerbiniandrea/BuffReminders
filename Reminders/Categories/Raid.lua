@@ -409,13 +409,15 @@ local handler = {
     ---@param buff RaidBuff
     detect = function(buff, ctx, out)
         local predicted, requester, missingUnits = scratch.predicted, scratch.requester, scratch.missingUnits
+        local leadKey = buff.expiryLead
+        local fixedLead = leadKey and ctx.db.defaults[leadKey]
         local playerOnly = requester or scratch.scope.playerOnly or predicted ~= nil
         local missing, total, choice
         if predicted then
             missing, total = predicted > 0 and 0 or 1, 1
             if predicted > 0 then
                 NoteChangeIn(predicted)
-                out.remaining, out.lead, out.predicted = predicted, buff.expiryLead and buff.expiryLead(), true
+                out.remaining, out.lead = predicted, fixedLead
             end
         elseif requester then
             -- Any copy of the buff covers the player, so only a missing buff shows.
@@ -467,7 +469,7 @@ local handler = {
                 buff.castBlocked,
                 scratch.renew,
                 buff.renewBlocked,
-                buff.expiryLead and buff.expiryLead()
+                fixedLead
             )
         end
 

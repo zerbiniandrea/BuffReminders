@@ -1038,7 +1038,8 @@ english["BuffPanel.BattleShoutWithoutRage.Show"] = "Show"
 english["BuffPanel.BattleShoutWithoutRage.Desc"] =
     "What the reminder does while you lack the rage to cast Battle Shout. In combat, a missing shout is worth the warning, and the icon does not flash as your rage changes."
 english["BuffPanel.BattleShoutSeconds"] = "Warn at seconds left"
-english["BuffPanel.BattleShoutSeconds.Desc"] = "The reminder shows when your Battle Shout has this many seconds left."
+english["BuffPanel.BattleShoutSeconds.Desc"] =
+    "The reminder shows when your Battle Shout has this many seconds left. It also shows in combat, even with \"Hide expiring buffs in combat\" on."
 english["BuffPanel.RighteousFuryShow"] = "Show"
 english["BuffPanel.RighteousFuryShow.Tank"] = "When tanking"
 english["BuffPanel.RighteousFuryShow.Always"] = "Always"
@@ -1116,6 +1117,8 @@ english["Options.HideWhen.Expiring"] = "Expiring in combat"
 english["Options.HideWhen.Expiring.Title"] = "Hide expiring buffs in combat"
 english["Options.HideWhen.Expiring.Desc"] =
     "During combat, hide buffs that are expiring soon and only show completely missing ones"
+english["Options.HideWhen.Expiring.Desc.Forever"] =
+    "During combat, hide buffs that are expiring soon and only show completely missing ones.\n\nBattle Shout still warns before it ends, timed from your own cast."
 english["Options.HideWhen.Vehicle"] = "In vehicle"
 english["Options.HideWhen.Vehicle.Title"] = "Hide in vehicle"
 english["Options.HideWhen.Vehicle.Desc"] =
