@@ -337,9 +337,9 @@ CallbackRegistry:GenerateCallbackEvents({
     "CustomBuffsChanged", -- A custom buff entry was added, edited or deleted: (path)
     "LoadoutRulesChanged", -- A loadout rule entry was added, edited or deleted: (path)
     "BuffListsChanged", -- A user buff list was rebuilt: (list, key?)
-    "DisplayRefresh", -- The display needs a full refresh
-    "VisualsRefresh", -- Size, zoom or border changed
-    "LayoutRefresh", -- Spacing or direction changed
+    "DisplayRefresh", -- A setting that the compute reads changed: compute, then render
+    "VisualsRefresh", -- A style setting changed: render the published state again, with no compute
+    "LayoutRefresh", -- A layout setting changed: render the published state again, with no compute
     "FramesReparent", -- A split category changed
     "VisibilityRefresh", -- A visibility toggle changed
     "ExternalsRefresh", -- The externals display needs a new setup
@@ -407,7 +407,7 @@ local CategorySettingKeys = {
     iconAlpha = "VisualsRefresh",
     textAlpha = "VisualsRefresh",
     textColor = "VisualsRefresh",
-    showExpirationGlow = "DisplayRefresh",
+    showExpirationGlow = "VisualsRefresh",
     expirationThreshold = "DisplayRefresh",
     spacing = "LayoutRefresh",
     layoutDirection = "LayoutRefresh",
@@ -440,7 +440,7 @@ local CategorySettingKeys = {
     glowXOffset = "VisualsRefresh",
     glowYOffset = "VisualsRefresh",
     -- Per-category missing glow
-    showMissingGlow = "DisplayRefresh",
+    showMissingGlow = "VisualsRefresh",
     missingGlowType = "VisualsRefresh",
     missingGlowColor = "VisualsRefresh",
     missingGlowSize = "VisualsRefresh",
@@ -481,7 +481,7 @@ local DefaultSettingKeys = {
     spacing = "LayoutRefresh",
     growDirection = "LayoutRefresh",
     -- Behavior
-    showExpirationGlow = "DisplayRefresh",
+    showExpirationGlow = "VisualsRefresh",
     expirationThreshold = "DisplayRefresh",
     expirationShare = "DisplayRefresh",
     countdownStyle = "VisualsRefresh",
@@ -507,7 +507,7 @@ local DefaultSettingKeys = {
     glowXOffset = "VisualsRefresh",
     glowYOffset = "VisualsRefresh",
     -- Missing glow
-    showMissingGlow = "DisplayRefresh",
+    showMissingGlow = "VisualsRefresh",
     missingGlowType = "VisualsRefresh",
     missingGlowColor = "VisualsRefresh",
     missingGlowSize = "VisualsRefresh",

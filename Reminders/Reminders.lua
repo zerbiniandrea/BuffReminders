@@ -21,7 +21,6 @@ local BR = ns
 ---@field countText string?                  -- for example "17/20"
 ---@field expiresAt number?                  -- GetTime()-based end of the buff of an expiring entry
 ---@field overlayText string?                -- for example "NO\nAURA"
----@field shouldGlow boolean
 ---@field countdownIcon number?            -- Icon that replaces the reminder icon while the countdown runs
 ---@field countdownExpirationTime number?   -- GetTime()-based end of a live countdown
 ---@field countdownDuration number?         -- Length of the progress sweep that ends with the countdown
@@ -213,8 +212,6 @@ end
 ---@field hideExpiring boolean
 ---@field trackingMode BuffTrackingMode
 ---@field visible boolean Content visibility of the category. true when the category checks it per buff
----@field expiringGlow boolean
----@field missingGlow boolean
 ---@field threshold number Input of Lead.Of
 ---@field floor number Input of Lead.Of
 ---@field share number Input of Lead.Of
@@ -227,8 +224,6 @@ local refreshCtx = {
     hideExpiring = false,
     trackingMode = "all",
     visible = false,
-    expiringGlow = true,
-    missingGlow = true,
     threshold = 0,
     floor = 0,
     share = 0.25,
@@ -316,7 +311,6 @@ local function GetOrCreateEntry(key, category, sortOrder)
             sortOrder = sortOrder,
             visible = false,
             displayType = "text",
-            shouldGlow = false,
         }
         Reminders.entries[key] = entry
     end
@@ -325,22 +319,18 @@ local function GetOrCreateEntry(key, category, sortOrder)
     return entry
 end
 
----Mark an entry as visible with overlay text and optional glow
+---Mark an entry as visible with overlay text
 ---@param entry ReminderEntry
 ---@param overlayText? string
----@param glowEnabled boolean
-local function SetEntryText(entry, overlayText, glowEnabled)
+local function SetEntryText(entry, overlayText)
     entry.visible = true
     entry.displayType = "text"
     entry.overlayText = overlayText
-    entry.shouldGlow = glowEnabled
 end
 
----Load the glow settings and the warning lead inputs of a category into refreshCtx.
+---Load the warning lead inputs of a category into refreshCtx.
 ---@param cat CategoryName
-local function LoadCategoryGlow(cat)
-    refreshCtx.expiringGlow = BR.Config.GetCategorySetting(cat, "showExpirationGlow") ~= false
-    refreshCtx.missingGlow = BR.Config.GetCategorySetting(cat, "showMissingGlow") ~= false
+local function LoadCategoryLead(cat)
     refreshCtx.threshold = (BR.Config.GetCategorySetting(cat, "expirationThreshold") or 15) * 60
     -- In an M0 dungeon (before a keystone goes in), the pre-key threshold forces a refresh.
     local defs = BR.profile and BR.profile.defaults
@@ -393,10 +383,9 @@ end
 ---@param entry ReminderEntry
 ---@param remaining? number
 ---@param lead? number Lead.Of of the aura, nil when it never warns
----@param shouldGlow boolean
 ---@param nextSlack? number Seconds until another copy enters its window
 ---@return boolean wasSet true if the entry was marked as expiring
-local function TrySetEntryExpiring(entry, remaining, lead, shouldGlow, nextSlack)
+local function TrySetEntryExpiring(entry, remaining, lead, nextSlack)
     if not lead then
         -- A weapon enchant ends with no event, so the expiry needs its own render.
         if remaining and remaining > 0 then
@@ -409,7 +398,6 @@ local function TrySetEntryExpiring(entry, remaining, lead, shouldGlow, nextSlack
         entry.visible = true
         entry.displayType = "expiring"
         entry.expiresAt = GetTime() + remaining
-        entry.shouldGlow = shouldGlow
         return true
     end
     return false
@@ -474,7 +462,7 @@ local function ClearEmitRecord()
     out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = nil, nil, nil, nil
 end
 
----Write emitRecord to the entry with the glow settings in refreshCtx, then clear the record.
+---Write emitRecord to the entry, then clear the record.
 ---@param entry ReminderEntry
 ---@param buff BuffDef
 ---@return boolean shown
@@ -486,7 +474,7 @@ local function EmitEntry(entry, buff)
     end
     if state == "glow" then
         if BuffGates.GlowShows(buff) then
-            SetEntryText(entry, buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText, ctx.missingGlow)
+            SetEntryText(entry, buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText)
         end
     elseif state == "missing" then
         local ready, readyIn
@@ -498,7 +486,7 @@ local function EmitEntry(entry, buff)
         end
         if ready ~= false then
             local text = out.text or (buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText)
-            SetEntryText(entry, text, ctx.missingGlow)
+            SetEntryText(entry, text)
             if lead then
                 NoteTimedChange(out.remaining, lead, out.nextSlack)
             end
@@ -507,7 +495,6 @@ local function EmitEntry(entry, buff)
         entry.visible = true
         entry.displayType = "count"
         entry.countText = out.text
-        entry.shouldGlow = ctx.missingGlow
         if state == "lowStock" then
             entry.glowKindOverride = "expiring"
             -- A refill keeps the stone in its slot, so no bag event fires.
@@ -516,7 +503,7 @@ local function EmitEntry(entry, buff)
             NoteTimedChange(out.remaining, lead, out.nextSlack)
         end
     elseif state == "present" and ExpiryWanted(buff) then
-        TrySetEntryExpiring(entry, out.remaining, lead, ctx.expiringGlow, out.nextSlack)
+        TrySetEntryExpiring(entry, out.remaining, lead, out.nextSlack)
     end
     local shown = entry.visible
     if shown then
@@ -645,7 +632,7 @@ local function RefreshCategory(category, handler)
     else
         ctx.visible = IsCategoryVisibleForContent(category)
     end
-    LoadCategoryGlow(category)
+    LoadCategoryLead(category)
     if handler.prepare then
         handler.prepare(ctx)
     end
@@ -692,7 +679,6 @@ function Reminders.Refresh(refreshMode)
     for _, entry in pairs(Reminders.entries) do
         if not groupOnly or CategoryHandlers[entry.category].groupRefresh then
             entry.visible = false
-            entry.shouldGlow = false
             entry.countText = nil
             entry.overlayText = nil
             entry.countdownIcon = nil
