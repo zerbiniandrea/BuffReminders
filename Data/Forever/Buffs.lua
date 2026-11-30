@@ -2974,15 +2974,13 @@ local BUFF_TABLES = {
                 return AMMO_LABEL .. "\n" .. shots
             end,
             customCheck = function()
-                if BR.GameContext.IsInCombat() then
-                    return false
-                end
                 local subclass = AmmoWeaponSubclass()
                 if not subclass then
                     return false
                 end
                 return AmmoShots(subclass) < AmmoThreshold()
             end,
+            combatVisibility = "hideInCombat",
         },
         {
             key = "lowReagents",
@@ -3007,9 +3005,6 @@ local BUFF_TABLES = {
                 BR.Reagents.AddTooltipLines(tooltip)
             end,
             customCheck = function()
-                if BR.GameContext.IsInCombat() then
-                    return false
-                end
                 local defaults = BR.profile.defaults
                 local restedOnly = not defaults or defaults.reagentRestedOnly ~= false
                 local dropWarning = not defaults or defaults.reagentDropWarning ~= false
@@ -3022,6 +3017,7 @@ local BUFF_TABLES = {
                 end
                 return BR.Reagents.Low() ~= nil
             end,
+            combatVisibility = "hideInCombat",
         },
         {
             key = "repairGear",
@@ -3056,11 +3052,9 @@ local BUFF_TABLES = {
                 return BR.Tracking.Pick()
             end,
             customCheck = function()
-                if BR.GameContext.IsInCombat() then
-                    return false
-                end
                 return BR.Tracking.Pick() ~= nil and not BR.Reminders.IsTrackingActive()
             end,
+            combatVisibility = "hideInCombat",
         },
     },
 }
