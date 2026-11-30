@@ -1643,7 +1643,6 @@ shoutCastFrame:SetScript("OnEvent", function(_, _, _, _, spellID)
     end
 end)
 
--- The shout of another warrior refreshes the copy of the player unseen.
 ---@return number?
 local function PredictShoutRemaining()
     local expiresAt = ShoutExpiresAt(true)
@@ -1656,30 +1655,30 @@ local function PredictShoutRemaining()
             warriors = warriors + 1
         end
     end
+    -- The shout of another warrior refreshes the copy of the player unseen.
     if warriors > 1 then
         return nil
     end
     return max(expiresAt - GetTime(), 0)
 end
 
--- By default the reminder shows only while the shout is castable, in combat too.
 -- The usable check includes talents that change the rage cost.
 ---@param isAuraRestricted boolean
 ---@return boolean
 local function BattleShoutReady(isAuraRestricted)
-    if not isAuraRestricted and ShoutExpiresAt(false) > 0 then
-        return false
+    -- A false return skips the prediction, so the read that seeds it happens first.
+    if not isAuraRestricted then
+        ShoutExpiresAt(false)
     end
     local castID = HighestKnownSpell(BATTLE_SHOUT)
     if castID == nil then
         return false
     end
-    local defaults = BR.profile.defaults
-    local withoutRage = defaults and defaults.battleShoutWithoutRage or "combat"
+    local withoutRage = BR.profile.defaults.battleShoutWithoutRage
     if withoutRage == "show" or (withoutRage == "combat" and BR.GameContext.IsInCombat()) then
         return true
     end
-    return BR.Reminders.IsSpellUsable(castID)
+    return BR.GameContext.Spells.IsUsable(castID)
 end
 
 ---A single-target blessing rank that the level of the unit accepts.
@@ -1902,7 +1901,8 @@ local function CanPlaceSleepingBag(isAuraRestricted)
     if GameContext.GetPlayerLevel() >= GameContext.GetMaxExpansionLevel() then
         return false
     end
-    return BR.GameContext.Items.Count(SLEEPING_BAG.itemID) > 0 and BR.Reminders.IsItemOffCooldown(SLEEPING_BAG.itemID)
+    return BR.GameContext.Items.Count(SLEEPING_BAG.itemID) > 0
+        and BR.GameContext.Items.IsOffCooldown(SLEEPING_BAG.itemID)
 end
 
 local CAMP = {
@@ -1994,7 +1994,7 @@ local function ComputeCampStage()
             break
         end
     end
-    if not kitID or not BR.Reminders.IsItemOffCooldown(kitID) then
+    if not kitID or not BR.GameContext.Items.IsOffCooldown(kitID) then
         return nil
     end
     -- A campfire alone gives no benefit: the benefits come from the features placed near it.
@@ -2070,7 +2070,7 @@ local function CampFeatureChoices()
             end
         end
     end
-    if campChoices[1] and not BR.Reminders.IsItemOffCooldown(campChoices[1].itemID) then
+    if campChoices[1] and not BR.GameContext.Items.IsOffCooldown(campChoices[1].itemID) then
         wipe(campChoices)
     end
     return campChoices
@@ -2166,6 +2166,9 @@ local BUFF_TABLES = {
             requiresKnownSpell = true,
             visibilityCondition = BattleShoutReady,
             predictedRemaining = PredictShoutRemaining,
+            expiryLead = function()
+                return BR.profile.defaults.battleShoutSeconds
+            end,
         },
         {
             spellID = DIVINE_SPIRIT.auraIDs,
@@ -3049,7 +3052,7 @@ local BUFF_TABLES = {
                 return BR.Tracking.Pick()
             end,
             customCheck = function()
-                return BR.Tracking.Pick() ~= nil and not BR.Reminders.IsTrackingActive()
+                return BR.Tracking.Pick() ~= nil and not BR.GameContext.Spells.IsTrackingActive()
             end,
             combatVisibility = "hideInCombat",
         },

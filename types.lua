@@ -108,6 +108,7 @@
 ---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
 ---@field predictedRemaining? fun(): number? Seconds left on the copy of the player while auras read secret. nil: the
 ---reminder hides
+---@field expiryLead? fun(): number Warning lead in seconds, in place of the lead from the expiration settings
 ---@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of
 ---the largest class set
 ---@field target? BuffTarget|fun(): BuffTarget A function reads a user setting. Default "group"

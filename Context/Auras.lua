@@ -524,6 +524,7 @@ end
 ---@param castBlocked? fun(unit: string): boolean
 ---@param renew? RenewTargets Filled with each copy in its warning window that a cast can renew
 ---@param renewBlocked? fun(unit: string): boolean A blocked copy does not warn the caster
+---@param fixedLead? number Lead in seconds of every copy, in place of Lead.Of
 ---@return number missing
 ---@return number total
 ---@return number? minRemaining Remaining time of the copy that Lead.Pick chose
@@ -541,7 +542,8 @@ local function CountMissingBuff(
     missingUnits,
     castBlocked,
     renew,
-    renewBlocked
+    renewBlocked,
+    fixedLead
 )
     if missingUnits then
         wipe(missingUnits)
@@ -567,7 +569,7 @@ local function CountMissingBuff(
                 missingUnits[1] = "player"
             end
         elseif remaining then
-            minLead = Lead.Of(duration, threshold, floor, share)
+            minLead = fixedLead or Lead.Of(duration, threshold, floor, share)
             if
                 renew
                 and minLead
@@ -601,7 +603,7 @@ local function CountMissingBuff(
                             missingUnits[missing] = isSelf and "player" or data.unit
                         end
                     elseif remaining and not (renew and data.isPhased) then
-                        local lead = Lead.Of(duration, threshold, floor, share)
+                        local lead = fixedLead or Lead.Of(duration, threshold, floor, share)
                         if
                             renew
                             and lead

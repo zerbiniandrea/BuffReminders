@@ -415,6 +415,7 @@ local handler = {
             missing, total = predicted > 0 and 0 or 1, 1
             if predicted > 0 then
                 NoteChangeIn(predicted)
+                out.remaining, out.lead, out.predicted = predicted, buff.expiryLead and buff.expiryLead(), true
             end
         elseif requester then
             -- Any copy of the buff covers the player, so only a missing buff shows.
@@ -465,7 +466,8 @@ local handler = {
                 missingUnits,
                 buff.castBlocked,
                 scratch.renew,
-                buff.renewBlocked
+                buff.renewBlocked,
+                buff.expiryLead and buff.expiryLead()
             )
         end
 

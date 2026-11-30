@@ -128,7 +128,7 @@ local BR = ns
 ---@field thornsRequest? boolean A tank of another class sees a Thorns request reminder
 ---@field righteousFuryShow? "tank"|"always"
 ---@field battleShoutWithoutRage? BattleShoutWithoutRage
----@field battleShoutSeconds? number Seconds before the end of Battle Shout when its reminder warns
+---@field battleShoutSeconds number Seconds before the end of Battle Shout when its reminder warns
 ---@field mageArmors? table<string, table<string, boolean>> Content row -> the armor that the icon shows and the click
 ---casts, at most one (WoW Forever)
 ---@field textPositions? table<TextItem, {zone: TextZone?, offsetX: number?, offsetY: number?}>

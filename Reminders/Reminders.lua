@@ -455,21 +455,24 @@ end
 ---@field countdownDuration? number
 ---@field progressText? string
 ---@field countdownIcon? number
+---@field predicted? boolean remaining is a prediction while auras read secret
 
 ---@type EmitRecord
 local emitRecord = {}
 
 ---Whether the expiring state of a present buff can show in this refresh.
 ---@param buff BuffDef
+---@param predicted? boolean The combat hide does not apply to a predicted expiry
 ---@return boolean
-local function ExpiryWanted(buff)
-    return not buff.noExpirationGlow and not buff.showWhenPresent and not refreshCtx.hideExpiring
+local function ExpiryWanted(buff, predicted)
+    return not buff.noExpirationGlow and not buff.showWhenPresent and (predicted or not refreshCtx.hideExpiring)
 end
 
 local function ClearEmitRecord()
     local out = emitRecord
     out.state, out.remaining, out.lead, out.nextSlack, out.text, out.icon = nil, nil, nil, nil, nil, nil
     out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = nil, nil, nil, nil
+    out.predicted = nil
 end
 
 ---Write emitRecord to the entry with the glow settings in refreshCtx, then clear the record.
@@ -513,7 +516,7 @@ local function EmitEntry(entry, buff)
         elseif lead then
             NoteTimedChange(out.remaining, lead, out.nextSlack)
         end
-    elseif state == "present" and ExpiryWanted(buff) then
+    elseif state == "present" and ExpiryWanted(buff, out.predicted) then
         TrySetEntryExpiring(entry, out.remaining, lead, ctx.expiringGlow, out.nextSlack)
     end
     local shown = entry.visible
@@ -715,7 +718,7 @@ function Reminders.Refresh(refreshMode)
     local ctx = refreshCtx
     ctx.db = db
     ctx.restricted = isAuraRestricted
-    ctx.hideExpiring = isAuraRestricted and db.hideExpiringInCombat ~= false
+    ctx.hideExpiring = isAuraRestricted and db.hideExpiringInCombat
     ctx.competitivePvP = IsInCompetitivePvP()
     ctx.trackingMode = TrackingMode.Effective(db)
 
@@ -856,11 +859,6 @@ function Reminders.GroupAuraUpdateMatters(unit, updateInfo)
     end
     return Auras.GroupPayloadMatters(unit, updateInfo)
 end
-
-Reminders.IsTrackingActive = GameContext.Spells.IsTrackingActive
-Reminders.IsSpellUsable = GameContext.Spells.IsUsable
-
-Reminders.IsItemOffCooldown = GameContext.Items.IsOffCooldown
 
 ---A countdown entry only reports progress toward a goal, so its click has nothing to do.
 ---@param entry ReminderEntry
