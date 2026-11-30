@@ -18,7 +18,8 @@ local BR = ns
 ---@field sortOrder number                   -- Position within category for display ordering
 ---@field visible boolean
 ---@field displayType "count"|"text"|"expiring"
----@field countText string?                  -- for example "17/20", or "5m" for an expiring buff
+---@field countText string?                  -- for example "17/20"
+---@field expiresAt number?                  -- GetTime()-based end of the buff of an expiring entry
 ---@field overlayText string?                -- for example "NO\nAURA"
 ---@field shouldGlow boolean
 ---@field countdownIcon number?            -- Icon that replaces the reminder icon while the countdown runs
@@ -32,14 +33,9 @@ local BR = ns
 ---@field subLabel string?                    -- Wrapping label rendered below the icon
 ---@field noClick boolean?                    -- The click casts nothing
 
-local ceil = math.ceil
-local format = string.format
 local tinsert = table.insert
 local tostring = tostring
-
-local FMT_MINUTES = BR.L["Overlay.MinutesFormat"]
-local FMT_LESS_THAN_ONE = BR.L["Overlay.LessThanOneMinute"]
-local FMT_SECONDS = BR.L["Overlay.SecondsFormat"]
+local GetTime = GetTime
 
 local TargetMemory = BR.TargetMemory
 local GameContext = BR.GameContext
@@ -205,34 +201,6 @@ function BuffGates.PassesReadyCheck(buff, db)
     return overrides ~= nil and overrides[buff.groupId or buff.key] == false
 end
 
--- ============================================================================
--- UTILITY FUNCTIONS
--- ============================================================================
-
----Format remaining time in seconds to a short string, for example "5m" or "<1m"
----@param seconds number
----@return string
-local function FormatRemainingTime(seconds)
-    local mins = ceil(seconds / 60)
-    if mins > 1 then
-        return format(FMT_MINUTES, mins)
-    else
-        return FMT_LESS_THAN_ONE
-    end
-end
-
----Format the remaining time of a live countdown, always the real value, for example "5m" or "23s"
----@param seconds number
----@return string
-local function FormatCountdownTime(seconds)
-    local mins = ceil(seconds / 60)
-    if mins > 1 then
-        return format(FMT_MINUTES, mins)
-    else
-        return format(FMT_SECONDS, ceil(seconds))
-    end
-end
-
 ---How the caller detects the buff. glow: the action bar glow stands in for an unreadable aura.
 ---untracked: the buff fails the gate only because its aura is unreadable.
 ---@alias GatePath "detect"|"glow"|"untracked"
@@ -386,8 +354,7 @@ local function LoadCategoryGlow(cat)
 end
 
 -- Seconds until the earliest display change that no event announces, for example a
--- minute tick of the countdown text or a crossing of the warning lead. Each refresh
--- accumulates it, and Display arms one timer for it.
+-- crossing of the warning lead. Each refresh accumulates it, and Display arms one timer for it.
 local nextTimedChangeIn = nil
 
 ---@param seconds number
@@ -407,18 +374,8 @@ local function NoteTimedChange(remaining, lead, nextSlack)
     if not remaining or remaining <= 0 then
         return
     end
-    local candidate
-    if remaining >= lead then
-        candidate = remaining - lead -- future crossing into "expiring"
-    elseif remaining > 60 then
-        candidate = remaining % 60 -- next minute tick of the countdown text
-        if candidate == 0 then
-            candidate = 60
-        end
-    else
-        candidate = remaining -- "<1m": the expiry itself is the next change
-    end
-    NoteChangeIn(candidate)
+    -- The crossing of the lead and the expiry are the only timed changes of the state.
+    NoteChangeIn(remaining >= lead and remaining - lead or remaining)
 end
 
 -- Item charges change with no event of their own, so the low-stock warning looks
@@ -451,7 +408,7 @@ local function TrySetEntryExpiring(entry, remaining, lead, shouldGlow, nextSlack
     if remaining and remaining < lead then
         entry.visible = true
         entry.displayType = "expiring"
-        entry.countText = FormatRemainingTime(remaining)
+        entry.expiresAt = GetTime() + remaining
         entry.shouldGlow = shouldGlow
         return true
     end
@@ -739,6 +696,7 @@ function Reminders.Refresh(refreshMode)
             entry.countdownIcon = nil
             entry.countdownExpirationTime = nil
             entry.countdownDuration = nil
+            entry.expiresAt = nil
             entry.progressText = nil
             entry.stackText = nil
             entry.petActions = nil
@@ -903,9 +861,6 @@ Reminders.IsTrackingActive = GameContext.Spells.IsTrackingActive
 Reminders.IsSpellUsable = GameContext.Spells.IsUsable
 
 Reminders.IsItemOffCooldown = GameContext.Items.IsOffCooldown
-
-Reminders.FormatRemainingTime = FormatRemainingTime
-Reminders.FormatCountdownTime = FormatCountdownTime
 
 ---A countdown entry only reports progress toward a goal, so its click has nothing to do.
 ---@param entry ReminderEntry

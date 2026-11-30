@@ -576,6 +576,14 @@ english["Options.ExpirationPreview.Line"] = "%s: %s"
 english["Options.ExpirationPreview.OrMore"] = "%s or more"
 english["Options.Override.Expiration.Desc"] =
     "Set a warning time for this category. While off, the time from the Defaults page applies."
+english["Options.CountdownStyle"] = "Last Minute"
+english["Options.CountdownStyle.Desc"] =
+    "What an expiring buff shows in its last minute.\n\nShow <1m: <1m until the buff ends.\nCount seconds: 59s, 58s, and so on."
+english["Options.CountdownStyle.Minutes"] = "Show <1m"
+english["Options.CountdownStyle.Seconds"] = "Count seconds"
+english["Options.RoundMinutesUp"] = "Round minutes up"
+english["Options.RoundMinutesUp.Desc"] =
+    "On: 4:30 left shows 5m, like the Blizzard buff frame. Off: it shows 4m, the full minutes left."
 english["Options.PreKeyThreshold"] = "Pre-Key Threshold"
 english["Options.PreKeyThreshold.Desc"] =
     "Use a longer expiration threshold when inside a Mythic dungeon (M0) before a keystone is inserted.\nHelps ensure your buffs are fresh before the key goes in."

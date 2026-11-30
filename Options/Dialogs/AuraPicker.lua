@@ -54,7 +54,8 @@ local function FormatRemaining(aura)
     if not aura.expirationTime or aura.expirationTime <= 0 then
         return ""
     end
-    return BR.Reminders.FormatRemainingTime(aura.expirationTime - GetTime())
+    local mins = math.ceil((aura.expirationTime - GetTime()) / 60)
+    return mins > 1 and L["Overlay.MinutesFormat"]:format(mins) or L["Overlay.LessThanOneMinute"]
 end
 
 ---@param copied? boolean

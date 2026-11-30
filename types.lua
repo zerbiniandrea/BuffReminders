@@ -18,6 +18,11 @@
 -- Cooldown text addons skip a cooldown with this flag.
 ---@class Cooldown
 ---@field noCooldownCount? boolean
+---@field SetCountdownFormatter fun(self: Cooldown, formatter?: NumericRuleFormatter)
+
+-- The annotation library lacks the engine formatter of countdown numbers.
+---@class NumericRuleFormatter
+---@field SetBreakpoints fun(self: NumericRuleFormatter, breakpoints: table[])
 
 -- ============================================================================
 -- SHARED ALIASES

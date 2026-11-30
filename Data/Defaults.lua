@@ -183,6 +183,8 @@ BR.defaults = {
         expirationThreshold = BR.ByClient({ retail = 15, forever = 5 }), -- minutes
         expirationShare = 25, -- percent of a buff duration, capped by expirationThreshold
         preKeyThreshold = 0, -- minutes (0 = off), in a Mythic 0 dungeon before a keystone starts
+        countdownStyle = "seconds",
+        roundMinutesUp = true,
         glowType = 2, -- BR.Glow.Type: Pixel=1, AutoCast=2, Border=3, Proc=4 (expiring default)
         glowSize = 2,
         showConsumablesWithoutItems = true,

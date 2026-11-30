@@ -120,6 +120,7 @@ local function Build(content)
     local thresholdLW = Components.MeasureSharedLabelWidth({
         L["Options.ExpirationWarning"],
         L["Options.PreKeyThreshold"],
+        L["Options.CountdownStyle"],
     })
 
     local function formatMinutes(val)
@@ -225,6 +226,28 @@ local function Build(content)
         })
         layout:Add(preKeyThresholdHolder, nil, COMPONENT_GAP)
     end
+
+    local countdownStyleHolder = Components.Dropdown(content, {
+        label = L["Options.CountdownStyle"],
+        labelWidth = thresholdLW,
+        tooltip = { title = L["Options.CountdownStyle"], desc = L["Options.CountdownStyle.Desc"] },
+        options = {
+            { label = L["Options.CountdownStyle.Minutes"], value = "minutes" },
+            { label = L["Options.CountdownStyle.Seconds"], value = "seconds" },
+        },
+        width = 130,
+        get = MakeDefaultsGetter("countdownStyle", BR.defaults.defaults.countdownStyle),
+        onChange = MakeDefaultsSetter("countdownStyle"),
+    })
+    layout:Add(countdownStyleHolder, nil, COMPONENT_GAP)
+
+    local roundMinutesHolder = Components.Checkbox(content, {
+        label = L["Options.RoundMinutesUp"],
+        tooltip = { title = L["Options.RoundMinutesUp"], desc = L["Options.RoundMinutesUp.Desc"] },
+        get = MakeDefaultsGetter("roundMinutesUp", true),
+        onChange = MakeDefaultsSetter("roundMinutesUp"),
+    })
+    layout:Add(roundMinutesHolder, nil, COMPONENT_GAP)
 
     LayoutSectionHeader(layout, content, L["Options.Layout"])
 

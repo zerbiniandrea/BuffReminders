@@ -28,6 +28,8 @@ local BR = ns
 ---@field expirationThreshold number
 ---@field expirationShare? number Percent of a buff duration
 ---@field preKeyThreshold number
+---@field countdownStyle CountdownStyle Global only
+---@field roundMinutesUp boolean Global only. false rounds the minutes of a countdown down
 ---@field glowType number
 ---@field glowColor? number[]
 ---@field glowSize number
@@ -251,8 +253,8 @@ local BR = ns
 ---@field _br_pet_extra_text? FontString   -- Spirit Beast label below spec
 ---@field _cachedItems? table|false
 ---@field _sameStatItems? table
----@field countdownSweep? Cooldown
----@field countdownTextHost? Frame Keeps the texts above countdownSweep
+---@field countdown? Cooldown
+---@field countdownTextHost? Frame Keeps the texts above countdown
 ---@field iconFrameArt? Texture
 ---@field iconMask? MaskTexture
 ---@field subLabel? FontString
@@ -268,8 +270,6 @@ local BR = ns
 ---@field _br_hoverCatcher? Frame
 ---@field _br_resolvedCountdown? boolean
 ---@field _br_masked? boolean
----@field _br_countdown_exp? number
----@field _br_countdown_onupdate? boolean
 ---@field loadoutHighlight? Texture
 
 local floor, max, min = math.floor, math.max, math.min
@@ -651,8 +651,6 @@ local function SetCountText(frame, text, key)
     frame.count:SetText(text)
 end
 
-local FormatRemainingTime = BR.Reminders.FormatRemainingTime
-local FormatCountdownTime = BR.Reminders.FormatCountdownTime
 local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 
 local GetBuffIcons = BR.Icons.GetBuffIcons
@@ -1687,6 +1685,7 @@ local function GenerateTestEntries()
         entry.countdownIcon = nil
         entry.countdownExpirationTime = nil
         entry.countdownDuration = nil
+        entry.expiresAt = nil
         entry.progressText = nil
         entry.petActions = nil
         entry.dynamicIcon = nil
@@ -1728,7 +1727,7 @@ local function GenerateTestEntries()
                 if category == "raid" then
                     if threshold > 0 and not expiringShown then
                         entry.displayType = "expiring"
-                        entry.countText = FormatRemainingTime(testRemaining)
+                        entry.expiresAt = GetTime() + testRemaining
                         entry.shouldGlow = exGlowEnabled
                         expiringShown = true
                     else
@@ -1762,7 +1761,7 @@ local function GenerateTestEntries()
                     -- The first buff previews the expiration countdown.
                     if threshold > 0 and not buff.noExpirationGlow and not expiringShown then
                         entry.displayType = "expiring"
-                        entry.countText = FormatRemainingTime(testRemaining)
+                        entry.expiresAt = GetTime() + testRemaining
                         entry.shouldGlow = exGlowEnabled
                         expiringShown = true
                     end
@@ -1959,24 +1958,41 @@ local function ApplyItemCooldown(frame, item)
     frame.itemCooldown:SetCooldown(start, duration)
 end
 
----Sweep that fills toward the end of a countdown. A nil duration clears it.
 ---@param frame BuffFrame
----@param expTime? number
+local function StyleCountdownText(frame)
+    if not frame.countdown then
+        return
+    end
+    local catSettings = GetCategorySettings(GetEffectiveCategory(frame))
+    BR.CountdownText.Style(
+        frame.countdown,
+        frame,
+        catSettings[COUNT_TEXT_KEY],
+        catSettings.textColor or { 1, 1, 1 },
+        catSettings.textAlpha or 1
+    )
+end
+
+---Countdown toward endTime. The engine draws the number, and a duration adds a sweep that
+---fills toward the end. A nil endTime clears it.
+---@param frame BuffFrame
+---@param endTime? number
 ---@param duration? number
-local function ApplyCountdownSweep(frame, expTime, duration)
-    local sweep = frame.countdownSweep
-    if not (expTime and duration) then
-        if sweep then
-            sweep:Clear()
+local function ApplyCountdown(frame, endTime, duration)
+    local widget = frame.countdown
+    if not endTime then
+        if widget then
+            widget:Clear()
         end
         return
     end
-    if not sweep then
-        sweep = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate") --[[@as Cooldown]]
-        sweep:SetDrawBling(false)
-        sweep:SetHideCountdownNumbers(true)
-        sweep.noCooldownCount = true
-        sweep:EnableMouse(false)
+    if not widget then
+        widget = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate") --[[@as Cooldown]]
+        widget:SetDrawBling(false)
+        -- Shows the number whatever the cooldown-number setting of the client says.
+        widget:SetHideCountdownNumbers(false)
+        widget.noCooldownCount = true
+        widget:EnableMouse(false)
         -- The sweep is a child frame, so it draws over every region of the icon.
         -- The texts go on a carrier above it.
         local textHost = CreateFrame("Frame", nil, frame)
@@ -1986,12 +2002,17 @@ local function ApplyCountdownSweep(frame, expTime, duration)
         frame.count:SetParent(textHost)
         ---@diagnostic disable-next-line: undefined-field
         frame.stackCount:SetParent(textHost)
-        frame.countdownSweep = sweep
+        frame.countdown = widget
         frame.countdownTextHost = textHost
+        StyleCountdownText(frame)
     end
-    frame.countdownTextHost:SetFrameLevel(sweep:GetFrameLevel() + 2)
-    BLIZZARD_ICON_ART.AnchorCooldown(sweep, frame.icon, frame)
-    sweep:SetCooldown(expTime - duration, duration)
+    frame.countdownTextHost:SetFrameLevel(widget:GetFrameLevel() + 2)
+    BLIZZARD_ICON_ART.AnchorCooldown(widget, frame.icon, frame)
+    -- The edge draws even without the swipe.
+    widget:SetDrawSwipe(duration ~= nil)
+    widget:SetDrawEdge(duration ~= nil)
+    duration = duration or max(endTime - GetTime(), 0)
+    widget:SetCooldown(endTime - duration, duration)
 end
 
 ---Clear consumable overlays from a frame.
@@ -2134,44 +2155,18 @@ local function RenderVisibleEntry(frame, entry)
         if icon then
             frame.icon:SetTexture(icon)
         end
-        frame._br_countdown_exp = expTime
-        local remaining = expTime - GetTime()
-        if remaining > 0 then
-            SetCountText(frame, FormatCountdownTime(remaining), COUNT_TEXT_KEY)
-            frame.count:Show()
-            -- The handler reads the end from the frame, so a later render can move it.
-            if not frame._br_countdown_onupdate then
-                frame:SetScript("OnUpdate", function()
-                    local rem = (frame._br_countdown_exp or 0) - GetTime()
-                    if rem > 0 then
-                        frame.count:SetText(FormatCountdownTime(rem))
-                    else
-                        frame.count:Hide()
-                        frame:SetScript("OnUpdate", nil)
-                        frame._br_countdown_onupdate = nil
-                    end
-                end)
-                frame._br_countdown_onupdate = true
-            end
-        else
-            frame.count:Hide()
-        end
+        frame.count:Hide()
         if entry.progressText then
             ApplyFont(frame.stackCount, BR.SecureButtons.ComputeConsumableFontSize("stackCount"))
             frame.stackCount:SetText(entry.progressText)
             frame.stackCount:Show()
         end
-        ApplyCountdownSweep(frame, expTime, entry.countdownDuration)
+        ApplyCountdown(frame, expTime, entry.countdownDuration)
         frame:Show()
         SetExpirationGlow(frame, false)
         return true
     end
-    ApplyCountdownSweep(frame, nil)
-    if frame._br_countdown_onupdate then
-        frame:SetScript("OnUpdate", nil)
-        frame._br_countdown_onupdate = nil
-    end
-    frame._br_countdown_exp = nil
+    ApplyCountdown(frame, entry.expiresAt)
 
     local glowKind = entry.glowKindOverride or (entry.displayType == "expiring" and "expiring" or "missing")
     local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, glowKind) or nil
@@ -2186,8 +2181,12 @@ local function RenderVisibleEntry(frame, entry)
         if frame.buffCategory == "consumable" then
             SetIconDesaturated(frame.icon, false)
         end
-        SetCountText(frame, entry.countText or "", COUNT_TEXT_KEY)
-        frame.count:Show()
+        if entry.expiresAt then
+            frame.count:Hide()
+        else
+            SetCountText(frame, entry.countText or "", COUNT_TEXT_KEY)
+            frame.count:Show()
+        end
         frame:Show()
         SetExpirationGlow(frame, entry.shouldGlow, cachedGlow)
         if entry.displayType == "expiring" and BUFF_KEY_TO_CATEGORY[frame.key] then
@@ -3056,11 +3055,7 @@ end
 ---Masque and the glow pool hold a frame and its extras until this call.
 ---@param frame BuffFrame
 local function ReleaseBuffFrame(frame)
-    if frame._br_countdown_onupdate then
-        frame:SetScript("OnUpdate", nil)
-        frame._br_countdown_onupdate = nil
-    end
-    ApplyCountdownSweep(frame, nil)
+    ApplyCountdown(frame, nil)
     SetExpirationGlow(frame, false)
     if masqueGroup then
         masqueGroup:RemoveButton(frame)
@@ -3213,6 +3208,7 @@ local function UpdateVisuals()
         local tc = catSettings.textColor or { 1, 1, 1 }
         local ta = catSettings.textAlpha or 1
         frame.count:SetTextColor(tc[1], tc[2], tc[3], ta)
+        StyleCountdownText(frame)
 
         frame:SetAlpha(catSettings.iconAlpha or 1)
 
