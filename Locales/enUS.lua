@@ -1025,6 +1025,8 @@ english["BuffPanel.ThornsRequest.Desc"] =
     "If you tank and a druid (level 6+) is in your group, shows when you lack Thorns. A click asks for it in chat. Needs \"Request missing buffs in chat\" on (Chat Requests page)."
 english["BuffPanel.BattleShoutWithoutRage"] = "Show even without rage"
 english["BuffPanel.BattleShoutWithoutRage.Desc"] = "If this is off, the reminder shows only when you have the rage to cast Battle Shout."
+english["BuffPanel.BattleShoutSeconds"] = "Warn at seconds left"
+english["BuffPanel.BattleShoutSeconds.Desc"] = "The reminder shows when your Battle Shout has this many seconds left."
 english["BuffPanel.RighteousFuryShow"] = "Show"
 english["BuffPanel.RighteousFuryShow.Tank"] = "When tanking"
 english["BuffPanel.RighteousFuryShow.Always"] = "Always"

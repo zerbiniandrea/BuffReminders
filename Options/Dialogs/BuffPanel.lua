@@ -1339,6 +1339,25 @@ local SPECIAL_SECTIONS = {
                         BR.Config.Set("defaults.battleShoutWithoutRage", checked)
                     end,
                 })
+                local secondsHolder = Components.Slider(body, {
+                    label = L["BuffPanel.BattleShoutSeconds"],
+                    labelWidth = 110,
+                    min = 5,
+                    max = 60,
+                    step = 5,
+                    get = function()
+                        return BR.Config.Get("defaults.battleShoutSeconds") or 15
+                    end,
+                    tooltip = {
+                        title = L["BuffPanel.BattleShoutSeconds"],
+                        desc = L["BuffPanel.BattleShoutSeconds.Desc"],
+                    },
+                    onChange = function(val)
+                        BR.Config.Set("defaults.battleShoutSeconds", val)
+                    end,
+                })
+                tinsert(bodyHolders, secondsHolder)
+                layout:Add(secondsHolder, nil, COMPONENT_GAP)
             end,
         },
     }),

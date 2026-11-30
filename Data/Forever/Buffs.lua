@@ -1633,10 +1633,21 @@ shoutCastFrame:SetScript("OnEvent", function(_, _, _, _, spellID)
 end)
 
 -- The shout of another warrior refreshes the copy of the player unseen.
+---@param isAuraRestricted boolean
 ---@return number?
-local function PredictShoutRemaining()
+---@return number lead
+local function PredictShoutRemaining(isAuraRestricted)
+    local defaults = BR.profile.defaults
+    local lead = defaults and defaults.battleShoutSeconds or 15
+    if not isAuraRestricted then
+        shoutExpiresAt = ReadShoutExpiry()
+        if shoutExpiresAt == 0 then
+            return nil, lead
+        end
+        return max(shoutExpiresAt - GetTime(), 0), lead
+    end
     if not shoutExpiresAt then
-        return nil
+        return nil, lead
     end
     local warriors = 0
     for _, data in ipairs(BR.StateHelpers.GetValidUnits()) do
@@ -1645,22 +1656,14 @@ local function PredictShoutRemaining()
         end
     end
     if warriors > 1 then
-        return nil
+        return nil, lead
     end
-    return max(shoutExpiresAt - GetTime(), 0)
+    return max(shoutExpiresAt - GetTime(), 0), lead
 end
 
--- By default the reminder shows only while the shout is castable, in combat too.
 -- The usable check includes talents that change the rage cost.
----@param isAuraRestricted boolean
 ---@return boolean
-local function BattleShoutReady(isAuraRestricted)
-    if not isAuraRestricted then
-        shoutExpiresAt = ReadShoutExpiry()
-        if shoutExpiresAt > 0 then
-            return false
-        end
-    end
+local function BattleShoutReady()
     local castID = HighestKnownSpell(BATTLE_SHOUT)
     if castID == nil then
         return false

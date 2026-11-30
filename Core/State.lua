@@ -2676,9 +2676,9 @@ local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, mis
             HasCasterForBuff(buff.class, buff.levelRequired, buff.reach)
         )
         local requester = buff.chatRequestSpell ~= nil and playerClass ~= buff.class
-        local predicted
-        if isAuraRestricted and buff.predictedRemaining then
-            predicted = buff.predictedRemaining()
+        local predicted, predictedLead
+        if buff.predictedRemaining then
+            predicted, predictedLead = buff.predictedRemaining(isAuraRestricted)
         end
         local playerOnly = requester or scope.playerOnly or predicted ~= nil
 
@@ -2699,6 +2699,8 @@ local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, mis
                 missing, total = predicted > 0 and 0 or 1, 1
                 if predicted > 0 then
                     NoteChangeIn(predicted)
+                    minRemaining = predicted
+                    minLead = predictedLead
                 end
             elseif requester then
                 -- Any copy of the buff covers the player, so only a missing buff shows.
@@ -2749,8 +2751,13 @@ local function RefreshRaid(db, trackingMode, isAuraRestricted, hideExpiring, mis
                 if minLead then
                     NoteTimedChange(minRemaining, minLead, nextSlack)
                 end
-            elseif not hideExpiring then
-                TrySetEntryExpiring(entry, minRemaining, minLead, raidExGlow, nextSlack)
+            elseif not hideExpiring or predicted then
+                if TrySetEntryExpiring(entry, minRemaining, minLead, raidExGlow, nextSlack) and predicted then
+                    entry.countText = FormatCountdownTime(predicted)
+                    if predicted < 60 then
+                        NoteChangeIn(predicted - ceil(predicted) + 1.01)
+                    end
+                end
             end
             -- If a click casts a choice, the icon shows that choice.
             if choice and entry.visible then

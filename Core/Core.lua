@@ -543,6 +543,7 @@ local DefaultSettingKeys = {
     paladinAuraOrder = "DisplayRefresh",
     thornsRequest = "DisplayRefresh",
     battleShoutWithoutRage = "DisplayRefresh",
+    battleShoutSeconds = "DisplayRefresh",
     righteousFuryShow = "DisplayRefresh",
     -- Font, global only
     fontFace = "VisualsRefresh",
