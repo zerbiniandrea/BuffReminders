@@ -14,12 +14,10 @@ local GetItemCountCached = Items.Count
 local GetItemIconCached = Items.Icon
 local AsSpellList = BR.GameContext.Spells.AsList
 local KnowsAnySpell = BR.GameContext.Spells.KnowsAny
+local ItemCooldownState = Items.CooldownState
 local IsCustomBuffVisibleForContent = BR.Visibility.IsCustomBuffVisibleForContent
-local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
+local NoteChangeIn = CategoryAPI.NoteChangeIn
 local UnitHasBuff = BR.Auras.Has
-local Plain = BR.Secret.Plain
-local GetItemCooldown = C_Item.GetItemCooldown
-local pcall = pcall
 local tostring = tostring
 
 ---Where a custom buff looks for its items. With no item check, the click still
@@ -61,18 +59,17 @@ local handler = {
         if itemIDs and buff.itemGate ~= "always" and not foundItemID then
             return false
         end
-        if foundItemID and buff.itemCooldownCondition and not CooldownsRestricted() then
-            -- pcall: foundItemID is user-entered and an invalid ID can throw.
-            local ok, _, duration = pcall(GetItemCooldown, foundItemID)
-            duration = ok and Plain(duration) or nil
-            if duration then
-                local isReady = duration == 0
-                if
-                    (buff.itemCooldownCondition == "offCooldown" and not isReady)
-                    or (buff.itemCooldownCondition == "onCooldown" and isReady)
-                then
-                    return false
-                end
+        local cooldownCondition = buff.itemCooldownCondition
+        if foundItemID and cooldownCondition then
+            local state, readyIn = ItemCooldownState(foundItemID)
+            if readyIn then
+                NoteChangeIn(readyIn)
+            end
+            if
+                (cooldownCondition == "offCooldown" and state == "cooling")
+                or (cooldownCondition == "onCooldown" and state == "ready")
+            then
+                return false
             end
         end
         return true

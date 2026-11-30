@@ -146,24 +146,48 @@ local GetItemCooldown = C_Item.GetItemCooldown
 ---@type table<number, number> Item ID -> GetTime() at which the item is ready
 local cachedItemReadyAt = {}
 
----false while cooldowns are secret, so a reminder fails closed.
+---"unknown": cooldowns are secret, or the read failed.
+---@alias ItemCooldownState "ready"|"cooling"|"unknown"
+
 ---@param itemID number
----@return boolean
-function Items.IsOffCooldown(itemID)
+---@return ItemCooldownState
+---@return number? readyIn Seconds until a "cooling" item is ready
+function Items.CooldownState(itemID)
     if CooldownsRestricted() then
-        return false
+        return "unknown"
     end
     local readyAt = cachedItemReadyAt[itemID]
     if readyAt == nil then
-        local ok, start, duration = pcall(GetItemCooldown, itemID)
+        -- pcall: the ID can be user-entered, and an invalid ID can throw.
+        local ok, start, duration, enabled = pcall(GetItemCooldown, itemID)
         start, duration = ok and Plain(start) or nil, ok and Plain(duration) or nil
         if not start or not duration then
-            return false
+            return "unknown"
         end
-        readyAt = duration > 0 and start + duration or 0
+        -- A cooldown paused until combat ends has no end time yet.
+        if duration > 0 and Plain(enabled) == false then
+            readyAt = math.huge
+        else
+            readyAt = duration > 0 and start + duration or 0
+        end
         cachedItemReadyAt[itemID] = readyAt
     end
-    return readyAt <= GetTime()
+    if readyAt == math.huge then
+        return "cooling"
+    end
+    local readyIn = readyAt - GetTime()
+    if readyIn > 0 then
+        return "cooling", readyIn
+    end
+    return "ready"
+end
+local CooldownState = Items.CooldownState
+
+---false on an unknown cooldown, so a reminder fails closed.
+---@param itemID number
+---@return boolean
+function Items.IsOffCooldown(itemID)
+    return CooldownState(itemID) == "ready"
 end
 
 ---@return boolean held Whether the cache held data
