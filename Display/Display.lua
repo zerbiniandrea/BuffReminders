@@ -741,7 +741,34 @@ local FormatCountdownTime = BR.Reminders.FormatCountdownTime
 local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 
 local GetBuffIcons = BR.Icons.GetBuffIcons
-local ResolveFrameTexture = BR.Icons.ResolveFrameTexture
+local GetBuffTexture = BR.Icons.GetBuffTexture
+local GetPlayerRole = GameContext.GetPlayerRole
+
+---Resolve the role-dependent texture for a buff at render time. The caller must make
+---sure that `def.icons.byRole` is present.
+---@param def BuffDef
+---@return number? textureID
+local function ResolveRoleTexture(def)
+    local role = GetPlayerRole()
+    local id = role and def.icons.byRole[role]
+    if id then
+        return GetBuffTexture(id)
+    end
+    return GetBuffIcons(def)[1]
+end
+
+---@param frame BuffFrame
+---@return number? textureID
+local function ResolveFrameTexture(frame)
+    local def = frame.buffDef
+    if not def then
+        return nil
+    end
+    if def.icons and def.icons.byRole then
+        return ResolveRoleTexture(def)
+    end
+    return GetBuffIcons(def)[1]
+end
 
 ---A cosmetic override, for example warlock green fire on Burning Rush, is missing from the
 ---spell texture read at login, so the cached texture must be read again.

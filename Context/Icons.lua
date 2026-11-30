@@ -3,13 +3,36 @@ local _, ns = ...
 local BR = ns
 
 -- ============================================================================
--- ICON / TEXTURE RESOLUTION
+-- SPELL NAME AND ICON RESOLUTION
 -- ============================================================================
--- Resolves the textures that represent a buff def. This module never touches a frame.
+-- Resolves the names of spells and the textures that represent a buff def. This module never
+-- touches a frame.
 
 local tinsert = table.insert
 
-local GetPlayerRole = BR.GameContext.GetPlayerRole
+-- A spell name is immutable for a given spellID within a session. A miss stays
+-- cached until a spell data event clears the misses.
+local spellNameCache = {}
+
+---@param spellID number
+---@return string?
+local function GetSpellName(spellID)
+    local name = spellNameCache[spellID]
+    if name == nil then
+        name = C_Spell.GetSpellName(spellID) or false
+        spellNameCache[spellID] = name
+    end
+    return name or nil
+end
+
+local function ClearSpellNameMisses()
+    for spellID, name in pairs(spellNameCache) do
+        if name == false then
+            spellNameCache[spellID] = nil
+        end
+    end
+end
+BR.GameContext.RegisterCache("spellNameMisses", ClearSpellNameMisses)
 
 local spellTextureCache = {}
 
@@ -130,38 +153,12 @@ local function PreFillIconCaches()
     end
 end
 
----Resolve the role-dependent texture for a buff at render time. The caller must make
----sure that `def.icons.byRole` is present.
----@param def BuffDef
----@return number? textureID
-local function ResolveRoleTexture(def)
-    local role = GetPlayerRole()
-    local id = role and def.icons.byRole[role]
-    if id then
-        return GetSpellTextureCached(id)
-    end
-    return GetBuffIcons(def)[1]
-end
-
----Resolve the display texture for a buff frame from its buffDef.
----@param frame BuffFrame
----@return number? textureID
-local function ResolveFrameTexture(frame)
-    local def = frame.buffDef
-    if not def then
-        return nil
-    end
-    if def.icons and def.icons.byRole then
-        return ResolveRoleTexture(def)
-    end
-    return GetBuffIcons(def)[1]
-end
+BR.GetSpellName = GetSpellName
 
 BR.Icons = {
     GetBuffTexture = GetBuffTexture,
     GetBuffIcons = GetBuffIcons,
     PreFillIconCaches = PreFillIconCaches,
-    ResolveFrameTexture = ResolveFrameTexture,
     ---Invalidate one spell ID's cached texture so the next resolve re-queries the API.
     ---@param spellID number
     InvalidateSpell = function(spellID)

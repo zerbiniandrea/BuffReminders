@@ -695,8 +695,6 @@ function GameContext.RegisterCache(id, fn)
     invalidators[id] = fn
 end
 
--- Core.lua loads before this file, so its spell name cache registers here.
-GameContext.RegisterCache("spellNameMisses", BR.ClearSpellNameMisses)
 GameContext.RegisterCache("contentType", InvalidateInstanceCache)
 GameContext.RegisterCache("alone", InvalidateAloneCache)
 GameContext.RegisterCache("healer", InvalidateHealerCache)

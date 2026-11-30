@@ -1234,34 +1234,6 @@ for token, classID in pairs(CLASS_IDS) do
     BR.CLASS_SPEC_OPTIONS[token] = opts
 end
 
--- ============================================================================
--- SPELL NAME CACHE
--- ============================================================================
--- A spell name is immutable for a given spellID within a session. A miss stays
--- cached until a spell data event clears the misses.
-
-local spellNameCache = {}
-
----@param spellID number
----@return string?
-function BR.GetSpellName(spellID)
-    local name = spellNameCache[spellID]
-    if name == nil then
-        name = C_Spell.GetSpellName(spellID) or false
-        spellNameCache[spellID] = name
-    end
-    return name or nil
-end
-
----Drop the cached misses, so the next BR.GetSpellName reads the API again.
-function BR.ClearSpellNameMisses()
-    for spellID, name in pairs(spellNameCache) do
-        if name == false then
-            spellNameCache[spellID] = nil
-        end
-    end
-end
-
 ---A square icon texture with the TEXCOORD_INSET crop.
 ---@param parent table
 ---@param size number

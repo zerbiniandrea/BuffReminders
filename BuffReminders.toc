@@ -56,6 +56,7 @@ Data\Retail\Buffs.lua
 Data\Forever\Consumables.lua
 Data\Forever\Buffs.lua
 Context\GameContext.lua
+Context\Icons.lua
 Data\BuffIndex.lua
 Data\Defaults.lua
 Data\Beneficiaries.lua
@@ -102,7 +103,6 @@ Reminders\Rules\Reagents.lua
 UI\ZoneAxes.lua
 UI\Components.lua
 UI\Glow.lua
-Display\Icons.lua
 Display\Fonts.lua
 Display\Pixels.lua
 Display\TextAnchors.lua
