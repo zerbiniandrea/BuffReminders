@@ -27,10 +27,15 @@ local TrackingMode = BR.TrackingMode
 local SCOPE_HIDDEN = TrackingMode.HIDDEN
 local GetTrackingScope = TrackingMode.ScopeFor
 local Plain = BR.Secret.Plain
+local OutOfRange = BR.Reach.OutOfRange
+local Watch = BR.Reach.Watch
+local IsWatched = BR.Reach.IsWatched
 local playerClass = GameContext.PLAYER_CLASS
 local UnitIsUnit = UnitIsUnit
 local ipairs = ipairs
+local pairs = pairs
 local type = type
+local wipe = wipe
 
 ---Reminder state of an "ally" or "allyOrSelf" buff: one copy of the player's cast on any member.
 ---@param buff TargetedBuff
@@ -80,8 +85,12 @@ local function AllyTargetState(buff, threshold, floor, share)
     return not isActive, remaining, lead, nextSlack
 end
 
----Reminder state of a "tankOrSelf" buff. The caster checks the first tank who
----lacks the buff, else the player when the group has no tank. A tank of another class
+-- The missing tanks out of cast range, by buff key. A tank that comes into range changes the click target.
+---@type table<string, string[]>
+local farTanksByKey = {}
+
+---Reminder state of a "tankOrSelf" buff. The caster checks the first tank in range who
+---lacks the buff, else the first such tank, else the player when the group has no tank. A tank of another class
 ---checks themselves, if a caster who can cast the buff is in the group.
 ---@param buff TargetedBuff
 ---@param playerOnly boolean
@@ -108,7 +117,11 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
         if not KnowsAnySpell(spellIDs) then
             return nil
         end
-        local target, hasTank = nil, false
+        local target, farTarget, hasTank = nil, nil, false
+        local farTanks = farTanksByKey[buff.key]
+        if farTanks then
+            wipe(farTanks)
+        end
         local minRemaining, minLead, nextSlack
         if not playerOnly and not IsAlone() then
             local countNPCs = IncludesNPCs()
@@ -119,8 +132,16 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
                     if not data.isPhased then
                         local has, remaining, _, duration = UnitHasBuff(data.unit, spellIDs)
                         if not has then
-                            target = data
-                            break
+                            if not OutOfRange(buff, data.unit) then
+                                target = data
+                                break
+                            end
+                            farTarget = farTarget or data
+                            if not farTanks then
+                                farTanks = {}
+                                farTanksByKey[buff.key] = farTanks
+                            end
+                            farTanks[#farTanks + 1] = data.unit
                         end
                         local lead = remaining and LeadOf(duration, threshold, floor, share)
                         if remaining and lead then
@@ -131,6 +152,7 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
                 end
             end
         end
+        target = target or farTarget
         local isSelf = target and (target.unit == "player" or Plain(UnitIsUnit(target.unit, "player")) == true)
         Observe(buff.key, true, target and not isSelf and target.name or nil, target and target.class)
         if target then
@@ -143,6 +165,38 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
     local hasBuff, remaining, _, duration = UnitHasBuff("player", spellIDs)
     local lead = remaining and LeadOf(duration, threshold, floor, share)
     return not hasBuff, lead and remaining, lead
+end
+
+---@class TargetedReachRecord
+---@field buff TargetedBuff
+---@field unit string The click target
+---@field outOfRange boolean
+
+-- The range answer of each buff, kept across refreshes so that a record allocates once.
+---@type table<string, TargetedReachRecord>
+local reachRecordByKey = {}
+
+---Whether the click target of the buff is out of cast range.
+---@param buff TargetedBuff
+---@param restricted boolean
+---@return boolean
+local function ClickTargetOutOfRange(buff, restricted)
+    if restricted or IsInCombat() then
+        return false
+    end
+    local unit = BR.ClickActions.GetCastUnit(buff, "targeted")
+    if not unit then
+        return false
+    end
+    local outOfRange = OutOfRange(buff, unit)
+    local record = reachRecordByKey[buff.key]
+    if record then
+        record.unit, record.outOfRange = unit, outOfRange
+    else
+        reachRecordByKey[buff.key] = { buff = buff, unit = unit, outOfRange = outOfRange }
+    end
+    Watch(buff.key)
+    return outOfRange
 end
 
 ---@class TargetedRefresh
@@ -171,6 +225,24 @@ local handler = {
         refresh.scopeMode = trackingMode == "personal" and "all" or trackingMode
         refresh.hidesOtherClasses = TrackingMode.HidesOtherClasses(trackingMode)
     end,
+    reachChanged = function()
+        for key, record in pairs(reachRecordByKey) do
+            if IsWatched(key) then
+                if OutOfRange(record.buff, record.unit) ~= record.outOfRange then
+                    return true
+                end
+                local farTanks = farTanksByKey[key]
+                if farTanks then
+                    for i = 1, #farTanks do
+                        if not OutOfRange(record.buff, farTanks[i]) then
+                            return true
+                        end
+                    end
+                end
+            end
+        end
+        return false
+    end,
     resetScratch = function()
         scratch.scope = SCOPE_HIDDEN
     end,
@@ -191,7 +263,15 @@ local handler = {
                 AllyTargetState(buff, ctx.threshold, ctx.floor, ctx.share)
         end
         if shouldShow then
-            out.state, out.lead = "missing", nil
+            if
+                not (
+                    scratch.scope.reachOnly
+                    and buff.rangeCheck == "spell"
+                    and ClickTargetOutOfRange(buff, ctx.restricted)
+                )
+            then
+                out.state, out.lead = "missing", nil
+            end
         elseif shouldShow == false then
             out.state = "present"
         end

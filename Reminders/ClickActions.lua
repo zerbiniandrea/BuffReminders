@@ -76,20 +76,27 @@ end
 ---@param remaining table<string, number>
 ---@param seed string?
 ---@param spellID number?
----@return string?
+---@return string? soonest
+---@return string? unmeasured The unit with an unmeasured range whose renewal ends first
 local function SoonestInRange(units, remaining, seed, spellID)
-    local soonest = seed
+    local soonest, unmeasured = seed, nil
     for i = 1, #units do
         local unit = units[i]
-        if (not soonest or remaining[unit] < remaining[soonest]) and CastRange(unit, spellID) == true then
-            soonest = unit
+        local reach = CastRange(unit, spellID)
+        if reach == true then
+            if not soonest or remaining[unit] < remaining[soonest] then
+                soonest = unit
+            end
+        elseif reach == nil and (not unmeasured or remaining[unit] < remaining[unmeasured]) then
+            unmeasured = unit
         end
     end
-    return soonest
+    return soonest, unmeasured
 end
 
 ---The player if listed, else the first missing member in range, else the renewal in
----range that ends first, else the first missing member whose range is unmeasured.
+---range that ends first, else the first missing member whose range is unmeasured, else
+---the renewal with an unmeasured range that ends first.
 ---@param buff GroupBuff
 ---@return string? unit nil: no member who lacks the buff or needs a renewal is in range
 local function MissingUnit(buff)
@@ -114,8 +121,11 @@ local function MissingUnit(buff)
             unmeasured = units[i]
         end
     end
-    local soonest = renew and renewUnits and SoonestInRange(renewUnits, renew.remaining, nil, spellID)
-    return soonest or unmeasured
+    if not (renew and renewUnits) then
+        return unmeasured
+    end
+    local soonest, unmeasuredRenew = SoonestInRange(renewUnits, renew.remaining, nil, spellID)
+    return soonest or unmeasured or unmeasuredRenew
 end
 
 ---Out of combat only: a pin or memory name compare reads unit identity.
@@ -245,7 +255,7 @@ end
 
 ---Single-target cast of a click on a classChoices buff: the picked choice and its
 ---target. With no member missing, it renews the expiring choice that ends first on a
----member in range. If the target of a missing choice is unknown, only the choice
+---member in range, else on one whose range is unmeasured. If the target of a missing choice is unknown, only the choice
 ---that the player lacks is cast. nil = the click casts nothing.
 ---@param buff RaidBuff
 ---@return number? spellID
@@ -265,7 +275,8 @@ function ClickActions.GetChoiceCast(buff)
         end
         return buff.classChoices.castID(state.selfWanted), "player"
     end
-    unit = SoonestInRange(state.renewUnits, state.renewRemaining, unit)
+    local soonest, unmeasured = SoonestInRange(state.renewUnits, state.renewRemaining, unit)
+    unit = soonest or unmeasured
     if not unit then
         return nil
     end

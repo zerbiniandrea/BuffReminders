@@ -11,15 +11,18 @@ local BuffTargets = BR.BuffTargets
 
 local playerClass = GameContext.PLAYER_CLASS
 
----@alias TrackingScope { show: boolean, playerOnly: boolean }
+---@alias TrackingScope { show: boolean, playerOnly: boolean, reachOnly: boolean }
 
 -- Shared results of TrackingMode.ScopeFor. A caller must not mutate them.
 ---@type TrackingScope
-local SCOPE_HIDDEN = { show = false, playerOnly = false }
+local SCOPE_HIDDEN = { show = false, playerOnly = false, reachOnly = false }
 ---@type TrackingScope
-local SCOPE_PLAYER_ONLY = { show = true, playerOnly = true }
+local SCOPE_PLAYER_ONLY = { show = true, playerOnly = true, reachOnly = false }
 ---@type TrackingScope
-local SCOPE_GROUP = { show = true, playerOnly = false }
+local SCOPE_GROUP = { show = true, playerOnly = false, reachOnly = false }
+-- The group, limited to the members that a click of the player reaches.
+---@type TrackingScope
+local SCOPE_GROUP_IN_REACH = { show = true, playerOnly = false, reachOnly = true }
 
 ---Modes that hide buffs from classes other than the player's.
 ---@param trackingMode BuffTrackingMode
@@ -61,7 +64,7 @@ end
 ---@param db BRProfile
 ---@return BuffTrackingMode
 local function Effective(db)
-    local mode = db.buffTrackingMode or "all"
+    local mode = db.buffTrackingMode
     local rank = MODE_RANK[mode] or 1
 
     local outside = db.outsideInstancesMode
@@ -114,11 +117,11 @@ local function ScopeFor(trackingMode, buffClass, target, hasCaster)
     elseif trackingMode == "smart" then
         local isMyClass = buffClass == playerClass
         if target == "group" then
-            return isMyClass and SCOPE_GROUP or SCOPE_PLAYER_ONLY
+            return isMyClass and SCOPE_GROUP_IN_REACH or SCOPE_PLAYER_ONLY
         elseif target == "anyone" and isMyClass then
             return SCOPE_PLAYER_ONLY
         end
-        return SCOPE_GROUP
+        return isMyClass and SCOPE_GROUP_IN_REACH or SCOPE_GROUP
     elseif trackingMode == "my_buffs" then
         return target == "anyone" and SCOPE_PLAYER_ONLY or SCOPE_GROUP
     end

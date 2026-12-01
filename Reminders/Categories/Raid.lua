@@ -26,6 +26,9 @@ local TrackingMode = BR.TrackingMode
 local SCOPE_HIDDEN = TrackingMode.HIDDEN
 local GetTrackingScope = TrackingMode.ScopeFor
 local BuffTargets = BR.BuffTargets
+local Unreachable = BR.Reach.Unreachable
+local Watch = BR.Reach.Watch
+local IsWatched = BR.Reach.IsWatched
 local Plain = BR.Secret.Plain
 local ClassChoices = BR.ClassChoices
 local BuffBeneficiaries = BR.BuffBeneficiaries
@@ -40,20 +43,78 @@ local wipe = wipe
 ---@class RaidCategory
 local RaidCategory = {}
 
--- The members who lack a castOnMissing buff that the player can cast, by buff key.
+-- The members who lack a castOnMissing or rangeCheck buff that the player can cast, by buff key.
 ---@type table<string, string[]>
 local missingUnitsByKey = {}
--- The renew targets of a castOnMissing buff without classChoices, by buff key.
+-- The renew targets of a castOnMissing or rangeCheck buff without classChoices, by buff key.
 -- A classChoices buff keeps its renewals in its choice state.
 ---@type table<string, RenewTargets>
 local renewByKey = {}
+-- The members that a click cannot reach, by buff key.
+---@type table<string, table<string, true>>
+local unreachableByKey = {}
+
+---@class RaidReachRecord
+---@field buff RaidBuff
+---@field missing string[] Members who lacked the buff before the reach check left the unreachable ones out
+---@field renew RenewTargets Renew targets before the reach check. Only units is filled
+
+-- The reach input of each buff, kept across refreshes so that a record allocates once.
+---@type table<string, RaidReachRecord>
+local reachRecordByKey = {}
+---@type table<string, true>
+local reachScratch = {}
+
+---Copy the reach input of the buff, before the second count rewrites it.
+---@param buff RaidBuff
+---@param missing string[]
+---@param renew RenewTargets?
+local function RecordReach(buff, missing, renew)
+    local record = reachRecordByKey[buff.key]
+    if not record then
+        record = { buff = buff, missing = {}, renew = { units = {}, remaining = {} } }
+        reachRecordByKey[buff.key] = record
+    end
+    local recordMissing, recordRenew = record.missing, record.renew.units
+    wipe(recordMissing)
+    wipe(recordRenew)
+    for i = 1, #missing do
+        recordMissing[i] = missing[i]
+    end
+    if renew then
+        local units = renew.units
+        for i = 1, #units do
+            recordRenew[i] = units[i]
+        end
+    end
+    if #recordMissing > 0 or #recordRenew > 0 then
+        Watch(buff.key)
+    end
+end
+
+---@param a table<string, true>
+---@param b table<string, true>
+---@return boolean
+local function SameUnits(a, b)
+    for unit in pairs(a) do
+        if not b[unit] then
+            return false
+        end
+    end
+    for unit in pairs(b) do
+        if not a[unit] then
+            return false
+        end
+    end
+    return true
+end
 
 ---@param buff RaidBuff
 ---@param isAuraRestricted boolean A restricted aura read returns nil, so every member reads as missing
 ---@return string[]? list Empty list to fill, or nil when the buff needs none
 ---@return RenewTargets? renew Empty renew targets to fill, or nil
 local function AcquireMissingUnits(buff, isAuraRestricted)
-    if not buff.castOnMissing then
+    if not (buff.castOnMissing or buff.rangeCheck) then
         return nil
     end
     local list, renew = missingUnitsByKey[buff.key], renewByKey[buff.key]
@@ -63,6 +124,10 @@ local function AcquireMissingUnits(buff, isAuraRestricted)
     if renew then
         wipe(renew.units)
         wipe(renew.remaining)
+    end
+    local unreachable = unreachableByKey[buff.key]
+    if unreachable then
+        wipe(unreachable)
     end
     if isAuraRestricted or buff.class ~= playerClass or not KnowsAnySpell(buff.spellID) then
         return nil
@@ -271,6 +336,7 @@ end
 ---@param renew? RenewTargets Filled with each copy in its warning window that a cast can renew
 ---@param renewBlocked? fun(unit: string): boolean A blocked copy does not warn the caster
 ---@param fixedLead? number Lead in seconds of every copy, in place of Lead.Of
+---@param unreachable? table<string, true> Members that count only when they have the buff, and give no lead
 ---@return number missing
 ---@return number total
 ---@return number? minRemaining Remaining time of the copy that Lead.Pick chose
@@ -289,7 +355,8 @@ local function CountMissingBuff(
     castBlocked,
     renew,
     renewBlocked,
-    fixedLead
+    fixedLead,
+    unreachable
 )
     if missingUnits then
         wipe(missingUnits)
@@ -341,7 +408,8 @@ local function CountMissingBuff(
                     hasBuff = true
                 end
                 -- A phased ally counts only when it has the buff, because nobody can cast on it.
-                if not (data.isPhased and not hasBuff) then
+                local outOfReach = unreachable ~= nil and unreachable[data.unit] == true
+                if not ((data.isPhased or outOfReach) and not hasBuff) then
                     total = total + 1
                     if not hasBuff then
                         missing = missing + 1
@@ -349,7 +417,7 @@ local function CountMissingBuff(
                             local isSelf = data.unit == "player" or Plain(UnitIsUnit(data.unit, "player")) == true
                             missingUnits[missing] = isSelf and "player" or data.unit
                         end
-                    elseif remaining and not (renew and data.isPhased) then
+                    elseif remaining and not outOfReach and not (renew and data.isPhased) then
                         local lead = fixedLead or Lead.Of(duration, threshold, floor, share)
                         if
                             renew
@@ -549,6 +617,17 @@ local handler = {
         refresh.readSources = not ctx.restricted and not GameContext.IsInCombat()
         refresh.missingCountOnly = ctx.db.showMissingCountOnly
     end,
+    reachChanged = function()
+        for key, record in pairs(reachRecordByKey) do
+            if IsWatched(key) then
+                Unreachable(record.buff, record.missing, record.renew, reachScratch)
+                if not SameUnits(reachScratch, unreachableByKey[key]) then
+                    return true
+                end
+            end
+        end
+        return false
+    end,
     onGroupAura = function(unit)
         -- Any aura change can add or remove a foreign copy, so the scan result of the unit is stale.
         for _, state in pairs(classChoiceStates) do
@@ -651,6 +730,37 @@ local handler = {
                 buff.renewBlocked,
                 fixedLead
             )
+            if scratch.scope.reachOnly and buff.rangeCheck == "spell" and not playerOnly and missingUnits then
+                local unreachable = unreachableByKey[buff.key]
+                if not unreachable then
+                    unreachable = {}
+                    unreachableByKey[buff.key] = unreachable
+                end
+                local renew = scratch.renew
+                RecordReach(buff, missingUnits, renew)
+                if Unreachable(buff, missingUnits, renew, unreachable) then
+                    if renew then
+                        wipe(renew.units)
+                        wipe(renew.remaining)
+                    end
+                    missing, total, out.remaining, out.lead, out.nextSlack = CountMissingBuff(
+                        buff.spellID,
+                        buff.key,
+                        playerOnly,
+                        buff.playersOnly,
+                        buff.reach == "party",
+                        ctx.threshold,
+                        ctx.floor,
+                        ctx.share,
+                        missingUnits,
+                        buff.castBlocked,
+                        renew,
+                        buff.renewBlocked,
+                        fixedLead,
+                        unreachable
+                    )
+                end
+            end
         end
 
         if missing > 0 then

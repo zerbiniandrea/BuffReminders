@@ -533,6 +533,7 @@ end
 ---@field detect fun(buff: BuffDef, ctx: RefreshContext, out: EmitRecord)
 ---@field decorate? fun(buff: BuffDef, ctx: RefreshContext, entry: ReminderEntry) Runs after a shown emit
 ---@field onGroupAura? fun(unit: string) Runs on each UNIT_AURA of a group unit, before the payload check
+---@field reachChanged? fun(): boolean Whether a recorded cast-range answer differs now. Reads no aura
 ---@field groupSpells? fun(add: SpellSink) Passes add each spell ID that the category reads on group members. Runs
 ---once, at registration
 
@@ -671,6 +672,7 @@ local function Refresh(refreshMode)
     end
     refreshMode = refreshMode or "full"
     local groupOnly = refreshMode == "group"
+    BR.Reach.ClearWatched()
     nextTimedChangeIn = nil
     -- A callback that threw in the previous refresh can leave the record filled.
     ClearEmitRecord()
@@ -843,6 +845,18 @@ function Reminders.GroupAuraUpdateMatters(unit, updateInfo)
         end
     end
     return Auras.GroupPayloadMatters(unit, updateInfo)
+end
+
+---Whether a cast-range answer of the last refresh differs now. Safe to call each second.
+---@return boolean
+function Reminders.ReachChanged()
+    for _, handler in pairs(CategoryHandlers) do
+        local reachChanged = handler.reachChanged
+        if reachChanged and reachChanged() then
+            return true
+        end
+    end
+    return false
 end
 
 ---A countdown entry only reports progress toward a goal, so its click has nothing to do.

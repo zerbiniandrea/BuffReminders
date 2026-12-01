@@ -2321,6 +2321,7 @@ local BUFF_TABLES = {
             class = "PRIEST",
             overlayText = L["Overlay.NoFearWard"],
             target = "allyOrSelf",
+            rangeCheck = "spell",
             defaultEnabled = false,
             castReady = FearWardReady,
         },
@@ -2328,6 +2329,7 @@ local BUFF_TABLES = {
             spellID = 1328548,
             key = "oathOfLight",
             target = "allyOrSelf",
+            rangeCheck = "spell",
             name = L["Buff.OathOfLight"],
             class = "PALADIN",
             overlayText = L["Overlay.NoOath"],
@@ -2341,6 +2343,7 @@ local BUFF_TABLES = {
             levelRequired = 6, -- Thorns rank 1
             target = "tankOrSelf",
             copies = "any",
+            rangeCheck = "spell",
             targetHint = L["Tooltip.TankHint"],
             chatRequestable = true,
             -- A tank of another class sees the request only when the user turns it on.

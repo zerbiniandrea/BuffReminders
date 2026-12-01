@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 78
+BR.Migrations.DB_VERSION = 79
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---Move a category's growth direction from growDirection, read only under the
@@ -975,6 +975,13 @@ function BR.Migrations.RunProfile(profile, isImport)
                         buff.glowMode = nil
                     end
                 end
+            end
+        end,
+        -- [79] On WoW Forever, reset the base tracking mode and the outside-instances override to their defaults.
+        [79] = function()
+            if BR.CLIENT == BR.ClientType.Forever then
+                profile.buffTrackingMode = nil
+                profile.outsideInstancesMode = nil
             end
         end,
     }

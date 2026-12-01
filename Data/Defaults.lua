@@ -87,11 +87,10 @@ BR.defaults = {
     hideWhileResting = false,
     hideInCombat = false,
     hideExpiringInCombat = true,
-    buffTrackingMode = "all",
+    buffTrackingMode = BR.ByClient({ retail = "all", forever = "smart" }),
     -- Per-context tracking overrides: each is a tracking mode, or "default" for
     -- no override. When several apply at once, the most restrictive mode wins.
-    -- Forever players level in open-world groups, so buffs on group mates matter there.
-    outsideInstancesMode = BR.ByClient({ retail = "self_only", forever = "my_buffs" }),
+    outsideInstancesMode = BR.ByClient({ retail = "self_only", forever = "default" }),
     combatMode = "default",
     levelingMode = BR.ByClient({ retail = "my_buffs", forever = "default" }),
     hideAllInVehicle = false,

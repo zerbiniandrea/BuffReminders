@@ -157,7 +157,10 @@ local function BuildTrackingSection(content, layout)
             {
                 value = "smart",
                 label = L["Options.BuffTracking.Smart"],
-                desc = L["Options.BuffTracking.Smart.Desc"],
+                desc = BR.ByClient({
+                    retail = L["Options.BuffTracking.Smart.Desc"],
+                    forever = L["Options.BuffTracking.Smart.Desc.Forever"],
+                }),
             },
         },
         get = function()

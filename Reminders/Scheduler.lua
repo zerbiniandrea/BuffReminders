@@ -49,8 +49,14 @@ end
 -- read secret and the ticker owns group refresh, and alone there are no group units.
 -- The game filters a narrow registration, so group and nameplate aura churn never reaches Lua.
 local auraEventsNarrow -- nil forces the first call to register
+
+---@return boolean
+local function GroupStateIgnored()
+    return GameContext.IsInCombat() or GameContext.IsAlone()
+end
+
 local function UpdateAuraEventRegistration()
-    local narrow = GameContext.IsInCombat() or GameContext.IsAlone()
+    local narrow = GroupStateIgnored()
     if narrow == auraEventsNarrow then
         return
     end
@@ -94,6 +100,34 @@ local function ArmNextChangeTimer(refreshMode)
     end)
 end
 
+-- A change of cast range fires no event, so a ticker re-checks the range answers of the last
+-- compute and requests a compute only when one differs.
+local reachTicker
+local ReachTick
+local function UpdateReachTicker()
+    local watch = worldEntered
+        and not testModeOn
+        and not Reminders.hideReason
+        and not GroupStateIgnored()
+        and not Reminders.IsRestricted()
+        and BR.Reach.Watching()
+    if watch then
+        if not reachTicker then
+            reachTicker = C_Timer.NewTicker(1, ReachTick)
+        end
+    elseif reachTicker then
+        reachTicker:Cancel()
+        reachTicker = nil
+    end
+end
+
+ReachTick = function()
+    UpdateReachTicker()
+    if reachTicker and Reminders.ReachChanged() then
+        SetDirty("group")
+    end
+end
+
 ---@param refreshMode? RefreshMode
 local function ComputeNow(refreshMode)
     if not worldEntered or testModeOn then
@@ -104,6 +138,7 @@ local function ComputeNow(refreshMode)
     if not Reminders.hideReason then
         ArmNextChangeTimer(refreshMode)
     end
+    UpdateReachTicker()
 end
 
 local function ComputeAll()
@@ -158,6 +193,7 @@ end
 
 local function OnCombatEdge()
     UpdateAuraEventRegistration()
+    UpdateReachTicker()
     SetDirty()
 end
 
@@ -304,7 +340,9 @@ end)
 
 CallbackRegistry:RegisterCallback("TestModeChanged", function(_, enabled)
     testModeOn = enabled
-    if not enabled then
+    if enabled then
+        UpdateReachTicker()
+    else
         ComputeAll()
     end
 end)

@@ -419,6 +419,8 @@ english["Display.LoginSnooze"] =
     "Right-click a reminder icon to snooze it or to open its settings. Type |cFFFFD100/br snooze|r to snooze all reminders, or to end all snoozes."
 english["Display.LoginCasterName"] =
     "External Buffs can now show who cast each buff. Turn it on in |cFFFFD100/br|r > Categories > External Buffs."
+english["Display.LoginSmartMode"] =
+    "Smart tracking is now the default. It shows the buffs you can cast on allies in range. To change it, open |cFFFFD100/br|r > Visibility > Tracking."
 
 -- ============================================================================
 -- OPTIONS: NAVIGATION LABELS
@@ -1154,6 +1156,8 @@ english["Options.BuffTracking.SelfOnly.Desc"] =
 english["Options.BuffTracking.Smart"] = "Smart"
 english["Options.BuffTracking.Smart.Desc"] =
     "Buffs your class provides track full group coverage. Other class buffs only check you personally."
+english["Options.BuffTracking.Smart.Desc.Forever"] =
+    "Buffs your class provides track allies in range. Other class buffs only check you personally."
 english["Options.BuffTracking.Mode"] = "Buff tracking mode"
 english["Options.BuffTracking.Mode.Desc"] =
     "Controls which raid and presence buffs are shown, and whether they track the full group or only you."
