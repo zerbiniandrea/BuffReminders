@@ -41,6 +41,9 @@
 ---@alias RefreshMode "full"|"group"
 -- What one cast of the buff covers: the party of the caster, or the whole raid.
 ---@alias BuffReach "party"|"raid"
+-- How the reminder tests that a click reaches a member. "spell": the range of the rank that the
+-- click casts. nil: visibility alone decides. BuffReach sets the group scope.
+---@alias BuffRangeCheck "spell"
 -- Who receives the buff. The category gives the default.
 --   group: every member who benefits needs a copy (raid default)
 --   anyone: one copy on any member covers the group (presence default)
@@ -100,6 +103,7 @@
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field castOnMissing? boolean The cast takes one target: the click casts on a member who lacks the buff
+---@field rangeCheck? BuffRangeCheck
 ---@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail. That unit counts
 ---as buffed
 ---@field renewBlocked? fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy
@@ -177,6 +181,7 @@
 ---@field glowMode? GlowMode
 ---@field target? BuffTarget Default "ally"
 ---@field copies? BuffCopies Default "own"
+---@field rangeCheck? BuffRangeCheck
 ---@field targetHint? string Gray text after the remembered target name in the icon tooltip
 ---@field fallbackRole? RoleType With no remembered target, the click casts on the first member with this role
 ---@field levelRequired? number A caster in the group must have this level to count
