@@ -13,15 +13,10 @@ local AuraByIndex = BR.Secret.AuraByIndex
 
 local IsAuraSpellTrackable = BR.Restrictions.IsAuraSpellTrackable
 local GameContext = BR.GameContext
-local GetPlayerSpecId = GameContext.GetPlayerSpecId
 local Roster = GameContext.Roster
 local IncludesNPCs = Roster.IncludesNPCs
 local GetUnitRole = Roster.GetUnitRole
 local currentValidUnits = Roster.GetValidUnits()
-local allySpecCache = Roster.GetAllySpecs()
-
-local BuffBeneficiaries = BR.BuffBeneficiaries
-local SpecBeneficiaries = BR.SpecBeneficiaries
 
 local GetUnitAuraBySpellID = C_UnitAuras.GetUnitAuraBySpellID
 local GetPlayerAuraBySpellID = C_UnitAuras.GetPlayerAuraBySpellID
@@ -33,8 +28,6 @@ local pairs = pairs
 local type = type
 local mfloor = math.floor
 local wipe = wipe
-
-local playerClass = BR.GameContext.PLAYER_CLASS
 
 local Auras = {}
 
@@ -280,19 +273,6 @@ function Auras.ClassVariants(buffKey)
     return UNIT_CLASS_BUFF_SPELLS[buffKey]
 end
 
----Resolve the specific spell ID(s) the addon queries for this unit.
----@param buffKey string?
----@param spellIDs SpellID
----@param class string?
----@return SpellID
-local function UnitSpellIDs(buffKey, spellIDs, class)
-    local perClass = buffKey and UNIT_CLASS_BUFF_SPELLS[buffKey]
-    if perClass and class then
-        return perClass[class] or spellIDs
-    end
-    return spellIDs
-end
-
 -- Per-aura match tests. AuraField reads a secret field as nil, so a secret aura never
 -- matches and the call site needs no pcall.
 ---@param auraData table
@@ -392,31 +372,6 @@ end
 -- GROUP COUNTS
 -- ============================================================================
 
--- Union of all spec IDs across SpecBeneficiaries tables.
--- Specs not in this set (starter specs, future specs) fall back to class-based filtering.
-local knownSpecIds = {}
-for _, specTable in pairs(SpecBeneficiaries) do
-    for specId in pairs(specTable) do
-        knownSpecIds[specId] = true
-    end
-end
-
----Check if a unit benefits from a buff using spec (preferred) or class (fallback)
----@param specBeneficiaries table? Spec-level beneficiary table for this buff key
----@param beneficiaries table? Class-level beneficiary table for this buff key
----@param specId number? Unit's spec ID (nil if unknown)
----@param class string? Unit's class
----@return boolean
-local function UnitBenefitsFromBuff(specBeneficiaries, beneficiaries, specId, class)
-    if specBeneficiaries and specId and knownSpecIds[specId] then
-        return specBeneficiaries[specId] or false
-    end
-    if beneficiaries then
-        return beneficiaries[class] or false
-    end
-    return true -- no filter = everyone benefits
-end
-
 -- The warning window of an aura copy (its lead), and the choice of the copy that a
 -- multi-member scan reports.
 local Lead = {}
@@ -485,144 +440,6 @@ function Lead.Pick(remaining, lead, bestRemaining, bestLead, nextSlack)
         return remaining, lead, nextSlack
     end
     return bestRemaining, bestLead, nextSlack
-end
-
----Copies in their warning window that a cast can renew.
----@class RenewTargets
----@field units string[] The player, if listed, is "player", also in a raid
----@field remaining table<string, number> Remaining time of the copy of each unit
-
----Add a copy in its warning window to the renew targets, unless a cast cannot renew it.
----@param renew RenewTargets
----@param renewBlocked? fun(unit: string): boolean
----@param unit string
----@param remaining number
----@return boolean added
-local function AddRenewTarget(renew, renewBlocked, unit, remaining)
-    if renewBlocked and renewBlocked(unit) then
-        return false
-    end
-    if unit ~= "player" and Plain(UnitIsUnit(unit, "player")) == true then
-        unit = "player"
-    end
-    renew.units[#renew.units + 1] = unit
-    renew.remaining[unit] = remaining
-    return true
-end
-
----Count group members missing a buff
----@param spellIDs SpellID
----@param buffKey? string Used for class benefit filtering
----@param playerOnly? boolean Only check the player, not the group
----@param playersOnly? boolean Exclude NPCs from the count, for example for a buff that NPCs provide themselves
----@param partyOnly? boolean In a raid, count only the player's subgroup
----@param threshold number Input of Lead.Of
----@param floor number Input of Lead.Of
----@param share number Input of Lead.Of
----@param missingUnits? string[] Wiped, then filled with the unit of each counted member who lacks the buff. The
----player is "player", also in a raid
----@param castBlocked? fun(unit: string): boolean
----@param renew? RenewTargets Filled with each copy in its warning window that a cast can renew
----@param renewBlocked? fun(unit: string): boolean A blocked copy does not warn the caster
----@param fixedLead? number Lead in seconds of every copy, in place of Lead.Of
----@return number missing
----@return number total
----@return number? minRemaining Remaining time of the copy that Lead.Pick chose
----@return number? minLead Lead of that copy
----@return number? nextSlack Seconds until the next copy enters its window
-local function CountMissingBuff(
-    spellIDs,
-    buffKey,
-    playerOnly,
-    playersOnly,
-    partyOnly,
-    threshold,
-    floor,
-    share,
-    missingUnits,
-    castBlocked,
-    renew,
-    renewBlocked,
-    fixedLead
-)
-    if missingUnits then
-        wipe(missingUnits)
-    end
-    local missing = 0
-    local total = 0
-    local minRemaining, minLead, nextSlack = nil, nil, nil
-    local beneficiaries = BuffBeneficiaries[buffKey]
-    local specBeneficiaries = SpecBeneficiaries[buffKey]
-
-    if playerOnly or #currentValidUnits <= 1 then
-        if not UnitBenefitsFromBuff(specBeneficiaries, beneficiaries, GetPlayerSpecId(), playerClass) then
-            return 0, 0, nil
-        end
-        total = 1
-        local hasBuff, remaining, _, duration = Has("player", UnitSpellIDs(buffKey, spellIDs, playerClass))
-        if not hasBuff and castBlocked and castBlocked("player") then
-            hasBuff = true
-        end
-        if not hasBuff then
-            missing = 1
-            if missingUnits then
-                missingUnits[1] = "player"
-            end
-        elseif remaining then
-            minLead = fixedLead or Lead.Of(duration, threshold, floor, share)
-            if
-                renew
-                and minLead
-                and remaining < minLead
-                and not AddRenewTarget(renew, renewBlocked, "player", remaining)
-            then
-                minLead = nil
-            end
-            minRemaining = minLead and remaining
-        end
-        return missing, total, minRemaining, minLead
-    end
-
-    local countNPCs = IncludesNPCs() and not GameContext.IsInCombat() and not playersOnly
-    for _, data in ipairs(currentValidUnits) do
-        -- In combat, NPCs do not count: NPC-cast raid buff IDs, for example 432661, are
-        -- secret, so Has reads nil.
-        if (data.isPlayer or countNPCs) and (data.inPlayerParty or not partyOnly) then
-            if UnitBenefitsFromBuff(specBeneficiaries, beneficiaries, allySpecCache[data.name], data.class) then
-                local hasBuff, remaining, _, duration = Has(data.unit, UnitSpellIDs(buffKey, spellIDs, data.class))
-                if not hasBuff and castBlocked and castBlocked(data.unit) then
-                    hasBuff = true
-                end
-                -- A phased ally counts only when it has the buff, because nobody can cast on it.
-                if not (data.isPhased and not hasBuff) then
-                    total = total + 1
-                    if not hasBuff then
-                        missing = missing + 1
-                        if missingUnits then
-                            local isSelf = data.unit == "player" or Plain(UnitIsUnit(data.unit, "player")) == true
-                            missingUnits[missing] = isSelf and "player" or data.unit
-                        end
-                    elseif remaining and not (renew and data.isPhased) then
-                        local lead = fixedLead or Lead.Of(duration, threshold, floor, share)
-                        if
-                            renew
-                            and lead
-                            and remaining < lead
-                            and not AddRenewTarget(renew, renewBlocked, data.unit, remaining)
-                        then
-                            lead = nil
-                        end
-                        if lead then
-                            minRemaining, minLead, nextSlack =
-                                Lead.Pick(remaining, lead, minRemaining, minLead, nextSlack)
-                        end
-                    end
-                end
-            end
-        end
-    end
-
-    return missing, total, minRemaining, minLead, nextSlack
 end
 
 ---Check if anyone in the group has a presence buff active
@@ -815,7 +632,6 @@ Auras.FindPlayer = FindPlayer
 Auras.Each = Each
 Auras.ForeignCopy = ForeignCopy
 Auras.Lead = Lead
-Auras.CountMissing = CountMissingBuff
 Auras.HasPresence = HasPresenceBuff
 Auras.IsPlayerBuffActive = IsPlayerBuffActive
 Auras.PlayerAuraByIcon = PlayerAuraByIcon
