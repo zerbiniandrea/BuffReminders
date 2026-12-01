@@ -15,7 +15,8 @@ local TargetMemory = BR.TargetMemory
 local CustomItemMode = BR.CustomCategory.ItemMode
 local Roster = BR.GameContext.Roster
 local CastRange = Roster.CastRange
-local GetRaidSubgroups = Roster.GetRaidSubgroups
+local GroupRankSubgroup = Roster.GroupRankSubgroup
+local GroupRankTargets = Roster.GroupRankTargets
 local Plain = BR.Secret.Plain
 local IsInRaid = IsInRaid
 local IsSpellKnown = C_SpellBook.IsSpellKnown
@@ -291,40 +292,29 @@ end
 ---@type fun(missing: string[], renew: RenewTargets?, spellID: number, minCount: number): string?, number?
 local PickGroupTarget
 do
-    -- Scratch tables by raid subgroup, reused on each pick.
-    local counts, targets = {}, {}
+    -- Members by raid subgroup, reused on each pick.
+    local counts = {}
 
-    ---The target of a group rank: the player in a party. In a raid, the rank reaches the
-    ---subgroup of its target, so the target is a member in range of the subgroup with the
-    ---most members in range who lack the buff or need a renewal. The player's subgroup
-    ---wins a tie, then the lowest subgroup.
+    ---The target of a group rank that reaches the subgroup with the most members who lack
+    ---the buff or need a renewal. The player's subgroup wins a tie, then the lowest subgroup.
     ---@param missing string[]
     ---@param renew RenewTargets?
     ---@param spellID number The group rank
     ---@param minCount number
-    ---@return string? unit nil when no subgroup has minCount such members
+    ---@return string? unit nil when no reached subgroup has minCount such members
     ---@return number? group nil outside a raid
     PickGroupTarget = function(missing, renew, spellID, minCount)
         local renewUnits = renew and renew.units or missing
         local missingCount = #missing
         local total = missingCount + (renew and #renewUnits or 0)
-        local subgroups = IsInRaid() and GetRaidSubgroups()
-        local playerGroup = subgroups and subgroups.player
-        if subgroups and not playerGroup then
-            return nil
-        end
+        local playerGroup = GroupRankSubgroup("player")
+        local targets = GroupRankTargets(spellID)
         wipe(counts)
-        wipe(targets)
         for i = 1, total do
             local member = i <= missingCount and missing[i] or renewUnits[i - missingCount]
-            -- Outside a raid, every member is in the party of the player: subgroup 0.
-            local group = 0 ---@type number?
-            if subgroups then
-                group = subgroups[member]
-            end
-            if group and CastRange(member, spellID) == true then
+            local group = GroupRankSubgroup(member)
+            if group and targets[group] then
                 counts[group] = (counts[group] or 0) + 1
-                targets[group] = targets[group] or member
             end
         end
         local best
@@ -344,17 +334,13 @@ do
         if not best then
             return nil
         end
-        if not subgroups then
-            return "player"
-        end
-        return best == playerGroup and "player" or targets[best], best
+        return targets[best], IsInRaid() and best or nil
     end
 end
 
 ---Highest group rank of the buff that the player knows and has the reagent for, and
----its target, when the user turned on the group cast and enough members in range lack
----the buff or need a renewal. A group rank reaches the party of its target, which in a
----raid is its subgroup. A classChoices buff casts the Greater rank of the picked choice
+---its target, when the user turned on the group cast and enough members that the rank
+---reaches lack the buff or need a renewal. A classChoices buff casts the Greater rank of the picked choice
 ---on a member of its class, because that rank reaches the whole class. Every counted
 ---member of the class must want the choice, because the Greater rank replaces the
 ---choice that the player gives each of them.

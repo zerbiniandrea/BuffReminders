@@ -353,6 +353,48 @@ function Roster.CastRange(unit, spellID)
     return nil
 end
 
+---The subgroup that a group rank reaches the unit through. A party is subgroup 0.
+---@param unit string A group unit token, or "player"
+---@return number? nil when the raid roster read leaves the subgroup unknown
+function Roster.GroupRankSubgroup(unit)
+    if not IsInRaid() then
+        return 0
+    end
+    return Roster.GetRaidSubgroups()[unit]
+end
+
+---@type table<number, string>
+local groupRankTargets = {}
+
+---The target of a group rank for each subgroup that the rank reaches. The rank lands on
+---the party of its target, so a cast on the player reaches the player's subgroup at any
+---distance. Another subgroup needs a member in the cast range.
+---@param spellID number The group rank
+---@return table<number, string> targets Every call returns the same table. Empty when the player's subgroup is unknown
+function Roster.GroupRankTargets(spellID)
+    wipe(groupRankTargets)
+    local playerGroup = Roster.GroupRankSubgroup("player")
+    if not playerGroup then
+        return groupRankTargets
+    end
+    groupRankTargets[playerGroup] = "player"
+    if not IsInRaid() then
+        return groupRankTargets
+    end
+    for _, data in ipairs(currentValidUnits) do
+        local group = Roster.GroupRankSubgroup(data.unit)
+        if
+            group
+            and not groupRankTargets[group]
+            and not data.isPhased
+            and Roster.CastRange(data.unit, spellID) == true
+        then
+            groupRankTargets[group] = data.unit
+        end
+    end
+    return groupRankTargets
+end
+
 ---@return boolean changed Whether the player's tank state changed
 local function InvalidateTankCache()
     wipe(cachedMainTanks)
