@@ -1,4 +1,4 @@
-## Interface: 120105, 16001
+## Interface: 120105, 120107, 16001
 ## Title: BuffReminders
 ## Notes: Track missing buffs at a glance
 ## Author: zerbi
