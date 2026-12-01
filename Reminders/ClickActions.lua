@@ -15,10 +15,12 @@ local TargetMemory = BR.TargetMemory
 local CustomItemMode = BR.CustomCategory.ItemMode
 local Roster = BR.GameContext.Roster
 local CastRange = Roster.CastRange
-local GroupRankSubgroup = Roster.GroupRankSubgroup
-local GroupRankTargets = Roster.GroupRankTargets
 local Plain = BR.Secret.Plain
-local IsInRaid = IsInRaid
+local Reach = BR.Reach
+local KnownRank = Reach.KnownRank
+local GroupCastMin = Reach.GroupCastMin
+local GroupCastRank = Reach.GroupCastRank
+local PickGroupTarget = Reach.PickGroupTarget
 local IsSpellKnown = C_SpellBook.IsSpellKnown
 local IsPlayerSpellKnown = BR.GameContext.Spells.IsKnown
 local GetWeaponSubclass = BR.GameContext.Equipment.GetWeaponSubclass
@@ -64,25 +66,6 @@ local function ValidUnitOfRole(role)
     for _, data in ipairs(Roster.GetValidUnits()) do
         if data.isPlayer and not data.isPhased and Roster.GetUnitRole(data) == role then
             return data.unit
-        end
-    end
-    return nil
-end
-
----@param ranks GroupCastRank[]
----@return number?
-local function GroupRank(ranks)
-    local groupRank = BR.Ranks and BR.Ranks.GroupRank
-    return groupRank and groupRank(ranks)
-end
-
----The first rank of the buff that the player knows. The ranks share one range.
----@param buff GroupBuff
----@return number?
-local function KnownRank(buff)
-    for _, id in ipairs(AsSpellList(buff.spellID)) do
-        if IsPlayerSpellKnown(id) then
-            return id
         end
     end
     return nil
@@ -289,55 +272,6 @@ function ClickActions.GetChoiceCast(buff)
     return buff.classChoices.castID(state.renewChoices[unit]), unit
 end
 
----@type fun(missing: string[], renew: RenewTargets?, spellID: number, minCount: number): string?, number?
-local PickGroupTarget
-do
-    -- Members by raid subgroup, reused on each pick.
-    local counts = {}
-
-    ---The target of a group rank that reaches the subgroup with the most members who lack
-    ---the buff or need a renewal. The player's subgroup wins a tie, then the lowest subgroup.
-    ---@param missing string[]
-    ---@param renew RenewTargets?
-    ---@param spellID number The group rank
-    ---@param minCount number
-    ---@return string? unit nil when no reached subgroup has minCount such members
-    ---@return number? group nil outside a raid
-    PickGroupTarget = function(missing, renew, spellID, minCount)
-        local renewUnits = renew and renew.units or missing
-        local missingCount = #missing
-        local total = missingCount + (renew and #renewUnits or 0)
-        local playerGroup = GroupRankSubgroup("player")
-        local targets = GroupRankTargets(spellID)
-        wipe(counts)
-        for i = 1, total do
-            local member = i <= missingCount and missing[i] or renewUnits[i - missingCount]
-            local group = GroupRankSubgroup(member)
-            if group and targets[group] then
-                counts[group] = (counts[group] or 0) + 1
-            end
-        end
-        local best
-        for group, count in pairs(counts) do
-            local bestCount = best and counts[best]
-            if
-                count >= minCount
-                and (
-                    not bestCount
-                    or count > bestCount
-                    or (count == bestCount and best ~= playerGroup and (group == playerGroup or group < best))
-                )
-            then
-                best = group
-            end
-        end
-        if not best then
-            return nil
-        end
-        return targets[best], IsInRaid() and best or nil
-    end
-end
-
 ---Highest group rank of the buff that the player knows and has the reagent for, and
 ---its target, when the user turned on the group cast and enough members that the rank
 ---reaches lack the buff or need a renewal. A classChoices buff casts the Greater rank of the picked choice
@@ -349,15 +283,13 @@ end
 ---@return string? unit
 ---@return number? group The raid subgroup that the rank reaches. nil outside a raid and for a classChoices buff
 function ClickActions.GetGroupCast(buff)
-    local enabled = BR.profile.groupCast
     local missingUnits = GetMissingUnits(buff.key)
-    local defaults = BR.profile.defaults
-    local minCount = defaults and defaults.groupCastMin or 2
-    if not (enabled and enabled[buff.key]) or not missingUnits then
+    if not missingUnits then
         return nil
     end
     if buff.classChoices then
-        if #missingUnits < minCount then
+        local minCount = GroupCastMin(buff)
+        if not minCount or #missingUnits < minCount then
             return nil
         end
         local unit, choice, count = PickChoiceTarget(buff.key)
@@ -371,18 +303,18 @@ function ClickActions.GetGroupCast(buff)
         then
             return nil
         end
-        local spellID = choice.groupCast and GroupRank(choice.groupCast)
+        local spellID = GroupCastRank(buff, choice.groupCast)
         if not spellID then
             return nil
         end
         return spellID, unit
     end
-    local renew = GetRenewTargets(buff.key)
-    if #missingUnits + (renew and #renew.units or 0) < minCount then
+    local spellID, minCount = GroupCastRank(buff, buff.groupCast)
+    if not spellID or not minCount then
         return nil
     end
-    local spellID = buff.groupCast and GroupRank(buff.groupCast)
-    if not spellID then
+    local renew = GetRenewTargets(buff.key)
+    if #missingUnits + (renew and #renew.units or 0) < minCount then
         return nil
     end
     local unit, group = PickGroupTarget(missingUnits, renew, spellID, minCount)
@@ -686,13 +618,6 @@ function ClickActions.FitRank(ranks, unit)
         end
     end
     return nil
-end
-
----Only for a buff with groupCast.
----@param buff RaidBuff
----@return number?
-function ClickActions.GetGroupRank(buff)
-    return GroupRank(buff.groupCast)
 end
 
 local FEL_DOMINATION_ID = BR.BuffData.petSpells.felDomination

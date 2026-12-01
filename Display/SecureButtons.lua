@@ -24,6 +24,7 @@ local GetTime = GetTime
 local Plain = BR.Secret.Plain
 local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 local ClickActions = BR.ClickActions
+local GroupRank = BR.Reach.GroupRank
 local GetCastableSpell = ClickActions.GetCastableSpell
 local KeepsClickWhenCastOff = ClickActions.KeepsClickWhenCastOff
 local SubIcons = BR.SubIcons
@@ -457,7 +458,7 @@ local GROUP_VARIANT_ROW = {
         if isGroup then
             variantChoices[1] = SingleRanks(def)
         else
-            local groupID = ClickActions.GetGroupRank(def)
+            local groupID = GroupRank(def.groupCast)
             if groupID then
                 local choice = groupRankByKey[def.key]
                 if choice then

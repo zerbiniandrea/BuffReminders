@@ -87,6 +87,7 @@ Context\Auras.lua
 Reminders\BuffTargets.lua
 Reminders\TrackingMode.lua
 Reminders\Reminders.lua
+Reminders\Reach.lua
 Reminders\Categories\_Shared.lua
 Reminders\Categories\Raid.lua
 Reminders\Categories\Self.lua
