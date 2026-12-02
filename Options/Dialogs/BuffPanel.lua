@@ -706,14 +706,8 @@ local function CreateChoiceFlyout(grid, isLearned, inMainNote)
         end
         wasMouseDown = isMouseDown
     end)
-    flyout:EnableKeyboard(true)
-    flyout:SetScript("OnKeyDown", function(self, keyPressed)
-        if keyPressed == "ESCAPE" then
-            self:SetPropagateKeyboardInput(false)
-            self:Close()
-        else
-            self:SetPropagateKeyboardInput(true)
-        end
+    BR.CloseOnEscape(flyout, function()
+        flyout:Close()
     end)
 
     function flyout:Close()
@@ -2181,17 +2175,7 @@ local function EnsureDrawer()
     headSep:SetPoint("TOPRIGHT", -10, -30)
     BR.AddGroove(headSep, Theme.groove.drawer)
 
-    -- Modeless ESC-to-dismiss. Other keys propagate, so the drawer does not
-    -- block keyboard input.
-    drawer:EnableKeyboard(true)
-    drawer:SetScript("OnKeyDown", function(self, keyPressed)
-        if keyPressed == "ESCAPE" then
-            self:SetPropagateKeyboardInput(false)
-            self:Hide()
-        else
-            self:SetPropagateKeyboardInput(true)
-        end
-    end)
+    BR.CloseOnEscape(drawer)
 
     drawer:HookScript("OnHide", function(self)
         self:SetScript("OnUpdate", nil)

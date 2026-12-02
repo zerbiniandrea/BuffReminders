@@ -639,7 +639,6 @@ local function CreatePickFrames()
     pickKeys = CreateFrame("Frame", nil, UIParent)
     pickKeys:SetSize(1, 1)
     pickKeys:SetPoint("CENTER")
-    pickKeys:EnableKeyboard(true)
     pickKeys:Hide()
 
     pickHighlight = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
@@ -673,15 +672,8 @@ local function CreatePickFrames()
     pickHint.text:SetWidth(430)
     pickHint.text:SetJustifyH("CENTER")
 
-    -- Escape is the only key taken, and it is never a movement binding. Everything
-    -- else still reaches the game: picking must not trap the player.
-    pickKeys:SetScript("OnKeyDown", function(self, key)
-        if key == "ESCAPE" then
-            self:SetPropagateKeyboardInput(false)
-            StopPicking(nil)
-        else
-            self:SetPropagateKeyboardInput(true)
-        end
+    BR.CloseOnEscape(pickKeys, function()
+        StopPicking(nil)
     end)
 end
 
@@ -692,7 +684,6 @@ StopPicking = function(name)
         pickTicker = nil
     end
     if pickKeys then
-        pickKeys:SetPropagateKeyboardInput(true)
         pickKeys:Hide()
         pickHighlight:Hide()
         pickHint:Hide()
@@ -1237,18 +1228,7 @@ local function CreateCoordinatePopup()
         xEdit:SetFocus()
     end)
 
-    popup:SetScript("OnKeyDown", function(self, key)
-        if InCombatLockdown() then
-            return
-        end
-        if key == "ESCAPE" then
-            self:SetPropagateKeyboardInput(false)
-            HideAllMenus()
-            self:Hide()
-        else
-            self:SetPropagateKeyboardInput(true)
-        end
-    end)
+    BR.CloseOnEscape(popup)
 
     popup.xEdit = xEdit
     popup.yEdit = yEdit
@@ -1296,12 +1276,6 @@ local function ShowCoordinatePopup(catKey, mover)
     coordPopup.pointText:SetText(anchorPoint or "CENTER")
     coordPopup.anchorMenu:Hide()
     coordPopup.pointMenu:Hide()
-    -- A keyboard frame swallows every key until it sets propagation, which combat forbids.
-    local canPropagate = not InCombatLockdown()
-    coordPopup:EnableKeyboard(canPropagate)
-    if canPropagate then
-        coordPopup:SetPropagateKeyboardInput(true)
-    end
 
     -- A detached icon is always relative to the screen center.
     coordPopup.anchorBtn:SetEnabled(not isDetached)

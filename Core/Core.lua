@@ -731,17 +731,6 @@ local function ValidatePath(segments)
     return false, nil
 end
 
----@param path string Dot-separated path
----@return boolean isValid
----@return RefreshEvent|false|nil refreshType
-function BR.Config.IsValidPath(path)
-    local segments = {}
-    for segment in path:gmatch("[^.]+") do
-        table.insert(segments, segment)
-    end
-    return ValidatePath(segments)
-end
-
 ---@param path string Dot-separated path like "categorySettings.main.iconSize" or "enabledBuffs.intellect"
 ---@param value any The new value
 function BR.Config.Set(path, value)
@@ -1022,16 +1011,6 @@ function BR.Config.HasCustomAppearance(category)
     return db.categorySettings[category].useCustomAppearance == true
 end
 
----@param category string
----@return boolean
-function BR.Config.HasCustomGlow(category)
-    local db = BR.profile
-    if not db or not db.categorySettings or not db.categorySettings[category] then
-        return false
-    end
-    return db.categorySettings[category].useCustomGlow == true
-end
-
 -- ============================================================================
 -- PANEL SCALE
 -- ============================================================================
@@ -1159,18 +1138,7 @@ function BR.CreatePanel(name, width, height, options)
 
         -- ESC is handled through keyboard input, not UISpecialFrames: a registered
         -- frame closes together with the parent options panel.
-        panel:EnableKeyboard(true)
-        panel:SetScript("OnKeyDown", function(self, key)
-            if InCombatLockdown() then
-                return
-            end
-            if key == "ESCAPE" then
-                self:SetPropagateKeyboardInput(false)
-                self:Hide()
-            else
-                self:SetPropagateKeyboardInput(true)
-            end
-        end)
+        BR.CloseOnEscape(panel)
 
         panel:HookScript("OnShow", function(self)
             UIFrameFadeIn(self, 0.12, 0, 1)
@@ -1187,19 +1155,6 @@ function BR.CreatePanel(name, width, height, options)
         BR.AddCornerBrackets(panel)
     end
     return panel
-end
-
----@param parent table
----@param text string
----@param x number
----@param y number
----@return table header
----@return number newY
-function BR.CreateSectionHeader(parent, text, x, y)
-    local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    header:SetPoint("TOPLEFT", x, y)
-    header:SetText(BR.TITLE_COLOR_CODE .. text .. "|r")
-    return header, y - 18
 end
 
 -- ============================================================================

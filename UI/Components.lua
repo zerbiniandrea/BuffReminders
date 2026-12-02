@@ -494,6 +494,39 @@ end
 ---The width that the close button takes from the right edge of its parent.
 BR.CLOSE_BUTTON_EXTENT = CLOSE_SIZE - CLOSE_INSET
 
+---Close the frame on Escape, and pass every other key to the game.
+---A keyboard frame swallows every key until it sets propagation, which combat forbids.
+---So a frame that shows in combat takes no keys until it shows again.
+---@param frame Frame
+---@param onEscape? fun(frame: Frame) defaults to frame:Hide()
+function BR.CloseOnEscape(frame, onEscape)
+    frame:SetScript("OnKeyDown", function(self, key)
+        if InCombatLockdown() then
+            return
+        end
+        if key == "ESCAPE" then
+            self:SetPropagateKeyboardInput(false)
+            if onEscape then
+                onEscape(self)
+            else
+                self:Hide()
+            end
+        else
+            self:SetPropagateKeyboardInput(true)
+        end
+    end)
+    local function TakeKeys(self)
+        local canPropagate = not InCombatLockdown()
+        self:EnableKeyboard(canPropagate)
+        if canPropagate then
+            self:SetPropagateKeyboardInput(true)
+        end
+    end
+    frame:HookScript("OnShow", TakeKeys)
+    -- A frame that is created shown gets no OnShow on its first Show.
+    TakeKeys(frame)
+end
+
 ---@class ComponentConfig
 ---@field disabledReason? string|fun(): string Shown on hover while the control is disabled: why, and where to change it
 ---@field inherited? fun(): boolean True while the value follows the Defaults page: a disabled control keeps the value
