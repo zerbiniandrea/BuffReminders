@@ -29,7 +29,7 @@ BR.EXTERNAL_SECTIONS = {
 ---@alias AuraTrackerScope "externals"|"combatBuffs"
 
 ---@class AuraTrackerScopeInfo
----@field curated ExternalEntry[] The entries the addon ships for the scope
+---@field curated TrackerEntry[] The entries the addon ships for the scope
 ---@field sounds boolean The entries play a sound when their aura lands
 
 ---In display order.
@@ -101,7 +101,7 @@ end
 ---Sound value for one entry: its own override, or the page sound while it inherits.
 ---`defaultSound = false` marks an entry that re-applies too often for the shared
 ---sound, so it stays silent until the player overrides it.
----@param entry ExternalEntry
+---@param entry TrackerEntry
 ---@return string|nil
 function BR.GetExternalEntrySound(entry)
     local settings = BR.GetExternalSettings()
@@ -124,9 +124,9 @@ function BR.IsExternalSoundOverridden(key)
     return sounds ~= nil and sounds[key] ~= nil
 end
 
----@param entry ExternalEntry|ExternalCustomEntry
+---@param entry TrackerEntry|TrackerCustomEntry
 ---@return string
-function BR.GetExternalLabel(entry)
+function BR.GetTrackerLabel(entry)
     if entry.name then
         return entry.name
     end
@@ -148,7 +148,7 @@ end
 -- Stored under externals.custom. These entries share the `entries` and `sounds`
 -- tables with the curated set, so a key must never collide with a curated one.
 
----@class ExternalCustomEntry
+---@class TrackerCustomEntry
 ---@field spellIDs number[]
 ---@field name? string
 ---@field labelSpellID? number
@@ -159,7 +159,7 @@ local type = type
 ---Every entry of the scope: the curated list first, then the player's own,
 ---sorted by label.
 ---@param scope AuraTrackerScope
----@return ExternalEntry[]
+---@return TrackerEntry[]
 function BR.GetTrackerEntries(scope)
     local curated = BR.AURA_TRACKER_SCOPES[scope].curated
     local custom = BR.GetTrackerSettings(scope).custom
@@ -182,7 +182,7 @@ function BR.GetTrackerEntries(scope)
         end
     end
     tsort(own, function(a, b)
-        return BR.GetExternalLabel(a) < BR.GetExternalLabel(b)
+        return BR.GetTrackerLabel(a) < BR.GetTrackerLabel(b)
     end)
 
     local merged = {}
@@ -200,7 +200,7 @@ end
 ---the entry keeps its tracked state and its sound override.
 ---@param spellID number
 ---@return string
-function BR.NewExternalKey(spellID)
+function BR.NewTrackerKey(spellID)
     return "ext_" .. spellID .. "_" .. time()
 end
 
@@ -208,7 +208,7 @@ end
 ---@param scope AuraTrackerScope
 ---@param spellID number
 ---@param exceptKey string?
----@return ExternalEntry?
+---@return TrackerEntry?
 function BR.FindTrackerEntryBySpellID(scope, spellID, exceptKey)
     for _, entry in ipairs(BR.GetTrackerEntries(scope)) do
         if entry.key ~= exceptKey then
@@ -226,8 +226,8 @@ end
 ---Mirrors the first-wins rule in Display/AuraSounds.lua: an earlier tracked entry
 ---with a sound claims every spell ID it lists, and an entry loses its alert only
 ---when every one of its IDs is claimed.
----@param entry ExternalEntry
----@return ExternalEntry?
+---@param entry TrackerEntry
+---@return TrackerEntry?
 function BR.FindExternalSoundOwner(entry)
     local tracked = BR.GetExternalSettings().entries
     if not tracked or not tracked[entry.key] then

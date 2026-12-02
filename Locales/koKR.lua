@@ -356,42 +356,41 @@ L["Externals.Boosts"] = "공격 및 마나"
 L["Externals.Movement"] = "이동기"
 L["Externals.Aggro"] = "위협 수준 이전"
 L["Externals.Augmentation"] = "증강"
-L["Externals.Countdown"] = "초읽기"
-L["Externals.AppearanceNote"] =
+L["Tracker.Countdown"] = "초읽기"
+L["Tracker.AppearanceNote"] =
     "전투 중 변경한 사항은 전투 종료 후 즉시 적용됩니다. 프레임 잠금을 해제하면 버프 줄을 이동할 수 있습니다."
-L["Externals.ShowSwipe"] = "쿨타임 회전 표시"
-L["Externals.ShowSwipe.Desc"] =
+L["Tracker.ShowSwipe"] = "쿨타임 회전 표시"
+L["Tracker.ShowSwipe.Desc"] =
     "아이콘을 덮는 어두운 회전 애니메이션을 그립니다. 회전은 버프 남은 시간에 맞춰서 사라집니다."
-L["Externals.ShowTooltips"] = "툴팁 표시"
-L["Externals.ShowTooltips.Desc"] =
+L["Tracker.ShowTooltips"] = "툴팁 표시"
+L["Tracker.ShowTooltips.Desc"] =
     "아이콘에 마우스를 올리면 게임 내 버프 툴팁을 표시합니다. 아이콘은 마우스 이동에만 반응하며 클릭은 동작하지 않습니다."
-L["Externals.CasterName"] = "시전자 이름"
-L["Externals.CasterName.Desc"] =
+L["Tracker.CasterName"] = "시전자 이름"
+L["Tracker.CasterName.Desc"] =
     "아이콘 옆에 버프 시전자를 직업 색상을 입혀서 표시합니다."
-L["Externals.CasterNameOff"] = "먼저 시전자 이름이 위치할 지점을 선택하세요."
 L["Externals.Sound.Claimed"] = "%s|1이;가; 이 주문 ID의 소리를 이미 사용 중입니다."
 -- Externals: the player's own entries
-L["Externals.Custom"] = "나만의 버프"
-L["Externals.Custom.SpellID"] = "주문 ID"
-L["Externals.Custom.Name"] = "이름"
-L["Externals.Custom.Add"] = "추가"
-L["Externals.Custom.Edit"] = "수정"
-L["Externals.Custom.Delete"] = "이 버프 삭제"
-L["Externals.Custom.Empty"] = "등록된 나만의 버프가 없습니다."
-L["Externals.Custom.SpellIDs"] = "주문 ID"
-L["Externals.Custom.RemoveID"] = "이 주문 ID 제거"
-L["Externals.Custom.Hint"] =
+L["Tracker.Custom"] = "나만의 버프"
+L["Tracker.Custom.SpellID"] = "주문 ID"
+L["Tracker.Custom.Name"] = "이름"
+L["Tracker.Custom.Add"] = "추가"
+L["Tracker.Custom.Edit"] = "수정"
+L["Tracker.Custom.Delete"] = "이 버프 삭제"
+L["Tracker.Custom.Empty"] = "등록된 나만의 버프가 없습니다."
+L["Tracker.Custom.SpellIDs"] = "주문 ID"
+L["Tracker.Custom.RemoveID"] = "이 주문 ID 제거"
+L["Tracker.Custom.Hint"] =
     "어빌리티 ID가 아닌 버프 툴팁의 오라 ID를 사용하세요. 콤마로 구분해서 여러 ID를 입력하면 하나의 아이콘으로 묶입니다."
-L["Externals.Custom.Unknown"] = "알 수 없는 ID %d"
-L["Externals.Custom.AlreadyIn"] = "이미 %s에 있음"
-L["Externals.Custom.RowTooltip"] = "주문 ID: %s"
-L["Externals.Custom.Grab"] = "내 버프"
-L["Externals.Custom.GrabTitle"] = "지금 나에게 걸린 버프"
-L["Externals.Custom.Grab.Tooltip"] =
+L["Tracker.Custom.Unknown"] = "알 수 없는 ID %d"
+L["Tracker.Custom.AlreadyIn"] = "이미 %s에 있음"
+L["Tracker.Custom.RowTooltip"] = "주문 ID: %s"
+L["Tracker.Custom.Grab"] = "내 버프"
+L["Tracker.Custom.GrabTitle"] = "지금 나에게 걸린 버프"
+L["Tracker.Custom.Grab.Tooltip"] =
     "지금 걸려있는 버프 중 목록에 없는 것을 선택합니다. 선택한 버프 정보가 입력창에 자동으로 채워집니다."
-L["Externals.Custom.GrabEmpty"] =
+L["Tracker.Custom.GrabEmpty"] =
     "걸려있는 새로운 버프가 없습니다. 전투, 보스전, 쐐기돌 중에는 내 버프 정보를 가져올 수 없습니다."
-L["Externals.Custom.GrabMore"] = "및 %d개 더 있음"
+L["Tracker.Custom.GrabMore"] = "및 %d개 더 있음"
 
 -- Page titles
 L["Page.General"] = "일반"
@@ -773,7 +772,7 @@ L["Options.Override.Appearance.Desc"] =
     "이 카테고리에 대한 전역 외형 기본값을 다시 설정합니다.\n비활성화 시 아래의 설정들은 기본값 페이지에서 상속된 값을 표시합니다."
 L["Options.Override.Glow.Desc"] =
     "이 카테고리에 대한 전역 반짝임 설정을 다시 설정합니다.\n비활성화 시, 아래 설정들은 기본값 페이지에서 상속된 값을 표시합니다."
-L["Options.Override.Externals.Desc"] =
+L["Options.Override.Tracker.Desc"] =
     "이 아이콘들에 대한 전역 외형 기본값을 다시 설정합니다.\n비활성화 시, 아래 아이콘 설정값은 기본값 페이지의 상속값으로 표시됩니다. 방향, 텍스트와 툴팁 설정은 항상 별개입니다."
 L["Options.Override.OpenDefaults"] = "열기"
 L["Options.Customize"] = "사용자 지정"

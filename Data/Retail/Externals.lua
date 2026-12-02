@@ -6,7 +6,7 @@ if BR.CLIENT ~= BR.ClientType.Retail then
     return
 end
 
----@type ExternalEntry[]
+---@type TrackerEntry[]
 BR.EXTERNALS = {
     { key = "blessingOfProtection", section = "personal", spellIDs = { 1022 } }, -- Paladin
     { key = "blessingOfSacrifice", section = "personal", spellIDs = { 6940 } }, -- Paladin

@@ -6,7 +6,7 @@ if BR.CLIENT ~= BR.ClientType.Forever then
     return
 end
 
----@type ExternalEntry[]
+---@type TrackerEntry[]
 BR.EXTERNALS = {
     { key = "blessingOfProtection", section = "personal", spellIDs = { 1022, 5599, 10278 } }, -- Paladin
     { key = "blessingOfSacrifice", section = "personal", spellIDs = { 6940, 20729 } }, -- Paladin

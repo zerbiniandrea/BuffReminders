@@ -33,7 +33,7 @@ local Spec = BR.Spec
 ---@field casterNameOffsetX number
 ---@field casterNameOffsetY number
 ---@field entries table<string, true> Tracked keys. Empty = the display is off
----@field custom table<string, ExternalCustomEntry> The player's own entries, keyed like the curated ones
+---@field custom table<string, TrackerCustomEntry> The player's own entries, keyed like the curated ones
 ---@field sounds? table<string, string> Per-entry sound override: nil inherits `sound`. Absent in a scope without sounds
 
 ---@class ExternalsSettings: TrackerSettings

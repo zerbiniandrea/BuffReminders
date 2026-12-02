@@ -465,41 +465,41 @@ english["Externals.Boosts"] = "Damage & Mana"
 english["Externals.Movement"] = "Movement"
 english["Externals.Aggro"] = "Threat Redirects"
 english["Externals.Augmentation"] = "Augmentation"
-english["Externals.Countdown"] = "Countdown"
-english["Externals.AppearanceNote"] =
+english["Tracker.Countdown"] = "Countdown"
+english["Tracker.AppearanceNote"] =
     "Changes made in combat apply as soon as you leave it. Unlock the frames to drag the row."
-english["Externals.ShowSwipe"] = "Show duration swipe"
-english["Externals.ShowSwipe.Desc"] =
+english["Tracker.ShowSwipe"] = "Show duration swipe"
+english["Tracker.ShowSwipe.Desc"] =
     "Draw a dark sweep over the icon. The sweep uncovers the icon as the buff runs out."
-english["Externals.ShowTooltips"] = "Show tooltips"
-english["Externals.ShowTooltips.Desc"] =
+english["Tracker.ShowTooltips"] = "Show tooltips"
+english["Tracker.ShowTooltips.Desc"] =
     "Show the game's buff tooltip when the mouse is on an icon. The icons never take clicks, only mouse movement."
-english["Externals.CasterName"] = "Caster name"
-english["Externals.CasterName.Desc"] =
+english["Tracker.CasterName"] = "Caster name"
+english["Tracker.CasterName.Desc"] =
     "Show who cast the buff next to the icon, in class color."
 english["Externals.Sound.Claimed"] = "%s already plays a sound for this spell ID."
--- Externals: the player's own entries
-english["Externals.Custom"] = "Your Buffs"
-english["Externals.Custom.SpellID"] = "Spell ID"
-english["Externals.Custom.Name"] = "Name"
-english["Externals.Custom.Add"] = "Add"
-english["Externals.Custom.Edit"] = "Edit"
-english["Externals.Custom.Delete"] = "Delete this buff"
-english["Externals.Custom.Empty"] = "No buffs of your own yet."
-english["Externals.Custom.SpellIDs"] = "Spell IDs"
-english["Externals.Custom.RemoveID"] = "Remove this spell ID"
-english["Externals.Custom.Hint"] =
+-- Aura trackers: the player's own entries
+english["Tracker.Custom"] = "Your Buffs"
+english["Tracker.Custom.SpellID"] = "Spell ID"
+english["Tracker.Custom.Name"] = "Name"
+english["Tracker.Custom.Add"] = "Add"
+english["Tracker.Custom.Edit"] = "Edit"
+english["Tracker.Custom.Delete"] = "Delete this buff"
+english["Tracker.Custom.Empty"] = "No buffs of your own yet."
+english["Tracker.Custom.SpellIDs"] = "Spell IDs"
+english["Tracker.Custom.RemoveID"] = "Remove this spell ID"
+english["Tracker.Custom.Hint"] =
     "Use the aura ID from the buff tooltip, not the ability ID. Commas group several IDs into one icon."
-english["Externals.Custom.Unknown"] = "Unknown ID %d"
-english["Externals.Custom.AlreadyIn"] = "already in %s"
-english["Externals.Custom.RowTooltip"] = "Spell IDs: %s"
-english["Externals.Custom.Grab"] = "my buffs"
-english["Externals.Custom.GrabTitle"] = "Buffs on you now"
-english["Externals.Custom.Grab.Tooltip"] =
+english["Tracker.Custom.Unknown"] = "Unknown ID %d"
+english["Tracker.Custom.AlreadyIn"] = "already in %s"
+english["Tracker.Custom.RowTooltip"] = "Spell IDs: %s"
+english["Tracker.Custom.Grab"] = "my buffs"
+english["Tracker.Custom.GrabTitle"] = "Buffs on you now"
+english["Tracker.Custom.Grab.Tooltip"] =
     "Pick from the buffs on you now that no entry covers. The one you pick fills the field."
-english["Externals.Custom.GrabEmpty"] =
+english["Tracker.Custom.GrabEmpty"] =
     "No new buffs on you. The game hides your buffs in combat, in boss fights and in keystone runs."
-english["Externals.Custom.GrabMore"] = "and %d more"
+english["Tracker.Custom.GrabMore"] = "and %d more"
 
 -- Page titles
 english["Page.General"] = "General"
@@ -1090,7 +1090,7 @@ english["Options.Override.Interaction.Desc"] =
     "Override the global interaction settings for this category.\nWhile off, the controls below show the inherited values from the Defaults page."
 english["Options.Override.Glow.Desc"] =
     "Override the global glow settings for this category.\nWhile off, the controls below show the inherited values from the Defaults page."
-english["Options.Override.Externals.Desc"] =
+english["Options.Override.Tracker.Desc"] =
     "Override the global appearance defaults for these icons.\nWhile off, the icon controls below show the inherited values from the Defaults page. Direction, text and tooltips are always separate."
 english["Options.Override.OpenDefaults"] = "Open"
 english["Options.Customize"] = "Customize"

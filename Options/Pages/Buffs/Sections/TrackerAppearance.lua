@@ -64,7 +64,7 @@ end
 
 local function BuildLayout(parent, layout, m)
     LayoutSectionHeader(layout, parent, L["Options.Layout"])
-    LayoutSectionNote(layout, parent, L["Externals.AppearanceNote"])
+    LayoutSectionNote(layout, parent, L["Tracker.AppearanceNote"])
 
     local dirHolder = Components.Dropdown(parent, {
         label = L["Direction.Label"],
@@ -91,7 +91,7 @@ local function BuildAppearance(parent, layout, m)
 
     Helpers.AddOverrideRow(parent, layout, {
         get = m.IsOverriding,
-        desc = L["Options.Override.Externals.Desc"],
+        desc = L["Options.Override.Tracker.Desc"],
         defaultsLink = true,
         enabled = m.IsEnabled,
         disabledReason = m.noneTracked,
@@ -170,12 +170,12 @@ local function BuildOverlays(parent, layout, m)
     LayoutSectionHeader(layout, parent, L["Options.TextOverlays"])
 
     local labelWidth = Components.MeasureSharedLabelWidth({
-        L["Externals.Countdown"],
-        L["Externals.CasterName"],
+        L["Tracker.Countdown"],
+        L["Tracker.CasterName"],
     })
 
     local _, _, countdownLast = Helpers.LayoutTextRow(layout, parent, {
-        label = L["Externals.Countdown"],
+        label = L["Tracker.Countdown"],
         labelWidth = labelWidth,
         enabled = m.IsEnabled,
         disabledReason = m.noneTracked,
@@ -194,7 +194,7 @@ local function BuildOverlays(parent, layout, m)
 
     -- "Off" stands for showCasterName = false, so the row needs no checkbox.
     Helpers.LayoutTextRow(layout, parent, {
-        label = L["Externals.CasterName"],
+        label = L["Tracker.CasterName"],
         labelWidth = labelWidth,
         list = {
             options = {
@@ -222,7 +222,7 @@ local function BuildOverlays(parent, layout, m)
                 Components.RefreshAll()
             end,
         },
-        tooltip = { title = L["Externals.CasterName"], desc = L["Externals.CasterName.Desc"] },
+        tooltip = { title = L["Tracker.CasterName"], desc = L["Tracker.CasterName.Desc"] },
         isOff = function()
             return not m.IsCasterNameShown()
         end,
@@ -259,8 +259,8 @@ local function BuildOverlays(parent, layout, m)
 
     -- The swipe belongs to the countdown, so it shares the countdown row.
     local swipeHolder = Components.Checkbox(parent, {
-        label = L["Externals.ShowSwipe"],
-        tooltip = { title = L["Externals.ShowSwipe"], desc = L["Externals.ShowSwipe.Desc"] },
+        label = L["Tracker.ShowSwipe"],
+        tooltip = { title = L["Tracker.ShowSwipe"], desc = L["Tracker.ShowSwipe.Desc"] },
         enabled = m.IsEnabled,
         disabledReason = m.noneTracked,
         get = function()
@@ -277,8 +277,8 @@ local function BuildInteraction(parent, layout, m)
     LayoutSectionHeader(layout, parent, L["Options.Interaction"])
 
     local tooltipHolder = Components.Checkbox(parent, {
-        label = L["Externals.ShowTooltips"],
-        tooltip = { title = L["Externals.ShowTooltips"], desc = L["Externals.ShowTooltips.Desc"] },
+        label = L["Tracker.ShowTooltips"],
+        tooltip = { title = L["Tracker.ShowTooltips"], desc = L["Tracker.ShowTooltips.Desc"] },
         enabled = m.IsEnabled,
         disabledReason = m.noneTracked,
         get = function()

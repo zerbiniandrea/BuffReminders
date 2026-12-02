@@ -438,42 +438,41 @@ L["Externals.Boosts"] = "傷害 & 法力"
 L["Externals.Movement"] = "移動"
 L["Externals.Aggro"] = "威脅重定向"
 L["Externals.Augmentation"] = "強化"
-L["Externals.Countdown"] = "倒數計時"
-L["Externals.AppearanceNote"] =
+L["Tracker.Countdown"] = "倒數計時"
+L["Tracker.AppearanceNote"] =
     "戰鬥中所做的更改會在你離開戰鬥後立即生效。解鎖框架即可拖曳列。"
-L["Externals.ShowSwipe"] = "顯示持續時間轉圈"
-L["Externals.ShowSwipe.Desc"] =
+L["Tracker.ShowSwipe"] = "顯示持續時間轉圈"
+L["Tracker.ShowSwipe.Desc"] =
     "在圖示上掃一條黑色的線。當增益耗盡時，轉圈會露出圖示。"
-L["Externals.ShowTooltips"] = "顯示工具提示"
-L["Externals.ShowTooltips.Desc"] =
+L["Tracker.ShowTooltips"] = "顯示工具提示"
+L["Tracker.ShowTooltips.Desc"] =
     "當滑鼠位於圖示上時顯示遊戲的增益工具提示。這些圖示不需要點擊，只需要移動滑鼠。"
-L["Externals.CasterName"] = "施法者名字"
-L["Externals.CasterName.Desc"] =
+L["Tracker.CasterName"] = "施法者名字"
+L["Tracker.CasterName.Desc"] =
     "在圖示旁顯示施放增益效果的人員，顏色以職業顏色表示。"
-L["Externals.CasterNameOff"] = "首先為施法者的名字挑選一個陣營。"
 L["Externals.Sound.Claimed"] = "%s 已經為此法術ID播放一個聲音。"
 -- Externals: the player's own entries
-L["Externals.Custom"] = "你的增益"
-L["Externals.Custom.SpellID"] = "法術ID"
-L["Externals.Custom.Name"] = "名字"
-L["Externals.Custom.Add"] = "添加"
-L["Externals.Custom.Edit"] = "編輯"
-L["Externals.Custom.Delete"] = "刪除此增益"
-L["Externals.Custom.Empty"] = "你自己還沒有增益。"
-L["Externals.Custom.SpellIDs"] = "法術ID"
-L["Externals.Custom.RemoveID"] = "移除此法術ID"
-L["Externals.Custom.Hint"] =
+L["Tracker.Custom"] = "你的增益"
+L["Tracker.Custom.SpellID"] = "法術ID"
+L["Tracker.Custom.Name"] = "名字"
+L["Tracker.Custom.Add"] = "添加"
+L["Tracker.Custom.Edit"] = "編輯"
+L["Tracker.Custom.Delete"] = "刪除此增益"
+L["Tracker.Custom.Empty"] = "你自己還沒有增益。"
+L["Tracker.Custom.SpellIDs"] = "法術ID"
+L["Tracker.Custom.RemoveID"] = "移除此法術ID"
+L["Tracker.Custom.Hint"] =
     "使用增益工具提示中的光環ID，而不是技能ID。逗號將多個ID組合到一個圖示中。"
-L["Externals.Custom.Unknown"] = "未知ID %d"
-L["Externals.Custom.AlreadyIn"] = "已存在於 %s"
-L["Externals.Custom.RowTooltip"] = "法術ID: %s"
-L["Externals.Custom.Grab"] = "我的增益"
-L["Externals.Custom.GrabTitle"] = "現在你身上有增益"
-L["Externals.Custom.Grab.Tooltip"] =
+L["Tracker.Custom.Unknown"] = "未知ID %d"
+L["Tracker.Custom.AlreadyIn"] = "已存在於 %s"
+L["Tracker.Custom.RowTooltip"] = "法術ID: %s"
+L["Tracker.Custom.Grab"] = "我的增益"
+L["Tracker.Custom.GrabTitle"] = "現在你身上有增益"
+L["Tracker.Custom.Grab.Tooltip"] =
     "請從你的增益中挑選現在沒有條目涵蓋的。您選擇的那個將填滿該欄位。"
-L["Externals.Custom.GrabEmpty"] =
+L["Tracker.Custom.GrabEmpty"] =
     "你身上沒有新的增益。遊戲在戰鬥、首領戰和傳奇鑰石運行中隱藏了你的增益。"
-L["Externals.Custom.GrabMore"] = "還有 %d 個"
+L["Tracker.Custom.GrabMore"] = "還有 %d 個"
 
 -- Page titles
 L["Page.General"] = "通用"
@@ -1045,7 +1044,7 @@ L["Options.Override.Interaction.Desc"] =
     "覆寫此類別的全域互動設定。\n關閉時，下面的控制項會顯示從「預設值」頁面繼承的值。"
 L["Options.Override.Glow.Desc"] =
     "覆寫此類別的全域發光設定。 \n關閉時，下方的控制項顯示從「預設值」頁面繼承的值。"
-L["Options.Override.Externals.Desc"] =
+L["Options.Override.Tracker.Desc"] =
     "覆蓋這些圖示的全域外觀預設值。\n關閉時，大小、縮放、邊框和間距控制顯示從「預設值」頁面繼承的值。倒數計時的大小和方向總是分開的。"
 L["Options.Override.OpenDefaults"] = "開啟"
 L["Options.Customize"] = "自訂"

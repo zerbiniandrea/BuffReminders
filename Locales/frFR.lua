@@ -448,40 +448,40 @@ L["Externals.Boosts"] = "Dégâts et mana"
 L["Externals.Movement"] = "Déplacement"
 L["Externals.Aggro"] = "Transferts de menace"
 L["Externals.Augmentation"] = "Augmentation"
-L["Externals.Countdown"] = "Compte à rebours"
-L["Externals.AppearanceNote"] =
+L["Tracker.Countdown"] = "Compte à rebours"
+L["Tracker.AppearanceNote"] =
     "Les changements faits en combat s'appliquent dès que vous en sortez. Déverrouillez les cadres pour déplacer la ligne."
-L["Externals.ShowSwipe"] = "Afficher le balayage de durée"
-L["Externals.ShowSwipe.Desc"] =
+L["Tracker.ShowSwipe"] = "Afficher le balayage de durée"
+L["Tracker.ShowSwipe.Desc"] =
     "Dessine un balayage sombre sur l'icône. Le balayage découvre l'icône à mesure que le buff s'épuise."
-L["Externals.ShowTooltips"] = "Afficher les infobulles"
-L["Externals.ShowTooltips.Desc"] =
+L["Tracker.ShowTooltips"] = "Afficher les infobulles"
+L["Tracker.ShowTooltips.Desc"] =
     "Affiche l'infobulle du buff du jeu quand la souris est sur une icône. Les icônes ne prennent jamais les clics, seulement le survol de la souris."
-L["Externals.CasterName"] = "Nom du lanceur"
-L["Externals.CasterName.Desc"] = "Affiche qui a lancé le buff à côté de l'icône, en couleur de classe."
+L["Tracker.CasterName"] = "Nom du lanceur"
+L["Tracker.CasterName.Desc"] = "Affiche qui a lancé le buff à côté de l'icône, en couleur de classe."
 L["Externals.Sound.Claimed"] = "%s joue déjà un son pour cet ID de sort."
 -- Externals: the player's own entries
-L["Externals.Custom"] = "Vos buffs"
-L["Externals.Custom.SpellID"] = "ID de sort"
-L["Externals.Custom.Name"] = "Nom"
-L["Externals.Custom.Add"] = "Ajouter"
-L["Externals.Custom.Edit"] = "Modifier"
-L["Externals.Custom.Delete"] = "Supprimer ce buff"
-L["Externals.Custom.Empty"] = "Aucun buff personnel pour l'instant."
-L["Externals.Custom.SpellIDs"] = "ID de sorts"
-L["Externals.Custom.RemoveID"] = "Retirer cet ID de sort"
-L["Externals.Custom.Hint"] =
+L["Tracker.Custom"] = "Vos buffs"
+L["Tracker.Custom.SpellID"] = "ID de sort"
+L["Tracker.Custom.Name"] = "Nom"
+L["Tracker.Custom.Add"] = "Ajouter"
+L["Tracker.Custom.Edit"] = "Modifier"
+L["Tracker.Custom.Delete"] = "Supprimer ce buff"
+L["Tracker.Custom.Empty"] = "Aucun buff personnel pour l'instant."
+L["Tracker.Custom.SpellIDs"] = "ID de sorts"
+L["Tracker.Custom.RemoveID"] = "Retirer cet ID de sort"
+L["Tracker.Custom.Hint"] =
     "Utilisez l'ID de l'aura indiqué dans l'infobulle du buff, pas l'ID de la technique. Des virgules regroupent plusieurs ID en une seule icône."
-L["Externals.Custom.Unknown"] = "ID inconnu %d"
-L["Externals.Custom.AlreadyIn"] = "déjà dans %s"
-L["Externals.Custom.RowTooltip"] = "ID de sorts : %s"
-L["Externals.Custom.Grab"] = "mes buffs"
-L["Externals.Custom.GrabTitle"] = "Buffs actuellement sur vous"
-L["Externals.Custom.Grab.Tooltip"] =
+L["Tracker.Custom.Unknown"] = "ID inconnu %d"
+L["Tracker.Custom.AlreadyIn"] = "déjà dans %s"
+L["Tracker.Custom.RowTooltip"] = "ID de sorts : %s"
+L["Tracker.Custom.Grab"] = "mes buffs"
+L["Tracker.Custom.GrabTitle"] = "Buffs actuellement sur vous"
+L["Tracker.Custom.Grab.Tooltip"] =
     "Choisissez parmi les buffs actuellement sur vous qu'aucune entrée ne couvre. Celui que vous choisissez remplit le champ."
-L["Externals.Custom.GrabEmpty"] =
+L["Tracker.Custom.GrabEmpty"] =
     "Aucun nouveau buff sur vous. Le jeu masque vos buffs en combat, en combat de boss et en donjon à clé."
-L["Externals.Custom.GrabMore"] = "et %d de plus"
+L["Tracker.Custom.GrabMore"] = "et %d de plus"
 
 -- Page titles
 L["Page.General"] = "Général"
@@ -1058,7 +1058,7 @@ L["Options.Override.Interaction.Desc"] =
     "Remplace les réglages d'interaction globaux pour cette catégorie.\nTant que c'est désactivé, les contrôles ci-dessous montrent les valeurs héritées de la page Par défaut."
 L["Options.Override.Glow.Desc"] =
     "Remplace les réglages de surbrillance globaux pour cette catégorie.\nTant que c'est désactivé, les contrôles ci-dessous montrent les valeurs héritées de la page Par défaut."
-L["Options.Override.Externals.Desc"] =
+L["Options.Override.Tracker.Desc"] =
     "Remplace l'apparence globale par défaut pour ces icônes.\nTant que c'est désactivé, les contrôles d'icône ci-dessous montrent les valeurs héritées de la page Par défaut. La direction, le texte et les infobulles restent toujours séparés."
 L["Options.Override.OpenDefaults"] = "Ouvrir"
 L["Options.Customize"] = "Personnaliser"

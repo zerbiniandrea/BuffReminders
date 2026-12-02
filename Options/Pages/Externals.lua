@@ -71,7 +71,7 @@ local RIGHT_SECTIONS = { "boosts", "movement", "augmentation" }
 
 local Settings = BR.GetExternalSettings
 
----@type table<ExternalSection, ExternalEntry[]> entries bucketed by section key, built once
+---@type table<ExternalSection, TrackerEntry[]> entries bucketed by section key, built once
 local entriesBySection = {}
 for _, entry in ipairs(BR.EXTERNALS) do
     local bucket = entriesBySection[entry.section]
@@ -89,7 +89,7 @@ end
 
 ---The sound model for one entry. The row glyph and the card a player's own entry
 ---opens both drive the same drawer row through it.
----@param GetEntry fun(): ExternalEntry?
+---@param GetEntry fun(): TrackerEntry?
 ---@return table
 local function BuildSoundModel(GetEntry)
     local function Path(entry)
@@ -277,7 +277,7 @@ end
 ---row serves a different entry on every render. A row with a link of its own passes
 ---`withLink` false. The glyph has Update() to repaint the pair, and `.link` holds the link.
 ---@param row table
----@param GetEntry fun(): ExternalEntry?
+---@param GetEntry fun(): TrackerEntry?
 ---@param withLink? boolean
 ---@return table glyph
 local function CreateSoundControls(row, GetEntry, withLink)
@@ -312,7 +312,7 @@ local function CreateSoundControls(row, GetEntry, withLink)
         end
         local owner = BR.FindExternalSoundOwner(entry)
         if owner then
-            return format(L["Externals.Sound.Claimed"], BR.GetExternalLabel(owner))
+            return format(L["Externals.Sound.Claimed"], BR.GetTrackerLabel(owner))
         end
         local playing = PlayingLabel()
         if playing then
@@ -341,7 +341,7 @@ local function CreateSoundControls(row, GetEntry, withLink)
                 return
             end
             BuffPanel.ShowSound({
-                title = BR.GetExternalLabel(entry),
+                title = BR.GetTrackerLabel(entry),
                 icon = C_Spell.GetSpellTexture(entry.spellIDs[1]),
                 model = model,
             }, self)
@@ -390,7 +390,7 @@ end
 ---Section select-all: one click tracks the whole group, the next clears it.
 ---Exposes Update() so the label follows the row checkboxes.
 ---@param parent Frame
----@param entries ExternalEntry[]
+---@param entries TrackerEntry[]
 local function CreateSectionToggle(parent, entries)
     local btn = CreateFrame("Button", nil, parent)
     local text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -502,7 +502,7 @@ local function RenderRow(parent, x, y, entry, rowWidth, ctx)
     label:SetPoint("RIGHT", row.link, "LEFT", -GLYPH_GAP, 0)
     label:SetJustifyH("LEFT")
     label:SetWordWrap(false)
-    label:SetText(BR.GetExternalLabel(entry))
+    label:SetText(BR.GetTrackerLabel(entry))
 
     return y - ITEM_HEIGHT
 end
@@ -629,12 +629,12 @@ local function DescribeSpellIDs(scope, ids, exceptKey)
     for _, id in ipairs(ids) do
         local valid, name, iconID = ValidateSpellID(id)
         if not valid then
-            parts[#parts + 1] = "|cffff4d4d" .. format(L["Externals.Custom.Unknown"], id) .. "|r"
+            parts[#parts + 1] = "|cffff4d4d" .. format(L["Tracker.Custom.Unknown"], id) .. "|r"
         else
             local owner = BR.FindTrackerEntryBySpellID(scope, id, exceptKey)
             local suffix = ""
             if owner then
-                suffix = " |cff808080(" .. format(L["Externals.Custom.AlreadyIn"], BR.GetExternalLabel(owner)) .. ")|r"
+                suffix = " |cff808080(" .. format(L["Tracker.Custom.AlreadyIn"], BR.GetTrackerLabel(owner)) .. ")|r"
             end
             parts[#parts + 1] = format(ICON_MARKUP, iconID or FALLBACK_ICON) .. name .. suffix
         end
@@ -694,14 +694,14 @@ end
 ---@param anchor table Widget the card opens beside
 ---@param OnPick fun(spellID: number)
 local function OpenBuffPicker(scope, anchor, OnPick)
-    BuffPanel.OpenDrawer(L["Externals.Custom.GrabTitle"], nil, anchor, function(layout, body, width)
+    BuffPanel.OpenDrawer(L["Tracker.Custom.GrabTitle"], nil, anchor, function(layout, body, width)
         local buffs = CollectNewPlayerBuffs(scope)
 
         if not buffs[1] then
             local empty = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
             empty:SetWidth(width)
             empty:SetJustifyH("LEFT")
-            empty:SetText(L["Externals.Custom.GrabEmpty"])
+            empty:SetText(L["Tracker.Custom.GrabEmpty"])
             layout:AddText(empty, ceil(empty:GetStringHeight()), 0)
             return
         end
@@ -753,7 +753,7 @@ local function OpenBuffPicker(scope, anchor, OnPick)
             local more = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
             more:SetWidth(width)
             more:SetJustifyH("LEFT")
-            more:SetText(format(L["Externals.Custom.GrabMore"], #buffs - shown))
+            more:SetText(format(L["Tracker.Custom.GrabMore"], #buffs - shown))
             layout:AddText(more, LINK_HEIGHT, 0)
         end
     end)
@@ -813,7 +813,7 @@ local function CreateEntryIDRow(scope, body, width, spellID, exceptKey, OnRemove
 
         remove:SetScript("OnEnter", function(self)
             cross:SetTextColor(1, 0.45, 0.45)
-            BR.ShowTooltip(self, L["Externals.Custom.RemoveID"], nil, "ANCHOR_RIGHT")
+            BR.ShowTooltip(self, L["Tracker.Custom.RemoveID"], nil, "ANCHOR_RIGHT")
         end)
         remove:SetScript("OnLeave", function()
             cross:SetTextColor(GLYPH_IDLE[1], GLYPH_IDLE[2], GLYPH_IDLE[3])
@@ -840,10 +840,7 @@ local function CreateEntryIDRow(scope, body, width, spellID, exceptKey, OnRemove
     else
         local owner = BR.FindTrackerEntryBySpellID(scope, spellID, exceptKey)
         if owner then
-            name = name
-                .. " |cff808080("
-                .. format(L["Externals.Custom.AlreadyIn"], BR.GetExternalLabel(owner))
-                .. ")|r"
+            name = name .. " |cff808080(" .. format(L["Tracker.Custom.AlreadyIn"], BR.GetTrackerLabel(owner)) .. ")|r"
         end
         nameText:SetText(name)
     end
@@ -948,12 +945,12 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
     end
 
     BuffPanel.OpenDrawer(
-        BR.GetExternalLabel(def),
+        BR.GetTrackerLabel(def),
         C_Spell.GetSpellTexture(def.spellIDs[1]),
         anchor,
         function(layout, body, width)
             local caption = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            caption:SetText(L["Externals.Custom.SpellIDs"])
+            caption:SetText(L["Tracker.Custom.SpellIDs"])
             layout:AddText(caption, LINK_HEIGHT, ENTRY_ROW_GAP)
 
             -- The last ID is what makes the entry an entry, so it keeps no remove
@@ -991,7 +988,7 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
             end
 
             local nameHolder = Components.TextInput(body, {
-                label = L["Externals.Custom.Name"],
+                label = L["Tracker.Custom.Name"],
                 labelWidth = BuffPanel.LABEL_WIDTH,
                 width = BuffPanel.FIELD_WIDTH,
                 value = def.name or "",
@@ -1016,7 +1013,7 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
                 )
             end
 
-            local deleteBtn = CreateButton(body, L["Externals.Custom.Delete"], function()
+            local deleteBtn = CreateButton(body, L["Tracker.Custom.Delete"], function()
                 BuffPanel.HideDrawer()
                 DeleteEntry(scope, key, OnChanged)
             end)
@@ -1056,16 +1053,16 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
     local header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     header:SetPoint("TOPLEFT", 0, 0)
     header:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-    header:SetText(L["Externals.Custom"])
+    header:SetText(L["Tracker.Custom"])
 
     local idInput = Components.TextInput(frame, {
-        label = L["Externals.Custom.SpellID"],
+        label = L["Tracker.Custom.SpellID"],
         labelWidth = EDITOR_LABEL_WIDTH,
         width = EDITOR_INPUT_WIDTH,
     })
     local idBox = idInput.editBox
 
-    local actionBtn = CreateButton(frame, L["Externals.Custom.Add"], function()
+    local actionBtn = CreateButton(frame, L["Tracker.Custom.Add"], function()
         Commit()
     end)
     actionBtn:SetSize(ACTION_BUTTON_WIDTH, EDITOR_ROW_HEIGHT)
@@ -1077,8 +1074,8 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
             AppendSpellID(spellID)
         end)
     end)
-    grabLink:SetLabel(L["Externals.Custom.Grab"])
-    grabLink:SetTooltip(L["Externals.Custom.Grab"], L["Externals.Custom.Grab.Tooltip"])
+    grabLink:SetLabel(L["Tracker.Custom.Grab"])
+    grabLink:SetTooltip(L["Tracker.Custom.Grab"], L["Tracker.Custom.Grab.Tooltip"])
 
     local strip = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     strip:SetWidth(rowWidth)
@@ -1087,12 +1084,12 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
     local hint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetWidth(rowWidth)
     hint:SetJustifyH("LEFT")
-    hint:SetText(L["Externals.Custom.Hint"])
+    hint:SetText(L["Tracker.Custom.Hint"])
 
     local emptyText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     emptyText:SetWidth(rowWidth)
     emptyText:SetJustifyH("LEFT")
-    emptyText:SetText(L["Externals.Custom.Empty"])
+    emptyText:SetText(L["Tracker.Custom.Empty"])
 
     -- ------------------------------------------------------------------
     -- Rows
@@ -1110,7 +1107,7 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
                 OpenEntryDrawer(scope, row.entry.key, self, EntriesChanged)
             end
         end)
-        editLink:SetLabel(L["Externals.Custom.Edit"])
+        editLink:SetLabel(L["Tracker.Custom.Edit"])
 
         if hasSounds then
             -- The card holds the name, the spell IDs and the sound, so the sound has no
@@ -1168,8 +1165,8 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
             end
             BR.ShowTooltip(
                 self,
-                BR.GetExternalLabel(entry),
-                format(L["Externals.Custom.RowTooltip"], table.concat(entry.spellIDs, ", ")),
+                BR.GetTrackerLabel(entry),
+                format(L["Tracker.Custom.RowTooltip"], table.concat(entry.spellIDs, ", ")),
                 "ANCHOR_RIGHT"
             )
         end
@@ -1177,7 +1174,7 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
         function row.Fill(entry)
             row.entry = entry
             icon:SetTexture(C_Spell.GetSpellTexture(entry.spellIDs[1]) or FALLBACK_ICON)
-            label:SetText(BR.GetExternalLabel(entry))
+            label:SetText(BR.GetTrackerLabel(entry))
             checkbox:Refresh()
             if row.glyph then
                 row.glyph.Update()
@@ -1224,7 +1221,7 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
         settings.custom = settings.custom or {}
         settings.entries = settings.entries or {}
 
-        local key = BR.NewExternalKey(valid[1])
+        local key = BR.NewTrackerKey(valid[1])
         settings.custom[key] = { spellIDs = valid }
         -- A new buff arrives tracked: adding it is the act of asking for it.
         settings.entries[key] = true

@@ -499,7 +499,7 @@ function BR.Migrations.KeepForgottenQueen(profile)
     end
 
     externals.custom = externals.custom or {}
-    local key = BR.NewExternalKey(228050)
+    local key = BR.NewTrackerKey(228050)
     externals.custom[key] = { spellIDs = { 228050 }, labelSpellID = 228049 }
     entries[key] = true
     entries.forgottenQueen = nil
