@@ -259,9 +259,6 @@ local BR = ns
 ---@field iconMask? MaskTexture
 ---@field subLabel? FontString
 ---@field itemCooldown? Cooldown
----@field _br_pickUnit? string
----@field _br_pickGUID? string
----@field _br_pickSpell? number
 ---@field _br_rowItems? table[]
 ---@field _br_rowStart? number
 ---@field _br_rowDirty? boolean

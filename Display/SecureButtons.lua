@@ -24,7 +24,6 @@ local GetTime = GetTime
 local Plain = BR.Secret.Plain
 local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 local ClickActions = BR.ClickActions
-local GroupRank = BR.Reach.GroupRank
 local GetCastableSpell = ClickActions.GetCastableSpell
 local KeepsClickWhenCastOff = ClickActions.KeepsClickWhenCastOff
 local SubIcons = BR.SubIcons
@@ -235,6 +234,7 @@ local function RefreshHoverTip()
     local owner = tip.owner
     -- A frame that hides under the cursor can send no OnLeave.
     if not (tip.frame:IsVisible() and owner:IsVisible() and owner:IsMouseOver()) then
+        ClickActions.ReleasePick(tip.frame.key)
         EndHoverTip(owner)
         return
     end
@@ -463,101 +463,12 @@ local function RowRevealMode()
     return defaults and defaults.subIconReveal == "always" and "always" or "hover"
 end
 
--- The single-target ranks of each group-cast buff, highest first. The buff data is static.
----@type table<string, number[]>
-local singleRanksByKey = {}
-local variantChoices = {}
--- One reused table per buff, so a sync pass does not allocate.
----@type table<string, SubChoiceSpell>
-local groupRankByKey = {}
-
----@param def RaidBuff
----@return number[]
-local function SingleRanks(def)
-    local ranks = singleRanksByKey[def.key]
-    if ranks then
-        return ranks
-    end
-    local isGroup = {}
-    for _, rank in ipairs(def.groupCast) do
-        isGroup[rank.spellID] = true
-    end
-    ranks = {}
-    local ids = def.spellID
-    if type(ids) ~= "table" then
-        ids = { ids }
-    end
-    ---@cast ids number[]
-    for _, id in ipairs(ids) do
-        if not isGroup[id] then
-            ranks[#ranks + 1] = id
-        end
-    end
-    singleRanksByKey[def.key] = ranks
-    return ranks
-end
-
--- A raid buff with a group version offers the variant that the main click does not
--- cast, on a member who lacks the buff. A group version needs its reagent in the bags.
----@type SubChoiceRow
-local GROUP_VARIANT_ROW = {
-    choiceUnit = function(def)
-        return ClickActions.GetCastUnit(def, "raid") or "player"
-    end,
-    pick = function(def)
-        local groupID, groupUnit = ClickActions.GetGroupCast(def)
-        if groupID then
-            return groupID, groupUnit or "player"
-        end
-        local spellID = GetCastableSpell(def)
-        return spellID, spellID and ClickActions.GetCastUnit(def, "raid")
-    end,
-    others = function(def, _, spellID)
-        wipe(variantChoices)
-        local isGroup = false
-        for _, rank in ipairs(def.groupCast) do
-            isGroup = isGroup or rank.spellID == spellID
-        end
-        if isGroup then
-            variantChoices[1] = SingleRanks(def)
-        else
-            local groupID = GroupRank(def.groupCast)
-            if groupID then
-                local choice = groupRankByKey[def.key]
-                if choice then
-                    choice.spellID = groupID
-                else
-                    choice = { spellID = groupID }
-                    groupRankByKey[def.key] = choice
-                end
-                variantChoices[1] = choice
-            end
-        end
-        return variantChoices
-    end,
-}
-
----The choice row of a buff: its own row, or the group variant of a group-cast raid buff.
----@param def BuffDef?
----@return SubChoiceRow?
-local function RowOf(def)
-    if not def then
-        return nil
-    end
-    if def.subChoices then
-        return def.subChoices
-    end
-    if def.groupCast and def.castOnMissing then
-        return GROUP_VARIANT_ROW
-    end
-    return nil
-end
-
 ---A choice only casts, so a choice row needs click-to-cast.
 ---@param frame BuffFrame The buff frame
 ---@return boolean
 local function HasRow(frame)
-    return frame._br_rowItems ~= nil or (RowOf(frame.buffDef) ~= nil and IsCategoryClickable(frame.buffCategory))
+    return frame._br_rowItems ~= nil
+        or (ClickActions.RowOf(frame.buffDef) ~= nil and IsCategoryClickable(frame.buffCategory))
 end
 
 ---Wire an action onto a secure button. UpdateActionButtons resolves every frame on
@@ -716,69 +627,6 @@ local NEXT_LEAD = L["Tooltip.Next"]
 -- Frames whose row is open in "hover" mode.
 local openRows = setmetatable({}, { __mode = "k" })
 
----The pick of the hover, while its unit is the same player and still lacks or
----renews the buff, is in range and is not phased. Only a classChoices buff keeps
----a pick, because its pick can change with range.
----@param frame BuffFrame The buff frame
----@return number? spellID
----@return string? unit
-local function RememberedPick(frame)
-    local def = frame.buffDef
-    local unit = frame._br_pickUnit
-    local guid = frame._br_pickGUID
-    if not def.classChoices or not unit or not guid or Plain(UnitGUID(unit)) ~= guid then
-        return nil
-    end
-    if not ClickActions.NeedsBuff(def.key, unit) then
-        return nil
-    end
-    if unit ~= "player" and (Plain(UnitInRange(unit)) ~= true or Plain(UnitPhaseReason(unit)) ~= nil) then
-        return nil
-    end
-    return frame._br_pickSpell, unit
-end
-
----The cast of the main icon: the remembered pick, else a new pick.
----@param frame BuffFrame The buff frame
----@return number? spellID
----@return string? unit
-local function CurrentPick(frame)
-    local spellID, unit = RememberedPick(frame)
-    if spellID then
-        return spellID, unit
-    end
-    local def = frame.buffDef
-    return RowOf(def).pick(def)
-end
-
----The cast of a click on a castOnMissing buff, read at click time. The stored action
----of a classChoices buff holds any known spell: the member that the click picks names
----the spell.
----@param pickDef RaidBuff
----@param frame BuffFrame The buff frame
----@param spellID number? The spell of the stored action
----@return number? spellID nil casts nothing
----@return string? unit
----@return boolean? blocked No member who needs the buff is in range
----@return number? group The raid subgroup that a group rank reaches
-local function PickDefCast(pickDef, frame, spellID)
-    if pickDef.subChoices then
-        return CurrentPick(frame)
-    end
-    local groupSpellID, groupUnit, group = ClickActions.GetGroupCast(pickDef)
-    if groupSpellID then
-        return groupSpellID, groupUnit, nil, group
-    end
-    if pickDef.classChoices then
-        return ClickActions.GetChoiceCast(pickDef)
-    end
-    local unit, blocked = ClickActions.GetCastUnit(pickDef, "raid")
-    if blocked then
-        return nil, nil, true
-    end
-    return spellID, unit
-end
-
 ---Shown above the anchor, because the choice row can open below it.
 ---@param anchor table
 ---@param unit string
@@ -790,32 +638,20 @@ local function ShowPickTooltip(anchor, unit, spellID, lead)
     ShowLastTargetTooltip(anchor, name, Plain(class), nil, lead, true, spellID)
 end
 
----@param frame BuffFrame The buff frame
----@param spellID number
----@param unit string
-local function RememberPick(frame, spellID, unit)
-    frame._br_pickSpell = spellID
-    frame._br_pickUnit = unit
-    frame._br_pickGUID = Plain(UnitGUID(unit))
-end
-
----Remember a new pick and show it. Out of combat only.
+---Show the pick of a subChoices buff. Out of combat only.
 ---@param overlay ClickOverlay
 ---@param frame BuffFrame The buff frame
 ---@return boolean shown false when the click casts nothing
 local function ShowNextPick(overlay, frame)
-    frame._br_pickUnit = nil
     local entry = BR.Reminders.entries[frame.key]
     if InCombatLockdown() or (entry and entry.noClick) then
         return false
     end
     local def = frame.buffDef
-    local spellID, unit = def.subChoices.pick(def)
+    local spellID, unit = ClickActions.CurrentPick(def)
     if not spellID or not unit then
         return false
     end
-    RememberPick(frame, spellID, unit)
-    BR.SecureButtons.ScheduleSecureSync()
     if unit ~= "player" then
         ShowPickTooltip(overlay, unit, spellID, NEXT_LEAD)
         return true
@@ -864,7 +700,7 @@ end
 
 local HOVER_GRACE = 0.3
 
----Forget the pick and close the row when the cursor leaves both the icon and its
+---Release the pick and close the row when the cursor leaves both the icon and its
 ---row. The delay covers the gap between them.
 ---@param frame BuffFrame The buff frame
 local function EndHoverSoon(frame)
@@ -886,7 +722,7 @@ local function EndHoverSoon(frame)
                 return
             end
         end
-        frame._br_pickUnit = nil
+        ClickActions.ReleasePick(frame.key)
         -- An "always" row never closes, and a close shows the "BUFF!" text for one frame.
         if RowRevealMode() == "hover" then
             CloseRow(frame)
@@ -956,7 +792,7 @@ local function ShowOverlayTooltip(overlay, frame)
         end
     elseif def and def.castOnMissing and overlay._br_action_type ~= "none" then
         local stored = overlay._br_action
-        local _, unit, blocked, group = PickDefCast(def, frame, stored and stored.spellID)
+        local _, unit, blocked, group = ClickActions.PickDefCast(def, stored and stored.spellID)
         if blocked then
             name = L["Tooltip.NoneInRange"]
         elseif unit and (group or Plain(UnitIsUnit(unit, "player")) ~= true) then
@@ -1036,7 +872,7 @@ local function CreateClickOverlay(frame)
         local pickDef = self._br_pickDef
         if pickDef and not InCombatLockdown() then
             -- With no pick, the click casts nothing, and PostClick writes the spell back.
-            local castID, castUnit = PickDefCast(pickDef, frame, self._br_action.spellID)
+            local castID, castUnit = ClickActions.PickDefCast(pickDef, self._br_action.spellID)
             WriteSpellCast(self, castID, castUnit or "player")
             self._br_spellCleared = castID == nil or nil
         end
@@ -1058,7 +894,7 @@ local function CreateClickOverlay(frame)
         -- The down event can carry the cast, so the up event drops the pick. The
         -- refresh after the cast fills the row for the next pick.
         if not down then
-            frame._br_pickUnit = nil
+            ClickActions.ForgetPick(frame.key)
         end
         if self._br_action_type == "none" then
             return
@@ -1110,6 +946,7 @@ local function CreateClickOverlay(frame)
     overlay:HookScript("OnEnter", StyleOverlayHighlight)
     overlay:HookScript("OnEnter", function()
         if HasRow(frame) then
+            ClickActions.HoldPick(frame.key)
             OpenRow(frame)
         end
         StartHoverTip(overlay, frame, function()
@@ -1385,19 +1222,6 @@ local function SetHoverCatcher(frame, on)
     catcher:Show()
 end
 
----The target of the choice buttons of a frame.
----@param frame BuffFrame The buff frame
----@return string? unit
-local function ChoiceUnit(frame)
-    local def = frame.buffDef
-    local row = RowOf(def)
-    if row and row.choiceUnit then
-        return row.choiceUnit(def)
-    end
-    local _, unit = CurrentPick(frame)
-    return unit
-end
-
 ---@param btn table A choice button
 ---@param unit string
 ---@return number? spellID
@@ -1421,7 +1245,7 @@ local function CreateChoiceButton(frame)
         then
             return
         end
-        local unit = ChoiceUnit(frame) or "player"
+        local unit = ClickActions.ChoiceUnit(frame.buffDef) or "player"
         local castID = ChoiceCast(self, unit)
         WriteSpellCast(self, castID, unit)
     end)
@@ -1440,19 +1264,18 @@ local function CreateChoiceButton(frame)
         if not (btn._br_ranks or btn._br_spell) then
             return
         end
-        local pickSpellID, pickUnit = CurrentPick(frame)
+        local pickSpellID, pickUnit = ClickActions.CurrentPick(frame.buffDef)
         if not pickSpellID or not pickUnit then
             return
         end
-        -- A row click casts on the person that this tooltip names.
-        RememberPick(frame, pickSpellID, pickUnit)
-        local unit = ChoiceUnit(frame)
+        local unit = ClickActions.ChoiceUnit(frame.buffDef)
         local castID = unit and ChoiceCast(btn, unit)
         if unit and castID then
             ShowPickTooltip(btn, unit, castID)
         end
     end
     btn:SetScript("OnEnter", function()
+        ClickActions.HoldPick(frame.key)
         StartHoverTip(btn, frame, showTip)
     end)
     btn:SetScript("OnLeave", function()
@@ -1472,9 +1295,9 @@ local function UpdateChoiceRow(frame, active, shown)
     local others, unit
     if active then
         local def = frame.buffDef
-        local spellID, pickUnit = CurrentPick(frame)
-        others = spellID and pickUnit and RowOf(def).others(def, pickUnit, spellID)
-        unit = others and ChoiceUnit(frame)
+        local spellID, pickUnit = ClickActions.CurrentPick(def)
+        others = spellID and pickUnit and ClickActions.RowOf(def).others(def, pickUnit, spellID)
+        unit = others and ClickActions.ChoiceUnit(def)
     end
     local valid, count = 0, 0
     if others and unit then
@@ -1691,7 +1514,7 @@ local function SyncSecureButtons()
         end
         local itemRow = frame._br_rowItems ~= nil
         local overlayShown = overlay ~= nil and overlay:IsShown()
-        if itemRow or (overlay and RowOf(frame.buffDef)) then
+        if itemRow or (overlay and ClickActions.RowOf(frame.buffDef)) then
             if not frame:IsVisible() then
                 openRows[frame] = nil
             end
@@ -1894,6 +1717,8 @@ local function ScheduleSecureSync()
 end
 
 BR.CallbackRegistry:RegisterCallback("FrameLockChanged", ScheduleSecureSync)
+-- The choice row holds the choices for the picked person.
+BR.CallbackRegistry:RegisterCallback("ClickPickChanged", ScheduleSecureSync)
 
 ---@param overlay ClickOverlay
 local function DisableOverlay(overlay)
@@ -2179,7 +2004,7 @@ local function ResolveAction(frame, category, db)
         -- The stored unit is the current pick, for the hover highlight. PreClick
         -- picks again at click time, because the group can change in between.
         if category == "raid" and def and def.castOnMissing then
-            local _, pickUnit, blocked = PickDefCast(def, frame, castableID)
+            local _, pickUnit, blocked = ClickActions.PickDefCast(def, castableID)
             local action = SpellAction(castableID, not blocked and (pickUnit or "player") or nil)
             action.pickDef = def
             return action
@@ -2253,7 +2078,7 @@ local function ResolveDescriptionSubject(frame)
         end
         local spellID = action.macroSpellID or action.spellID
         if action.pickDef then
-            spellID = PickDefCast(action.pickDef, frame, spellID)
+            spellID = ClickActions.PickDefCast(action.pickDef, spellID)
         elseif action.spellFn then
             spellID = action.spellFn()
         end

@@ -355,7 +355,7 @@ end
 ---@param key string
 ---@param unit string
 ---@return boolean
-function ClickActions.NeedsBuff(key, unit)
+local function NeedsBuff(key, unit)
     local state = GetChoiceState(key)
     return IsListed(GetMissingUnits(key), unit) or IsListed(state and state.renewUnits, unit)
 end
@@ -629,6 +629,218 @@ function ClickActions.FitRank(ranks, unit)
         end
     end
     return nil
+end
+
+-- The single-target ranks of each group-cast buff, highest first. The buff data is static.
+---@type table<string, number[]>
+local singleRanksByKey = {}
+local variantChoices = {}
+-- One reused table per buff, so a sync pass does not allocate.
+---@type table<string, SubChoiceSpell>
+local groupRankByKey = {}
+
+---@param def RaidBuff
+---@return number[]
+local function SingleRanks(def)
+    local ranks = singleRanksByKey[def.key]
+    if ranks then
+        return ranks
+    end
+    local isGroup = {}
+    for _, rank in ipairs(def.groupCast) do
+        isGroup[rank.spellID] = true
+    end
+    ranks = {}
+    local ids = def.spellID
+    if type(ids) ~= "table" then
+        ids = { ids }
+    end
+    ---@cast ids number[]
+    for _, id in ipairs(ids) do
+        if not isGroup[id] then
+            ranks[#ranks + 1] = id
+        end
+    end
+    singleRanksByKey[def.key] = ranks
+    return ranks
+end
+
+-- A raid buff with a group version offers the variant that the main click does not
+-- cast, on a member who lacks the buff. A group version needs its reagent in the bags.
+---@type SubChoiceRow
+local GROUP_VARIANT_ROW = {
+    choiceUnit = function(def)
+        return ClickActions.GetCastUnit(def, "raid") or "player"
+    end,
+    pick = function(def)
+        local groupID, groupUnit = ClickActions.GetGroupCast(def)
+        if groupID then
+            return groupID, groupUnit or "player"
+        end
+        local spellID = ClickActions.GetCastableSpell(def)
+        return spellID, spellID and ClickActions.GetCastUnit(def, "raid")
+    end,
+    others = function(def, _, spellID)
+        wipe(variantChoices)
+        local isGroup = false
+        for _, rank in ipairs(def.groupCast) do
+            isGroup = isGroup or rank.spellID == spellID
+        end
+        if isGroup then
+            variantChoices[1] = SingleRanks(def)
+        else
+            local groupID = Reach.GroupRank(def.groupCast)
+            if groupID then
+                local choice = groupRankByKey[def.key]
+                if choice then
+                    choice.spellID = groupID
+                else
+                    choice = { spellID = groupID }
+                    groupRankByKey[def.key] = choice
+                end
+                variantChoices[1] = choice
+            end
+        end
+        return variantChoices
+    end,
+}
+
+---The choice row of a buff: its own row, or the group variant of a group-cast raid buff.
+---@param def BuffDef?
+---@return SubChoiceRow?
+function ClickActions.RowOf(def)
+    if not def then
+        return nil
+    end
+    if def.subChoices then
+        return def.subChoices
+    end
+    if def.groupCast and def.castOnMissing then
+        return GROUP_VARIANT_ROW
+    end
+    return nil
+end
+
+---The last pick that a read made while the buff was held.
+---@class PickRecord
+---@field held boolean The cursor is on the icon of the buff or on its row
+---@field spellID? number
+---@field unit? string
+---@field guid? string
+
+-- The pick record of each buff, by buff key.
+---@type table<string, PickRecord>
+local pickByKey = {}
+
+---Keep the pick of the buff while it stays valid, so that the click casts on the
+---person that the tooltip names. Pair every call with ReleasePick.
+---@param key string
+function ClickActions.HoldPick(key)
+    local record = pickByKey[key]
+    if record then
+        record.held = true
+    else
+        pickByKey[key] = { held = true }
+    end
+end
+
+---@param key string
+function ClickActions.ReleasePick(key)
+    local record = pickByKey[key]
+    if record then
+        record.held, record.spellID, record.unit = false, nil, nil
+    end
+end
+
+---Drop the pick after a click. A held buff picks again on the next read.
+---@param key string
+function ClickActions.ForgetPick(key)
+    local record = pickByKey[key]
+    if record then
+        record.unit = nil
+    end
+end
+
+---The remembered pick, while its unit is the same player and still lacks or
+---renews the buff, is in range and is not phased. Only a classChoices buff keeps
+---a pick, because its pick can change with range.
+---@param def RaidBuff|UtilityBuff
+---@return number? spellID
+---@return string? unit
+local function RememberedPick(def)
+    local record = pickByKey[def.key]
+    local unit = record and record.unit
+    local guid = record and record.guid
+    if not def.classChoices or not unit or not guid or Plain(UnitGUID(unit)) ~= guid then
+        return nil
+    end
+    if not NeedsBuff(def.key, unit) then
+        return nil
+    end
+    if unit ~= "player" and (CastRange(unit) ~= true or Plain(UnitPhaseReason(unit)) ~= nil) then
+        return nil
+    end
+    return record.spellID, unit
+end
+
+---The cast of the main icon: the remembered pick, else a new pick. A held buff records the new pick.
+---@param def RaidBuff|UtilityBuff A buff with a choice row
+---@return number? spellID
+---@return string? unit
+function ClickActions.CurrentPick(def)
+    local spellID, unit = RememberedPick(def)
+    if spellID then
+        return spellID, unit
+    end
+    spellID, unit = ClickActions.RowOf(def).pick(def)
+    local record = pickByKey[def.key]
+    if record and record.held then
+        local guid = unit and Plain(UnitGUID(unit))
+        if spellID ~= record.spellID or unit ~= record.unit or guid ~= record.guid then
+            record.spellID, record.unit, record.guid = spellID, unit, guid
+            BR.CallbackRegistry:TriggerEvent("ClickPickChanged", def.key)
+        end
+    end
+    return spellID, unit
+end
+
+---The target of the choice buttons of a buff.
+---@param def RaidBuff|UtilityBuff A buff with a choice row
+---@return string? unit
+function ClickActions.ChoiceUnit(def)
+    local row = ClickActions.RowOf(def)
+    if row and row.choiceUnit then
+        return row.choiceUnit(def)
+    end
+    local _, unit = ClickActions.CurrentPick(def)
+    return unit
+end
+
+---The cast of a click on a castOnMissing buff, read at click time. The stored action
+---of a classChoices buff holds any known spell: the member that the click picks names
+---the spell.
+---@param pickDef RaidBuff
+---@param spellID number? The spell of the stored action
+---@return number? spellID nil casts nothing
+---@return string? unit
+---@return boolean? blocked No member who needs the buff is in range
+---@return number? group The raid subgroup that a group rank reaches
+function ClickActions.PickDefCast(pickDef, spellID)
+    if pickDef.subChoices then
+        return ClickActions.CurrentPick(pickDef)
+    end
+    local groupSpellID, groupUnit, group = ClickActions.GetGroupCast(pickDef)
+    if groupSpellID then
+        return groupSpellID, groupUnit, nil, group
+    end
+    if pickDef.classChoices then
+        return ClickActions.GetChoiceCast(pickDef)
+    end
+    local unit, blocked = ClickActions.GetCastUnit(pickDef, "raid")
+    if blocked then
+        return nil, nil, true
+    end
+    return spellID, unit
 end
 
 local FEL_DOMINATION_ID = BR.BuffData.petSpells.felDomination
