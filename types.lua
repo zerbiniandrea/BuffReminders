@@ -456,6 +456,22 @@
 -- Each client exports the same typed table from its file of the same name in Data/Retail and
 -- Data/Forever. A field must not accept nil: LuaLS skips the missing-field check on a nil-able field.
 
+-- The export of Externals.lua is BR.EXTERNALS, an ExternalEntry[]. Within a section, the
+-- entries are ordered by their English name, because the options page renders them unsorted.
+
+---@alias ExternalSection "personal"|"groupDefensives"|"minorGroupDefensives"|"boosts"|"movement"|"aggro"|"augmentation"
+
+---@class ExternalEntry
+---@field key string
+---@field spellIDs number[]
+---@field section? ExternalSection Options heading. A player's own entry has none
+---@field labelSpellID? number Names the entry after the granting ability, when the aura's own name misleads
+---@field labelSpellIDs? number[] Joins several names, for an effect the game names once per faction
+---@field name? string The player's own label
+---@field defaultSound? false
+---@field soundThrottle? number Seconds before the same spell ID plays again. AddAuraSound refuses a value above 5
+---@field custom? true
+
 ---@class BuffData
 ---@field buffTables BuffTables
 ---@field dkRuneforges DKRuneforge[]

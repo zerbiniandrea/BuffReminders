@@ -53,8 +53,10 @@ Core\Settings\Profiles.lua
 Core\Settings\Migrations.lua
 Data\Retail\Consumables.lua
 Data\Retail\Buffs.lua
+Data\Retail\Externals.lua
 Data\Forever\Consumables.lua
 Data\Forever\Buffs.lua
+Data\Forever\Externals.lua
 Context\GameContext.lua
 Context\Icons.lua
 Data\BuffIndex.lua

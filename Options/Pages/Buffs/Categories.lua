@@ -24,11 +24,9 @@ local TAB_CATEGORIES = {}
 for _, cat in ipairs(BR.AVAILABLE_CATEGORIES) do
     TAB_CATEGORIES[#TAB_CATEGORIES + 1] = cat
 end
-if BR.Options.BuffSections.TrackerAppearance then
-    for _, scope in ipairs(BR.AURA_TRACKER_SCOPE_ORDER) do
-        TRACKER_TABS[scope] = scope
-        TAB_CATEGORIES[#TAB_CATEGORIES + 1] = scope
-    end
+for _, scope in ipairs(BR.AURA_TRACKER_SCOPE_ORDER) do
+    TRACKER_TABS[scope] = scope
+    TAB_CATEGORIES[#TAB_CATEGORIES + 1] = scope
 end
 
 local TAB_STRIP_H = 26
@@ -196,13 +194,6 @@ local function Build(content, scrollFrame)
         rowWidth = rowWidth + tab:GetWidth()
         tabRights[cat] = rowWidth
         tabHeight = tab:GetHeight()
-        if cat == "externals" then
-            -- A corner badge, because the tab padding is too narrow for a dot after the text.
-            local dot = BR.Options.WhatsNew.AttachDot(tab.text, "externals.casterName")
-            dot:ClearAllPoints()
-            dot:SetSize(8, 8)
-            dot:SetPoint("TOPRIGHT", tab, "TOPRIGHT", 0, 0)
-        end
         tabs[cat] = tab
     end
     row:SetSize(rowWidth, tabHeight)

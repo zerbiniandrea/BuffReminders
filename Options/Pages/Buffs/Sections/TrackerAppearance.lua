@@ -2,10 +2,6 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
-if BR.CLIENT ~= BR.ClientType.Retail then
-    return
-end
-
 -- ============================================================================
 -- BUFF PAGE SECTION: Tracker Appearance
 -- ============================================================================
@@ -31,9 +27,6 @@ local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 -- Keys copied into the scope table when the override turns on.
 local SNAPSHOT_KEYS = { "iconSize", "iconWidth", "iconZoom", "borderSize", "iconAlpha", "spacing" }
 
--- Room after the caster name label for the what's-new dot.
-local DOT_ROOM = 14
-
 local NONE_TRACKED = {
     externals = L["Externals.NoneTracked"],
     combatBuffs = L["CombatBuffs.NoneTracked"],
@@ -42,7 +35,7 @@ local NONE_TRACKED = {
 ---The reads and paths of one tracker scope, shared by the builders of its tab.
 ---@param scope AuraTrackerScope
 local function NewModel(scope)
-    local m = { scope = scope, noneTracked = NONE_TRACKED[scope] }
+    local m = { noneTracked = NONE_TRACKED[scope] }
     function m.Setting(key)
         return BR.GetTrackerSetting(scope, key)
     end
@@ -179,7 +172,7 @@ local function BuildOverlays(parent, layout, m)
     local labelWidth = Components.MeasureSharedLabelWidth({
         L["Externals.Countdown"],
         L["Externals.CasterName"],
-    }) + DOT_ROOM
+    })
 
     local _, _, countdownLast = Helpers.LayoutTextRow(layout, parent, {
         label = L["Externals.Countdown"],
@@ -200,7 +193,7 @@ local function BuildOverlays(parent, layout, m)
     })
 
     -- "Off" stands for showCasterName = false, so the row needs no checkbox.
-    local _, sideHolder = Helpers.LayoutTextRow(layout, parent, {
+    Helpers.LayoutTextRow(layout, parent, {
         label = L["Externals.CasterName"],
         labelWidth = labelWidth,
         list = {
@@ -263,9 +256,6 @@ local function BuildOverlays(parent, layout, m)
             end,
         },
     })
-    if m.scope == "externals" then
-        BR.Options.WhatsNew.AttachDot(sideHolder.label, "externals.casterName")
-    end
 
     -- The swipe belongs to the countdown, so it shares the countdown row.
     local swipeHolder = Components.Checkbox(parent, {
@@ -317,5 +307,3 @@ local function Build(ctx, layout)
 end
 
 BR.Options.BuffSections.TrackerAppearance = Build
-
-BR.Options.WhatsNew.Register({ cohort = "6.10.0", pageId = "categories", key = "externals.casterName" })

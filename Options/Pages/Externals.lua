@@ -2,10 +2,6 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
-if BR.CLIENT ~= BR.ClientType.Retail then
-    return
-end
-
 -- ============================================================================
 -- AURA TRACKER PAGES (selection)
 -- ============================================================================
@@ -68,12 +64,14 @@ local TOGGLE_GAP = 8
 local TOGGLE_HEIGHT = 14
 
 -- The right column carries the player's own entries, which grow, so it starts lighter.
+---@type ExternalSection[]
 local LEFT_SECTIONS = { "personal", "groupDefensives", "minorGroupDefensives", "aggro" }
+---@type ExternalSection[]
 local RIGHT_SECTIONS = { "boosts", "movement", "augmentation" }
 
 local Settings = BR.GetExternalSettings
 
----@type table<string, table[]> entries bucketed by section key, built once
+---@type table<ExternalSection, ExternalEntry[]> entries bucketed by section key, built once
 local entriesBySection = {}
 for _, entry in ipairs(BR.EXTERNALS) do
     local bucket = entriesBySection[entry.section]
@@ -513,13 +511,21 @@ local function RenderColumn(parent, x, y, sectionKeys, colWidth, ctx)
     local rowsX = x + ROW_INDENT
     local rowWidth = colWidth - ROW_INDENT
 
-    for i, sectionKey in ipairs(sectionKeys) do
+    -- A client without curated entries in a section draws no heading for it.
+    local present = {}
+    for _, sectionKey in ipairs(sectionKeys) do
+        if entriesBySection[sectionKey] then
+            present[#present + 1] = sectionKey
+        end
+    end
+
+    for i, sectionKey in ipairs(present) do
         local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         header:SetPoint("TOPLEFT", x, y)
         header:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
         header:SetText(L[SECTION_BY_KEY[sectionKey].titleKey])
 
-        local entries = entriesBySection[sectionKey] or {}
+        local entries = entriesBySection[sectionKey]
         if #entries > 1 then
             local toggle = CreateSectionToggle(parent, entries)
             toggle:SetPoint("LEFT", header, "RIGHT", TOGGLE_GAP, 0)
@@ -532,7 +538,7 @@ local function RenderColumn(parent, x, y, sectionKeys, colWidth, ctx)
             y = RenderRow(parent, rowsX, y, entry, rowWidth, ctx)
         end
 
-        if i < #sectionKeys then
+        if i < #present then
             y = y - INTER_SECTION_GAP
         end
     end
@@ -1396,7 +1402,12 @@ local function Build(content, scrollFrame)
 
     -- Last in the right column: the section grows with every buff the player adds,
     -- and from here that growth only extends the page instead of moving a row above.
-    local custom = CreateCustomSection(content, rightX, rightEndY - INTER_SECTION_GAP, colWidth, ctx, "externals")
+    -- With no curated entries, it takes the top of the left column.
+    local customX, customY = rightX, rightEndY - INTER_SECTION_GAP
+    if next(entriesBySection) == nil then
+        customX, customY = COL_PADDING, startY
+    end
+    local custom = CreateCustomSection(content, customX, customY, colWidth, ctx, "externals")
 
     -- Persistent hook rather than per-widget `enabled`: a glyph is a plain button,
     -- not a component holder, so RefreshAll never reaches it. A re-render of the

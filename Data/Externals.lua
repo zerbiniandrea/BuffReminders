@@ -2,28 +2,19 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- The scopes of the aura trackers, the curated externals, and the accessors of each
--- scope: settings, entries, labels and sounds. Loads before Display and Options, so both
--- can alias the accessors at file scope. Consumers walk BR.GetTrackerEntries, never
--- BR.EXTERNALS, because only the accessor adds the player's own entries.
+-- The scopes of the aura trackers and the accessors of each scope: settings, entries,
+-- labels and sounds. The client data files hold the curated externals. Loads before
+-- Display and Options, so both can alias the accessors at file scope. Consumers walk
+-- BR.GetTrackerEntries, never BR.EXTERNALS, because only the accessor adds the player's
+-- own entries.
 --
 -- Every entry is a helpful aura on the player, because the client permits a spell ID
 -- filter only for helpful buffs on assistable units. A harmful aura cannot be tracked.
 --
 -- An entry is named after its first spell, so the label is the client's own.
 
----@class ExternalEntry
----@field key string
----@field spellIDs number[]
----@field section? string Options heading. A player's own entry has none
----@field labelSpellID? number Names the entry after the granting ability, when the aura's own name misleads
----@field labelSpellIDs? number[] Joins several names, for an effect the game names once per faction
----@field name? string The player's own label
----@field defaultSound? false
----@field soundThrottle? number Seconds before the same spell ID plays again. AddAuraSound refuses a value above 5
----@field custom? true
-
 ---Display groupings, in the order the options page renders them.
+---@type { key: ExternalSection, titleKey: string }[]
 BR.EXTERNAL_SECTIONS = {
     { key = "personal", titleKey = "Externals.PersonalDefensives" },
     { key = "groupDefensives", titleKey = "Externals.GroupDefensives" },
@@ -32,103 +23,6 @@ BR.EXTERNAL_SECTIONS = {
     { key = "movement", titleKey = "Externals.Movement" },
     { key = "aggro", titleKey = "Externals.Aggro" },
     { key = "augmentation", titleKey = "Externals.Augmentation" },
-}
-
--- Within a section, entries are ordered by their English name: the options page
--- renders them in this order, so the list reads alphabetically with no sort.
----@type ExternalEntry[]
-BR.EXTERNALS = {
-    { key = "blessingOfProtection", section = "personal", spellIDs = { 1022 } }, -- Paladin
-    { key = "blessingOfSacrifice", section = "personal", spellIDs = { 6940 } }, -- Paladin
-    { key = "blessingOfSpellwarding", section = "personal", spellIDs = { 204018 } }, -- Paladin
-    { key = "guardianSpirit", section = "personal", spellIDs = { 47788 } }, -- Priest
-    { key = "intervene", section = "personal", spellIDs = { 147833 } }, -- Warrior
-    { key = "ironbark", section = "personal", spellIDs = { 102342 } }, -- Druid
-    { key = "lifeCocoon", section = "personal", spellIDs = { 116849 } }, -- Monk
-    { key = "painSuppression", section = "personal", spellIDs = { 33206 } }, -- Priest
-    { key = "timeDilation", section = "personal", spellIDs = { 357170 } }, -- Evoker
-
-    -- A zone aura re-lands each time the player re-enters the zone, hence the throttle.
-    { key = "antiMagicZone", section = "groupDefensives", spellIDs = { 145629 }, soundThrottle = 5 }, -- Death Knight
-    { key = "darkness", section = "groupDefensives", spellIDs = { 209426 }, soundThrottle = 5 }, -- Demon Hunter
-    { key = "powerWordBarrier", section = "groupDefensives", spellIDs = { 81782 }, soundThrottle = 5 }, -- Priest
-    { key = "rallyingCry", section = "groupDefensives", spellIDs = { 97463 } }, -- Warrior
-    { key = "spiritLinkTotem", section = "groupDefensives", spellIDs = { 325174 }, soundThrottle = 5 }, -- Shaman
-
-    {
-        key = "massBarrier", -- Mage
-        section = "minorGroupDefensives",
-        labelSpellID = 414660,
-        spellIDs = {
-            414661, -- Ice Barrier
-            414662, -- Blazing Barrier
-            414663, -- Prismatic Barrier
-        },
-    },
-    { key = "zephyr", section = "minorGroupDefensives", spellIDs = { 374227 } }, -- Evoker
-
-    {
-        key = "blessingOfSeasons", -- Paladin
-        defaultSound = false,
-        section = "boosts",
-        labelSpellID = 395355,
-        spellIDs = {
-            388007, -- Blessing of Summer
-            388010, -- Blessing of Autumn
-            388011, -- Blessing of Winter
-            388013, -- Blessing of Spring
-        },
-    },
-    {
-        key = "bloodlust", -- Shaman + the cross-class variants
-        section = "boosts",
-        soundThrottle = 5,
-        labelSpellIDs = { 2825, 32182 },
-        spellIDs = {
-            2825, -- Bloodlust
-            32182, -- Heroism
-            80353, -- Time Warp
-            90355, -- Ancient Hysteria
-            264667, -- Primal Rage
-            390386, -- Fury of the Aspects
-            466904, -- Harrier's Cry
-        },
-    },
-    { key = "innervate", section = "boosts", spellIDs = { 29166 } }, -- Druid
-    { key = "powerInfusion", section = "boosts", spellIDs = { 10060 } }, -- Priest
-
-    { key = "blessingOfFreedom", section = "movement", spellIDs = { 1044 } }, -- Paladin
-    { key = "piercingHowl", section = "movement", spellIDs = { 1244157 } }, -- Warrior
-    { key = "spatialParadox", section = "movement", spellIDs = { 406789 } }, -- Evoker
-    { key = "stampedingRoar", section = "movement", spellIDs = { 106898, 77761, 77764 } }, -- Druid
-    { key = "tigersLust", section = "movement", spellIDs = { 116841 } }, -- Monk
-    {
-        key = "timeSpiral", -- Evoker
-        section = "movement",
-        spellIDs = {
-            375234, -- Time Spiral itself. The rest are its movement buffs for each class.
-            375226,
-            375229,
-            375230,
-            375238,
-            375240,
-            375252,
-            375253,
-            375254,
-            375255,
-            375256,
-            375257,
-            375258,
-        },
-    },
-    { key = "windRushTotem", section = "movement", spellIDs = { 192082 }, defaultSound = false }, -- Shaman
-
-    { key = "misdirection", section = "aggro", spellIDs = { 34477 }, defaultSound = false }, -- Hunter
-    { key = "tricksOfTheTrade", section = "aggro", spellIDs = { 57934 }, defaultSound = false }, -- Rogue
-
-    { key = "blisteringScales", section = "augmentation", spellIDs = { 360827 }, defaultSound = false }, -- Evoker
-    { key = "ebonMight", section = "augmentation", spellIDs = { 395152, 395296 }, defaultSound = false }, -- Evoker
-    { key = "prescience", section = "augmentation", spellIDs = { 410089 }, defaultSound = false }, -- Evoker
 }
 
 ---A tracker display and the profile table that holds its settings.
