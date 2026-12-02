@@ -398,6 +398,8 @@ L["Display.LoginSnooze"] =
     "消耗品關閉按鈕現在是右鍵點擊: 右鍵點選消耗品可暫停其提醒，或輸入 |cFFFFD100/br snooze|r。"
 L["Display.LoginCasterName"] =
     "外部增益效果現在可以顯示每個增益效果的施放者。在 |cFFFFD100/br|r > 類別 > 外部增益啟用此功能。"
+L["Display.LoginSmartMode"] =
+    "智慧追蹤現已設為預設設定。它會顯示您可以對範圍內的盟友施放的增益效果。若要變更此設置，請開啟 |cFFFFD100/br|r > 可見性 > 追蹤。"
 
 -- ============================================================================
 -- OPTIONS: NAVIGATION LABELS
@@ -556,6 +558,14 @@ L["Options.ExpirationPreview.Line"] = "%s: %s"
 L["Options.ExpirationPreview.OrMore"] = "%s 或更多"
 L["Options.Override.Expiration.Desc"] =
     "為該類別設定警告時間。關閉此功能後，將採用預設設定頁面中的時間。"
+L["Options.CountdownStyle"] = "最後一刻"
+L["Options.CountdownStyle.Desc"] =
+    "一個即將過期的增益在最後一刻如何顯示。\n\n顯示 <1m：<1m 直到增益效果結束。\n數秒：59秒、58秒等等。"
+L["Options.CountdownStyle.Minutes"] = "顯示 <1m"
+L["Options.CountdownStyle.Seconds"] = "數秒"
+L["Options.RoundMinutesUp"] = "向上取整分鐘"
+L["Options.RoundMinutesUp.Desc"] =
+    "開啟：剩餘 4 分 30 秒顯示 5 分鐘，就像暴雪的增益效果畫面一樣。關閉：顯示 4 分鐘，即剩餘的完整分鐘數。"
 L["Options.PreKeyThreshold"] = "鑰石前閾值"
 L["Options.PreKeyThreshold.Desc"] =
     "當進入傳奇地下城(M0)於插入鑰石之前，使用較長的過期閾值。\n有助於確保在鑰石插入之前您的增益效果是新鮮的。"
@@ -761,6 +771,7 @@ L["Options.TooltipModifier.Ctrl"] = "Ctrl"
 L["Options.TooltipModifier.Alt"] = "Alt"
 L["Menu.Snooze"] = "暫停 %s"
 L["Menu.SnoozeAll"] = "暫停所有提醒"
+L["Menu.UnsnoozeAll"] = "取消暫停所有提醒"
 L["Menu.AllReminders"] = "全部提醒"
 L["Menu.Settings"] = "設定..."
 L["Options.PetPassiveCombat"] = "僅在戰鬥中提示被動寵物"
@@ -910,9 +921,8 @@ L["BuffPanel.MageFoodContent"] = "何處"
 L["BuffPanel.MageFoodContent.All"] = "所有副本"
 L["BuffPanel.MageFoodContent.Dungeon"] = "僅限地下城"
 L["BuffPanel.MageFoodContent.Raid"] = "僅限團隊副本"
-L["BuffPanel.ShamanImbue"] = "點擊施放"
-L["BuffPanel.ShamanImbue.Desc"] =
-    "在你學會之前，點擊會依序施放風怒、火舌和石化。"
+L["BuffPanel.ShamanImbue.Hint"] =
+    "選擇每個天賦組中點擊施放的灌魔。在空白行中，點選施放第一個已知的灌魔。"
 L["BuffPanel.WarlockStone.Hint"] = "選擇每組天賦中的一塊石頭。如果行中沒有石頭，則兩塊石頭都可以。"
 L["BuffPanel.TalentGroup.Primary"] = "主要"
 L["BuffPanel.TalentGroup.Secondary"] = "次要"
@@ -1000,6 +1010,15 @@ L["DisabledReason.AuraDefaults"] = "所有內容行均使用其預設值。"
 L["BuffPanel.ThornsRequest"] = "坦克可以請求荊棘"
 L["BuffPanel.ThornsRequest.Desc"] =
     "如果你擔任坦克，且隊伍中有德魯伊（6級以上），則會顯示你缺少荊棘效果。點擊即可在聊天框中請求效果。需要在「聊天請求」頁面啟用「在聊天中請求缺少的增益效果」選項。"
+L["BuffPanel.BattleShoutWithoutRage"] = "沒有怒氣"
+L["BuffPanel.BattleShoutWithoutRage.Hide"] = "隱藏"
+L["BuffPanel.BattleShoutWithoutRage.Combat"] = "戰鬥中顯示"
+L["BuffPanel.BattleShoutWithoutRage.Show"] = "顯示"
+L["BuffPanel.BattleShoutWithoutRage.Desc"] =
+    "當你怒氣不足以施放戰鬥怒吼時，此提醒會發揮作用。在戰鬥中，錯過一次怒吼機會的警告非常重要，而且圖標不會隨著怒氣的變化而閃爍。"
+L["BuffPanel.BattleShoutSeconds"] = "警告剩餘秒數"
+L["BuffPanel.BattleShoutSeconds.Desc"] =
+    "此提醒會在你的戰鬥怒吼剩餘剩餘秒數時顯示。即使開啟了「戰鬥中隱藏即將過期的增益」選項，此提醒也會在戰鬥中顯示。"
 L["BuffPanel.RighteousFuryShow"] = "顯示"
 L["BuffPanel.RighteousFuryShow.Tank"] = "擔任坦克時"
 L["BuffPanel.RighteousFuryShow.Always"] = "永遠"
@@ -1008,8 +1027,8 @@ L["BuffPanel.RighteousFuryShow.Desc"] =
 L["BuffPanel.MageArmor"] = "施放"
 L["BuffPanel.MageArmor.Mage"] = "魔甲術"
 L["BuffPanel.MageArmor.Ice"] = "霜/冰甲術"
-L["BuffPanel.MageArmor.Desc"] =
-    "圖示上顯示護甲，點擊即可施放。任何護甲都符合要求。如果您還未學習這件護甲，則使用其他護甲。"
+L["BuffPanel.MageArmor.Hint"] =
+    "選擇每場戰鬥中要使用的護甲。任何護甲都符合要求。"
 L["BuffPanel.Sound"] = "聲音"
 L["BuffPanel.Sound.None"] = "無"
 L["BuffPanel.Detached"] = "自己的框架 (分離)"
@@ -1078,6 +1097,8 @@ L["Options.HideWhen.Expiring"] = "戰鬥中不提示即將過期"
 L["Options.HideWhen.Expiring.Title"] = "戰鬥中不提示即將結束的增益"
 L["Options.HideWhen.Expiring.Desc"] =
     "在戰鬥中不會顯示即將結束的增益，僅顯示完全缺失的增益。"
+L["Options.HideWhen.Expiring.Desc.Forever"] =
+    "戰鬥中，隱藏即將失效的增益效果，只顯示完全消失的增益效果。\n\n戰鬥怒吼在結束前仍會發出警告，時間由你自己的施法時間決定。"
 L["Options.HideWhen.Vehicle"] = "載具中"
 L["Options.HideWhen.Vehicle.Title"] = "載具中隱藏"
 L["Options.HideWhen.Vehicle.Desc"] =
@@ -1112,6 +1133,8 @@ L["Options.BuffTracking.SelfOnly.Desc"] =
 L["Options.BuffTracking.Smart"] = "智能"
 L["Options.BuffTracking.Smart.Desc"] =
     "對你的職業提供的增益追蹤整個隊伍，對其他職業的增益僅檢查自身。"
+L["Options.BuffTracking.Smart.Desc.Forever"] =
+    "你的職業提供的增益效果會追蹤範圍內的盟友。其他職業的增益效果只會偵測你自己。"
 L["Options.BuffTracking.Mode"] = "增益追蹤模式"
 L["Options.BuffTracking.Mode.Desc"] =
     "設置要顯示的團隊和職業增益，以及是追蹤整個隊伍還是僅追蹤自身。"
@@ -1226,8 +1249,8 @@ L["CustomBuff.LineBreakHint"] = "（使用 \\n 換行）"
 
 -- Custom buff dialog tabs
 L["CustomBuff.Tab.Buff"] = "增益"
-L["CustomBuff.Tab.Rules"] = "規則"
-L["CustomBuff.Tab.Click"] = "點擊"
+L["CustomBuff.Tab.Use"] = "使用"
+L["CustomBuff.Tab.When"] = "何時"
 
 -- Custom buff dialog section headers
 L["CustomBuff.Section.Track"] = "法術"
@@ -1267,11 +1290,10 @@ L["Class.Warrior"] = "戰士"
 -- Custom buff fields
 L["CustomBuff.Spec"] = "專精"
 L["CustomBuff.Class"] = "職業"
-L["CustomBuff.RequireItem"] = "物品ID"
-L["CustomBuff.RequireItem.EquippedBags"] = "已裝備/背包中"
-L["CustomBuff.RequireItem.Equipped"] = "已裝備"
-L["CustomBuff.RequireItem.InBags"] = "背包中"
 L["CustomBuff.ItemCooldown"] = "冷卻"
+L["CustomBuff.ItemCooldown.Any"] = "任何"
+L["CustomBuff.ItemCooldown.OffCooldown"] = "冷卻完畢"
+L["CustomBuff.ItemCooldown.OnCooldown"] = "冷卻中"
 L["CustomBuff.ItemGate"] = "需要物品"
 L["CustomBuff.ItemGate.Owned"] = "在背包中或已裝備"
 L["CustomBuff.ItemGate.Equipped"] = "已裝備"
@@ -1310,7 +1332,7 @@ L["CustomBuff.Action.Desc"] =
     "設置點擊此增益圖示時的動作。法術會施放法術，物品會使用物品，巨集會執行巨集。"
 L["CustomBuff.Action.MacroHint"] = "例：/use item:12345\n/use 13"
 L["CustomBuff.Action.SpellID"] = "法術ID"
-L["CustomBuff.Action.ItemID"] = "物品ID"
+L["CustomBuff.ItemIDs"] = "物品ID"
 L["CustomBuff.Action.MacroText"] = "巨集"
 L["CustomBuff.Action.SpellHint"] = "這可能與被追蹤的法術不同。追蹤此增益並施放技能。"
 L["CustomBuff.Action.ItemHint"] = "點選操作會使用「物品」清單中的第一個物品。"
@@ -1332,6 +1354,7 @@ L["CustomBuff.Share.ImportDisabled"] = "請先貼上一個自訂增益字串。"
 L["CustomBuff.Share.MacroWarning"] = "點擊此增益即可運行上面的巨集。僅從您信任的來源匯入它。"
 L["CustomBuff.Share.Spells"] = "法術:"
 L["CustomBuff.Share.Runs"] = "點擊運行:"
+L["CustomBuff.Share.Items"] = "物品:"
 
 -- Custom buff status
 L["CustomBuff.NotFound"] = "未找到"
