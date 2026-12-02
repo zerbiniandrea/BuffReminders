@@ -2559,6 +2559,13 @@ local BUFF_TABLES = {
                 return not BR.GameContext.Stances.IsShadowFormActive()
             end,
         },
+        {
+            spellID = { 19312, 19311, 19310, 19309, 19308, 18137 },
+            key = "shadowguard",
+            name = L["Buff.Shadowguard"],
+            class = "PRIEST",
+            overlayText = L["Overlay.NoShadowguard"],
+        },
         -- Vanilla shamans do not dual-wield, so any imbue on the weapon counts.
         {
             spellID = SHAMAN_IMBUES,
