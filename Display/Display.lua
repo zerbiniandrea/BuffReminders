@@ -2213,7 +2213,7 @@ local function RenderVisibleEntry(frame, entry)
             local items = GetCachedItems(frame)
             -- The icon must show the item the click uses. The bag sort puts the item
             -- behind the running aura first, so the icon and the aura agree when the
-            -- player carries it. With no bag item, entry.dynamicIcon shows the aura.
+            -- player carries it. With no bag item, entry.dynamicIcon shows the running consumable.
             local item = items and items[1] or nil
             ApplyItemCooldown(frame, item)
             if item then
