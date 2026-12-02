@@ -22,7 +22,6 @@ local GroupCastMin = Reach.GroupCastMin
 local GroupCastRank = Reach.GroupCastRank
 local PickGroupTarget = Reach.PickGroupTarget
 local IsSpellKnown = C_SpellBook.IsSpellKnown
-local IsPlayerSpellKnown = BR.GameContext.Spells.IsKnown
 local GetWeaponSubclass = BR.GameContext.Equipment.GetWeaponSubclass
 local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
 local GetBagItems = BR.ConsumableMemory.GetBagItems
@@ -611,24 +610,6 @@ function ClickActions.KeepsClickWhenCastOff(category, def, hasChatRequest)
         return true
     end
     return category == "custom" and def ~= nil and def.clickAction ~= nil
-end
-
----The rank that the level of the unit accepts, else the highest known rank.
----@param ranks number[] Highest rank first
----@param unit string
----@return number?
-function ClickActions.FitRank(ranks, unit)
-    local fit = BR.Ranks and BR.Ranks.Fit
-    local rank = fit and fit(ranks, Plain(UnitLevel(unit)) or -1)
-    if rank then
-        return rank
-    end
-    for _, id in ipairs(ranks) do
-        if IsPlayerSpellKnown(id) then
-            return id
-        end
-    end
-    return nil
 end
 
 -- The single-target ranks of each group-cast buff, highest first. The buff data is static.

@@ -2,11 +2,13 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Which members a cast of the player reaches: the known rank, and the group rank with its gate.
+-- Which members a cast of the player reaches: the known rank, the rank that fits a level, and the group rank
+-- with its gate.
 
 local AsSpellList = BR.GameContext.Spells.AsList
 local IsPlayerSpellKnown = BR.GameContext.Spells.IsKnown
 local Roster = BR.GameContext.Roster
+local Plain = BR.Secret.Plain
 local CastRange = Roster.CastRange
 local GroupRankSubgroup = Roster.GroupRankSubgroup
 local GroupRankTargets = Roster.GroupRankTargets
@@ -25,16 +27,31 @@ function Reach.GroupRank(ranks)
     return groupRank and groupRank(ranks)
 end
 
----The first rank of the buff that the player knows. The ranks share one range.
----@param buff GroupBuff
+---@param ranks number[] Highest rank first
 ---@return number?
-function Reach.KnownRank(buff)
-    for _, id in ipairs(AsSpellList(buff.spellID)) do
+local function FirstKnown(ranks)
+    for _, id in ipairs(ranks) do
         if IsPlayerSpellKnown(id) then
             return id
         end
     end
     return nil
+end
+
+---The first rank of the buff that the player knows. The ranks share one range.
+---@param buff GroupBuff
+---@return number?
+function Reach.KnownRank(buff)
+    return FirstKnown(AsSpellList(buff.spellID))
+end
+
+---The rank that the level of the unit accepts, else the highest known rank.
+---@param ranks number[] Highest rank first
+---@param unit string
+---@return number?
+function Reach.FitRank(ranks, unit)
+    local fit = BR.Ranks and BR.Ranks.Fit
+    return fit and fit(ranks, Plain(UnitLevel(unit)) or -1) or FirstKnown(ranks)
 end
 
 ---Whether a single-target cast of the buff misses the unit. An unmeasured range counts as in range.

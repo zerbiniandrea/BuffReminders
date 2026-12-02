@@ -1226,7 +1226,7 @@ end
 ---@param unit string
 ---@return number? spellID
 local function ChoiceCast(btn, unit)
-    return btn._br_spell or (btn._br_ranks and ClickActions.FitRank(btn._br_ranks, unit))
+    return btn._br_spell or (btn._br_ranks and BR.Reach.FitRank(btn._br_ranks, unit))
 end
 
 ---A consumable action button that casts one choice of a choice row, or uses the
@@ -1306,7 +1306,7 @@ local function UpdateChoiceRow(frame, active, shown)
             local itemID = choice.itemID
             local fixedID = choice.spellID
             local ranks = not itemID and not fixedID and choice or nil
-            local castID = fixedID or (ranks and ClickActions.FitRank(ranks, unit))
+            local castID = fixedID or (ranks and BR.Reach.FitRank(ranks, unit))
             local usable = itemID ~= nil or castID ~= nil
             if usable then
                 valid = valid + 1
