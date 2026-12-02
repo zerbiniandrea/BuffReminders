@@ -387,6 +387,8 @@ local CREATE_SOULSTONE = { 20757, 20756, 20755, 20752, 693 }
 local SOULSTONE_ITEMS = { 16896, 16895, 16893, 16892, 5232 } -- Major to Minor
 local CONJURE_MANA_GEM = { 10054, 10053, 3552, 759 } -- Ruby, Citrine, Jade, Agate
 local SKYBORNE_RACIALS = { 1259705, 1259686 } -- Read Leyline (High Order), Skysight (Windshaper)
+-- Water Shield, the restoration talent, comes first, so that the click and the icon prefer it.
+local SHAMAN_SHIELDS = { 408510, 10432, 10431, 8134, 945, 905, 325, 324 } -- Water Shield, Lightning Shield
 
 -- Shaman weapon imbues per choice key of the shamanImbues grid, highest rank first.
 local SHAMAN_IMBUE_RANKS = {
@@ -2496,10 +2498,17 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoInnerFire"],
         },
         {
-            spellID = { 10432, 10431, 8134, 945, 905, 325, 324 },
+            spellID = SHAMAN_SHIELDS,
             key = "lightningShield",
-            name = L["Buff.LightningShield"],
+            name = L["Buff.WaterLightningShield"],
             class = "SHAMAN",
+            icons = {
+                spells = { 10432 }, -- Lightning Shield
+                dynamic = function()
+                    local id = HighestKnownSpell(SHAMAN_SHIELDS)
+                    return id and BR.Icons.GetBuffTexture(id)
+                end,
+            },
             overlayText = L["Overlay.NoShield"],
         },
         {
