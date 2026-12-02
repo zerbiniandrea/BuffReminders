@@ -474,6 +474,26 @@ function BR.CreateButton(parent, text, onClick, tooltip, styles)
     return btn
 end
 
+local CLOSE_SIZE = 22
+local CLOSE_INSET = -5
+
+---The close button of every panel and dialog. UIPanelCloseButton does not match the addon chrome.
+---@param parent table
+---@param onClick? function defaults to parent:Hide()
+---@return table button
+function BR.AddCloseButton(parent, onClick)
+    onClick = onClick or function()
+        parent:Hide()
+    end
+    local btn = BR.CreateButton(parent, "x", onClick, nil, Theme.closeButton)
+    btn:SetSize(CLOSE_SIZE, CLOSE_SIZE)
+    btn:SetPoint("TOPRIGHT", CLOSE_INSET, CLOSE_INSET)
+    return btn
+end
+
+---The width that the close button takes from the right edge of its parent.
+BR.CLOSE_BUTTON_EXTENT = CLOSE_SIZE - CLOSE_INSET
+
 ---@class ComponentConfig
 ---@field disabledReason? string|fun(): string Shown on hover while the control is disabled: why, and where to change it
 ---@field inherited? fun(): boolean True while the value follows the Defaults page: a disabled control keeps the value

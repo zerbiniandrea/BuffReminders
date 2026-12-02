@@ -385,7 +385,7 @@ local function BuildPanel()
     titleFS = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     titleFS:SetPoint("TOP", 0, -10)
 
-    BR.Options.Helpers.AddCloseButton(panel)
+    BR.AddCloseButton(panel)
 
     expiringTab = Components.Tab(panel, { label = L["Options.GlowKind.Expiring"] })
     expiringTab:SetPoint("TOPLEFT", MARGIN, -42)

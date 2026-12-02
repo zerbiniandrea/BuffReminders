@@ -60,7 +60,7 @@ local function EnsureShell()
     BR.ApplyTitleColor(shellTitle)
     shellTitle:SetPoint("TOP", 0, -12)
 
-    BR.Options.Helpers.AddCloseButton(shell)
+    BR.AddCloseButton(shell)
 
     shell:SetScript("OnHide", function()
         -- A focused edit box on a hidden frame keeps swallowing keystrokes.

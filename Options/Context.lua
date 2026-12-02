@@ -38,8 +38,6 @@ BR.Options.Constants = {
     -- A dialog declares its own width. These metrics cover the chrome that Helpers.CreateDialog draws.
     DIALOG_MARGIN = 16,
     DIALOG_TITLE_TOP = -12, -- y offset of the dialog title from TOP
-    DIALOG_CLOSE_SIZE = 22,
-    DIALOG_CLOSE_INSET = -5, -- x and y inset of the close button from TOPRIGHT
     DIALOG_ICON_SIZE = 18,
     DIALOG_MIN_HEIGHT = 80, -- height of a dialog before its body sizes it
     DIALOG_LEVEL = 200,
@@ -884,21 +882,6 @@ function Helpers.MakeDefaultsSetter(key)
     end
 end
 
----The close button of every panel and dialog. UIPanelCloseButton does not match the addon chrome.
----@param parent table
----@param onClick? function defaults to parent:Hide()
----@return table button
-function Helpers.AddCloseButton(parent, onClick)
-    local C = BR.Options.Constants
-    onClick = onClick or function()
-        parent:Hide()
-    end
-    local btn = BR.CreateButton(parent, "x", onClick, nil, Theme.closeButton)
-    btn:SetSize(C.DIALOG_CLOSE_SIZE, C.DIALOG_CLOSE_SIZE)
-    btn:SetPoint("TOPRIGHT", C.DIALOG_CLOSE_INSET, C.DIALOG_CLOSE_INSET)
-    return btn
-end
-
 -- ============================================================================
 -- DIALOG SHELL HELPERS
 -- ============================================================================
@@ -975,7 +958,7 @@ function Helpers.CreateDialog(config)
             titleFS:SetPoint("TOP", 0, config.titleY or C.DIALOG_TITLE_TOP)
         end
 
-        Helpers.AddCloseButton(dialog)
+        BR.AddCloseButton(dialog)
         dialog:SetScript("OnHide", TearDown)
 
         controller.dialog = dialog

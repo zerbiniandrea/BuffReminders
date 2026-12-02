@@ -512,7 +512,7 @@ local function EnsureShell()
     title = shell:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     BR.ApplyTitleColor(title)
     title:SetPoint("TOP", 0, -12)
-    BR.Options.Helpers.AddCloseButton(shell)
+    BR.AddCloseButton(shell)
 
     ColumnHeader(shell, "AuraPicker.SpellID"):SetPoint("TOPLEFT", MARGIN + ID_X, -COLUMNS_TOP)
     ColumnHeader(shell, "AuraPicker.Name"):SetPoint("TOPLEFT", MARGIN + NAME_X, -COLUMNS_TOP)

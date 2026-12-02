@@ -498,11 +498,11 @@ local function CreateOptionsPanel()
     -- ====================================================================
     local MIN_PCT, MAX_PCT = PANEL_ZOOM.MIN, PANEL_ZOOM.MAX
 
-    BR.Options.Helpers.AddCloseButton(panel)
+    BR.AddCloseButton(panel)
 
     local scaleHolder = CreateFrame("Frame", nil, panel)
     -- The controls center on the header band, as the title does. The close button keeps the corner.
-    scaleHolder:SetPoint("RIGHT", panel, "TOPRIGHT", C.DIALOG_CLOSE_INSET - C.DIALOG_CLOSE_SIZE - 8, -HEADER_HEIGHT / 2)
+    scaleHolder:SetPoint("RIGHT", panel, "TOPRIGHT", -BR.CLOSE_BUTTON_EXTENT - 8, -HEADER_HEIGHT / 2)
     scaleHolder:SetSize(60, 16)
 
     local scaleDown = scaleHolder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

@@ -1189,36 +1189,58 @@ local function CreateCoordinatePopup()
         end
     end)
 
-    local applyBtn = BR.CreateButton(popup, L["Mover.Apply"], function()
+    ---Save the typed coordinates. Text that is not a number reverts to the saved position.
+    ---@return boolean saved
+    local function ApplyCoords()
+        local catKey = popup.catKey
+        if not catKey then
+            return false
+        end
         local xVal = tonumber(xEdit:GetText())
         local yVal = tonumber(yEdit:GetText())
-        local catKey = popup.catKey
-        if not xVal or not yVal or not catKey then
-            return
+        if not xVal or not yVal then
+            local pos = GetSavedPosition(catKey)
+            SyncPopupCoords(catKey, pos.x or 0, pos.y or 0)
+            return false
         end
-        xVal = RoundCoord(xVal)
-        yVal = RoundCoord(yVal)
-        SavePosition(catKey, xVal, yVal)
+        SavePosition(catKey, RoundCoord(xVal), RoundCoord(yVal))
+        return true
+    end
+
+    local applyBtn = BR.CreateButton(popup, L["Mover.Apply"], function()
+        if ApplyCoords() then
+            popup:Hide()
+        end
     end)
     applyBtn:SetPoint("BOTTOM", 0, 8)
 
+    local closeBtn = BR.AddCloseButton(popup)
+    closeBtn:SetFrameLevel(titleBar:GetFrameLevel() + 1)
+
+    -- Enter keeps the popup open, so the user can adjust and check in steps.
+    local function OnEnterPressed(self)
+        ApplyCoords()
+        self:ClearFocus()
+    end
+    local function OnEscapePressed(self)
+        self:ClearFocus()
+        popup:Hide()
+    end
+    xEdit:SetScript("OnEnterPressed", OnEnterPressed)
+    yEdit:SetScript("OnEnterPressed", OnEnterPressed)
+    xEdit:SetScript("OnEscapePressed", OnEscapePressed)
+    yEdit:SetScript("OnEscapePressed", OnEscapePressed)
     xEdit:SetScript("OnTabPressed", function()
         yEdit:SetFocus()
-    end)
-
-    xEdit:SetScript("OnEnterPressed", function(self)
-        applyBtn:Click()
-        self:ClearFocus()
-    end)
-    yEdit:SetScript("OnEnterPressed", function(self)
-        applyBtn:Click()
-        self:ClearFocus()
     end)
     yEdit:SetScript("OnTabPressed", function()
         xEdit:SetFocus()
     end)
 
     popup:SetScript("OnKeyDown", function(self, key)
+        if InCombatLockdown() then
+            return
+        end
         if key == "ESCAPE" then
             self:SetPropagateKeyboardInput(false)
             HideAllMenus()
@@ -1274,6 +1296,12 @@ local function ShowCoordinatePopup(catKey, mover)
     coordPopup.pointText:SetText(anchorPoint or "CENTER")
     coordPopup.anchorMenu:Hide()
     coordPopup.pointMenu:Hide()
+    -- A keyboard frame swallows every key until it sets propagation, which combat forbids.
+    local canPropagate = not InCombatLockdown()
+    coordPopup:EnableKeyboard(canPropagate)
+    if canPropagate then
+        coordPopup:SetPropagateKeyboardInput(true)
+    end
 
     -- A detached icon is always relative to the screen center.
     coordPopup.anchorBtn:SetEnabled(not isDetached)
@@ -1422,12 +1450,9 @@ PositionMoverFrame = function(catKey)
     else
         mover:SetPoint(anchor, UIParent, "CENTER", pos.x or 0, pos.y or 0)
     end
-    if coordPopup and coordPopup:IsShown() and coordPopup.catKey == catKey then
+    if coordPopup and not coordPopup.xEdit:HasFocus() and not coordPopup.yEdit:HasFocus() then
         -- Keep the text that the user edits.
-        if not coordPopup.xEdit:HasFocus() and not coordPopup.yEdit:HasFocus() then
-            coordPopup.xEdit:SetText(tostring(pos.x or 0))
-            coordPopup.yEdit:SetText(tostring(pos.y or 0))
-        end
+        SyncPopupCoords(catKey, pos.x or 0, pos.y or 0)
     end
 end
 
@@ -1496,11 +1521,8 @@ PositionDetachedMoverFrame = function(key)
     local pos = GetDetachedSavedPosition(key)
     mover:ClearAllPoints()
     mover:SetPoint("CENTER", UIParent, "CENTER", pos.x or 0, pos.y or 0)
-    if coordPopup and coordPopup:IsShown() and coordPopup.catKey == key then
-        if not coordPopup.xEdit:HasFocus() and not coordPopup.yEdit:HasFocus() then
-            coordPopup.xEdit:SetText(tostring(pos.x or 0))
-            coordPopup.yEdit:SetText(tostring(pos.y or 0))
-        end
+    if coordPopup and not coordPopup.xEdit:HasFocus() and not coordPopup.yEdit:HasFocus() then
+        SyncPopupCoords(key, pos.x or 0, pos.y or 0)
     end
 end
 

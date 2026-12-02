@@ -247,7 +247,7 @@ local function ShowCopyWindow(text)
         BR.ApplyTitleColor(title)
         title:SetPoint("TOP", 0, -12)
         title:SetText("BuffReminders spell debug")
-        BR.Options.Helpers.AddCloseButton(panel)
+        BR.AddCloseButton(panel)
 
         local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         hint:SetPoint("BOTTOMLEFT", 16, 16)
