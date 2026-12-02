@@ -2776,7 +2776,7 @@ do
 
             -- Only UpdateActionButtons wires the click overlays of the expanded extra frames.
             if not groupOnly and not InCombatLockdown() then
-                local displayMode = (BR.profile.defaults or {}).consumableDisplayMode
+                local displayMode = BR.profile.defaults.consumableDisplayMode
                 local resolveConsumables = displayMode == "expanded"
                 -- The bag event that starts a meal resolves before the refresh, and the end of a meal fires none.
                 local consumables = visibleByCategory.consumable
@@ -2802,6 +2802,7 @@ do
                 BR.SecureButtons.UpdateActionButtons("raid")
                 BR.SecureButtons.UpdateActionButtons("presence")
                 BR.SecureButtons.UpdateActionButtons("targeted")
+                BR.SecureButtons.RefreshHoverTip()
             end
         end
     end

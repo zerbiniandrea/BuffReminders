@@ -192,6 +192,50 @@ local function HideLastTargetTooltip()
     nativeOwner = nil
 end
 
+---@class HoverTip
+---@field owner table The hovered frame
+---@field frame BuffFrame The buff frame that the tooltip describes
+---@field show fun() Draws the tooltip from the current state
+
+---@type HoverTip?
+local hoverTip
+
+---@param owner table
+local function HideHoverTip(owner)
+    HideLastTargetTooltip()
+    BR.Display.EndHoverTooltip(owner)
+    if GameTooltip:IsOwned(owner) then
+        GameTooltip:Hide()
+    end
+end
+
+---Draw the tooltip of a hover. Pair every call with EndHoverTip on leave.
+---@param owner table The hovered frame
+---@param frame BuffFrame The buff frame that the tooltip describes
+---@param show fun() Draws the tooltip from the current state
+local function StartHoverTip(owner, frame, show)
+    hoverTip = { owner = owner, frame = frame, show = show }
+    show()
+end
+
+---@param owner table The frame that the cursor left
+local function EndHoverTip(owner)
+    if hoverTip and hoverTip.owner == owner then
+        hoverTip = nil
+    end
+    HideHoverTip(owner)
+end
+
+---Draw the tooltip of the current hover again. Call after a render, out of combat.
+local function RefreshHoverTip()
+    local tip = hoverTip
+    if not tip or not tip.frame:IsVisible() or not tip.owner:IsVisible() or not tip.owner:IsMouseOver() then
+        return
+    end
+    HideHoverTip(tip.owner)
+    tip.show()
+end
+
 -- ============================================================================
 -- CLICK-TO-CAST OVERLAY
 -- ============================================================================
@@ -866,6 +910,72 @@ local function ShowRequestLockout(overlay, frame)
     overlay._br_chatRequestCooldown:SetCooldown(GetTime(), 5)
 end
 
+---Draw the hover tooltip of a click overlay from the current state.
+---@param overlay ClickOverlay
+---@param frame BuffFrame The buff frame of the overlay
+local function ShowOverlayTooltip(overlay, frame)
+    if
+        frame.buffDef
+        and frame.buffDef.subChoices
+        and IsCategoryClickable(frame.buffCategory)
+        and ShowNextPick(overlay, frame)
+    then
+        return
+    end
+    -- The tooltip names the unit that the click casts on. Only the caster class
+    -- casts, and a self cast names nobody unless the user pinned it.
+    local def = frame.buffDef
+    local name, class, hint
+    if def and ClickActions.PicksMember(def, frame.buffCategory) and not (def.class and def.class ~= playerClass) then
+        local pinned = def.pinnedTarget and def.pinnedTarget()
+        local unit, blocked = ClickActions.GetTarget(def, frame.buffCategory)
+        if blocked then
+            name, hint = pinned, L["Tooltip.PinNotInGroup"]
+        elseif overlay._br_action_type ~= "none" and unit and (pinned or Plain(UnitIsUnit(unit, "player")) ~= true) then
+            local _, unitClass = UnitClass(unit)
+            name, class, hint = Plain(GetUnitName(unit, true)), Plain(unitClass), def.targetHint
+        end
+    elseif def and def.castOnMissing and overlay._br_action_type ~= "none" then
+        local stored = overlay._br_action
+        local _, unit, blocked, group = PickDefCast(def, frame, stored and stored.spellID)
+        if blocked then
+            name = L["Tooltip.NoneInRange"]
+        elseif unit and (group or Plain(UnitIsUnit(unit, "player")) ~= true) then
+            -- In a raid, a group rank names its target also when it is the player, so the subgroup shows.
+            local _, unitClass = UnitClass(unit)
+            name, class = Plain(GetUnitName(unit, true)), Plain(unitClass)
+            hint = group and L["Tooltip.Subgroup"]:format(group)
+        end
+    end
+    -- The anchor is the overlay: the cursor is over the overlay, not over the
+    -- buff frame below it.
+    if name then
+        local function showTargetInfo()
+            ShowLastTargetTooltip(overlay, name, class, hint)
+        end
+        -- The target joins the description as a line. While the tooltip key is
+        -- up, and where the description is off, the target info shows alone.
+        local shown = BR.SecureButtons.ShowDescriptionTooltip(overlay, frame, {
+            addLines = function(tooltip)
+                -- The description owns GameTooltip by now, so only the own frame hides.
+                if lastTargetTooltip then
+                    lastTargetTooltip:Hide()
+                end
+                local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+                local text = hint and (name .. " |cff888888" .. hint .. "|r") or name
+                tooltip:AddLine(" ")
+                tooltip:AddLine(L["Tooltip.TargetLine"]:format(text), c and c.r or 1, c and c.g or 1, c and c.b or 1)
+            end,
+            fallback = showTargetInfo,
+        })
+        if not shown then
+            showTargetInfo()
+        end
+        return
+    end
+    BR.SecureButtons.ShowDescriptionTooltip(overlay, frame)
+end
+
 -- The overlay is parented to UIParent with NO anchor to the buff frame hierarchy:
 -- a layout dependency on that hierarchy makes the hierarchy protected.
 -- SyncSecureButtons positions it after each layout pass.
@@ -961,12 +1071,6 @@ local function CreateClickOverlay(frame)
                 BR.GameContext.Invalidate("item")
                 BR.GameContext.Invalidate("consumables")
                 BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
-                -- The tooltip must not name the target of the last cast.
-                if frame.buffDef and frame.buffDef.subChoices and self:IsVisible() and self:IsMouseOver() then
-                    if not ShowNextPick(self, frame) then
-                        HideLastTargetTooltip()
-                    end
-                end
             end
         end)
         -- Second refresh for spells with a cast time, such as rogue poisons.
@@ -989,89 +1093,15 @@ local function CreateClickOverlay(frame)
         if HasRow(frame) then
             OpenRow(frame)
         end
-        if
-            frame.buffDef
-            and frame.buffDef.subChoices
-            and IsCategoryClickable(frame.buffCategory)
-            and ShowNextPick(overlay, frame)
-        then
-            return
-        end
-        -- The tooltip names the unit that the click casts on. Only the caster class
-        -- casts, and a self cast names nobody unless the user pinned it.
-        local def = frame.buffDef
-        local name, class, hint
-        if
-            def
-            and ClickActions.PicksMember(def, frame.buffCategory)
-            and not (def.class and def.class ~= playerClass)
-        then
-            local pinned = def.pinnedTarget and def.pinnedTarget()
-            local unit, blocked = ClickActions.GetTarget(def, frame.buffCategory)
-            if blocked then
-                name, hint = pinned, L["Tooltip.PinNotInGroup"]
-            elseif
-                overlay._br_action_type ~= "none"
-                and unit
-                and (pinned or Plain(UnitIsUnit(unit, "player")) ~= true)
-            then
-                local _, unitClass = UnitClass(unit)
-                name, class, hint = Plain(GetUnitName(unit, true)), Plain(unitClass), def.targetHint
-            end
-        elseif def and def.castOnMissing and overlay._br_action_type ~= "none" then
-            local stored = overlay._br_action
-            local _, unit, blocked, group = PickDefCast(def, frame, stored and stored.spellID)
-            if blocked then
-                name = L["Tooltip.NoneInRange"]
-            elseif unit and (group or Plain(UnitIsUnit(unit, "player")) ~= true) then
-                -- In a raid, a group rank names its target also when it is the player, so the subgroup shows.
-                local _, unitClass = UnitClass(unit)
-                name, class = Plain(GetUnitName(unit, true)), Plain(unitClass)
-                hint = group and L["Tooltip.Subgroup"]:format(group)
-            end
-        end
-        -- The anchor is the overlay: the cursor is over the overlay, not over the
-        -- buff frame below it.
-        if name then
-            local function showTargetInfo()
-                ShowLastTargetTooltip(overlay, name, class, hint)
-            end
-            -- The target joins the description as a line. While the tooltip key is
-            -- up, and where the description is off, the target info shows alone.
-            local shown = BR.SecureButtons.ShowDescriptionTooltip(overlay, frame, {
-                addLines = function(tooltip)
-                    -- The description owns GameTooltip by now, so only the own frame hides.
-                    if lastTargetTooltip then
-                        lastTargetTooltip:Hide()
-                    end
-                    local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-                    local text = hint and (name .. " |cff888888" .. hint .. "|r") or name
-                    tooltip:AddLine(" ")
-                    tooltip:AddLine(
-                        L["Tooltip.TargetLine"]:format(text),
-                        c and c.r or 1,
-                        c and c.g or 1,
-                        c and c.b or 1
-                    )
-                end,
-                fallback = showTargetInfo,
-            })
-            if not shown then
-                showTargetInfo()
-            end
-            return
-        end
-        BR.SecureButtons.ShowDescriptionTooltip(overlay, frame)
+        StartHoverTip(overlay, frame, function()
+            ShowOverlayTooltip(overlay, frame)
+        end)
     end)
     overlay:HookScript("OnLeave", function()
         if HasRow(frame) then
             EndHoverSoon(frame)
         end
-        HideLastTargetTooltip()
-        BR.Display.EndHoverTooltip(overlay)
-        if GameTooltip:IsOwned(overlay) then
-            GameTooltip:Hide()
-        end
+        EndHoverTip(overlay)
     end)
     frame.clickOverlay = overlay
     return overlay
@@ -1379,16 +1409,16 @@ local function CreateChoiceButton(frame)
     btn:SetScript("PostClick", function(self, button, down)
         HandleMenuClick(self, button, down, frame)
     end)
-    btn:SetScript("OnEnter", function(self)
+    local function showTip()
         if InCombatLockdown() then
             return
         end
-        local itemID = self.itemID
+        local itemID = btn.itemID
         if itemID then
-            BR.SecureButtons.ShowDescriptionTooltip(self, frame, { itemID = itemID })
+            BR.SecureButtons.ShowDescriptionTooltip(btn, frame, { itemID = itemID })
             return
         end
-        if not (self._br_ranks or self._br_spell) then
+        if not (btn._br_ranks or btn._br_spell) then
             return
         end
         local pickSpellID, pickUnit = CurrentPick(frame)
@@ -1398,17 +1428,16 @@ local function CreateChoiceButton(frame)
         -- A row click casts on the person that this tooltip names.
         RememberPick(frame, pickSpellID, pickUnit)
         local unit = ChoiceUnit(frame)
-        local castID = unit and ChoiceCast(self, unit)
+        local castID = unit and ChoiceCast(btn, unit)
         if unit and castID then
-            ShowPickTooltip(self, unit, castID)
+            ShowPickTooltip(btn, unit, castID)
         end
+    end
+    btn:SetScript("OnEnter", function()
+        StartHoverTip(btn, frame, showTip)
     end)
-    btn:SetScript("OnLeave", function(self)
-        HideLastTargetTooltip()
-        BR.Display.EndHoverTooltip(self)
-        if GameTooltip:IsOwned(self) then
-            GameTooltip:Hide()
-        end
+    btn:SetScript("OnLeave", function()
+        EndHoverTip(btn)
         EndHoverSoon(frame)
     end)
     return btn
@@ -2259,7 +2288,7 @@ local function DrawDescriptionTooltip(owner, def, kind, id, name, addLines)
 end
 
 ---Show the description tooltip of a frame. The single gate for description tooltips:
----callers do not check the setting. The subject resolves once, when the hover starts.
+---callers do not check the setting.
 ---@param owner table The hovered frame, which anchors the tooltip
 ---@param frame BuffFrame The buff frame or extra frame that the tooltip describes
 ---@param opts DescriptionTooltipOpts?
@@ -2421,4 +2450,5 @@ BR.SecureButtons = {
     GetItemCooldown = GetItemCooldown,
     BADGE_COLORS = BADGE_COLORS,
     ReapplyPetSpecIconIfHovered = ReapplyPetSpecIconIfHovered,
+    RefreshHoverTip = RefreshHoverTip,
 }
