@@ -903,8 +903,6 @@ L["BuffRow.Glyph.Sound"] = "Alerte sonore"
 L["BuffRow.Glyph.Detached"] = "Icône détachée"
 L["BuffRow.Glyph.Detached.Desc"] =
     "Cette icône est placée librement à l'écran. Gérez-la dans les paramètres du buff ou sur la page Disposition."
-L["BuffRow.Glyph.New"] = "Nouveau buff"
-L["BuffRow.Glyph.New.Desc"] = "Ajouté dans la dernière mise à jour."
 L["Options.SearchReminders"] = "Rechercher des rappels"
 L["Options.SearchReminders.Desc"] = "Trouvez un rappel par son nom, un nom de sort ou un nom de classe."
 -- %d is the number of matching reminders

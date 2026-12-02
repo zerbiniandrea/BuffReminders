@@ -265,11 +265,11 @@ BR.Options.WhatsNew.RegisterProvider(function()
     local entries = {}
     for _, arr in pairs(BUFF_TABLES) do
         for _, buff in ipairs(arr) do
-            if buff.addedIn then
+            if buff.newTagExpires then
                 entries[#entries + 1] = {
-                    cohort = buff.addedIn,
                     pageId = "allBuffs",
                     key = buff.groupId or buff.key,
+                    expires = buff.newTagExpires,
                 }
             end
         end

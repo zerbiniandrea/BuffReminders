@@ -62,6 +62,10 @@ end
 ---@field disabled number[]
 ---@field inner number[]
 
+---@class NewTagTokens
+---@field text number[]
+---@field glow number[] Peak color of the pulsing glow behind the text
+
 ---@class ScrollbarTokens
 ---@field trackInset number
 ---@field trackLeft number[]
@@ -378,6 +382,8 @@ local function BuildRetail()
             separator = Grey(0.25),
         },
         search = { glyph = TEXT_DISABLED, glyphActive = ACCENT, clear = TEXT_DISABLED, clearHover = ACCENT },
+        ---@type NewTagTokens
+        newTag = { text = GOLD_TEXT, glow = { 1, 0.7, 0.1, 0.6 } },
     }
     return theme
 end
@@ -707,6 +713,7 @@ local function BuildForever()
             separator = P.edgeDisabled,
         },
         search = { glyph = P.textDisabled, glyphActive = P.accent, clear = P.textDisabled, clearHover = P.accent },
+        newTag = { text = P.knobHoverTop, glow = Alpha(P.accent, 0.55) },
     }
     return theme
 end

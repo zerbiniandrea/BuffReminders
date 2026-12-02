@@ -2753,6 +2753,56 @@ function Components.TabBaseline(parent, anchorTab, width)
     return left
 end
 
+local NEW_TAG_FONT_SIZE = 10
+local NEW_TAG_GLOW_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\glow.tga"
+local NEW_TAG_GLOW_PAD_X = 10
+local NEW_TAG_GLOW_HEIGHT = 22
+local NEW_TAG_PULSE_SECONDS = 1.2
+
+---A glowing "NEW" for a feature that the user did not see yet. It starts hidden, and the caller anchors it.
+---@param parent table
+---@return Frame tag
+function Components.NewTag(parent)
+    local colors = Theme.newTag
+    local tag = CreateFrame("Frame", nil, parent)
+    tag:SetFrameLevel(parent:GetFrameLevel() + 5)
+    local text = tag:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local fontPath, _, fontFlags = text:GetFont()
+    if fontPath then
+        text:SetFont(fontPath, NEW_TAG_FONT_SIZE, fontFlags)
+    end
+    text:SetPoint("CENTER")
+    text:SetText(L["WhatsNew.Tag"])
+    SetTextColor(text, colors.text)
+    -- The tag spans the glow width, so a neighbor anchored at its edge stays out of the glow.
+    tag:SetSize(ceil(text:GetStringWidth()) + 2 * NEW_TAG_GLOW_PAD_X, ceil(text:GetStringHeight()))
+
+    local glow = tag:CreateTexture(nil, "ARTWORK")
+    glow:SetTexture(NEW_TAG_GLOW_TEXTURE)
+    glow:SetBlendMode("ADD")
+    glow:SetPoint("LEFT")
+    glow:SetPoint("RIGHT")
+    glow:SetHeight(NEW_TAG_GLOW_HEIGHT)
+    glow:SetVertexColor(colors.glow[1], colors.glow[2], colors.glow[3], colors.glow[4])
+
+    local pulse = glow:CreateAnimationGroup()
+    pulse:SetLooping("BOUNCE")
+    local fade = pulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0.35)
+    fade:SetDuration(NEW_TAG_PULSE_SECONDS)
+    fade:SetSmoothing("IN_OUT")
+    tag:SetScript("OnShow", function()
+        pulse:Play()
+    end)
+    tag:SetScript("OnHide", function()
+        pulse:Stop()
+    end)
+
+    tag:Hide()
+    return tag
+end
+
 ---@class TextInputConfig : ComponentConfig
 ---@field label string
 ---@field value? string Deprecated, use get

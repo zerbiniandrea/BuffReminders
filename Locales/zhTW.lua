@@ -906,8 +906,6 @@ L["BuffRow.Glyph.Sound"] = "聲音警報"
 L["BuffRow.Glyph.Detached"] = "獨立的圖示"
 L["BuffRow.Glyph.Detached.Desc"] =
     "該圖示可以自由放置在螢幕上。在增益的設定或佈局頁面上進行管理。"
-L["BuffRow.Glyph.New"] = "新增益"
-L["BuffRow.Glyph.New.Desc"] = "在最後更新加入。"
 L["Options.SearchReminders"] = "搜尋提醒"
 L["Options.SearchReminders.Desc"] = "按名稱、法術名稱或職業名稱尋找提醒。"
 -- %d is the number of matching reminders

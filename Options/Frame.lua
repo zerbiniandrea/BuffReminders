@@ -187,19 +187,6 @@ local function CreateSidebarGroupHeader(parent, text)
     return header
 end
 
--- The what's-new dot right of a sidebar label. It starts hidden.
-local NOTIFY_DOT_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\dot.tga"
-local NOTIFY_DOT_COLOR = { 0.88, 0.42, 0.40 }
-local function AttachNotificationDot(anchorLabel)
-    local dot = anchorLabel:GetParent():CreateTexture(nil, "OVERLAY")
-    dot:SetTexture(NOTIFY_DOT_TEXTURE)
-    dot:SetVertexColor(NOTIFY_DOT_COLOR[1], NOTIFY_DOT_COLOR[2], NOTIFY_DOT_COLOR[3])
-    dot:SetSize(10, 10)
-    dot:SetPoint("LEFT", anchorLabel, "RIGHT", 6, 0)
-    dot:Hide()
-    return dot
-end
-
 -- A toggle for the sidebar footer (Lock / Test).
 -- opts: { accent = {r,g,b}, tooltip = {title, desc}, onClick = fn(self) }.
 local function CreateFooterToggle(parent, opts)
@@ -416,10 +403,6 @@ local function CreateOptionsPanel()
     panel:SetScript("OnHide", function()
         Components.ClearEditBoxFocus()
         BR.HideOptionsTooltip()
-        -- A panel close acknowledges the additions of this release. Persist first,
-        -- then recompute the snapshot, so the next open shows no dots.
-        BR.Options.WhatsNew.MarkSeen()
-        BR.Options.WhatsNew.Refresh()
     end)
 
     -- ====================================================================
@@ -646,19 +629,6 @@ local function CreateOptionsPanel()
     end
 
     local sidebarButtons = {} -- pageId -> button
-    local pageDots = {} -- pageId -> what's-new dot on that sidebar button
-    local groupDots = {} -- { dot, group } per sidebar group header (bubble-up)
-
-    local function UpdateWhatsNewDots()
-        local WhatsNew = BR.Options.WhatsNew
-        for pageId, dot in pairs(pageDots) do
-            dot:SetShown(WhatsNew.IsPageNew(pageId))
-        end
-        for _, gd in ipairs(groupDots) do
-            gd.dot:SetShown(WhatsNew.IsGroupNew(gd.group))
-        end
-    end
-
     local function ActivatePage(pageId)
         if activePageId == pageId then
             return
@@ -683,6 +653,10 @@ local function CreateOptionsPanel()
             masqueBanner:Refresh()
             UpdateBannerLayout()
         end
+        -- The first activation runs while the panel builds, before the OnShow session starts.
+        if panel:IsShown() then
+            BR.Options.WhatsNew.VisitPage(pageId)
+        end
         Components.RefreshAll()
     end
 
@@ -703,7 +677,6 @@ local function CreateOptionsPanel()
             local header = CreateSidebarGroupHeader(sidebar, L[group.titleKey] or group.titleKey)
             header:SetPoint("TOPLEFT", 0, sidebarY)
             sidebarY = sidebarY - 22
-            groupDots[#groupDots + 1] = { dot = AttachNotificationDot(header.label), group = group }
 
             for _, pageId in ipairs(group.pages) do
                 local page = BR.Options.Pages[pageId]
@@ -714,7 +687,7 @@ local function CreateOptionsPanel()
                         ActivatePage(pageId)
                     end)
                     sidebarButtons[pageId] = btn
-                    pageDots[pageId] = AttachNotificationDot(btn.label)
+                    BR.Options.WhatsNew.AttachPageTag(btn, pageId)
                     sidebarY = sidebarY - 24
                     -- ActivatePage shows and builds only pages that have a container.
                     CreatePageContainer(pageId)
@@ -760,12 +733,19 @@ local function CreateOptionsPanel()
     end
 
     panel:SetScript("OnShow", function()
+        BR.Options.WhatsNew.BeginSession()
+        -- A caller can switch the page right after the show, so the visit waits for the page that stays.
+        C_Timer.After(0, function()
+            if panel:IsShown() and activePageId then
+                BR.Options.WhatsNew.VisitPage(activePageId)
+                Components.RefreshAll()
+            end
+        end)
         Components.RefreshAll()
         if masqueBanner then
             masqueBanner:Refresh()
         end
         UpdateBannerLayout()
-        UpdateWhatsNewDots()
     end)
 
     -- ====================================================================
@@ -830,10 +810,6 @@ local function CreateOptionsPanel()
     })
     unlockBanner:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 0, 0)
     unlockBanner:SetPoint("TOPRIGHT", panel, "BOTTOMRIGHT", 0, 0)
-
-    -- Snapshot the unacknowledged what's-new entries before the first page
-    -- builds. The row dots and the sidebar bubble-up read that snapshot.
-    BR.Options.WhatsNew.Refresh()
 
     -- A query typed on another page opens the search page first.
     searchEdit:HookScript("OnTextChanged", function(self)

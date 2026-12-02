@@ -162,5 +162,3 @@ end
 BR.Options.CustomAnchors = {
     BuildTab = BuildTab,
 }
-
-BR.Options.WhatsNew.Register({ cohort = "6.5.1", pageId = "layout" })

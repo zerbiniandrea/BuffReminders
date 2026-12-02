@@ -136,6 +136,7 @@ read_globals = {
     "GetCursorInfo",
     "hooksecurefunc",
     "time",
+    "date",
     "UIParent",
     "NUM_PET_ACTION_SLOTS",
     "UnitAffectingCombat",

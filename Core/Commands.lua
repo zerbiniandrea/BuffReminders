@@ -64,31 +64,23 @@ local SLASH_COMMANDS = {
     shownew = function(msg)
         local WhatsNew = BR.Options.WhatsNew
         local arg = SlashArg(msg)
-        local counts = WhatsNew.GetCohorts()
-        local seen = BR.aceDB.global.seenVersions or {}
         local PREFIX = "|cff00ccffBuffReminders what's-new:|r "
         if arg == "all" then
-            BR.aceDB.global.seenVersions = {}
-            WhatsNew.Refresh()
-            print(PREFIX .. "cleared every cohort - all tagged features will show as new (open options).")
+            WhatsNew.Reset()
+            print(PREFIX .. "restarted every tag - open options to view.")
         elseif arg then
-            if counts[arg] then
-                WhatsNew.Unsee(arg)
-                print(PREFIX .. "un-acknowledged " .. arg .. " (" .. counts[arg] .. " item(s)) - open options to view.")
+            if WhatsNew.Reset(arg) then
+                print(PREFIX .. "restarted " .. arg .. " - open options to view.")
             else
-                local known = {}
-                for cohort in pairs(counts) do
-                    known[#known + 1] = cohort
-                end
-                print(PREFIX .. "unknown cohort '" .. arg .. "'. Known: " .. table.concat(known, ", "))
+                print(PREFIX .. "unknown tag '" .. arg .. "'.")
             end
         else
             local any = false
-            for cohort, n in pairs(counts) do
+            for id, state in pairs(WhatsNew.GetStates()) do
                 any = true
-                print(PREFIX .. cohort .. " - " .. n .. " item(s) - " .. (seen[cohort] and "seen" or "UNSEEN"))
+                print(PREFIX .. id .. " - " .. state)
             end
-            print(PREFIX .. (any and "usage: /br shownew <cohort>|all" or "no cohorts registered."))
+            print(PREFIX .. (any and "usage: /br shownew <tag>|all" or "no tags registered."))
         end
     end,
 }

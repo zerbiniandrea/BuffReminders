@@ -497,8 +497,7 @@ local function Build(content)
     AddGlowRow(L["Options.ExpiringGlow"], L["Options.ExpiringGlow.Desc"], "showExpirationGlow", "expiring")
     AddGlowRow(L["Options.MissingGlow"], L["Options.MissingGlow.Desc"], "showMissingGlow", "missing")
 
-    local interactionHeader = LayoutSectionHeader(layout, content, L["Options.Interaction"])
-    BR.Options.WhatsNew.AttachDot(interactionHeader, "defaults.interaction")
+    LayoutSectionHeader(layout, content, L["Options.Interaction"])
 
     -- A category can override the next three keys. The keys below them are global only.
     local function isClickable()
@@ -546,6 +545,7 @@ local function Build(content)
         get = MakeDefaultsGetter("rightClickMenu", true),
         onChange = MakeDefaultsSetter("rightClickMenu"),
     })
+    BR.Options.WhatsNew.AttachTag(menuHolder.label, "defaults.rightClickMenu")
     layout:Add(menuHolder, nil, COMPONENT_GAP)
 
     local interactionLW = Components.MeasureSharedLabelWidth({ L["Options.SubIconReveal"], L["Options.SubIconSide"] })
@@ -590,4 +590,4 @@ BR.Options.Pages.defaults = {
     Build = Build,
 }
 
-BR.Options.WhatsNew.Register({ cohort = "7.0.0", pageId = "defaults", key = "defaults.interaction" })
+BR.Options.WhatsNew.Register({ pageId = "defaults", key = "defaults.rightClickMenu", expires = "2027-01-06" })

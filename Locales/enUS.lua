@@ -906,6 +906,11 @@ english["Options.DelveFoodTimer.Desc"] =
     "The delve food reminder hides 30 seconds after you enter a delve."
 
 -- ============================================================================
+-- OPTIONS: WHAT'S NEW
+-- ============================================================================
+english["WhatsNew.Tag"] = "NEW"
+
+-- ============================================================================
 -- OPTIONS: LAYOUT
 -- ============================================================================
 english["Options.Layout"] = "Layout"
@@ -933,8 +938,6 @@ english["BuffRow.Glyph.Sound"] = "Sound alert"
 english["BuffRow.Glyph.Detached"] = "Detached icon"
 english["BuffRow.Glyph.Detached.Desc"] =
     "This icon is placed freely on screen. Manage it in the buff's Settings or on the Layout page."
-english["BuffRow.Glyph.New"] = "New buff"
-english["BuffRow.Glyph.New.Desc"] = "Added in the latest update."
 english["Options.SearchReminders"] = "Search reminders"
 english["Options.SearchReminders.Desc"] = "Find a reminder by its name, a spell name, or a class name."
 -- %d is the number of matching reminders

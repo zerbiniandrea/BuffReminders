@@ -270,7 +270,7 @@
 ---@field ignoresReadyCheckFilter? boolean Ignore the ready-check-only filter of the consumable category. The content
 ---gates still apply
 ---@field expiryWarning? ExpiryWarning
----@field addedIn? string Version cohort for the what's-new dot
+---@field newTagExpires? string Last day of the what's-new tag on the row, as YYYY-MM-DD
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field customCheck? fun(): boolean Replaces the aura and item checks. true: the reminder shows
 ---@field clickMacro? fun(spellID: number?): string Macro text of the click, when the bags hold no item of the category
@@ -381,7 +381,7 @@
 ---@field renewAuraID? number Aura that the chore gives. While customCheck is false, the reminder warns before the aura
 ---ends
 ---@field canRenew? fun(isRestricted: boolean): boolean Gates the warning on whether the player can do the chore now
----@field addedIn? string Version cohort for the what's-new dot
+---@field newTagExpires? string Last day of the what's-new tag on the row, as YYYY-MM-DD
 
 ---@class BuffTables
 ---@field raid RaidBuff[]

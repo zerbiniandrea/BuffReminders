@@ -2342,5 +2342,3 @@ BR.Options.Dialogs.BuffPanel = {
         EditorDialog:Close()
     end,
 }
-
-BR.Options.WhatsNew.Register({ cohort = "6.8.2", pageId = "allBuffs", key = "food" })

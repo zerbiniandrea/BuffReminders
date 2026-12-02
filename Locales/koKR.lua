@@ -726,8 +726,6 @@ L["BuffRow.Glyph.Sound"] = "소리 알림"
 L["BuffRow.Glyph.Detached"] = "분리된 아이콘"
 L["BuffRow.Glyph.Detached.Desc"] =
     "이 아이콘은 화면에 자유롭게 배치됩니다. 버프 설정 또는 레이아웃 페이지에서 관리하세요."
-L["BuffRow.Glyph.New"] = "새 버프"
-L["BuffRow.Glyph.New.Desc"] = "최신 업데이트에 추가됐습니다."
 -- %s is the option name
 L["BuffPanel.EditOption"] = "%s 수정"
 L["BuffPanel.Show"] = "표시"

@@ -50,10 +50,6 @@ local GLYPH_TO_LINK_GAP = 7
 local MATCH_HINT_GAP = 6
 local MATCH_HINT_PREFIX = "\194\183 "
 
--- The bundled dot and pin textures are white. The vertex color sets the hue.
-local NOTIFY_DOT_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\dot.tga"
-local NOTIFY_DOT_COLOR = { 0.88, 0.42, 0.40 }
-
 local SOUND_ATLAS = "chatframe-button-icon-voicechat"
 local PIN_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\detach.tga"
 
@@ -142,25 +138,12 @@ local function CreateBuffRow(
         t:SetAtlas(SOUND_ATLAS)
     end, L["BuffRow.Glyph.Sound"], nil)
 
-    local newDot = CreateFrame("Button", nil, holder)
-    newDot:SetSize(GLYPH_SIZE, GLYPH_SIZE)
-    newDot:SetFrameLevel(holder:GetFrameLevel() + 5)
-    local newDotTex = newDot:CreateTexture(nil, "ARTWORK")
-    newDotTex:SetPoint("CENTER")
-    newDotTex:SetSize(GLYPH_SIZE - 2, GLYPH_SIZE - 2)
-    newDotTex:SetTexture(NOTIFY_DOT_TEXTURE)
-    newDotTex:SetVertexColor(NOTIFY_DOT_COLOR[1], NOTIFY_DOT_COLOR[2], NOTIFY_DOT_COLOR[3])
-    newDot:SetScript("OnEnter", function(self)
-        BR.ShowTooltip(self, L["BuffRow.Glyph.New"], L["BuffRow.Glyph.New.Desc"], "ANCHOR_RIGHT")
-    end)
-    newDot:SetScript("OnLeave", function()
-        BR.HideTooltip()
-    end)
-    newDot:Hide()
+    local labelEnd = holder.infoIcon or holder.label
+    local newTag = Components.NewTag(holder)
+    newTag:SetPoint("LEFT", labelEnd, "RIGHT")
 
     local matchHint = holder:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     BR.ApplyNoteColor(matchHint)
-    matchHint:SetPoint("LEFT", holder.infoIcon or holder.label, "RIGHT", MATCH_HINT_GAP, 0)
     matchHint:SetJustifyH("LEFT")
     matchHint:SetWordWrap(false)
     matchHint:Hide()
@@ -187,17 +170,16 @@ local function CreateBuffRow(
         settingsText:SetTextColor(unpack(idle))
         settingsBtn:SetSize(settingsText:GetStringWidth() + 4, 16)
 
-        -- Lay visible glyphs out right-to-left: [sound][pin][new] <link>.
+        -- Lay visible glyphs out right-to-left: [sound][pin] <link>.
         local sounds = BR.profile.buffSounds
         local sound = sounds and sounds[key]
         local hasSound = sound ~= nil
         local hasPin = IsIconDetached(key)
-        local isRowNew = BR.Options.WhatsNew.IsItemNew(key)
         soundGlyph.dynamicDesc = sound and BR.Sounds.Label(sound) or nil
 
         local anchor, anchorGap = settingsBtn, GLYPH_TO_LINK_GAP
         local trailingW = settingsBtn:GetWidth()
-        for _, g in ipairs({ { newDot, isRowNew }, { pinGlyph, hasPin }, { soundGlyph, hasSound } }) do
+        for _, g in ipairs({ { pinGlyph, hasPin }, { soundGlyph, hasSound } }) do
             local glyph, active = g[1], g[2]
             if active then
                 glyph:ClearAllPoints()
@@ -210,8 +192,13 @@ local function CreateBuffRow(
             end
         end
 
-        -- The label and its info icon must end before the leftmost visible glyph.
-        local maxLabelW = holder:GetWidth() - holder.labelOffset - infoTrailing - trailingW - LINK_GAP
+        local isRowNew = BR.Options.WhatsNew.IsItemNew(key)
+        newTag:SetShown(isRowNew)
+        local tagW = isRowNew and newTag:GetWidth() or 0
+        matchHint:SetPoint("LEFT", isRowNew and newTag or labelEnd, "RIGHT", isRowNew and 0 or MATCH_HINT_GAP, 0)
+
+        -- The label, its info icon and the tag must end before the leftmost visible glyph.
+        local maxLabelW = holder:GetWidth() - holder.labelOffset - infoTrailing - tagW - trailingW - LINK_GAP
         if labelNaturalW > maxLabelW then
             holder.label:SetWidth(maxLabelW)
             holder.label:SetJustifyH("LEFT")

@@ -3,20 +3,25 @@ local _, ns = ...
 local BR = ns
 
 -- ============================================================================
--- WHAT'S-NEW NOTIFICATION DOTS
+-- WHAT'S-NEW TAGS
 -- ============================================================================
--- Dots for the features of a release that the user did not acknowledge yet. A cohort is
--- an opaque label, new while `BR.aceDB.global.seenVersions` does not hold it. No code
--- compares versions, so the @project-version@ token and prerelease suffixes stay safe.
--- The module owns state and lifecycle only. Each dot is drawn where its UI lives.
+-- Tags for the features that the user did not look at yet. A tag shows until the user
+-- opens its page, until it has shown in MAX_OPENS panel opens, or until its expiry date
+-- passes. The module owns state and lifecycle only. Each tag is drawn where its UI lives.
 
 BR.Options.WhatsNew = {}
 local WhatsNew = BR.Options.WhatsNew
 
+local MAX_OPENS = 3
+
 ---@class WhatsNewEntry
----@field cohort string Opaque release label, new while the seen-set does not hold it
----@field pageId? string Sidebar page that gets a dot, and its group header
----@field key? string Row or control that gets a dot
+---@field pageId string Sidebar page that gets a tag
+---@field key? string Row or control that gets a tag
+---@field expires string Last day that shows the tag, as YYYY-MM-DD
+
+---@class WhatsNewRecord
+---@field opens integer Panel opens that showed the tag
+---@field done boolean
 
 ---@type WhatsNewEntry[]
 local staticEntries = {}
@@ -24,7 +29,6 @@ local providers = {}
 
 local unseenItems = {} -- key -> true
 local unseenPages = {} -- pageId -> true
-local pending = false
 
 ---Register a static what's-new entry.
 ---@param entry WhatsNewEntry
@@ -32,119 +36,199 @@ function WhatsNew.Register(entry)
     staticEntries[#staticEntries + 1] = entry
 end
 
----Register a source of entries. Refresh calls the function each time, for data
----that is not final at load time.
+---Register a source of entries, for data that is not final at load time.
+---@param fn fun(): WhatsNewEntry[]?
 function WhatsNew.RegisterProvider(fn)
     providers[#providers + 1] = fn
 end
 
+---Visits each id once, because the members of a buff group share one entry.
+---@param fn fun(entry: WhatsNewEntry, id: string)
 local function ForEachEntry(fn)
+    local visited = {}
+    local function visit(entry)
+        local id = entry.pageId .. "/" .. (entry.key or "")
+        if not visited[id] then
+            visited[id] = true
+            fn(entry, id)
+        end
+    end
     for _, entry in ipairs(staticEntries) do
-        fn(entry)
+        visit(entry)
     end
     for _, provider in ipairs(providers) do
         local list = provider()
         if list then
             for _, entry in ipairs(list) do
-                fn(entry)
+                visit(entry)
             end
         end
     end
 end
 
--- Recomputes the session snapshot from the persisted seen-set.
-function WhatsNew.Refresh()
+---@return table<string, WhatsNewRecord>
+local function Records()
+    local g = BR.aceDB.global
+    g.whatsNew = g.whatsNew or {}
+    return g.whatsNew
+end
+
+---@param records table<string, WhatsNewRecord>
+---@param id string
+---@return WhatsNewRecord
+local function GetRecord(records, id)
+    local record = records[id]
+    if not record then
+        record = { opens = 0, done = false }
+        records[id] = record
+    end
+    return record
+end
+
+---@alias WhatsNewState "new"|"done"|"expired"
+
+---@return string today YYYY-MM-DD
+local function Today()
+    return date("%Y-%m-%d") --[[@as string]]
+end
+
+---@param entry WhatsNewEntry
+---@param record WhatsNewRecord
+---@param today string YYYY-MM-DD, which compares as a string
+---@return WhatsNewState
+local function GetState(entry, record, today)
+    if today > entry.expires then
+        return "expired"
+    end
+    if record.done or record.opens >= MAX_OPENS then
+        return "done"
+    end
+    return "new"
+end
+
+---Starts the record of each entry and drops the records of removed entries. Call it
+---after every provider has its data.
+---@param isFirstInstall boolean Nothing is new to a new user, so every entry starts done.
+function WhatsNew.Initialize(isFirstInstall)
+    local records = Records()
+    local current = {}
+    ForEachEntry(function(_, id)
+        current[id] = true
+        local record = GetRecord(records, id)
+        if isFirstInstall then
+            record.done = true
+        end
+    end)
+    for id in pairs(records) do
+        if not current[id] then
+            records[id] = nil
+        end
+    end
+end
+
+---Takes the snapshot of the active entries for one panel open, and counts the open
+---for each of them. Tags read the snapshot until the next open.
+function WhatsNew.BeginSession()
     wipe(unseenItems)
     wipe(unseenPages)
-    pending = false
-    local seen = BR.aceDB and BR.aceDB.global and BR.aceDB.global.seenVersions or {}
-    ForEachEntry(function(entry)
-        if not seen[entry.cohort] then
+    local records = Records()
+    local today = Today()
+    ForEachEntry(function(entry, id)
+        local record = GetRecord(records, id)
+        if GetState(entry, record, today) == "new" then
+            record.opens = record.opens + 1
             if entry.key then
                 unseenItems[entry.key] = true
             end
-            if entry.pageId then
-                unseenPages[entry.pageId] = true
-            end
-            pending = true
+            unseenPages[entry.pageId] = true
         end
     end)
 end
 
+---Clears the entries of a page that the user opens. The sidebar tag hides at once.
+---The tags on the page stay until the next open, so the user can still find them.
+---@param pageId string
+function WhatsNew.VisitPage(pageId)
+    if not unseenPages[pageId] then
+        return
+    end
+    unseenPages[pageId] = nil
+    local records = Records()
+    ForEachEntry(function(entry, id)
+        if entry.pageId == pageId then
+            GetRecord(records, id).done = true
+        end
+    end)
+end
+
+---@param key string
+---@return boolean
 function WhatsNew.IsItemNew(key)
     return unseenItems[key] == true
 end
 
-function WhatsNew.IsPageNew(pageId)
-    return unseenPages[pageId] == true
-end
-
----True if any page in the given sidebar group is new.
-function WhatsNew.IsGroupNew(group)
-    for _, pageId in ipairs(group.pages) do
-        if unseenPages[pageId] then
-            return true
-        end
-    end
-    return false
-end
-
-local DOT_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\dot.tga"
-
----A dot after the text of `label`, shown while `key` is new. The panel OnShow
----re-evaluates it, so the dot goes away at the open after MarkSeen.
----@param label any FontString
----@param key string
----@return Texture
-function WhatsNew.AttachDot(label, key)
-    local dot = label:GetParent():CreateTexture(nil, "OVERLAY")
-    dot:SetTexture(DOT_TEXTURE)
-    dot:SetVertexColor(0.88, 0.42, 0.40)
-    dot:SetSize(10, 10)
-    -- From the text end, not the region edge: a fixed-width label column is
-    -- wider than its text.
-    dot:SetPoint("LEFT", label, "LEFT", label:GetStringWidth() + 4, 0)
+---@param parent table
+---@param isNew fun(): boolean
+---@return Frame tag
+local function CreateTag(parent, isNew)
+    local tag = BR.Components.NewTag(parent)
     local function refresh()
-        dot:SetShown(unseenItems[key] == true)
+        tag:SetShown(isNew())
     end
     refresh()
     table.insert(BR.RefreshableComponents, { Refresh = refresh })
-    return dot
+    return tag
 end
 
-function WhatsNew.HasPending()
-    return pending
-end
-
--- Acknowledge every cohort that the sources report now. The write to the
--- persisted set stops the dots at the next open. The session snapshot stays
--- intact, so a dot that the user sees now stays.
-function WhatsNew.MarkSeen()
-    if not (BR.aceDB and BR.aceDB.global) then
-        return
-    end
-    local g = BR.aceDB.global
-    g.seenVersions = g.seenVersions or {}
-    ForEachEntry(function(entry)
-        g.seenVersions[entry.cohort] = true
+---A "NEW" tag after the text of `label`, shown while `key` is new.
+---@param label any FontString
+---@param key string
+---@return Frame tag
+function WhatsNew.AttachTag(label, key)
+    local tag = CreateTag(label:GetParent(), function()
+        return unseenItems[key] == true
     end)
-    pending = false
+    -- From the text end, not the region edge: a fixed-width label column is
+    -- wider than its text.
+    tag:SetPoint("LEFT", label, "LEFT", label:GetStringWidth(), 0)
+    return tag
 end
 
--- For /br shownew. Cohort labels stay in the data, so a clear of the whole seen-set
--- brings back every cohort. Unsee removes one cohort only.
-function WhatsNew.GetCohorts()
-    local counts = {}
-    ForEachEntry(function(entry)
-        counts[entry.cohort] = (counts[entry.cohort] or 0) + 1
+---A "NEW" tag at the right edge of a sidebar button, shown while `pageId` is new.
+---@param button table
+---@param pageId string
+---@return Frame tag
+function WhatsNew.AttachPageTag(button, pageId)
+    local tag = CreateTag(button, function()
+        return unseenPages[pageId] == true
     end)
-    return counts
+    tag:SetPoint("RIGHT")
+    return tag
 end
 
-function WhatsNew.Unsee(cohort)
-    local g = BR.aceDB and BR.aceDB.global
-    if g and g.seenVersions then
-        g.seenVersions[cohort] = nil
-    end
-    WhatsNew.Refresh()
+---Restarts one entry, or every entry when `id` is nil. An expired entry stays hidden.
+---@param id? string
+---@return boolean found
+function WhatsNew.Reset(id)
+    local records = Records()
+    local found = false
+    ForEachEntry(function(_, entryId)
+        if id == nil or id == entryId then
+            records[entryId] = nil
+            GetRecord(records, entryId)
+            found = true
+        end
+    end)
+    return found
+end
+
+---@return table<string, WhatsNewState> states By entry id
+function WhatsNew.GetStates()
+    local states = {}
+    local records = Records()
+    local today = Today()
+    ForEachEntry(function(entry, id)
+        states[id] = GetState(entry, GetRecord(records, id), today)
+    end)
+    return states
 end

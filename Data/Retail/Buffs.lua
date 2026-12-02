@@ -1126,7 +1126,6 @@ local BUFF_TABLES = {
             itemID = { 113509 }, -- Conjured Mana Bun
             key = "mageFood",
             defaultEnabled = false,
-            addedIn = "6.3.0",
             name = L["Buff.MageFood"],
             casterClass = "MAGE",
             overlayText = L["Overlay.NoMageFood"],
@@ -1233,7 +1232,6 @@ local BUFF_TABLES = {
             spellID = 190336, -- Conjure Refreshment
             castSpellID = 190336,
             key = "refreshmentTable",
-            addedIn = "6.3.0",
             name = L["Buff.RefreshmentTable"],
             class = "MAGE",
             overlayText = L["Overlay.DropTable"],
@@ -1271,7 +1269,6 @@ local BUFF_TABLES = {
         {
             key = "repairGear",
             defaultEnabled = false,
-            addedIn = "6.3.0",
             name = L["Buff.RepairGear"],
             icons = { textures = { 1405803 } },
             overlayText = L["Overlay.Repair"],

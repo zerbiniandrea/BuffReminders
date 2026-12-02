@@ -1454,7 +1454,4 @@ BR.Options.Pages.combatBuffs = {
     Build = BuildCombatBuffs,
 }
 
--- 6.4.0 marks the page, 6.7.0 the entries of the player. Nothing here fills late, so no provider is needed.
-BR.Options.WhatsNew.Register({ cohort = "6.4.0", pageId = "externals" })
-BR.Options.WhatsNew.Register({ cohort = "6.7.0", pageId = "externals" })
-BR.Options.WhatsNew.Register({ cohort = "7.3.0", pageId = "combatBuffs" })
+BR.Options.WhatsNew.Register({ pageId = "combatBuffs", expires = "2027-01-13" })

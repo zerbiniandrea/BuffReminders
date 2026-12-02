@@ -54,12 +54,7 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
     end
     BR.UserBuffs.RebuildLoadout()
 
-    -- A fresh install acknowledges every current what's-new cohort, because
-    -- nothing is new to a new user. An upgrade starts with an empty set, so the
-    -- additions of this release light up.
-    if isFirstInstall then
-        BR.Options.WhatsNew.MarkSeen()
-    end
+    BR.Options.WhatsNew.Initialize(isFirstInstall)
 
     -- The glow registry reads the profile and the custom-buff array, so it must build after both.
     BR.GameContext.RebuildGlowRegistry()
@@ -148,8 +143,9 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
         if isFirstInstall then
             print("|cff00ccffBuffReminders:|r " .. L["Display.LoginFirstInstall"])
         end
-        -- Dead key: no notice reads it.
+        -- Dead keys: nothing reads them.
         glob.snoozeNoticeShown = nil
+        glob.seenVersions = nil
         -- A change notice shows once per account. A nil text skips it on this client.
         local notices = {
             { flag = "casterNameNoticeShown", text = L["Display.LoginCasterName"] },
