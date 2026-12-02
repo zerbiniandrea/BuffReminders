@@ -12,7 +12,7 @@ local Spec = BR.Spec
 
 ---@alias BuffTrackingMode "all"|"my_buffs"|"personal"|"self_only"|"smart"
 
----@class ExternalsSettings
+---@class TrackerSettings
 ---@field useCustomAppearance boolean False = the appearance keys inherit from the global `defaults`
 ---@field position CategoryPosition
 ---@field anchorFrame? string Frame name; nil = screen placement, as for the categories
@@ -33,9 +33,47 @@ local Spec = BR.Spec
 ---@field casterNameOffsetX number
 ---@field casterNameOffsetY number
 ---@field entries table<string, true> Tracked keys. Empty = the display is off
----@field sound? string nil = no sound. BR.Sounds owns the value format
----@field sounds table<string, string> Per-entry override: nil inherits `sound`
 ---@field custom table<string, ExternalCustomEntry> The player's own entries, keyed like the curated ones
+---@field sounds? table<string, string> Per-entry sound override: nil inherits `sound`. Absent in a scope without sounds
+
+---@class ExternalsSettings: TrackerSettings
+---@field sound? string nil = no sound. BR.Sounds owns the value format
+---@field sounds table<string, string>
+
+---The defaults of one aura tracker scope.
+---@param y number Vertical offset from the screen center
+---@param extra? table Keys only this scope has
+---@return table
+local function NewTrackerDefaults(y, extra)
+    local settings = {
+        -- Countdown size and direction have no `defaults` counterpart, so they
+        -- always come from this table, even while the appearance inherits.
+        useCustomAppearance = false,
+        position = { point = "CENTER", x = 0, y = y },
+        iconSize = 40,
+        iconZoom = 0,
+        borderSize = 2,
+        iconAlpha = 1,
+        spacing = 4,
+        durationSize = 16,
+        showSwipe = true,
+        growDirection = "RIGHT",
+        -- The game draws the tooltip, so it names the aura the addon cannot read.
+        -- Off by default, so the icons do not catch the mouse.
+        showTooltips = false,
+        showCasterName = false,
+        casterNameSize = 12,
+        casterNamePosition = "BOTTOM",
+        casterNameOffsetX = 0,
+        casterNameOffsetY = 0,
+        entries = {},
+        custom = {},
+    }
+    for key, value in pairs(extra or {}) do
+        settings[key] = value
+    end
+    return settings
+end
 
 ---@class BRProfile
 ---@field dbVersion? integer
@@ -67,6 +105,7 @@ local Spec = BR.Spec
 ---@field roguePoisonPreferences table
 ---@field minimap table
 ---@field externals ExternalsSettings
+---@field combatBuffs TrackerSettings
 ---@field defaults DefaultSettings
 ---@field categoryVisibility CategoryVisibility
 ---@field categorySettings AllCategorySettings
@@ -128,33 +167,11 @@ BR.defaults = {
 
     -- Externals: a display of present auras, the inverse of the reminder pipeline. The
     -- game renders it through an AuraContainer, so it shows auras that the addon cannot read.
-    externals = {
-        -- Countdown size and direction have no `defaults` counterpart, so they
-        -- always come from this table, even while the appearance inherits.
-        useCustomAppearance = false,
-        position = { point = "CENTER", x = 0, y = -180 },
-        iconSize = 40,
-        iconZoom = 0,
-        borderSize = 2,
-        iconAlpha = 1,
-        spacing = 4,
-        durationSize = 16,
-        showSwipe = true,
-        growDirection = "RIGHT",
-        -- The game draws the tooltip, so it names the aura the addon cannot read.
-        -- Off by default, so the icons do not catch the mouse.
-        showTooltips = false,
-        showCasterName = false,
-        casterNameSize = 12,
-        casterNamePosition = "BOTTOM",
-        casterNameOffsetX = 0,
-        casterNameOffsetY = 0,
-        entries = {},
-        -- The engine plays the sound when the aura lands, because no Lua code can
-        -- see that happen. The no-sound sentinel in `sounds` silences one entry.
-        sounds = {},
-        custom = {},
-    },
+    -- The engine plays the sound when the aura lands, because no Lua code can see that
+    -- happen. The no-sound sentinel in `sounds` silences one entry.
+    externals = NewTrackerDefaults(-180, { sounds = {} }),
+
+    combatBuffs = NewTrackerDefaults(-240),
 
     -- Global defaults. A category inherits them unless it overrides them.
     ---@type DefaultSettings

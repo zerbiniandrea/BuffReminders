@@ -245,8 +245,8 @@ function BR.Profiles.RefreshAfterProfileChange()
     registry:TriggerEvent("VisualsRefresh")
     registry:TriggerEvent("LayoutRefresh")
     registry:TriggerEvent("DisplayRefresh")
-    -- The externals handle VisualsRefresh only for fonts, and their other settings are per profile.
-    registry:TriggerEvent("ExternalsRefresh")
+    -- The aura trackers handle VisualsRefresh only for fonts, and their other settings are per profile.
+    registry:TriggerEvent("AuraTrackersRefresh")
 
     -- The remembered items and the legacy filter can differ between profiles.
     BR.GameContext.Invalidate("consumables")
@@ -284,7 +284,7 @@ eventFrame:SetScript("OnEvent", function(_, event)
         C_Timer.After(0, function()
             if ApplyPendingTextScale() then
                 BR.CallbackRegistry:TriggerEvent("VisualsRefresh")
-                BR.CallbackRegistry:TriggerEvent("ExternalsRefresh")
+                BR.CallbackRegistry:TriggerEvent("AuraTrackersRefresh")
             end
         end)
         return

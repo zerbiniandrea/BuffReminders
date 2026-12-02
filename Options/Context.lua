@@ -81,8 +81,8 @@ BR.Options.Groups = {
     {
         id = "buffs",
         titleKey = "Sidebar.Buffs",
-        -- Externals goes last, because it tracks buffs that the player receives, not missing buffs.
-        pages = { "allBuffs", "custom", "loadout", "externals" },
+        -- The aura trackers go last, because they show buffs that are present, not missing buffs.
+        pages = { "allBuffs", "custom", "loadout", "externals", "combatBuffs" },
     },
     {
         id = "appearance",

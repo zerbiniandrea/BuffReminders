@@ -41,7 +41,11 @@ local TRIGGER_ADDED = Enum.UnitAuraSoundTrigger and Enum.UnitAuraSoundTrigger.Ad
 local CHANNEL = "Master"
 
 local Settings = BR.GetExternalSettings
-local Entries = BR.GetExternalEntries
+
+local function Entries()
+    return BR.GetTrackerEntries("externals")
+end
+
 local EntrySound = BR.GetExternalEntrySound
 
 ---@class AuraSoundRegistration
@@ -208,8 +212,4 @@ watcher:SetScript("OnEvent", function(_, event, _, state)
     Reconcile()
 end)
 
-BR.CallbackRegistry:RegisterCallback("ExternalsRefresh", Reconcile)
-
-BR.AuraSounds = {
-    Reconcile = Reconcile,
-}
+BR.CallbackRegistry:RegisterCallback("AuraTrackersRefresh", Reconcile)

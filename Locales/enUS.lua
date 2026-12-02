@@ -435,6 +435,10 @@ english["Sidebar.Display"] = "Display"
 english["Sidebar.Alerts"] = "Alerts"
 -- Externals (present-based display)
 english["Externals.Title"] = "External Buffs"
+english["CombatBuffs.Title"] = "Combat Buffs"
+english["CombatBuffs.Note"] =
+    "These buffs show only in combat. Use the row for a buff that you want to see in a fight, or for one that you must not keep in a fight."
+english["CombatBuffs.NoneTracked"] = "Track at least one buff on the Buffs > Combat Buffs page first."
 english["Externals.NoneTracked"] = "Track at least one buff on the Buffs > External Buffs page first."
 english["Externals.Sound"] = "Sound alert"
 english["Externals.Sound.Tooltip"] =

@@ -7,14 +7,15 @@ if BR.CLIENT ~= BR.ClientType.Retail then
 end
 
 -- ============================================================================
--- BUFF PAGE SECTION: Externals Appearance
+-- BUFF PAGE SECTION: Tracker Appearance
 -- ============================================================================
--- The whole body of the Externals tab. Externals have no categorySettings entry and no
--- reminder entries, so this section stands alone, in the section order of the template.
+-- The whole body of the tab of one aura tracker scope, which `ctx.scope` names. A tracker
+-- has no categorySettings entry and no reminder entries, so this section stands alone,
+-- in the section order of the template.
 -- Blizzard controls the visibility, click to cast is impossible on a forbidden button,
 -- and the container flow layout grows in four directions only, with no center.
 -- An Override checkbox gates the icon keys. While it is off, they inherit the global
--- defaults through BR.GetExternalSetting. Direction, text and tooltips have no
+-- defaults through BR.GetTrackerSetting. Direction, text and tooltips have no
 -- `defaults` counterpart, so they ignore the override.
 -- The section owns the height of the tab frame.
 
@@ -27,33 +28,48 @@ local LayoutSectionNote = Helpers.LayoutSectionNote
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
--- Keys copied into the externals table when the override turns on.
+-- Keys copied into the scope table when the override turns on.
 local SNAPSHOT_KEYS = { "iconSize", "iconWidth", "iconZoom", "borderSize", "iconAlpha", "spacing" }
 
 -- Room after the caster name label for the what's-new dot.
 local DOT_ROOM = 14
 
-local Settings = BR.GetExternalSettings
-local Setting = BR.GetExternalSetting
-local IsEnabled = BR.AreExternalsEnabled
+local NONE_TRACKED = {
+    externals = L["Externals.NoneTracked"],
+    combatBuffs = L["CombatBuffs.NoneTracked"],
+}
 
-local function IsOverriding()
-    return Settings().useCustomAppearance == true
+---The reads and paths of one tracker scope, shared by the builders of its tab.
+---@param scope AuraTrackerScope
+local function NewModel(scope)
+    local m = { scope = scope, noneTracked = NONE_TRACKED[scope] }
+    function m.Setting(key)
+        return BR.GetTrackerSetting(scope, key)
+    end
+    function m.IsEnabled()
+        return BR.IsTrackerEnabled(scope)
+    end
+    function m.IsOverriding()
+        return BR.GetTrackerSettings(scope).useCustomAppearance == true
+    end
+    function m.InheritedEnabled()
+        return m.IsEnabled() and m.IsOverriding()
+    end
+    function m.IsInheriting()
+        return not m.IsOverriding()
+    end
+    function m.IsCasterNameShown()
+        return m.Setting("showCasterName") == true
+    end
+    ---@param key string
+    ---@return string
+    function m.Path(key)
+        return scope .. "." .. key
+    end
+    return m
 end
 
-local function InheritedEnabled()
-    return IsEnabled() and IsOverriding()
-end
-
-local function IsInheriting()
-    return not IsOverriding()
-end
-
-local function IsCasterNameShown()
-    return Setting("showCasterName") == true
-end
-
-local function BuildLayout(parent, layout)
+local function BuildLayout(parent, layout, m)
     LayoutSectionHeader(layout, parent, L["Options.Layout"])
     LayoutSectionNote(layout, parent, L["Externals.AppearanceNote"])
 
@@ -65,47 +81,47 @@ local function BuildLayout(parent, layout)
             { label = L["Direction.Up"], value = "UP" },
             { label = L["Direction.Down"], value = "DOWN" },
         },
-        enabled = IsEnabled,
-        disabledReason = L["Externals.NoneTracked"],
+        enabled = m.IsEnabled,
+        disabledReason = m.noneTracked,
         get = function()
-            return Setting("growDirection") or "RIGHT"
+            return m.Setting("growDirection")
         end,
         onChange = function(dir)
-            BR.Config.Set("externals.growDirection", dir)
+            BR.Config.Set(m.Path("growDirection"), dir)
         end,
     })
     layout:Add(dirHolder, nil, COMPONENT_GAP)
 end
 
-local function BuildAppearance(parent, layout)
+local function BuildAppearance(parent, layout, m)
     LayoutSectionHeader(layout, parent, L["Options.Appearance"])
 
     Helpers.AddOverrideRow(parent, layout, {
-        get = IsOverriding,
+        get = m.IsOverriding,
         desc = L["Options.Override.Externals.Desc"],
         defaultsLink = true,
-        enabled = IsEnabled,
-        disabledReason = L["Externals.NoneTracked"],
+        enabled = m.IsEnabled,
+        disabledReason = m.noneTracked,
         onChange = function(checked)
             if checked then
                 -- Snapshot the effective values before the flag flips, so the
                 -- display does not jump. The category nil-fill pattern does not
-                -- work here: the externals keys are always seeded, so a stored
+                -- work here: the tracker keys are always seeded, so a stored
                 -- value is not proof of a deliberate customization.
                 local snapshot = {}
                 for _, key in ipairs(SNAPSHOT_KEYS) do
-                    snapshot[key] = Setting(key)
+                    snapshot[key] = m.Setting(key)
                 end
-                BR.Config.Set("externals.iconWidth", snapshot.iconWidth) -- nil = square
+                BR.Config.Set(m.Path("iconWidth"), snapshot.iconWidth) -- nil = square
                 BR.Config.SetMulti({
-                    ["externals.iconSize"] = snapshot.iconSize or 40,
-                    ["externals.iconZoom"] = snapshot.iconZoom or 0,
-                    ["externals.borderSize"] = snapshot.borderSize or 2,
-                    ["externals.iconAlpha"] = snapshot.iconAlpha or 1,
-                    ["externals.spacing"] = snapshot.spacing or 4,
+                    [m.Path("iconSize")] = snapshot.iconSize,
+                    [m.Path("iconZoom")] = snapshot.iconZoom,
+                    [m.Path("borderSize")] = snapshot.borderSize,
+                    [m.Path("iconAlpha")] = snapshot.iconAlpha,
+                    [m.Path("spacing")] = snapshot.spacing,
                 })
             end
-            BR.Config.Set("externals.useCustomAppearance", checked)
+            BR.Config.Set(m.Path("useCustomAppearance"), checked)
             Components.RefreshAll()
         end,
     })
@@ -115,38 +131,38 @@ local function BuildAppearance(parent, layout)
     layout:Add(gridFrame, 0)
     local grid = Components.AppearanceGrid(gridFrame, {
         get = function(key, default)
-            local value = Setting(key)
+            local value = m.Setting(key)
             if value == nil then
                 return default
             end
             return value
         end,
         set = function(key, value)
-            BR.Config.Set("externals." .. key, value)
+            BR.Config.Set(m.Path(key), value)
         end,
         setMulti = function(changes)
             local prefixed = {}
             for k, v in pairs(changes) do
-                prefixed["externals." .. k] = v
+                prefixed[m.Path(k)] = v
             end
             BR.Config.SetMulti(prefixed)
         end,
         isLinked = function()
-            return Setting("iconWidth") == nil
+            return m.Setting("iconWidth") == nil
         end,
         onLink = function()
-            BR.Config.Set("externals.iconWidth", nil)
+            BR.Config.Set(m.Path("iconWidth"), nil)
             Components.RefreshAll()
         end,
         onUnlink = function()
-            BR.Config.Set("externals.iconWidth", Setting("iconSize") or 40)
+            BR.Config.Set(m.Path("iconWidth"), m.Setting("iconSize"))
             Components.RefreshAll()
         end,
-        enabled = InheritedEnabled,
-        inherited = IsInheriting,
+        enabled = m.InheritedEnabled,
+        inherited = m.IsInheriting,
         disabledReason = function()
-            if not IsEnabled() then
-                return L["Externals.NoneTracked"]
+            if not m.IsEnabled() then
+                return m.noneTracked
             end
             return L["DisabledReason.OverrideSection"]
         end,
@@ -157,7 +173,7 @@ local function BuildAppearance(parent, layout)
     layout:Space(grid.height)
 end
 
-local function BuildOverlays(parent, layout)
+local function BuildOverlays(parent, layout, m)
     LayoutSectionHeader(layout, parent, L["Options.TextOverlays"])
 
     local labelWidth = Components.MeasureSharedLabelWidth({
@@ -168,17 +184,17 @@ local function BuildOverlays(parent, layout)
     local _, _, countdownLast = Helpers.LayoutTextRow(layout, parent, {
         label = L["Externals.Countdown"],
         labelWidth = labelWidth,
-        enabled = IsEnabled,
-        disabledReason = L["Externals.NoneTracked"],
+        enabled = m.IsEnabled,
+        disabledReason = m.noneTracked,
         size = {
             min = 8,
             max = 32,
             suffix = "px",
             get = function()
-                return Setting("durationSize") or 16
+                return m.Setting("durationSize")
             end,
             set = function(value)
-                BR.Config.Set("externals.durationSize", value)
+                BR.Config.Set(m.Path("durationSize"), value)
             end,
         },
     })
@@ -196,18 +212,18 @@ local function BuildOverlays(parent, layout)
                 { label = L["Options.SubIconSide.Right"], value = "RIGHT" },
             },
             get = function()
-                if not IsCasterNameShown() then
+                if not m.IsCasterNameShown() then
                     return "OFF"
                 end
-                return Setting("casterNamePosition") or "BOTTOM"
+                return m.Setting("casterNamePosition")
             end,
             set = function(value)
                 if value == "OFF" then
-                    BR.Config.Set("externals.showCasterName", false)
+                    BR.Config.Set(m.Path("showCasterName"), false)
                 else
                     BR.Config.SetMulti({
-                        ["externals.showCasterName"] = true,
-                        ["externals.casterNamePosition"] = value,
+                        [m.Path("showCasterName")] = true,
+                        [m.Path("casterNamePosition")] = value,
                     })
                 end
                 Components.RefreshAll()
@@ -215,69 +231,71 @@ local function BuildOverlays(parent, layout)
         },
         tooltip = { title = L["Externals.CasterName"], desc = L["Externals.CasterName.Desc"] },
         isOff = function()
-            return not IsCasterNameShown()
+            return not m.IsCasterNameShown()
         end,
-        enabled = IsEnabled,
-        disabledReason = L["Externals.NoneTracked"],
+        enabled = m.IsEnabled,
+        disabledReason = m.noneTracked,
         size = {
             min = 6,
             max = 40,
             suffix = "px",
             get = function()
-                return Setting("casterNameSize") or 12
+                return m.Setting("casterNameSize")
             end,
             set = function(value)
-                BR.Config.Set("externals.casterNameSize", value)
+                BR.Config.Set(m.Path("casterNameSize"), value)
             end,
         },
         offsets = {
             min = -50,
             max = 50,
             getX = function()
-                return Setting("casterNameOffsetX") or 0
+                return m.Setting("casterNameOffsetX")
             end,
             setX = function(value)
-                BR.Config.Set("externals.casterNameOffsetX", value)
+                BR.Config.Set(m.Path("casterNameOffsetX"), value)
             end,
             getY = function()
-                return Setting("casterNameOffsetY") or 0
+                return m.Setting("casterNameOffsetY")
             end,
             setY = function(value)
-                BR.Config.Set("externals.casterNameOffsetY", value)
+                BR.Config.Set(m.Path("casterNameOffsetY"), value)
             end,
         },
     })
-    BR.Options.WhatsNew.AttachDot(sideHolder.label, "externals.casterName")
+    if m.scope == "externals" then
+        BR.Options.WhatsNew.AttachDot(sideHolder.label, "externals.casterName")
+    end
 
     -- The swipe belongs to the countdown, so it shares the countdown row.
     local swipeHolder = Components.Checkbox(parent, {
         label = L["Externals.ShowSwipe"],
         tooltip = { title = L["Externals.ShowSwipe"], desc = L["Externals.ShowSwipe.Desc"] },
-        enabled = IsEnabled,
-        disabledReason = L["Externals.NoneTracked"],
+        enabled = m.IsEnabled,
+        disabledReason = m.noneTracked,
         get = function()
-            return Setting("showSwipe") ~= false
+            return m.Setting("showSwipe") ~= false
         end,
         onChange = function(checked)
-            BR.Config.Set("externals.showSwipe", checked)
+            BR.Config.Set(m.Path("showSwipe"), checked)
         end,
     })
     swipeHolder:SetPoint("LEFT", countdownLast, "RIGHT", 14, 0)
 end
 
-local function BuildInteraction(parent, layout)
+local function BuildInteraction(parent, layout, m)
     LayoutSectionHeader(layout, parent, L["Options.Interaction"])
 
     local tooltipHolder = Components.Checkbox(parent, {
         label = L["Externals.ShowTooltips"],
         tooltip = { title = L["Externals.ShowTooltips"], desc = L["Externals.ShowTooltips.Desc"] },
-        enabled = IsEnabled,
-        disabledReason = L["Externals.NoneTracked"],
+        enabled = m.IsEnabled,
+        disabledReason = m.noneTracked,
         get = function()
-            return Setting("showTooltips") == true
+            return m.Setting("showTooltips") == true
         end,
         onChange = function(checked)
-            BR.Config.Set("externals.showTooltips", checked)
+            BR.Config.Set(m.Path("showTooltips"), checked)
         end,
     })
     layout:Add(tooltipHolder, nil, COMPONENT_GAP)
@@ -285,11 +303,12 @@ end
 
 local function Build(ctx, layout)
     local parent = ctx.content
+    local m = NewModel(ctx.scope)
 
-    BuildLayout(parent, layout)
-    BuildAppearance(parent, layout)
-    BuildOverlays(parent, layout)
-    BuildInteraction(parent, layout)
+    BuildLayout(parent, layout, m)
+    BuildAppearance(parent, layout, m)
+    BuildOverlays(parent, layout, m)
+    BuildInteraction(parent, layout, m)
 
     parent:SetHeight(math.abs(layout:GetY()) + (ctx.appearancePadding or 30))
     if ctx.onAppearanceResize then
@@ -297,6 +316,6 @@ local function Build(ctx, layout)
     end
 end
 
-BR.Options.BuffSections.ExternalsAppearance = Build
+BR.Options.BuffSections.TrackerAppearance = Build
 
 BR.Options.WhatsNew.Register({ cohort = "6.10.0", pageId = "categories", key = "externals.casterName" })

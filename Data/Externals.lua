@@ -2,10 +2,10 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- The external defensives and buffs that the aura tracker shows, and the
--- accessors of that feature. Loads before Display and Options, so both can alias the
--- accessors at file scope. Consumers walk BR.GetExternalEntries, never BR.EXTERNALS,
--- because only the accessor adds the player's own entries.
+-- The scopes of the aura trackers, the curated externals, and the accessors of each
+-- scope: settings, entries, labels and sounds. Loads before Display and Options, so both
+-- can alias the accessors at file scope. Consumers walk BR.GetTrackerEntries, never
+-- BR.EXTERNALS, because only the accessor adds the player's own entries.
 --
 -- Every entry is a helpful aura on the player, because the client permits a spell ID
 -- filter only for helpful buffs on assistable units. A harmful aura cannot be tracked.
@@ -131,25 +131,50 @@ BR.EXTERNALS = {
     { key = "prescience", section = "augmentation", spellIDs = { 410089 }, defaultSound = false }, -- Evoker
 }
 
----The live externals settings table, or the defaults before the profile loads. Every
+---A tracker display and the profile table that holds its settings.
+---@alias AuraTrackerScope "externals"|"combatBuffs"
+
+---@class AuraTrackerScopeInfo
+---@field curated ExternalEntry[] The entries the addon ships for the scope
+---@field sounds boolean The entries play a sound when their aura lands
+
+---In display order.
+---@type AuraTrackerScope[]
+BR.AURA_TRACKER_SCOPE_ORDER = { "externals", "combatBuffs" }
+
+---@type table<AuraTrackerScope, AuraTrackerScopeInfo>
+BR.AURA_TRACKER_SCOPES = {
+    externals = { curated = BR.EXTERNALS, sounds = true },
+    combatBuffs = { curated = {}, sounds = false },
+}
+
+---The live settings table of a scope, or the defaults before the profile loads. Every
 ---consumer reads it here, so the engine and the options pages share one fallback.
----@return table
-function BR.GetExternalSettings()
-    return BR.profile and BR.profile.externals or BR.defaults.externals
+---@param scope AuraTrackerScope
+---@return TrackerSettings
+function BR.GetTrackerSettings(scope)
+    return BR.profile and BR.profile[scope] or BR.defaults[scope]
 end
 
----True while the player tracks at least one external. The entry set is the
+---The settings of the externals scope, the only scope with sounds.
+---@return ExternalsSettings
+function BR.GetExternalSettings()
+    return BR.GetTrackerSettings("externals") --[[@as ExternalsSettings]]
+end
+
+---True while the player tracks at least one entry of the scope. The entry set is the
 ---switch: nothing ticked means nothing to draw and nothing to play.
+---@param scope AuraTrackerScope
 ---@return boolean
-function BR.AreExternalsEnabled()
-    local entries = BR.GetExternalSettings().entries
+function BR.IsTrackerEnabled(scope)
+    local entries = BR.GetTrackerSettings(scope).entries
     return entries ~= nil and next(entries) ~= nil
 end
 
 local tconcat = table.concat
 
--- Appearance keys that follow the global `defaults` table while
--- externals.useCustomAppearance is off. durationSize and growDirection are
+-- Appearance keys that follow the global `defaults` table while the
+-- useCustomAppearance of the scope is off. durationSize and growDirection are
 -- absent on purpose: `defaults` has no countdown text, and its growDirection
 -- allows CENTER, which the flow layout has no value for.
 local INHERITED_KEYS = {
@@ -161,18 +186,19 @@ local INHERITED_KEYS = {
     spacing = true,
 }
 
----Effective value for one externals setting, with inheritance from the global
----defaults. The externals counterpart of BR.Config.GetCategorySetting.
+---Effective value for one setting of a scope, with inheritance from the global
+---defaults. The tracker counterpart of BR.Config.GetCategorySetting.
+---@param scope AuraTrackerScope
 ---@param key string
 ---@return any
-function BR.GetExternalSetting(key)
-    local settings = BR.GetExternalSettings()
+function BR.GetTrackerSetting(scope, key)
+    local settings = BR.GetTrackerSettings(scope)
     if not INHERITED_KEYS[key] or settings.useCustomAppearance then
         return settings[key]
     end
     local defaults = BR.profile and BR.profile.defaults or BR.defaults.defaults
     if key == "spacing" then
-        -- A negative gap overlaps reminder icons. The externals container gets no overlap.
+        -- A negative gap overlaps reminder icons. A tracker container gets no overlap.
         return math.max(0, defaults.spacing or 0)
     end
     return defaults[key]
@@ -204,7 +230,7 @@ function BR.IsExternalSoundOverridden(key)
     return sounds ~= nil and sounds[key] ~= nil
 end
 
----@param entry ExternalEntry
+---@param entry ExternalEntry|ExternalCustomEntry
 ---@return string
 function BR.GetExternalLabel(entry)
     if entry.name then
@@ -236,13 +262,15 @@ end
 local tsort = table.sort
 local type = type
 
----Every entry the addon knows: the curated list first, then the player's own,
+---Every entry of the scope: the curated list first, then the player's own,
 ---sorted by label.
+---@param scope AuraTrackerScope
 ---@return ExternalEntry[]
-function BR.GetExternalEntries()
-    local custom = BR.GetExternalSettings().custom
+function BR.GetTrackerEntries(scope)
+    local curated = BR.AURA_TRACKER_SCOPES[scope].curated
+    local custom = BR.GetTrackerSettings(scope).custom
     if not custom or next(custom) == nil then
-        return BR.EXTERNALS
+        return curated
     end
 
     local own = {}
@@ -264,7 +292,7 @@ function BR.GetExternalEntries()
     end)
 
     local merged = {}
-    for _, entry in ipairs(BR.EXTERNALS) do
+    for _, entry in ipairs(curated) do
         merged[#merged + 1] = entry
     end
     for _, entry in ipairs(own) do
@@ -282,12 +310,13 @@ function BR.NewExternalKey(spellID)
     return "ext_" .. spellID .. "_" .. time()
 end
 
----The first entry other than `exceptKey` that already lists this spell ID.
+---The first entry of the scope other than `exceptKey` that already lists this spell ID.
+---@param scope AuraTrackerScope
 ---@param spellID number
 ---@param exceptKey string?
 ---@return ExternalEntry?
-function BR.FindExternalBySpellID(spellID, exceptKey)
-    for _, entry in ipairs(BR.GetExternalEntries()) do
+function BR.FindTrackerEntryBySpellID(scope, spellID, exceptKey)
+    for _, entry in ipairs(BR.GetTrackerEntries(scope)) do
         if entry.key ~= exceptKey then
             for _, id in ipairs(entry.spellIDs) do
                 if id == spellID then
@@ -311,7 +340,7 @@ function BR.FindExternalSoundOwner(entry)
         return nil
     end
 
-    local all = BR.GetExternalEntries()
+    local all = BR.GetTrackerEntries("externals")
     local owner
     for _, id in ipairs(entry.spellIDs) do
         local claimant

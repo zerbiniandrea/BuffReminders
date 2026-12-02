@@ -149,7 +149,7 @@ Options\Pages\Buffs\Sections\ItemDisplay.lua
 Options\Pages\Buffs\Sections\Timing.lua
 Options\Pages\Buffs\Sections\Layout.lua
 Options\Pages\Buffs\Sections\CustomAppearance.lua
-Options\Pages\Buffs\Sections\ExternalsAppearance.lua
+Options\Pages\Buffs\Sections\TrackerAppearance.lua
 Options\Pages\Buffs\_BuffRow.lua
 Options\Pages\Buffs\_Template.lua
 Options\Pages\Buffs\AllBuffs.lua

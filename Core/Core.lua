@@ -342,7 +342,7 @@ CallbackRegistry:GenerateCallbackEvents({
     "LayoutRefresh", -- A layout setting changed: render the published state again, with no compute
     "FramesReparent", -- A split category changed
     "VisibilityRefresh", -- A visibility toggle changed
-    "ExternalsRefresh", -- The externals display needs a new setup
+    "AuraTrackersRefresh", -- An aura tracker display needs a new setup
     "CustomAnchorsChanged", -- The anchor-target list of the user gained or lost a name
     "ActiveConsumableChanged", -- The running consumable aura changed: (category, spellID)
     "RenderRequested", -- A change needs a compute, then a render: (urgent, reason?)
@@ -368,7 +368,7 @@ BR.Config.DebugMode = false
 -- ============================================================================
 -- Each valid setting maps to its refresh event, or to false for no automatic refresh.
 
----@alias RefreshEvent "DisplayRefresh"|"VisualsRefresh"|"LayoutRefresh"|"FramesReparent"|"VisibilityRefresh"|"ExternalsRefresh"|"CustomBuffsChanged"|"LoadoutRulesChanged"
+---@alias RefreshEvent "DisplayRefresh"|"VisualsRefresh"|"LayoutRefresh"|"FramesReparent"|"VisibilityRefresh"|"AuraTrackersRefresh"|"CustomBuffsChanged"|"LoadoutRulesChanged"
 
 -- Root-level settings (path = key directly)
 ---@type table<string, RefreshEvent|false>
@@ -645,8 +645,9 @@ local DynamicRoots = {
     customBuffs = "CustomBuffsChanged",
     groupCast = false,
     -- One event for the whole subtree: AuraButton styling is creation-window-only,
-    -- so every externals change takes the same reconfigure-or-defer path.
-    externals = "ExternalsRefresh",
+    -- so every tracker change takes the same reconfigure-or-defer path.
+    externals = "AuraTrackersRefresh",
+    combatBuffs = "AuraTrackersRefresh",
 }
 
 ---@param segments string[] Path segments

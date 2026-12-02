@@ -31,7 +31,8 @@ end
 --     cinematics and faction flips drop assistability, so the display hides itself
 --     for those windows.
 --
--- One AuraGroup holds every enabled spell ID. Blizzard packs the visible buttons:
+-- Each spec of SPECS gets its own container, mover and AuraGroup. One AuraGroup holds
+-- every enabled spell ID of its scope. Blizzard packs the visible buttons:
 -- with five buffs enabled and one active, the row shows one icon, not four gaps.
 
 local min = math.min
@@ -48,17 +49,14 @@ local Plain = BR.Secret.Plain
 local TEXCOORD_INSET = BR.TEXCOORD_INSET
 local GetAspectCropInsets = BR.GetAspectCropInsets
 
-local Settings = BR.GetExternalSettings
-local Entries = BR.GetExternalEntries
-local IsEnabled = BR.AreExternalsEnabled
+local GetSettings = BR.GetTrackerSettings
+local GetEntries = BR.GetTrackerEntries
+local IsScopeEnabled = BR.IsTrackerEnabled
 -- Appearance reads go through the resolver, which inherits from the global
--- defaults unless externals.useCustomAppearance is set.
-local Setting = BR.GetExternalSetting
+-- defaults unless the scope sets useCustomAppearance.
+local GetSetting = BR.GetTrackerSetting
 
 local GROUP_KEY = "externals"
--- Key this display answers to in the shared mover coordinate popup. It is not a
--- buff category, so it can never collide with one.
-local MOVER_KEY = "externals"
 -- Blizzard allocates aura frames in batches of 10. This caps how many can be
 -- visible at once, not how many can be enabled.
 local MAX_FRAMES = 20
@@ -68,49 +66,35 @@ local TEST_MODE_CAP = 3
 -- Matches the category movers' label size in Movers.lua.
 local MOVER_LABEL_SIZE = 11
 
-local anchorFrame, container
--- Regions the addon creates, per button. Weak keys: Blizzard owns the buttons' lifetime.
-local buttonRegions = setmetatable({}, { __mode = "k" })
--- Set when a reconfigure or restyle was denied, so the lift watcher retries.
-local applyPending = false
+---@class AuraTrackerSpec
+---@field scope AuraTrackerScope
+---@field frameName string Global name of the anchor frame
+---@field moverKey string Key in the shared mover coordinate popup. Must not equal a buff category key
+---@field title string
+---@field combatOnly boolean Shows only in combat, while the frames are unlocked, or in test mode
+
+---@type AuraTrackerSpec[]
+local SPECS = {
+    {
+        scope = "externals",
+        frameName = "BuffRemindersExternals",
+        moverKey = "externals",
+        title = L["Externals.Title"],
+        combatOnly = false,
+    },
+    {
+        scope = "combatBuffs",
+        frameName = "BuffRemindersCombatBuffs",
+        moverKey = "combatBuffs",
+        title = L["CombatBuffs.Title"],
+        combatOnly = true,
+    },
+}
+
 -- Test mode previews through the REAL container with no spell-ID filter, so the
 -- current buffs of the player render, capped low. Fake icons cannot match the
 -- packing of Blizzard, because button geometry is secret.
 local testMode = false
-
----Union of the spell IDs of every enabled entry.
----
----The second return is the ENTRY count, not the spell-ID count: it sizes the frame
----pool, and the IDs of one entry are mutually exclusive in practice (one Bloodlust
----variant at a time), so an ID count over-allocates.
----@return table<number, boolean> map
----@return number entryCount
-local function BuildSpellIDMap()
-    local enabled = Settings().entries
-    local map, entryCount = {}, 0
-    if not enabled then
-        return map, entryCount
-    end
-
-    for _, entry in ipairs(Entries()) do
-        if enabled[entry.key] then
-            entryCount = entryCount + 1
-            for _, spellID in ipairs(entry.spellIDs) do
-                map[spellID] = true
-            end
-        end
-    end
-
-    return map, entryCount
-end
-
----Icon dimensions from config. A nil iconWidth gives a square icon.
----@return number width
----@return number height
-local function GetIconDimensions()
-    local height = Setting("iconSize") or 40
-    return Setting("iconWidth") or height, height
-end
 
 ---A suffix-free countdown formatter, built once and handed to SetDurationText.
 ---
@@ -153,251 +137,8 @@ local CASTER_NAME_SIDES = {
     RIGHT = { from = "LEFT", to = "RIGHT", justify = "LEFT", dx = 1, dy = 0 },
 }
 
----Apply the configured look to one button. The call is legal at frame creation only.
----A later call is denied while auras are secret, so callers pcall it.
-local function StyleButton(button)
-    local regions = buttonRegions[button]
-    if not regions then
-        return
-    end
-
-    local width, height = GetIconDimensions()
-    local borderSize = Setting("borderSize") or 0
-
-    button:SetSize(width, height)
-
-    -- The base crop hides texture edge artifacts, and iconZoom adds to it. The insets
-    -- follow the aspect, so a non-square icon shows a centered slice and does not
-    -- stretch. Blizzard's per-aura update only calls SetTexture, so the crop
-    -- survives every icon swap.
-    local inset = TEXCOORD_INSET + (Setting("iconZoom") or 0) / 100
-    local artWidth = math.max(1, width - 2 * borderSize)
-    local artHeight = math.max(1, height - 2 * borderSize)
-    local xInset, yInset = GetAspectCropInsets(inset, artWidth, artHeight)
-    regions.icon:SetTexCoord(xInset, 1 - xInset, yInset, 1 - yInset)
-    regions.icon:SetAlpha(Setting("iconAlpha") or 1)
-
-    -- The addon places and fonts the duration text, and Blizzard writes it. The call
-    -- stores nothing on the region, because per-button state on this subtree goes forbidden.
-    BR.DisplayFonts.ApplyPixels(regions.duration, Setting("durationSize") or 16)
-
-    -- SetDrawSwipe, not Hide: Blizzard calls SetCooldown on this frame on every
-    -- aura refresh, and that call re-shows the frame. Swipe drawing is persistent
-    -- cooldown style, which SetCooldown leaves alone. The frame must also stay
-    -- registered: it is the button's duration SOURCE, so an unregister takes the
-    -- countdown text away with the swipe.
-    if regions.cooldown.SetDrawSwipe then
-        regions.cooldown:SetDrawSwipe(Setting("showSwipe") ~= false)
-    end
-
-    -- The border lies inside the button, the same as on the reminder icons.
-    regions.icon:ClearAllPoints()
-    if borderSize > 0 then
-        regions.icon:SetPoint("TOPLEFT", borderSize, -borderSize)
-        regions.icon:SetPoint("BOTTOMRIGHT", -borderSize, borderSize)
-        regions.border:ClearAllPoints()
-        regions.border:SetAllPoints()
-        regions.border:Show()
-    else
-        regions.icon:SetAllPoints()
-        regions.border:Hide()
-    end
-
-    -- Blizzard writes the caster, whose identity is secret in restricted contexts.
-    local casterName = regions.casterName
-    local anchor = CASTER_NAME_SIDES[Setting("casterNamePosition")] or CASTER_NAME_SIDES.BOTTOM
-    local gap = 2
-    local x = anchor.dx * gap + (Setting("casterNameOffsetX") or 0)
-    local y = anchor.dy * gap + (Setting("casterNameOffsetY") or 0)
-    BR.DisplayFonts.ApplyPixels(casterName, Setting("casterNameSize") or 12)
-    casterName:ClearAllPoints()
-    if anchor.dy ~= 0 then
-        -- Two anchors cap the name at the icon width, and the missing word wrap
-        -- truncates it, so it never covers a neighbor in a row.
-        casterName:SetPoint(anchor.from .. "LEFT", button, anchor.to .. "LEFT", x, y)
-        casterName:SetPoint(anchor.from .. "RIGHT", button, anchor.to .. "RIGHT", x, y)
-    else
-        casterName:SetPoint(anchor.from, button, anchor.to, x, y)
-    end
-    casterName:SetJustifyH(anchor.justify)
-    regions.casterHost:SetShown(Setting("showCasterName") == true)
-
-    -- Last, because these are the calls most likely to be denied: a denial must not
-    -- cost the styling above. The engine draws the tooltip for an aura the addon
-    -- cannot read, and it needs mouse motion on the button. Clicks stay off in both
-    -- states, so the icons never take a click away from what is under them.
-    button:SetMouseClickEnabled(false)
-    button:SetMouseMotionEnabled(Setting("showTooltips") == true)
-end
-
----The one window where addon code can decorate a button: the frame provider calls
----this before applying the access restriction that forbids the subtree.
-local function InitializeButton(button)
-    local regions = {}
-    buttonRegions[button] = regions
-
-    regions.border = button:CreateTexture(nil, "BACKGROUND")
-    regions.border:SetColorTexture(0, 0, 0, 1)
-
-    regions.icon = button:CreateTexture(nil, "ARTWORK")
-    regions.icon:SetAllPoints(button)
-    button:SetIcon(regions.icon)
-
-    -- The radial sweep over the icon. CooldownFrameTemplate carries the swipe
-    -- texture, and a bare Cooldown frame draws nothing. Blizzard calls SetCooldown on
-    -- it from the aura's own duration, so the sweep runs for auras the addon cannot
-    -- read. Reverse: the swipe UNCOVERS the icon as the time runs out.
-    regions.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
-    regions.cooldown:SetAllPoints(regions.icon)
-    regions.cooldown:SetDrawEdge(false)
-    regions.cooldown:SetReverse(true)
-    -- The addon owns the countdown text, so the swipe must not print a second one.
-    regions.cooldown:SetHideCountdownNumbers(true)
-    button:SetDurationCooldown(regions.cooldown)
-
-    -- The swipe is a child FRAME, so it draws over every region of the button
-    -- itself. Text goes on a carrier above it, or the sweep covers the countdown.
-    regions.textHost = CreateFrame("Frame", nil, button)
-    regions.textHost:SetAllPoints(button)
-    regions.textHost:SetFrameLevel(regions.cooldown:GetFrameLevel() + 1)
-    -- The button owns the mouse for the tooltip. A carrier that takes motion sits
-    -- between the cursor and the button and eats it.
-    regions.textHost:EnableMouse(false)
-
-    -- SetDurationText stamps SecretAspect.Text/Alpha/VertexColor on this
-    -- fontstring. Blizzard writes and counts it down, and the addon must never read it
-    -- back. That timer is the one piece of data the addon cannot obtain in a
-    -- restricted context, so it is not optional.
-    --
-    -- The addon owns the placement and the font, and Blizzard owns the string. The
-    -- `textFormatter` option decides how it renders. If the client rejects the
-    -- formatter or the option, the stock "42 s" formatter applies.
-    regions.duration = regions.textHost:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    regions.duration:SetPoint("CENTER", button, "CENTER", 0, 0)
-    regions.duration:SetJustifyH("CENTER")
-
-    if durationFormatter == nil then
-        durationFormatter = BuildDurationFormatter() or false
-    end
-    if
-        not (
-            durationFormatter
-            and pcall(button.SetDurationText, button, regions.duration, {
-                textFormatter = durationFormatter,
-            })
-        )
-    then
-        button:SetDurationText(regions.duration)
-    end
-
-    regions.count = regions.textHost:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
-    regions.count:SetPoint("BOTTOMRIGHT", regions.icon, "BOTTOMRIGHT", -1, 1)
-    button:SetApplicationCount(regions.count)
-
-    -- Registered once, like the countdown. The setting toggles this carrier, because
-    -- Blizzard owns the fontstring's own visibility once it writes the name.
-    regions.casterHost = CreateFrame("Frame", nil, regions.textHost)
-    regions.casterHost:SetAllPoints(button)
-    regions.casterName = regions.casterHost:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    regions.casterName:SetWordWrap(false)
-    button:SetCasterName(regions.casterName, { useClassColors = true })
-
-    StyleButton(button)
-end
-
 local function Round(value)
     return floor(value + 0.5)
-end
-
----The frame this display is attached to, chosen in the mover coordinate popup.
----@return table? frame, string? point nil when unset, or when the frame does not exist
-local function ResolveAnchor()
-    local frame = BR.ResolveAnchorFrame(Settings().anchorFrame)
-    if frame then
-        return frame, Settings().anchorPoint or "CENTER"
-    end
-    return nil, nil
-end
-
----The corner of this display that meets the anchor frame's point. Growth has no
----centered value, so the CENTER column of the map never applies.
----@param point string Anchor point on the anchor frame
----@return string
-local function SelfPoint(point)
-    local map = BR.EXT_DIRECTION_ANCHORS[point]
-    return map and map[Settings().growDirection or "RIGHT"] or point
-end
-
----Where the display sits now, in the coordinates it is saved in: relative to the
----anchor frame when one is set, otherwise to the center of the screen.
----@return number? x, number? y, string? selfPoint, table? parent, string? parentPoint
-local function ComputeCoords()
-    local parent, point = ResolveAnchor()
-    if parent and point then
-        local selfPoint = SelfPoint(point)
-        local x, y = BR.Movers.AnchoredOffsets(anchorFrame, selfPoint, parent, point)
-        if not x or not y then
-            -- The anchor frame has no laid-out rect yet. The next refresh then saves
-            -- screen coordinates against the anchor, which moves the display.
-            return nil
-        end
-        return x, y, selfPoint, parent, point
-    end
-    local cx, cy = anchorFrame:GetCenter()
-    local px, py = UIParent:GetCenter()
-    if not cx or not px then
-        return nil
-    end
-    return Round(cx - px), Round(cy - py)
-end
-
----Persist the position after a drag. An anchored display keeps its anchor: the
----offsets are recomputed against the anchor frame, so a nudge never converts the
----display back to screen coordinates.
-local function SavePosition()
-    local x, y, selfPoint, parent, point = ComputeCoords()
-    if not x then
-        return
-    end
-    -- Screen placement is stored center-relative, like every category frame, so the
-    -- coordinates typed in the popup mean the same thing on both.
-    Settings().position = { point = "CENTER", x = x, y = y }
-    anchorFrame:ClearAllPoints()
-    if parent then
-        anchorFrame:SetPoint(selfPoint, parent, point, x, y)
-    else
-        anchorFrame:SetPoint("CENTER", UIParent, "CENTER", x, y)
-    end
-    BR.Movers.SyncPopupCoords(MOVER_KEY, x, y)
-end
-
-local function ApplyPosition()
-    local position = Settings().position or BR.defaults.externals.position
-    local x, y = position.x or 0, position.y or 0
-    local parent, point = ResolveAnchor()
-    anchorFrame:ClearAllPoints()
-    if parent and point then
-        anchorFrame:SetPoint(SelfPoint(point), parent, point, x, y)
-    else
-        -- Older saves carry the screen point the drag left behind, so it still
-        -- drives both sides of the anchor.
-        local screenPoint = position.point or "CENTER"
-        anchorFrame:SetPoint(screenPoint, UIParent, screenPoint, x, y)
-    end
-end
-
----Caption under the mover, matching the category movers.
-local function UpdateMoverCaption()
-    local mover = anchorFrame and anchorFrame.mover
-    if not mover then
-        return
-    end
-    local settings = Settings()
-    local dir = settings.growDirection or "RIGHT"
-    local label = BR.Movers.AnchorFrameLabel(settings.anchorFrame)
-    mover.anchorText:SetText(
-        label and format(L["Mover.AnchorGrowthFrame"], dir, label) or format(L["Mover.AnchorGrowth"], dir)
-    )
 end
 
 -- Flow-layout state per growth direction. `corner` is the fixed start point of the
@@ -410,36 +151,6 @@ local GROWTH = {
     DOWN = { corner = "TOPLEFT", h = "Right", v = "Down", vertical = true },
     UP = { corner = "BOTTOMLEFT", h = "Right", v = "Up", vertical = true },
 }
-
----Growth is flow-layout state of the container, and unlike per-button styling it is
----public. The setters are SetFlowLayout* since 68914 and SetAuraLayout* before, so
----each call resolves the name. Direction values are AnchorUtil.FlowDirection
----members, and no centered growth exists. The flow layout places buttons from its
----INTERNAL anchor point (default TOPLEFT), apart from the container's own anchor.
----The same corner must feed both, or the first icon lands on the wrong side of the mover.
-local function ApplyGrowth(settings)
-    local growth = GROWTH[settings.growDirection or "RIGHT"] or GROWTH.RIGHT
-    container:ClearAllPoints()
-    container:SetPoint(growth.corner, anchorFrame, growth.corner)
-
-    local setAnchor = container.SetFlowLayoutAnchorPoint or container.SetAuraLayoutAnchorPoint
-    if setAnchor then
-        setAnchor(container, growth.corner)
-    end
-
-    -- SetFlowLayoutAxis has no pre-68914 name. Without it the primary axis stays
-    -- horizontal, so UP and DOWN degrade to a row instead of faulting.
-    local axes = AnchorUtil and AnchorUtil.FlowLayoutAxis
-    if axes and container.SetFlowLayoutAxis then
-        container:SetFlowLayoutAxis(growth.vertical and axes.Vertical or axes.Horizontal)
-    end
-
-    local directions = AnchorUtil and AnchorUtil.FlowDirection
-    local setGrowth = container.SetFlowLayoutGrowthDirection or container.SetAuraLayoutGrowthDirection
-    if directions and setGrowth then
-        setGrowth(container, directions[growth.h], directions[growth.v])
-    end
-end
 
 -- ============================================================================
 -- ASSISTABILITY GATE
@@ -458,10 +169,6 @@ local SETTLE_PERIOD = 0.1
 local SETTLE_MIN_TICKS = 5
 local SETTLE_MAX_TICKS = 20
 
-local settleTicker
-local recoveryPending = false
-local WatchForSettle, ScheduleRecovery
-
 ---True while the engine honors this group's spell-ID filters.
 ---
 ---UnitUsingVehicle over UnitInVehicle: it also reads true across the boarding and
@@ -477,304 +184,6 @@ local function IsAssistable()
     end
     local ok, canAssist = pcall(UnitCanAssist, "player", "player")
     return not (ok and Plain(canAssist) == false)
-end
-
----True while the display must stay hidden. Test mode drops the spell-ID filter
----entirely, so it has nothing to degrade.
----@return boolean
-local function IsSuppressed()
-    return not testMode and not IsAssistable()
-end
-
----Hide or show without touching the container's config. A reparse taken while
----assistability is down re-bakes the unfiltered set.
-local function ApplyVisibility()
-    if anchorFrame then
-        anchorFrame:SetShown(IsEnabled() and not IsSuppressed())
-    end
-end
-
-local function StopSettleWatch()
-    if settleTicker then
-        settleTicker:Cancel()
-        settleTicker = nil
-    end
-end
-
----Push the current config into the container. Every button-touching call here can
----be denied while auras are secret. A denial is flagged and retried on the next lift.
-local function ApplyConfig()
-    if not container then
-        return
-    end
-
-    local settings = Settings()
-    local map, entryCount = BuildSpellIDMap()
-    local width, height = GetIconDimensions()
-
-    -- The Hide/Show pair around the reconfigure is what makes a filter change take
-    -- effect: a live group keeps serving the set it parsed, and
-    -- AuraContainerPrivateMixin:OnShow_Intrinsic is the call that forces a full
-    -- reparse. Without it, ticking a buff that is already on the player shows
-    -- nothing until the aura is reapplied.
-    local ok = pcall(function()
-        container:Hide()
-        if testMode then
-            -- No candidate filters at all: any HELPFUL aura on the player qualifies,
-            -- so the preview has something to show regardless of what is enabled.
-            container:SetAuraGroupCandidateFilters(GROUP_KEY, {})
-            container:SetAuraGroupMaxFrameCount(GROUP_KEY, TEST_MODE_CAP)
-        else
-            container:SetAuraGroupCandidateFilters(GROUP_KEY, { includeSpellIDs = map })
-            container:SetAuraGroupMaxFrameCount(GROUP_KEY, min(entryCount, MAX_FRAMES))
-        end
-        -- elementWidth/Height feed only the flow math (packing, spacing). StyleButton's
-        -- SetSize gives the visible size. The two must agree.
-        container:SetAuraGroupLayout(GROUP_KEY, {
-            elementSpacing = Setting("spacing") or 0,
-            elementWidth = width,
-            elementHeight = height,
-        })
-        ApplyGrowth(settings)
-    end)
-
-    -- Outside the pcall above: a denial part-way through the reconfigure must not
-    -- leave the container hidden for the rest of the session.
-    if not pcall(container.Show, container) then
-        ok = false
-    end
-
-    for button in pairs(buttonRegions) do
-        if not pcall(StyleButton, button) then
-            ok = false
-        end
-    end
-
-    applyPending = not ok
-end
-
----The green drag box, matching the category movers in Movers.lua. A frame of its own
----rather than a texture on the anchor: it needs HIGH strata to sit above the icons,
----and HIGH strata on the anchor drags the container's whole subtree up with it.
-local function CreateMover()
-    local mover = CreateFrame("Frame", nil, anchorFrame)
-    mover:SetAllPoints()
-    mover:SetFrameStrata("HIGH")
-    mover:EnableMouse(true)
-    mover:RegisterForDrag("LeftButton")
-
-    local bg = mover:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    bg:SetColorTexture(0, 0.7, 0, 0.6)
-
-    local label = mover:CreateFontString(nil, "OVERLAY")
-    label:SetPoint("BOTTOM", mover, "TOP", 0, 4)
-    mover.label = label
-
-    local anchorText = mover:CreateFontString(nil, "OVERLAY")
-    anchorText:SetPoint("TOP", mover, "BOTTOM", 0, -4)
-    mover.anchorText = anchorText
-
-    -- The mover is built once, so font setting changes must be pushed to its
-    -- labels explicitly. The frame belongs to the addon, not to a forbidden
-    -- button subtree, so the apply is safe.
-    function mover:UpdateFont()
-        BR.DisplayFonts.Apply(self.label, MOVER_LABEL_SIZE)
-        BR.DisplayFonts.Apply(self.anchorText, MOVER_LABEL_SIZE)
-    end
-    -- Must run before SetText: SetText on a font-less FontString raises an error.
-    mover:UpdateFont()
-
-    label:SetTextColor(0.4, 1, 0.4, 1)
-    label:SetText(L["Externals.Title"])
-    anchorText:SetTextColor(0.4, 1, 0.4, 1)
-
-    BR.SetupTooltip(mover, L["Externals.Title"], L["Mover.DragTooltip"])
-
-    local function FinishDrag()
-        mover.isDragging = false
-        mover:SetScript("OnUpdate", nil)
-        anchorFrame:StopMovingOrSizing()
-        SavePosition()
-    end
-
-    mover:SetScript("OnDragStart", function(self)
-        GameTooltip:Hide()
-        self.isDragging = true
-        anchorFrame:StartMoving()
-        self:SetScript("OnUpdate", function()
-            local x, y = ComputeCoords()
-            if x then
-                BR.Movers.SyncPopupCoords(MOVER_KEY, x, y)
-            end
-        end)
-    end)
-    mover:SetScript("OnDragStop", FinishDrag)
-    mover:SetScript("OnHide", function(self)
-        if self.isDragging then
-            FinishDrag()
-        end
-    end)
-
-    mover:SetScript("OnMouseUp", function(self, button)
-        if self.isDragging or button ~= "LeftButton" then
-            return
-        end
-        if BR.Movers.IsCoordinatePopupShown(MOVER_KEY) then
-            BR.Movers.HideCoordinatePopup(MOVER_KEY)
-        else
-            BR.Movers.ShowCoordinatePopup(MOVER_KEY, self)
-        end
-    end)
-
-    mover:Hide()
-    return mover
-end
-
-local function EnsureFrames()
-    if container then
-        return true
-    end
-
-    -- Guarded separately from the container: if the container ever fails to build,
-    -- this is retried from the lift watcher and from VisualsRefresh, and a second
-    -- anchor orphans the previous one under the same global name (WoW frames are
-    -- never collected) along with its textures and fontstring.
-    if not anchorFrame then
-        -- The container's parent is a plain frame that the addon owns: the mover must
-        -- live OUTSIDE the button subtree, and a frame anchored *to* a container
-        -- inherits its layout restrictions.
-        anchorFrame = CreateFrame("Frame", "BuffRemindersExternals", UIParent)
-        anchorFrame:SetSize(GetIconDimensions())
-        anchorFrame:SetMovable(true)
-        anchorFrame:SetClampedToScreen(true)
-        ApplyPosition()
-    end
-
-    -- Its own step, so a mover that failed to build is retried on the next refresh
-    -- instead of leaving the anchor permanently moverless (every later refresh then
-    -- faults on it, and the display stays undraggable for the session).
-    if not anchorFrame.mover then
-        anchorFrame.mover = CreateMover()
-    end
-
-    local ok = pcall(function()
-        container = CreateFrame("AuraContainer", nil, anchorFrame, "CustomAuraContainerTemplate")
-        container:SetSize(1, 1)
-        ApplyGrowth(Settings())
-        container:AddAuraGroup(GROUP_KEY, "HELPFUL", {
-            maxFrameCount = MAX_FRAMES,
-            candidateFilters = { includeSpellIDs = BuildSpellIDMap() },
-            initializeFrame = InitializeButton,
-            layout = { elementSpacing = Setting("spacing") or 0 },
-        })
-        container:SetUnit("player")
-        container:UpdateAllAuras()
-    end)
-
-    if not ok then
-        container = nil
-        applyPending = true
-    end
-    return container ~= nil
-end
-
----Show the mover with the global frame lock. Hidden, it takes no mouse input, so
----the display never eats clicks while locked.
-local function SetUnlocked(unlocked)
-    -- The frame lock owns every category, so this must not fault before the display
-    -- is built, or when its mover failed to build.
-    local mover = anchorFrame and anchorFrame.mover
-    if not mover then
-        return
-    end
-    local shown = unlocked and IsEnabled()
-    mover:SetShown(shown)
-    if not shown then
-        BR.Movers.HideCoordinatePopup(MOVER_KEY)
-    end
-end
-
-local function Refresh()
-    if not IsEnabled() then
-        StopSettleWatch()
-        if anchorFrame then
-            anchorFrame:Hide()
-        end
-        BR.Movers.HideCoordinatePopup(MOVER_KEY)
-        return
-    end
-
-    if not EnsureFrames() then
-        return
-    end
-
-    ApplyPosition()
-    anchorFrame:SetSize(GetIconDimensions())
-    anchorFrame.mover:UpdateFont()
-    UpdateMoverCaption()
-    ApplyConfig()
-    local suppressed = IsSuppressed()
-    anchorFrame:SetShown(not suppressed)
-    if suppressed then
-        -- The display restores itself from here, whichever path suppressed it:
-        -- nothing else announces the moment assistability comes back.
-        WatchForSettle()
-    end
-    -- Re-sync the handle: the display can be created or enabled while the frames
-    -- are already unlocked, in which case SetFrameLocked fired long before.
-    SetUnlocked(not BR.Display.IsFrameLocked())
-end
-
----Wait out a restore that no event announces. Armed only while suppressed, and it
----self-cancels on the first clean probe. A watch that times out leaves the display
----hidden. The next trigger edge re-arms it.
-function WatchForSettle()
-    if settleTicker then
-        return
-    end
-    local ticks = 0
-    settleTicker = C_Timer.NewTicker(SETTLE_PERIOD, function()
-        ticks = ticks + 1
-        if ticks < SETTLE_MIN_TICKS or not IsAssistable() then
-            if ticks >= SETTLE_MAX_TICKS then
-                StopSettleWatch()
-            end
-            return
-        end
-        StopSettleWatch()
-        ScheduleRecovery()
-    end)
-end
-
----Repair the display after a window that degraded the filters. Deferred one tick so
----the transition ends first, and coalesced so a start-and-end burst costs one pass.
-function ScheduleRecovery()
-    if recoveryPending then
-        return
-    end
-    recoveryPending = true
-    C_Timer.After(0, function()
-        recoveryPending = false
-        if not (container and IsEnabled()) then
-            return
-        end
-        if IsSuppressed() then
-            -- A reconfigure taken now re-bakes the unfiltered set. If this was the
-            -- last trigger edge, nothing else repairs it.
-            ApplyVisibility()
-            WatchForSettle()
-            return
-        end
-        StopSettleWatch()
-        Refresh()
-    end)
-end
-
----A denied reconfigure (toggled during combat) is retried by the lift watcher.
-local function SetTestMode(enabled)
-    testMode = enabled == true
-    Refresh()
 end
 
 -- Every event that ends a restricted context or a degraded window. A denied restyle
@@ -806,73 +215,766 @@ local RECOVERY_EVENTS = {
     UNIT_EXITED_VEHICLE = true,
 }
 
-liftWatcher:SetScript("OnEvent", function(_, event)
-    if RECOVERY_EVENTS[event] then
-        if container and IsEnabled() then
-            -- Hide on the event, repair on the next tick. Deferring the hide too
-            -- reads as a visible flash of the full buff set.
-            ApplyVisibility()
-            ScheduleRecovery()
-        end
-        return
+---@class AuraTracker
+---@field Refresh fun()
+---@field SetUnlocked fun(unlocked: boolean)
+---@field OnLiftEvent fun(event: string)
+---@field ApplyVisibility fun()
+
+---@param spec AuraTrackerSpec
+---@return AuraTracker
+local function CreateTracker(spec)
+    local scope = spec.scope
+    local moverKey = spec.moverKey
+
+    local function Settings()
+        return GetSettings(scope)
     end
-    -- PLAYER_ENTERING_WORLD doubles as first-run creation: the profile is seeded by
-    -- then, and creating out of combat keeps the initial styling out of the deferred path.
-    if event == "PLAYER_ENTERING_WORLD" or (applyPending and IsEnabled()) then
-        -- A loading screen can land mid-transition (teleported out of a vehicle) with
-        -- no later edge guaranteed. Refresh arms the settle watch when it suppresses,
-        -- so this doubles as the safety net for a missed exit.
-        Refresh()
+
+    local function Entries()
+        return GetEntries(scope)
+    end
+
+    local function IsEnabled()
+        return IsScopeEnabled(scope)
+    end
+
+    local function Setting(key)
+        return GetSetting(scope, key)
+    end
+
+    local anchorFrame, container
+    -- Regions the addon creates, per button. Weak keys: Blizzard owns the buttons' lifetime.
+    local buttonRegions = setmetatable({}, { __mode = "k" })
+    -- Set when a reconfigure or restyle was denied, so the lift watcher retries.
+    local applyPending = false
+
+    ---Union of the spell IDs of every enabled entry.
+    ---
+    ---The second return is the ENTRY count, not the spell-ID count: it sizes the frame
+    ---pool, and the IDs of one entry are mutually exclusive in practice (one Bloodlust
+    ---variant at a time), so an ID count over-allocates.
+    ---@return table<number, boolean> map
+    ---@return number entryCount
+    local function BuildSpellIDMap()
+        local enabled = Settings().entries
+        local map, entryCount = {}, 0
+        if not enabled then
+            return map, entryCount
+        end
+
+        for _, entry in ipairs(Entries()) do
+            if enabled[entry.key] then
+                entryCount = entryCount + 1
+                for _, spellID in ipairs(entry.spellIDs) do
+                    map[spellID] = true
+                end
+            end
+        end
+
+        return map, entryCount
+    end
+
+    ---Icon dimensions from config. A nil iconWidth gives a square icon.
+    ---@return number width
+    ---@return number height
+    local function GetIconDimensions()
+        local height = Setting("iconSize")
+        return Setting("iconWidth") or height, height
+    end
+
+    ---Apply the configured look to one button. The call is legal at frame creation only.
+    ---A later call is denied while auras are secret, so callers pcall it.
+    local function StyleButton(button)
+        local regions = buttonRegions[button]
+        if not regions then
+            return
+        end
+
+        local width, height = GetIconDimensions()
+        local borderSize = Setting("borderSize")
+
+        button:SetSize(width, height)
+
+        -- The base crop hides texture edge artifacts, and iconZoom adds to it. The insets
+        -- follow the aspect, so a non-square icon shows a centered slice and does not
+        -- stretch. Blizzard's per-aura update only calls SetTexture, so the crop
+        -- survives every icon swap.
+        local inset = TEXCOORD_INSET + Setting("iconZoom") / 100
+        local artWidth = math.max(1, width - 2 * borderSize)
+        local artHeight = math.max(1, height - 2 * borderSize)
+        local xInset, yInset = GetAspectCropInsets(inset, artWidth, artHeight)
+        regions.icon:SetTexCoord(xInset, 1 - xInset, yInset, 1 - yInset)
+        regions.icon:SetAlpha(Setting("iconAlpha"))
+
+        -- The addon places and fonts the duration text, and Blizzard writes it. The call
+        -- stores nothing on the region, because per-button state on this subtree goes forbidden.
+        BR.DisplayFonts.ApplyPixels(regions.duration, Setting("durationSize"))
+
+        -- SetDrawSwipe, not Hide: Blizzard calls SetCooldown on this frame on every
+        -- aura refresh, and that call re-shows the frame. Swipe drawing is persistent
+        -- cooldown style, which SetCooldown leaves alone. The frame must also stay
+        -- registered: it is the button's duration SOURCE, so an unregister takes the
+        -- countdown text away with the swipe.
+        if regions.cooldown.SetDrawSwipe then
+            regions.cooldown:SetDrawSwipe(Setting("showSwipe") ~= false)
+        end
+
+        -- The border lies inside the button, the same as on the reminder icons.
+        regions.icon:ClearAllPoints()
+        if borderSize > 0 then
+            regions.icon:SetPoint("TOPLEFT", borderSize, -borderSize)
+            regions.icon:SetPoint("BOTTOMRIGHT", -borderSize, borderSize)
+            regions.border:ClearAllPoints()
+            regions.border:SetAllPoints()
+            regions.border:Show()
+        else
+            regions.icon:SetAllPoints()
+            regions.border:Hide()
+        end
+
+        -- Blizzard writes the caster, whose identity is secret in restricted contexts.
+        local casterName = regions.casterName
+        local anchor = CASTER_NAME_SIDES[Setting("casterNamePosition")] or CASTER_NAME_SIDES.BOTTOM
+        local gap = 2
+        local x = anchor.dx * gap + Setting("casterNameOffsetX")
+        local y = anchor.dy * gap + Setting("casterNameOffsetY")
+        BR.DisplayFonts.ApplyPixels(casterName, Setting("casterNameSize"))
+        casterName:ClearAllPoints()
+        if anchor.dy ~= 0 then
+            -- Two anchors cap the name at the icon width, and the missing word wrap
+            -- truncates it, so it never covers a neighbor in a row.
+            casterName:SetPoint(anchor.from .. "LEFT", button, anchor.to .. "LEFT", x, y)
+            casterName:SetPoint(anchor.from .. "RIGHT", button, anchor.to .. "RIGHT", x, y)
+        else
+            casterName:SetPoint(anchor.from, button, anchor.to, x, y)
+        end
+        casterName:SetJustifyH(anchor.justify)
+        regions.casterHost:SetShown(Setting("showCasterName") == true)
+
+        -- Last, because these are the calls most likely to be denied: a denial must not
+        -- cost the styling above. The engine draws the tooltip for an aura the addon
+        -- cannot read, and it needs mouse motion on the button. Clicks stay off in both
+        -- states, so the icons never take a click away from what is under them.
+        button:SetMouseClickEnabled(false)
+        button:SetMouseMotionEnabled(Setting("showTooltips") == true)
+    end
+
+    ---The one window where addon code can decorate a button: the frame provider calls
+    ---this before applying the access restriction that forbids the subtree.
+    local function InitializeButton(button)
+        local regions = {}
+        buttonRegions[button] = regions
+
+        regions.border = button:CreateTexture(nil, "BACKGROUND")
+        regions.border:SetColorTexture(0, 0, 0, 1)
+
+        regions.icon = button:CreateTexture(nil, "ARTWORK")
+        regions.icon:SetAllPoints(button)
+        button:SetIcon(regions.icon)
+
+        -- The radial sweep over the icon. CooldownFrameTemplate carries the swipe
+        -- texture, and a bare Cooldown frame draws nothing. Blizzard calls SetCooldown on
+        -- it from the aura's own duration, so the sweep runs for auras the addon cannot
+        -- read. Reverse: the swipe UNCOVERS the icon as the time runs out.
+        regions.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+        regions.cooldown:SetAllPoints(regions.icon)
+        regions.cooldown:SetDrawEdge(false)
+        regions.cooldown:SetReverse(true)
+        -- The addon owns the countdown text, so the swipe must not print a second one.
+        regions.cooldown:SetHideCountdownNumbers(true)
+        button:SetDurationCooldown(regions.cooldown)
+
+        -- The swipe is a child FRAME, so it draws over every region of the button
+        -- itself. Text goes on a carrier above it, or the sweep covers the countdown.
+        regions.textHost = CreateFrame("Frame", nil, button)
+        regions.textHost:SetAllPoints(button)
+        regions.textHost:SetFrameLevel(regions.cooldown:GetFrameLevel() + 1)
+        -- The button owns the mouse for the tooltip. A carrier that takes motion sits
+        -- between the cursor and the button and eats it.
+        regions.textHost:EnableMouse(false)
+
+        -- SetDurationText stamps SecretAspect.Text/Alpha/VertexColor on this
+        -- fontstring. Blizzard writes and counts it down, and the addon must never read it
+        -- back. That timer is the one piece of data the addon cannot obtain in a
+        -- restricted context, so it is not optional.
+        --
+        -- The addon owns the placement and the font, and Blizzard owns the string. The
+        -- `textFormatter` option decides how it renders. If the client rejects the
+        -- formatter or the option, the stock "42 s" formatter applies.
+        regions.duration = regions.textHost:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        regions.duration:SetPoint("CENTER", button, "CENTER", 0, 0)
+        regions.duration:SetJustifyH("CENTER")
+
+        if durationFormatter == nil then
+            durationFormatter = BuildDurationFormatter() or false
+        end
+        if
+            not (
+                durationFormatter
+                and pcall(button.SetDurationText, button, regions.duration, {
+                    textFormatter = durationFormatter,
+                })
+            )
+        then
+            button:SetDurationText(regions.duration)
+        end
+
+        regions.count = regions.textHost:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+        regions.count:SetPoint("BOTTOMRIGHT", regions.icon, "BOTTOMRIGHT", -1, 1)
+        button:SetApplicationCount(regions.count)
+
+        -- Registered once, like the countdown. The setting toggles this carrier, because
+        -- Blizzard owns the fontstring's own visibility once it writes the name.
+        regions.casterHost = CreateFrame("Frame", nil, regions.textHost)
+        regions.casterHost:SetAllPoints(button)
+        regions.casterName = regions.casterHost:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        regions.casterName:SetWordWrap(false)
+        button:SetCasterName(regions.casterName, { useClassColors = true })
+
+        StyleButton(button)
+    end
+
+    ---The frame this display is attached to, chosen in the mover coordinate popup.
+    ---@return table? frame, string? point nil when unset, or when the frame does not exist
+    local function ResolveAnchor()
+        local frame = BR.ResolveAnchorFrame(Settings().anchorFrame)
+        if frame then
+            return frame, Settings().anchorPoint or "CENTER"
+        end
+        return nil, nil
+    end
+
+    ---The corner of this display that meets the anchor frame's point. Growth has no
+    ---centered value, so the CENTER column of the map never applies.
+    ---@param point string Anchor point on the anchor frame
+    ---@return string
+    local function SelfPoint(point)
+        local map = BR.EXT_DIRECTION_ANCHORS[point]
+        return map and map[Settings().growDirection] or point
+    end
+
+    ---Where the display sits now, in the coordinates it is saved in: relative to the
+    ---anchor frame when one is set, otherwise to the center of the screen.
+    ---@return number? x, number? y, string? selfPoint, table? parent, string? parentPoint
+    local function ComputeCoords()
+        local parent, point = ResolveAnchor()
+        if parent and point then
+            local selfPoint = SelfPoint(point)
+            local x, y = BR.Movers.AnchoredOffsets(anchorFrame, selfPoint, parent, point)
+            if not x or not y then
+                -- The anchor frame has no laid-out rect yet. The next refresh then saves
+                -- screen coordinates against the anchor, which moves the display.
+                return nil
+            end
+            return x, y, selfPoint, parent, point
+        end
+        local cx, cy = anchorFrame:GetCenter()
+        local px, py = UIParent:GetCenter()
+        if not cx or not px then
+            return nil
+        end
+        return Round(cx - px), Round(cy - py)
+    end
+
+    ---Persist the position after a drag. An anchored display keeps its anchor: the
+    ---offsets are recomputed against the anchor frame, so a nudge never converts the
+    ---display back to screen coordinates.
+    local function SavePosition()
+        local x, y, selfPoint, parent, point = ComputeCoords()
+        if not x or not y then
+            return
+        end
+        -- Screen placement is stored center-relative, like every category frame, so the
+        -- coordinates typed in the popup mean the same thing on both.
+        Settings().position = { point = "CENTER", x = x, y = y }
+        anchorFrame:ClearAllPoints()
+        if parent then
+            anchorFrame:SetPoint(selfPoint, parent, point, x, y)
+        else
+            anchorFrame:SetPoint("CENTER", UIParent, "CENTER", x, y)
+        end
+        BR.Movers.SyncPopupCoords(moverKey, x, y)
+    end
+
+    local function ApplyPosition()
+        local position = Settings().position
+        local x, y = position.x or 0, position.y or 0
+        local parent, point = ResolveAnchor()
+        anchorFrame:ClearAllPoints()
+        if parent and point then
+            anchorFrame:SetPoint(SelfPoint(point), parent, point, x, y)
+        else
+            -- Older saves carry the screen point the drag left behind, so it still
+            -- drives both sides of the anchor.
+            local screenPoint = position.point or "CENTER"
+            anchorFrame:SetPoint(screenPoint, UIParent, screenPoint, x, y)
+        end
+    end
+
+    ---Caption under the mover, matching the category movers.
+    local function UpdateMoverCaption()
+        local mover = anchorFrame and anchorFrame.mover
+        if not mover then
+            return
+        end
+        local settings = Settings()
+        local dir = settings.growDirection
+        local label = BR.Movers.AnchorFrameLabel(settings.anchorFrame)
+        mover.anchorText:SetText(
+            label and format(L["Mover.AnchorGrowthFrame"], dir, label) or format(L["Mover.AnchorGrowth"], dir)
+        )
+    end
+
+    ---Growth is flow-layout state of the container, and unlike per-button styling it is
+    ---public. The setters are SetFlowLayout* since 68914 and SetAuraLayout* before, so
+    ---each call resolves the name. Direction values are AnchorUtil.FlowDirection
+    ---members, and no centered growth exists. The flow layout places buttons from its
+    ---INTERNAL anchor point (default TOPLEFT), apart from the container's own anchor.
+    ---The same corner must feed both, or the first icon lands on the wrong side of the mover.
+    local function ApplyGrowth(settings)
+        local growth = GROWTH[settings.growDirection] or GROWTH.RIGHT
+        container:ClearAllPoints()
+        container:SetPoint(growth.corner, anchorFrame, growth.corner)
+
+        local setAnchor = container.SetFlowLayoutAnchorPoint or container.SetAuraLayoutAnchorPoint
+        if setAnchor then
+            setAnchor(container, growth.corner)
+        end
+
+        -- SetFlowLayoutAxis has no pre-68914 name. Without it the primary axis stays
+        -- horizontal, so UP and DOWN degrade to a row instead of faulting.
+        local axes = AnchorUtil and AnchorUtil.FlowLayoutAxis
+        if axes and container.SetFlowLayoutAxis then
+            container:SetFlowLayoutAxis(growth.vertical and axes.Vertical or axes.Horizontal)
+        end
+
+        local directions = AnchorUtil and AnchorUtil.FlowDirection
+        local setGrowth = container.SetFlowLayoutGrowthDirection or container.SetAuraLayoutGrowthDirection
+        if directions and setGrowth then
+            setGrowth(container, directions[growth.h], directions[growth.v])
+        end
+    end
+
+    local settleTicker
+    local recoveryPending = false
+    local WatchForSettle, ScheduleRecovery
+
+    ---True while the display must stay hidden. Test mode drops the spell-ID filter
+    ---entirely, so it has nothing to degrade.
+    ---@return boolean
+    local function IsSuppressed()
+        return not testMode and not IsAssistable()
+    end
+
+    ---True while a combat-only display waits for combat. The frames still show while
+    ---unlocked, so the mover stays draggable.
+    ---@return boolean
+    local function IsWaitingForCombat()
+        return spec.combatOnly and not testMode and not BR.GameContext.IsInCombat() and BR.Display.IsFrameLocked()
+    end
+
+    ---Hide or show without touching the container's config. A reparse taken while
+    ---assistability is down re-bakes the unfiltered set.
+    local function ApplyVisibility()
+        if anchorFrame then
+            anchorFrame:SetShown(IsEnabled() and not IsSuppressed() and not IsWaitingForCombat())
+        end
+    end
+
+    local function StopSettleWatch()
+        if settleTicker then
+            settleTicker:Cancel()
+            settleTicker = nil
+        end
+    end
+
+    ---Push the current config into the container. Every button-touching call here can
+    ---be denied while auras are secret. A denial is flagged and retried on the next lift.
+    local function ApplyConfig()
+        if not container then
+            return
+        end
+
+        local settings = Settings()
+        local map, entryCount = BuildSpellIDMap()
+        local width, height = GetIconDimensions()
+
+        -- The Hide/Show pair around the reconfigure is what makes a filter change take
+        -- effect: a live group keeps serving the set it parsed, and
+        -- AuraContainerPrivateMixin:OnShow_Intrinsic is the call that forces a full
+        -- reparse. Without it, ticking a buff that is already on the player shows
+        -- nothing until the aura is reapplied.
+        local ok = pcall(function()
+            container:Hide()
+            if testMode then
+                -- No candidate filters at all: any HELPFUL aura on the player qualifies,
+                -- so the preview has something to show regardless of what is enabled.
+                container:SetAuraGroupCandidateFilters(GROUP_KEY, {})
+                container:SetAuraGroupMaxFrameCount(GROUP_KEY, TEST_MODE_CAP)
+            else
+                container:SetAuraGroupCandidateFilters(GROUP_KEY, { includeSpellIDs = map })
+                container:SetAuraGroupMaxFrameCount(GROUP_KEY, min(entryCount, MAX_FRAMES))
+            end
+            -- elementWidth/Height feed only the flow math (packing, spacing). StyleButton's
+            -- SetSize gives the visible size. The two must agree.
+            container:SetAuraGroupLayout(GROUP_KEY, {
+                elementSpacing = Setting("spacing"),
+                elementWidth = width,
+                elementHeight = height,
+            })
+            ApplyGrowth(settings)
+        end)
+
+        -- Outside the pcall above: a denial part-way through the reconfigure must not
+        -- leave the container hidden for the rest of the session.
+        if not pcall(container.Show, container) then
+            ok = false
+        end
+
+        for button in pairs(buttonRegions) do
+            if not pcall(StyleButton, button) then
+                ok = false
+            end
+        end
+
+        applyPending = not ok
+    end
+
+    ---The green drag box, matching the category movers in Movers.lua. A frame of its own
+    ---rather than a texture on the anchor: it needs HIGH strata to sit above the icons,
+    ---and HIGH strata on the anchor drags the container's whole subtree up with it.
+    local function CreateMover()
+        local mover = CreateFrame("Frame", nil, anchorFrame)
+        mover:SetAllPoints()
+        mover:SetFrameStrata("HIGH")
+        mover:EnableMouse(true)
+        mover:RegisterForDrag("LeftButton")
+
+        local bg = mover:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(0, 0.7, 0, 0.6)
+
+        local label = mover:CreateFontString(nil, "OVERLAY")
+        label:SetPoint("BOTTOM", mover, "TOP", 0, 4)
+        mover.label = label
+
+        local anchorText = mover:CreateFontString(nil, "OVERLAY")
+        anchorText:SetPoint("TOP", mover, "BOTTOM", 0, -4)
+        mover.anchorText = anchorText
+
+        -- The mover is built once, so font setting changes must be pushed to its
+        -- labels explicitly. The frame belongs to the addon, not to a forbidden
+        -- button subtree, so the apply is safe.
+        function mover:UpdateFont()
+            BR.DisplayFonts.Apply(self.label, MOVER_LABEL_SIZE)
+            BR.DisplayFonts.Apply(self.anchorText, MOVER_LABEL_SIZE)
+        end
+        -- Must run before SetText: SetText on a font-less FontString raises an error.
+        mover:UpdateFont()
+
+        label:SetTextColor(0.4, 1, 0.4, 1)
+        label:SetText(spec.title)
+        anchorText:SetTextColor(0.4, 1, 0.4, 1)
+
+        BR.SetupTooltip(mover, spec.title, L["Mover.DragTooltip"])
+
+        local function FinishDrag()
+            mover.isDragging = false
+            mover:SetScript("OnUpdate", nil)
+            anchorFrame:StopMovingOrSizing()
+            SavePosition()
+        end
+
+        mover:SetScript("OnDragStart", function(self)
+            GameTooltip:Hide()
+            self.isDragging = true
+            anchorFrame:StartMoving()
+            self:SetScript("OnUpdate", function()
+                local x, y = ComputeCoords()
+                if x then
+                    BR.Movers.SyncPopupCoords(moverKey, x, y)
+                end
+            end)
+        end)
+        mover:SetScript("OnDragStop", FinishDrag)
+        mover:SetScript("OnHide", function(self)
+            if self.isDragging then
+                FinishDrag()
+            end
+        end)
+
+        mover:SetScript("OnMouseUp", function(self, button)
+            if self.isDragging or button ~= "LeftButton" then
+                return
+            end
+            if BR.Movers.IsCoordinatePopupShown(moverKey) then
+                BR.Movers.HideCoordinatePopup(moverKey)
+            else
+                BR.Movers.ShowCoordinatePopup(moverKey, self)
+            end
+        end)
+
+        mover:Hide()
+        return mover
+    end
+
+    local function EnsureFrames()
+        if container then
+            return true
+        end
+
+        -- Guarded separately from the container: if the container ever fails to build,
+        -- this is retried from the lift watcher and from VisualsRefresh, and a second
+        -- anchor orphans the previous one under the same global name (WoW frames are
+        -- never collected) along with its textures and fontstring.
+        if not anchorFrame then
+            -- The container's parent is a plain frame that the addon owns: the mover must
+            -- live OUTSIDE the button subtree, and a frame anchored *to* a container
+            -- inherits its layout restrictions.
+            anchorFrame = CreateFrame("Frame", spec.frameName, UIParent)
+            anchorFrame:SetSize(GetIconDimensions())
+            anchorFrame:SetMovable(true)
+            anchorFrame:SetClampedToScreen(true)
+            ApplyPosition()
+        end
+
+        -- Its own step, so a mover that failed to build is retried on the next refresh
+        -- instead of leaving the anchor permanently moverless (every later refresh then
+        -- faults on it, and the display stays undraggable for the session).
+        if not anchorFrame.mover then
+            anchorFrame.mover = CreateMover()
+        end
+
+        local ok = pcall(function()
+            container = CreateFrame("AuraContainer", nil, anchorFrame, "CustomAuraContainerTemplate")
+            container:SetSize(1, 1)
+            ApplyGrowth(Settings())
+            container:AddAuraGroup(GROUP_KEY, "HELPFUL", {
+                maxFrameCount = MAX_FRAMES,
+                candidateFilters = { includeSpellIDs = BuildSpellIDMap() },
+                initializeFrame = InitializeButton,
+                layout = { elementSpacing = Setting("spacing") },
+            })
+            container:SetUnit("player")
+            container:UpdateAllAuras()
+        end)
+
+        if not ok then
+            container = nil
+            applyPending = true
+        end
+        return container ~= nil
+    end
+
+    ---Show the mover with the global frame lock. Hidden, it takes no mouse input, so
+    ---the display never eats clicks while locked.
+    local function SetUnlocked(unlocked)
+        -- The frame lock owns every category, so this must not fault before the display
+        -- is built, or when its mover failed to build.
+        local mover = anchorFrame and anchorFrame.mover
+        if not mover then
+            return
+        end
+        local shown = unlocked and IsEnabled()
+        mover:SetShown(shown)
+        ApplyVisibility()
+        if not shown then
+            BR.Movers.HideCoordinatePopup(moverKey)
+        end
+    end
+
+    local function Refresh()
+        if not IsEnabled() then
+            StopSettleWatch()
+            if anchorFrame then
+                anchorFrame:Hide()
+            end
+            BR.Movers.HideCoordinatePopup(moverKey)
+            return
+        end
+
+        if not EnsureFrames() then
+            return
+        end
+
+        ApplyPosition()
+        anchorFrame:SetSize(GetIconDimensions())
+        anchorFrame.mover:UpdateFont()
+        UpdateMoverCaption()
+        ApplyConfig()
+        local suppressed = IsSuppressed()
+        anchorFrame:SetShown(not suppressed and not IsWaitingForCombat())
+        if suppressed then
+            -- The display restores itself from here, whichever path suppressed it:
+            -- nothing else announces the moment assistability comes back.
+            WatchForSettle()
+        end
+        -- Re-sync the handle: the display can be created or enabled while the frames
+        -- are already unlocked, in which case SetFrameLocked fired long before.
+        SetUnlocked(not BR.Display.IsFrameLocked())
+    end
+
+    ---Wait out a restore that no event announces. Armed only while suppressed, and it
+    ---self-cancels on the first clean probe. A watch that times out leaves the display
+    ---hidden. The next trigger edge re-arms it.
+    function WatchForSettle()
+        if settleTicker then
+            return
+        end
+        local ticks = 0
+        settleTicker = C_Timer.NewTicker(SETTLE_PERIOD, function()
+            ticks = ticks + 1
+            if ticks < SETTLE_MIN_TICKS or not IsAssistable() then
+                if ticks >= SETTLE_MAX_TICKS then
+                    StopSettleWatch()
+                end
+                return
+            end
+            StopSettleWatch()
+            ScheduleRecovery()
+        end)
+    end
+
+    ---Repair the display after a window that degraded the filters. Deferred one tick so
+    ---the transition ends first, and coalesced so a start-and-end burst costs one pass.
+    function ScheduleRecovery()
+        if recoveryPending then
+            return
+        end
+        recoveryPending = true
+        C_Timer.After(0, function()
+            recoveryPending = false
+            if not (container and IsEnabled()) then
+                return
+            end
+            if IsSuppressed() then
+                -- A reconfigure taken now re-bakes the unfiltered set. If this was the
+                -- last trigger edge, nothing else repairs it.
+                ApplyVisibility()
+                WatchForSettle()
+                return
+            end
+            StopSettleWatch()
+            Refresh()
+        end)
+    end
+
+    ---@param event string
+    local function OnLiftEvent(event)
+        if RECOVERY_EVENTS[event] then
+            if container and IsEnabled() then
+                -- Hide on the event, repair on the next tick. Deferring the hide too
+                -- reads as a visible flash of the full buff set.
+                ApplyVisibility()
+                ScheduleRecovery()
+            end
+            return
+        end
+        -- PLAYER_ENTERING_WORLD doubles as first-run creation: the profile is seeded by
+        -- then, and creating out of combat keeps the initial styling out of the deferred path.
+        if event == "PLAYER_ENTERING_WORLD" or (applyPending and IsEnabled()) then
+            -- A loading screen can land mid-transition (teleported out of a vehicle) with
+            -- no later edge guaranteed. Refresh arms the settle watch when it suppresses,
+            -- so this doubles as the safety net for a missed exit.
+            Refresh()
+        end
+    end
+
+    -- Anchor assignment happens in the shared mover coordinate popup, the same place
+    -- every category is anchored from. This display keeps its own settings table, so
+    -- the popup drives it through these calls instead of writing categorySettings.
+    BR.Movers.RegisterTarget(moverKey, {
+        -- Live coordinates, not the stored ones: a save that predates the anchor option
+        -- holds offsets from whatever screen point the drag left behind, and the popup
+        -- writes center-relative ones. Reading the frame keeps both in the same space.
+        GetPosition = function()
+            if anchorFrame then
+                local x, y = ComputeCoords()
+                if x then
+                    return { x = x, y = y }
+                end
+            end
+            return Settings().position
+        end,
+        SetPosition = function(x, y)
+            Settings().position = { point = "CENTER", x = x, y = y }
+            if anchorFrame then
+                ApplyPosition()
+            end
+        end,
+        GetAnchor = function()
+            local settings = Settings()
+            return settings.anchorFrame, settings.anchorPoint
+        end,
+        SetAnchorFrame = function(name)
+            Settings().anchorFrame = name
+        end,
+        SetAnchorPoint = function(point)
+            Settings().anchorPoint = point
+            if anchorFrame then
+                ApplyPosition()
+            end
+        end,
+        UpdateLabel = UpdateMoverCaption,
+    })
+
+    return {
+        Refresh = Refresh,
+        SetUnlocked = SetUnlocked,
+        OnLiftEvent = OnLiftEvent,
+        ApplyVisibility = ApplyVisibility,
+    }
+end
+
+---@type AuraTracker[]
+local trackers = {}
+for _, spec in ipairs(SPECS) do
+    trackers[#trackers + 1] = CreateTracker(spec)
+end
+
+local function RefreshAll()
+    for _, tracker in ipairs(trackers) do
+        tracker.Refresh()
+    end
+end
+
+liftWatcher:SetScript("OnEvent", function(_, event)
+    for _, tracker in ipairs(trackers) do
+        tracker.OnLiftEvent(event)
     end
 end)
 
--- Anchor assignment happens in the shared mover coordinate popup, the same place
--- every category is anchored from. This display keeps its own settings table, so
--- the popup drives it through these calls instead of writing categorySettings.
-BR.Movers.RegisterTarget(MOVER_KEY, {
-    -- Live coordinates, not the stored ones: a save that predates the anchor option
-    -- holds offsets from whatever screen point the drag left behind, and the popup
-    -- writes center-relative ones. Reading the frame keeps both in the same space.
-    GetPosition = function()
-        if anchorFrame then
-            local x, y = ComputeCoords()
-            if x then
-                return { x = x, y = y }
-            end
-        end
-        return Settings().position or BR.defaults.externals.position
-    end,
-    SetPosition = function(x, y)
-        Settings().position = { point = "CENTER", x = x, y = y }
-        if anchorFrame then
-            ApplyPosition()
-        end
-    end,
-    GetAnchor = function()
-        local settings = Settings()
-        return settings.anchorFrame, settings.anchorPoint
-    end,
-    SetAnchorFrame = function(name)
-        Settings().anchorFrame = name
-    end,
-    SetAnchorPoint = function(point)
-        Settings().anchorPoint = point
-        if anchorFrame then
-            ApplyPosition()
-        end
-    end,
-    UpdateLabel = UpdateMoverCaption,
-})
+local function ApplyAllVisibility()
+    for _, tracker in ipairs(trackers) do
+        tracker.ApplyVisibility()
+    end
+end
 
-BR.CallbackRegistry:RegisterCallback("ExternalsRefresh", Refresh)
+-- GameContext flips its combat flag on these events, and the next frame reads the new value.
+local combatWatcher = CreateFrame("Frame")
+BR.Client.RegisterEvent(combatWatcher, "PLAYER_REGEN_DISABLED")
+BR.Client.RegisterEvent(combatWatcher, "PLAYER_REGEN_ENABLED")
+BR.Client.RegisterEvent(combatWatcher, "ENCOUNTER_START")
+BR.Client.RegisterEvent(combatWatcher, "ENCOUNTER_END")
+BR.Client.RegisterEvent(combatWatcher, "PLAYER_ENTERING_WORLD")
+combatWatcher:SetScript("OnEvent", function()
+    C_Timer.After(0, ApplyAllVisibility)
+end)
+
+BR.CallbackRegistry:RegisterCallback("AuraTrackersRefresh", RefreshAll)
 -- The duration text uses the addon's global font face and outline, which live under
 -- `defaults` and fire VisualsRefresh. A change to them must restyle these buttons
 -- too. Refresh does nothing while the display is disabled.
-BR.CallbackRegistry:RegisterCallback("VisualsRefresh", Refresh)
+BR.CallbackRegistry:RegisterCallback("VisualsRefresh", RefreshAll)
+-- A denied reconfigure (toggled during combat) is retried by the lift watcher.
 BR.CallbackRegistry:RegisterCallback("TestModeChanged", function(_, enabled)
-    SetTestMode(enabled)
+    testMode = enabled == true
+    RefreshAll()
 end)
--- The externals display has no category mover, but it shares the global frame lock.
+-- The tracker displays have no category mover, but they share the global frame lock.
 BR.CallbackRegistry:RegisterCallback("FrameLockChanged", function(_, locked)
-    SetUnlocked(not locked)
+    for _, tracker in ipairs(trackers) do
+        tracker.SetUnlocked(not locked)
+    end
 end)

@@ -15,16 +15,20 @@ local COL_PADDING = BR.Options.Constants.COL_PADDING
 local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 local SCROLLBAR_WIDTH = BR.Options.Constants.SCROLLBAR_WIDTH
 
--- Externals is not in CATEGORY_ORDER, because no consumer of that list applies to a
--- Blizzard-rendered container.
--- Its tab body is a standalone section, not the shared template.
-local EXTERNALS_TAB = "externals"
+-- The aura tracker scopes are not in CATEGORY_ORDER, because no consumer of that list
+-- applies to a Blizzard-rendered container.
+-- Their tab body is a standalone section, not the shared template.
+---@type table<string, AuraTrackerScope>
+local TRACKER_TABS = {}
 local TAB_CATEGORIES = {}
 for _, cat in ipairs(BR.AVAILABLE_CATEGORIES) do
     TAB_CATEGORIES[#TAB_CATEGORIES + 1] = cat
 end
-if BR.Options.BuffSections.ExternalsAppearance then
-    TAB_CATEGORIES[#TAB_CATEGORIES + 1] = EXTERNALS_TAB
+if BR.Options.BuffSections.TrackerAppearance then
+    for _, scope in ipairs(BR.AURA_TRACKER_SCOPE_ORDER) do
+        TRACKER_TABS[scope] = scope
+        TAB_CATEGORIES[#TAB_CATEGORIES + 1] = scope
+    end
 end
 
 local TAB_STRIP_H = 26
@@ -94,6 +98,7 @@ local function Build(content, scrollFrame)
         custom = L["Category.Custom"],
         loadout = L["Category.Loadout"],
         externals = L["Externals.Title"],
+        combatBuffs = L["CombatBuffs.Title"],
     }
 
     local tabs = {}
@@ -114,9 +119,11 @@ local function Build(content, scrollFrame)
 
         -- This section is the whole tab body. Like the last template section, it sizes
         -- the tab frame and then notifies the page.
-        if cat == EXTERNALS_TAB then
+        local scope = TRACKER_TABS[cat]
+        if scope then
             local layout = Components.VerticalLayout(frame, { x = COL_PADDING, y = PAGE_TOP_PADDING })
-            BR.Options.BuffSections.ExternalsAppearance({
+            BR.Options.BuffSections.TrackerAppearance({
+                scope = scope,
                 content = frame,
                 scrollFrame = scrollFrame,
                 contentWidth = contentWidth,
@@ -189,7 +196,7 @@ local function Build(content, scrollFrame)
         rowWidth = rowWidth + tab:GetWidth()
         tabRights[cat] = rowWidth
         tabHeight = tab:GetHeight()
-        if cat == EXTERNALS_TAB then
+        if cat == "externals" then
             -- A corner badge, because the tab padding is too narrow for a dot after the text.
             local dot = BR.Options.WhatsNew.AttachDot(tab.text, "externals.casterName")
             dot:ClearAllPoints()
