@@ -123,7 +123,7 @@ local function ConvertPosition(oldAnchor, newAnchor, x, y, width, height)
 end
 
 ---@param catKey string "main", a category name, a detached icon buff key, or a registered target
----@return table position {point, x, y}, or only x and y for a target
+---@return {x: number, y: number}
 local function GetSavedPosition(catKey)
     local target = moverTargets[catKey]
     if target then
@@ -136,16 +136,7 @@ local function GetSavedPosition(catKey)
         end
         return { x = 0, y = 0 }
     end
-    local defaults = BR.defaults
-    if catKey == "main" then
-        return (db.categorySettings and db.categorySettings.main and db.categorySettings.main.position)
-            or db.position
-            or { point = "CENTER", x = 0, y = 0 }
-    end
-    local catSettings = db.categorySettings and db.categorySettings[catKey]
-    return (catSettings and catSettings.position)
-        or (defaults.categorySettings[catKey] and defaults.categorySettings[catKey].position)
-        or { point = "CENTER", x = 0, y = 0 }
+    return db.categorySettings[catKey].position
 end
 
 local PositionMoverFrame
@@ -1191,7 +1182,7 @@ local function CreateCoordinatePopup()
         local yVal = tonumber(yEdit:GetText())
         if not xVal or not yVal then
             local pos = GetSavedPosition(catKey)
-            SyncPopupCoords(catKey, pos.x or 0, pos.y or 0)
+            SyncPopupCoords(catKey, pos.x, pos.y)
             return false
         end
         SavePosition(catKey, RoundCoord(xVal), RoundCoord(yVal))
@@ -1257,8 +1248,8 @@ local function ShowCoordinatePopup(catKey, mover)
     coordPopup:SetPoint("LEFT", mover, "RIGHT", 10, 0)
 
     local pos = GetSavedPosition(catKey)
-    coordPopup.xEdit:SetText(tostring(pos.x or 0))
-    coordPopup.yEdit:SetText(tostring(pos.y or 0))
+    coordPopup.xEdit:SetText(tostring(pos.x))
+    coordPopup.yEdit:SetText(tostring(pos.y))
 
     local isDetached = IsIconDetached(catKey)
     local target = moverTargets[catKey]
@@ -1359,9 +1350,9 @@ local function CreateMoverFrame(catKey, displayName)
     if extFrame then
         local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][initDirection]
             or initAnchor
-        mover:SetPoint(extAnchor, extFrame, extPoint, pos.x or 0, pos.y or 0)
+        mover:SetPoint(extAnchor, extFrame, extPoint, pos.x, pos.y)
     else
-        mover:SetPoint(initAnchor, UIParent, "CENTER", pos.x or 0, pos.y or 0)
+        mover:SetPoint(initAnchor, UIParent, "CENTER", pos.x, pos.y)
     end
 
     BR.SetupTooltip(mover, L["Mover.BuffAnchor"], L["Mover.DragTooltip"])
@@ -1420,13 +1411,13 @@ PositionMoverFrame = function(catKey)
     local extFrame, extPoint = ResolveAnchorParent(catKey)
     if extFrame then
         local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][direction] or anchor
-        mover:SetPoint(extAnchor, extFrame, extPoint, pos.x or 0, pos.y or 0)
+        mover:SetPoint(extAnchor, extFrame, extPoint, pos.x, pos.y)
     else
-        mover:SetPoint(anchor, UIParent, "CENTER", pos.x or 0, pos.y or 0)
+        mover:SetPoint(anchor, UIParent, "CENTER", pos.x, pos.y)
     end
     if coordPopup and not coordPopup.xEdit:HasFocus() and not coordPopup.yEdit:HasFocus() then
         -- Keep the text that the user edits.
-        SyncPopupCoords(catKey, pos.x or 0, pos.y or 0)
+        SyncPopupCoords(catKey, pos.x, pos.y)
     end
 end
 
@@ -1435,7 +1426,7 @@ end
 -- ============================================================================
 
 ---@param key string Buff key
----@return table position {x, y}
+---@return {x: number, y: number}
 local function GetDetachedSavedPosition(key)
     local db = BR.profile
     if db.detachedIcons and db.detachedIcons[key] and db.detachedIcons[key].position then
@@ -1494,9 +1485,9 @@ PositionDetachedMoverFrame = function(key)
     end
     local pos = GetDetachedSavedPosition(key)
     mover:ClearAllPoints()
-    mover:SetPoint("CENTER", UIParent, "CENTER", pos.x or 0, pos.y or 0)
+    mover:SetPoint("CENTER", UIParent, "CENTER", pos.x, pos.y)
     if coordPopup and not coordPopup.xEdit:HasFocus() and not coordPopup.yEdit:HasFocus() then
-        SyncPopupCoords(key, pos.x or 0, pos.y or 0)
+        SyncPopupCoords(key, pos.x, pos.y)
     end
 end
 
@@ -1567,7 +1558,7 @@ local function CreateDetachedMover(key, displayName)
     end
 
     local pos = GetDetachedSavedPosition(key)
-    mover:SetPoint("CENTER", UIParent, "CENTER", pos.x or 0, pos.y or 0)
+    mover:SetPoint("CENTER", UIParent, "CENTER", pos.x, pos.y)
 
     BR.SetupTooltip(mover, L["Mover.BuffAnchor"], L["Mover.DragTooltip"])
 
@@ -1725,7 +1716,7 @@ local function ConvertDirectionPositions()
             local pos = GetSavedPosition(catKey)
             local size = settings.iconSize or 64
             local w = settings.iconWidth or size
-            local nx, ny = ConvertPosition(oldAnchor, newAnchor, pos.x or 0, pos.y or 0, w, size)
+            local nx, ny = ConvertPosition(oldAnchor, newAnchor, pos.x, pos.y, w, size)
             SavePosition(catKey, nx, ny)
         end
         lastDirection[catKey] = dir
@@ -1753,7 +1744,7 @@ local function RepositionAllFrames()
             if container then
                 local pos = GetDetachedSavedPosition(key)
                 container:ClearAllPoints()
-                container:SetPoint("CENTER", UIParent, "CENTER", pos.x or 0, pos.y or 0)
+                container:SetPoint("CENTER", UIParent, "CENTER", pos.x, pos.y)
             end
             PositionDetachedMoverFrame(key)
         end
