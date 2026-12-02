@@ -105,6 +105,7 @@ Reminders\Rules\Reagents.lua
 Reminders\Scheduler.lua
 UI\ZoneAxes.lua
 UI\Components.lua
+UI\Panel.lua
 UI\Glow.lua
 Display\Fonts.lua
 Display\Pixels.lua

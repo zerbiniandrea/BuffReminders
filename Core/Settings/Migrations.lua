@@ -693,10 +693,14 @@ function BR.Migrations.RunProfile(profile, isImport)
             BR.Migrations.KeepForgottenQueen(profile)
         end,
         -- [52] The options panel zoom replaces a raw frame scale that held
-        -- PANEL_DENSITY at 100%.
+        -- PANEL_DENSITY at 100%. The zoom snaps to a step, because the stepper
+        -- cannot leave a value it cannot reach.
         [52] = function()
-            if type(profile.optionsPanelScale) == "number" then
-                profile.optionsPanelZoom = BR.ZoomFromLegacyScale(profile.optionsPanelScale)
+            local scale = profile.optionsPanelScale
+            if type(scale) == "number" then
+                local zoom = BR.PANEL_ZOOM
+                local percent = math.floor(scale / BR.PANEL_DENSITY * 100 / zoom.STEP + 0.5) * zoom.STEP
+                profile.optionsPanelZoom = math.min(zoom.MAX, math.max(zoom.MIN, percent))
             end
             profile.optionsPanelScale = nil
         end,
