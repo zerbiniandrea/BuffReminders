@@ -176,11 +176,11 @@ end
 ---@type table<string, TargetedReachRecord>
 local reachRecordByKey = {}
 
----Whether the click target of the buff is out of cast range.
+---Record and watch the range answer of the click target of the buff.
 ---@param buff TargetedBuff
 ---@param restricted boolean
----@return boolean
-local function ClickTargetOutOfRange(buff, restricted)
+---@return boolean outOfRange
+local function RecordClickTargetRange(buff, restricted)
     if restricted or IsInCombat() then
         return false
     end
@@ -255,7 +255,8 @@ local handler = {
     ---@param buff TargetedBuff
     detect = function(buff, ctx, out)
         local shouldShow
-        if ResolveTarget(buff, "targeted") == "tankOrSelf" then
+        local picksTank = ResolveTarget(buff, "targeted") == "tankOrSelf"
+        if picksTank then
             shouldShow, out.remaining, out.lead, out.nextSlack =
                 TankOrSelfState(buff, scratch.scope.playerOnly, ctx.threshold, ctx.floor, ctx.share)
         else
@@ -263,13 +264,13 @@ local handler = {
                 AllyTargetState(buff, ctx.threshold, ctx.floor, ctx.share)
         end
         if shouldShow then
-            if
-                not (
-                    scratch.scope.reachOnly
-                    and buff.rangeCheck == "spell"
-                    and ClickTargetOutOfRange(buff, ctx.restricted)
-                )
-            then
+            local reachOnly = scratch.scope.reachOnly
+            -- The range picks the tank of a caster in every group scope, so the watch needs no reach scope.
+            local rangePicksTank = picksTank and buff.class == playerClass and not scratch.scope.playerOnly
+            local outOfRange = buff.rangeCheck == "spell"
+                and (reachOnly or rangePicksTank)
+                and RecordClickTargetRange(buff, ctx.restricted)
+            if not (reachOnly and outOfRange) then
                 out.state, out.lead = "missing", nil
             end
         elseif shouldShow == false then

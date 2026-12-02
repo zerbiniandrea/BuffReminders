@@ -196,6 +196,7 @@ end
 ---@field owner table The hovered frame
 ---@field frame BuffFrame The buff frame that the tooltip describes
 ---@field show fun() Draws the tooltip from the current state
+---@field ticker? FunctionContainer
 
 ---@type HoverTip?
 local hoverTip
@@ -209,31 +210,49 @@ local function HideHoverTip(owner)
     end
 end
 
----Draw the tooltip of a hover. Pair every call with EndHoverTip on leave.
----@param owner table The hovered frame
----@param frame BuffFrame The buff frame that the tooltip describes
----@param show fun() Draws the tooltip from the current state
-local function StartHoverTip(owner, frame, show)
-    hoverTip = { owner = owner, frame = frame, show = show }
-    show()
+local function ForgetHoverTip()
+    local ticker = hoverTip and hoverTip.ticker
+    if ticker then
+        ticker:Cancel()
+    end
+    hoverTip = nil
 end
 
 ---@param owner table The frame that the cursor left
 local function EndHoverTip(owner)
     if hoverTip and hoverTip.owner == owner then
-        hoverTip = nil
+        ForgetHoverTip()
     end
     HideHoverTip(owner)
 end
 
----Draw the tooltip of the current hover again. Call after a render, out of combat.
+---Draw the tooltip of the current hover again. Safe to call in combat.
 local function RefreshHoverTip()
     local tip = hoverTip
-    if not tip or not tip.frame:IsVisible() or not tip.owner:IsVisible() or not tip.owner:IsMouseOver() then
+    if not tip or InCombatLockdown() then
         return
     end
-    HideHoverTip(tip.owner)
+    local owner = tip.owner
+    -- A frame that hides under the cursor can send no OnLeave.
+    if not (tip.frame:IsVisible() and owner:IsVisible() and owner:IsMouseOver()) then
+        EndHoverTip(owner)
+        return
+    end
+    HideHoverTip(owner)
     tip.show()
+end
+
+---Draw the tooltip of a hover. Pair every call with EndHoverTip on leave.
+---@param owner table The hovered frame
+---@param frame BuffFrame The buff frame that the tooltip describes
+---@param show fun() Draws the tooltip from the current state
+local function StartHoverTip(owner, frame, show)
+    ForgetHoverTip()
+    -- The range picks the member of a castOnMissing buff, and a change of range fires no event.
+    local def = frame.buffDef
+    local ticker = def and def.castOnMissing and C_Timer.NewTicker(1, RefreshHoverTip) or nil
+    hoverTip = { owner = owner, frame = frame, show = show, ticker = ticker }
+    show()
 end
 
 -- ============================================================================
