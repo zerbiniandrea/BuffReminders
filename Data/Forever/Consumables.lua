@@ -168,6 +168,76 @@ local ITEMS = {
     },
 }
 
+-- Highest item level first. The Bloodkelp elixirs come last: dodge and resistance suit few fights.
+local ELIXIRS_BEST_FIRST = {
+    20004, -- Major Troll's Blood Elixir
+    13454, -- Greater Arcane Elixir
+    13452, -- Elixir of the Mongoose
+    13453, -- Elixir of Brute Force
+    250328, -- Elixir of Cunning
+    250329, -- Elixir of the Phalanx
+    250333, -- Greater Cleric's Elixir
+    250335, -- Elixir of Greater Fortitude
+    250336, -- Elixir of Wicked Regeneration
+    250337, -- Elixir of the Owl
+    250338, -- Elixir of Sages
+    250341, -- Greater Mageblood Elixir
+    250343, -- Elixir of Nature Power
+    250347, -- Elixir of Greater Spirit
+    250348, -- Elixir of the Whale
+    250350, -- Elixir of Ferocity
+    250351, -- Elixir of the Grizzly
+    13445, -- Elixir of Greater Defense
+    9264, -- Elixir of Shadow Power
+    20007, -- Mageblood Elixir
+    21546, -- Elixir of Holy Power
+    9187, -- Elixir of Greater Agility
+    9206, -- Elixir of Greater Strength
+    9155, -- Arcane Elixir
+    9179, -- Elixir of Greater Intellect
+    250332, -- Cleric's Elixir
+    250334, -- Elixir of Fortitude
+    250346, -- Elixir of Spirit
+    250349, -- Elixir of Strength
+    250354, -- Elixir of Intellect
+    13447, -- Elixir of the Sages
+    8951, -- Elixir of Defense
+    17708, -- Elixir of Frost Power
+    217398, -- Lesser Arcane Elixir
+    8949, -- Elixir of Agility
+    3826, -- Troll's Blood Elixir
+    3825, -- Elixir of Lesser Fortitude
+    3391, -- Elixir of Ogre Strength
+    3390, -- Elixir of Lesser Agility
+    6373, -- Elixir of Fire Power
+    3389, -- Elixir of Lesser Defense
+    3388, -- Lesser Troll's Blood Elixir
+    250331, -- Lesser Cleric's Elixir
+    250340, -- Lesser Mageblood Elixir
+    250342, -- Lesser Arcane Elixir
+    250345, -- Elixir of Lesser Spirit
+    250353, -- Elixir of Lesser Intellect
+    3383, -- Elixir of Wisdom
+    2457, -- Elixir of Minor Agility
+    2458, -- Elixir of Minor Fortitude
+    3382, -- Minor Troll's Blood Elixir
+    2454, -- Elixir of Minor Strength
+    5997, -- Elixir of Minor Defense
+    247754, -- Minor Arcane Elixir
+    247755, -- Elixir of Minor Force
+    250330, -- Minor Cleric's Elixir
+    250339, -- Minor Mageblood Elixir
+    250344, -- Elixir of Minor Spirit
+    22192, -- Bloodkelp Elixir of Dodging
+    22193, -- Bloodkelp Elixir of Resistance
+}
+
+local elixirs = {}
+for rank, itemID in ipairs(ELIXIRS_BEST_FIRST) do
+    elixirs[itemID] = { priority = rank }
+end
+ITEMS.elixir = elixirs
+
 -- Petrification is a short stun shield, not the flask that the player runs.
 local UNREMEMBERED_FLASKS = {
     [13506] = true, -- Flask of Petrification
