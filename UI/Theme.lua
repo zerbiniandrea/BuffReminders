@@ -216,6 +216,7 @@ local function BuildRetail()
         footerRule = { ends = Alpha(BORDER, 0.7), center = Alpha(BORDER, 0.7) },
         stripMask = { 0.09, 0.09, 0.107, 1 },
         sectionRule = { ends = DARK_GOLD, center = DARK_GOLD },
+        sectionSeparator = DARK_GOLD,
         tabRule = { ends = { 1, 1, 1, 0.08 }, center = { 1, 1, 1, 0.08 } },
 
         button = button,
@@ -532,6 +533,7 @@ local function BuildForever()
         footerRule = { ends = Alpha(P.edgeHover, 0), center = P.edgeHover },
         stripMask = Alpha(P.panelTop, 1),
         sectionRule = { ends = Alpha(P.accent, 0), center = Alpha(P.accent, 1) },
+        sectionSeparator = P.frameTop,
         tabRule = { ends = Alpha(P.edgeHover, 0), center = P.edgeHover },
 
         button = {
