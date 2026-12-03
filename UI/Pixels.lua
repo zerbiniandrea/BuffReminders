@@ -16,20 +16,28 @@ local Pixels = {}
 
 local lastPhysicalHeight = 1080
 
----Size of one screen pixel in UI units at the effective scale of a frame.
----@param frame table
+---Height of the screen in pixels.
 ---@return number
-local function OnePixel(frame)
+local function ScreenHeight()
     -- The physical height reads 0 during a display mode change.
     local _, physicalHeight = GetPhysicalScreenSize()
     if physicalHeight and physicalHeight > 0 then
         lastPhysicalHeight = physicalHeight
     end
+    return lastPhysicalHeight
+end
+Pixels.ScreenHeight = ScreenHeight
+
+---Size of one screen pixel in UI units at the effective scale of a frame.
+---@param frame table
+---@return number
+local function OnePixel(frame)
+    local screenHeight = ScreenHeight()
     local scale = frame:GetEffectiveScale()
     if not scale or scale <= 0 then
         return 1
     end
-    return 768 / (lastPhysicalHeight * scale)
+    return 768 / (screenHeight * scale)
 end
 Pixels.OnePixel = OnePixel
 

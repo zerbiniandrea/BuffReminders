@@ -214,9 +214,8 @@ BR.TEXCOORD_INSET = 0.08
 BR.DEFAULT_BORDER_SIZE = 2
 BR.DEFAULT_ICON_ZOOM = 0 -- percent, applied on top of the TEXCOORD_INSET crop
 
--- Screen pixels per authored unit at 100% zoom. The options panel renders larger than its constants.
-BR.PANEL_DENSITY = 1.2
-BR.PANEL_ZOOM = { MIN = 80, MAX = 150, STEP = 10 }
+-- Options panel zoom in percent. Below 100%, 1-unit lines of the panel round away.
+BR.PANEL_ZOOM = { MIN = 100, MAX = 250, STEP = 10 }
 
 BR.DISCORD_URL = "https://discord.gg/qezQ2hXJJ7"
 
@@ -350,6 +349,7 @@ CallbackRegistry:GenerateCallbackEvents({
     "TestModeChanged", -- Test mode turned on or off: (enabled)
     "FrameLockChanged", -- The global frame lock changed: (locked)
     "ClickPickChanged", -- The click pick of a hovered buff changed: (key)
+    "PixelGridChanged", -- The UI scale or the resolution changed, so one screen pixel has a new size
 })
 BR.CallbackRegistry = CallbackRegistry
 

@@ -177,7 +177,7 @@ local function SectionHeader(layout, parent, text)
     sep:SetHeight(1)
     sep:SetPoint("TOPLEFT", 0, -(headerH + 4))
     sep:SetPoint("TOPRIGHT", 0, -(headerH + 4))
-    sep:SetColorTexture(0.4, 0.32, 0.05, 0.55)
+    BR.SetThemeColorTexture(sep, { 0.4, 0.32, 0.05, 0.55 })
 
     container:SetSize(CONTENT_W, headerH + 5)
     layout:Add(container, headerH + 5, AFTER_HEADER_GAP)
@@ -1187,12 +1187,12 @@ local function Show(existingKey, refreshPanelCallback)
     headerLine:SetHeight(1)
     headerLine:SetPoint("BOTTOMLEFT", 0, 0)
     headerLine:SetPoint("BOTTOMRIGHT", 0, 0)
-    headerLine:SetColorTexture(unpack(BR.Colors.Border))
+    BR.SetThemeColorTexture(headerLine, BR.Colors.Border)
 
     local preview = CreateFrame("Frame", nil, header, "BackdropTemplate")
     preview:SetSize(PREVIEW_SIZE, PREVIEW_SIZE)
     preview:SetPoint("LEFT", MARGIN - 2, 0)
-    preview:SetBackdrop({
+    BR.SetThemeBackdrop(preview, {
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,

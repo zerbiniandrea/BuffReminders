@@ -8,8 +8,6 @@ local BR = ns
 -- The panel chrome and a sidebar nav that builds a page on its first visit.
 -- The header search box filters the SEARCH_PAGE_ID page through its Search(text) function.
 
-local max, min = math.max, math.min
-
 local L = BR.L
 local Components = BR.Components
 local CreatePanel = BR.CreatePanel
@@ -502,17 +500,21 @@ local function CreateOptionsPanel()
 
     local zoomIdle, zoomLimit, zoomHover = Theme.zoom.idle, Theme.zoom.limit, Theme.zoom.hover
 
+    -- The panel shrinks to fit the screen, so a higher zoom past the fit draws nothing larger.
+    local function CanZoomIn()
+        return BR.GetPanelZoom() < MAX_PCT and panel:GetScale() >= BR.PanelScale() - 0.0001
+    end
+
     local function UpdateScaleText()
         local pct = BR.GetPanelZoom()
         scaleValue:SetText(pct .. "%")
         SetTextColor(scaleDown, pct > MIN_PCT and zoomIdle or zoomLimit)
-        SetTextColor(scaleUp, pct < MAX_PCT and zoomIdle or zoomLimit)
+        SetTextColor(scaleUp, CanZoomIn() and zoomIdle or zoomLimit)
     end
 
     local function UpdateScale(delta)
-        BR.profile.optionsPanelZoom = max(MIN_PCT, min(MAX_PCT, BR.GetPanelZoom() + delta))
-        panel:SetScale(BR.PanelScale())
-        BR.RefreshDialogScales()
+        BR.SetPanelZoom(BR.GetPanelZoom() + delta)
+        BR.RefreshScaledFrames()
         UpdateScaleText()
     end
 
@@ -533,10 +535,12 @@ local function CreateOptionsPanel()
     local upBtn = CreateFrame("Button", nil, scaleHolder)
     upBtn:SetAllPoints(scaleUp)
     upBtn:SetScript("OnClick", function()
-        UpdateScale(PANEL_ZOOM.STEP)
+        if CanZoomIn() then
+            UpdateScale(PANEL_ZOOM.STEP)
+        end
     end)
     upBtn:SetScript("OnEnter", function()
-        if BR.GetPanelZoom() < MAX_PCT then
+        if CanZoomIn() then
             SetTextColor(scaleUp, zoomHover)
         end
     end)
@@ -549,7 +553,12 @@ local function CreateOptionsPanel()
     local searchHolder, searchEdit, UpdateSearchBar = CreateSearchBar(panel)
     searchHolder:SetPoint("RIGHT", scaleHolder, "LEFT", -16, 0)
 
-    panel:SetScale(BR.PanelScale())
+    BR.CallbackRegistry:RegisterCallback("PixelGridChanged", function()
+        BR.RefreshScaledFrames()
+        if panel:IsShown() then
+            UpdateScaleText()
+        end
+    end)
 
     -- The header divider is the top layout primitive: the sidebar and the
     -- content area hang from it and run to the panel's bottom margin.
@@ -747,6 +756,10 @@ local function CreateOptionsPanel()
         end
         UpdateBannerLayout()
     end)
+    -- After SetScript, which drops the hooks of an earlier script. The label hook runs after the
+    -- scale hook, because the zoom limit reads the fitted scale.
+    BR.RegisterScaledFrame(panel)
+    panel:HookScript("OnShow", UpdateScaleText)
 
     -- ====================================================================
     -- SIDEBAR FOOTER (global tools: Lock + Test)

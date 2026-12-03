@@ -46,6 +46,7 @@ Locales\zhTW.lua
 
 Core\Core.lua
 Core\GameIds.lua
+UI\Pixels.lua
 UI\Theme.lua
 Context\Restrictions.lua
 Core\TextPositions.lua
@@ -110,7 +111,6 @@ UI\Components.lua
 UI\Panel.lua
 UI\Glow.lua
 Display\Fonts.lua
-Display\Pixels.lua
 Display\TextAnchors.lua
 Display\CountdownText.lua
 Display\Display.lua

@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 79
+BR.Migrations.DB_VERSION = 80
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---Move a category's growth direction from growDirection, read only under the
@@ -692,15 +692,13 @@ function BR.Migrations.RunProfile(profile, isImport)
         [51] = function()
             BR.Migrations.KeepForgottenQueen(profile)
         end,
-        -- [52] The options panel zoom replaces a raw frame scale that held
-        -- PANEL_DENSITY at 100%. The zoom snaps to a step, because the stepper
-        -- cannot leave a value it cannot reach.
+        -- [52] The options panel zoom replaces a raw frame scale that held 1.2 at
+        -- 100%. The zoom snaps to a 10% step in the 80% to 150% range of that time.
         [52] = function()
             local scale = profile.optionsPanelScale
             if type(scale) == "number" then
-                local zoom = BR.PANEL_ZOOM
-                local percent = math.floor(scale / BR.PANEL_DENSITY * 100 / zoom.STEP + 0.5) * zoom.STEP
-                profile.optionsPanelZoom = math.min(zoom.MAX, math.max(zoom.MIN, percent))
+                local percent = math.floor(scale / 1.2 * 100 / 10 + 0.5) * 10
+                profile.optionsPanelZoom = math.min(150, math.max(80, percent))
             end
             profile.optionsPanelScale = nil
         end,
@@ -987,6 +985,11 @@ function BR.Migrations.RunProfile(profile, isImport)
                 profile.buffTrackingMode = nil
                 profile.outsideInstancesMode = nil
             end
+        end,
+        -- [80] The options panel zoom counts screen pixels per panel unit now, so an old
+        -- value draws at another size. Every profile takes the default for its screen.
+        [80] = function()
+            profile.optionsPanelZoom = nil
         end,
     }
 

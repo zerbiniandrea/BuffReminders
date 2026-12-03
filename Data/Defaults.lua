@@ -96,7 +96,7 @@ end
 ---@field petPassiveOnlyInCombat boolean
 ---@field bronzeHideInCombat boolean
 ---@field druidIgnoreTravelForm boolean
----@field optionsPanelZoom number Percent
+---@field optionsPanelZoom? number Percent. nil: the default for the screen height
 ---@field showLoginMessages boolean
 ---@field requestBuffInChat boolean
 ---@field chatRequestCooldown boolean
@@ -140,7 +140,6 @@ BR.defaults = {
     petPassiveOnlyInCombat = false,
     bronzeHideInCombat = false,
     druidIgnoreTravelForm = true, -- hide the wrong form reminder in travel form or on a mount
-    optionsPanelZoom = 100, -- percent
     showLoginMessages = true,
     requestBuffInChat = true,
     chatRequestCooldown = true,
