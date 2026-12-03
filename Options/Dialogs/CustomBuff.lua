@@ -177,7 +177,7 @@ local function SectionHeader(layout, parent, text)
     sep:SetHeight(1)
     sep:SetPoint("TOPLEFT", 0, -(headerH + 4))
     sep:SetPoint("TOPRIGHT", 0, -(headerH + 4))
-    BR.SetThemeColorTexture(sep, { 0.4, 0.32, 0.05, 0.55 })
+    BR.SetThemeColorTexture(sep, BR.Theme.sectionSeparator)
 
     container:SetSize(CONTENT_W, headerH + 5)
     layout:Add(container, headerH + 5, AFTER_HEADER_GAP)

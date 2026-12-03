@@ -2292,7 +2292,7 @@ local function Show(info, anchor)
             layout:Space(4)
             local sep = drawerBody:CreateTexture(nil, "ARTWORK")
             sep:SetSize(bodyW, 1)
-            BR.SetThemeColorTexture(sep, { 0.4, 0.32, 0.05, 0.6 })
+            BR.SetThemeColorTexture(sep, Theme.sectionSeparator)
             layout:Add(sep, 0, 8)
         end
 
