@@ -1032,6 +1032,25 @@ local BUFF_TABLES = {
             consumableCategory = "rune",
             disabledInCompetitivePvP = true,
         },
+        -- Delve food, from Brann or Valeera inside a delve
+        {
+            spellID = 442522,
+            key = "delveFood",
+            name = L["Buff.DelveFood"],
+            overlayText = L["Overlay.NoFood"],
+            groupId = "delveFood",
+            entryMode = function()
+                local defaults = BR.profile.defaults
+                return defaults and defaults.delveFoodTimer and "only" or nil
+            end,
+            entryWindow = "delve",
+            expiryWarning = "never", -- The 10-minute buff is too short for the expiration thresholds.
+            visibilityCondition = function()
+                return BR.GameContext.IsInDelve()
+            end,
+            disabledInCompetitivePvP = true,
+            ignoresReadyCheckFilter = true, -- Shows in a delve also when consumables are ready-check-only.
+        },
         {
             spellID = {
                 -- The War Within
@@ -1064,25 +1083,6 @@ local BUFF_TABLES = {
             groupId = "flask",
             consumableCategory = "flask",
             disabledInCompetitivePvP = true,
-        },
-        -- Delve food, from Brann or Valeera inside a delve
-        {
-            spellID = 442522,
-            key = "delveFood",
-            name = L["Buff.DelveFood"],
-            overlayText = L["Overlay.NoFood"],
-            groupId = "delveFood",
-            entryMode = function()
-                local defaults = BR.profile.defaults
-                return defaults and defaults.delveFoodTimer and "only" or nil
-            end,
-            entryWindow = "delve",
-            expiryWarning = "never", -- The 10-minute buff is too short for the expiration thresholds.
-            visibilityCondition = function()
-                return BR.GameContext.IsInDelve()
-            end,
-            disabledInCompetitivePvP = true,
-            ignoresReadyCheckFilter = true, -- Shows in a delve also when consumables are ready-check-only.
         },
         -- Food of every expansion
         {

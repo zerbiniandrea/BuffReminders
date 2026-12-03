@@ -2560,20 +2560,6 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoInnerFire"],
         },
         {
-            spellID = SHAMAN_SHIELDS,
-            key = "lightningShield",
-            name = L["Buff.WaterLightningShield"],
-            class = "SHAMAN",
-            icons = {
-                spells = { 10432 }, -- Lightning Shield
-                dynamic = function()
-                    local id = HighestKnownSpell(SHAMAN_SHIELDS)
-                    return id and BR.Icons.GetBuffTexture(id)
-                end,
-            },
-            overlayText = L["Overlay.NoShield"],
-        },
-        {
             spellID = 25780,
             key = "righteousFury",
             name = L["Buff.RighteousFury"],
@@ -2714,6 +2700,20 @@ local BUFF_TABLES = {
             clickMacro = function()
                 return StanceMacro(BR.StanceRules.GetExpectedWarriorStanceID())
             end,
+        },
+        {
+            spellID = SHAMAN_SHIELDS,
+            key = "lightningShield",
+            name = L["Buff.WaterLightningShield"],
+            class = "SHAMAN",
+            icons = {
+                spells = { 10432 }, -- Lightning Shield
+                dynamic = function()
+                    local id = HighestKnownSpell(SHAMAN_SHIELDS)
+                    return id and BR.Icons.GetBuffTexture(id)
+                end,
+            },
+            overlayText = L["Overlay.NoShield"],
         },
     },
     ---@type SelfBuff[]
@@ -2901,23 +2901,6 @@ local BUFF_TABLES = {
                 return CastHighestKnownMacro(CONJURE_MANA_GEM)
             end,
         },
-        -- Create Soulstone has no cooldown, so a stone can wait in the bags while the last one is on a target.
-        {
-            itemID = SOULSTONE_ITEMS,
-            key = "soulstoneItem",
-            name = L["Buff.SoulstoneItem"],
-            casterClass = "WARLOCK",
-            overlayText = L["Overlay.NoSoulstoneInBags"],
-            icons = { spells = { 693 } }, -- Create Soulstone (Minor)
-            defaultEnabled = false,
-            suppressedByEntry = "soulstone", -- the Soulstone click creates a stone too
-            visibilityCondition = function()
-                return BR.GameContext.PLAYER_CLASS == "WARLOCK" and HighestKnownSpell(CREATE_SOULSTONE) ~= nil
-            end,
-            clickMacro = function()
-                return CastHighestKnownMacro(CREATE_SOULSTONE)
-            end,
-        },
         {
             key = "scroll",
             name = L["Buff.Scroll"],
@@ -2941,6 +2924,23 @@ local BUFF_TABLES = {
             clickMacro = function()
                 local itemID = PickScroll()
                 return itemID and ("/use item:" .. itemID) or ""
+            end,
+        },
+        -- Create Soulstone has no cooldown, so a stone can wait in the bags while the last one is on a target.
+        {
+            itemID = SOULSTONE_ITEMS,
+            key = "soulstoneItem",
+            name = L["Buff.SoulstoneItem"],
+            casterClass = "WARLOCK",
+            overlayText = L["Overlay.NoSoulstoneInBags"],
+            icons = { spells = { 693 } }, -- Create Soulstone (Minor)
+            defaultEnabled = false,
+            suppressedByEntry = "soulstone", -- the Soulstone click creates a stone too
+            visibilityCondition = function()
+                return BR.GameContext.PLAYER_CLASS == "WARLOCK" and HighestKnownSpell(CREATE_SOULSTONE) ~= nil
+            end,
+            clickMacro = function()
+                return CastHighestKnownMacro(CREATE_SOULSTONE)
             end,
         },
         {
