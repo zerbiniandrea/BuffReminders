@@ -2484,6 +2484,14 @@ local BUFF_TABLES = {
             clickMacro = DemonSetupMacro,
             infoTooltip = { title = L["Tooltip.DemonSetup"], desc = L["Tooltip.DemonSetup.Desc"] },
         },
+        {
+            spellID = { 11743, 2970, 132 }, -- Detect Greater, normal, Lesser Invisibility
+            key = "detectInvisibility",
+            name = L["Buff.DetectInvisibility"],
+            class = "WARLOCK",
+            overlayText = L["Overlay.NoDetectInvisibility"],
+            defaultEnabled = false, -- Only fights with invisible enemies need it.
+        },
         -- The stance bar stays readable in combat, so this reminder works there.
         {
             key = "druidWrongForm",
