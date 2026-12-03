@@ -578,7 +578,7 @@ local function DecorateEditBox(container, editBox)
         end
         PaintSurface(surface, style)
         PaintRing(ring, style.ring)
-        local text = isEnabled and textColor or style.text --[[@as number[] ]]
+        local text = isEnabled and textColor or style.text --[[@as RGBA ]]
         SetTextColor(editBox, text)
     end
 
@@ -993,7 +993,7 @@ local function CreateCheckboxCore(parent, initialChecked, onChange)
             style = isHovered and styles.hover or styles.normal
         end
         PaintSurface(surface, style)
-        local mark = style.mark --[[@as number[] ]]
+        local mark = style.mark --[[@as RGBA ]]
         checkmark:SetVertexColor(mark[1], mark[2], mark[3], mark[4] or 1)
         checkmark:SetShown(isChecked)
     end
@@ -1458,7 +1458,7 @@ local function DecorateDropdownField(button, arrow, buttonText)
         SetColorTexture(divider, style.divider)
         PaintGradient(capFill, "VERTICAL", style.capBottom, style.capTop)
         SetColorTexture(capLine, style.capLine)
-        local c = style.arrow --[[@as number[] ]]
+        local c = style.arrow --[[@as RGBA ]]
         arrow:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
         SetTextColor(buttonText, style.text)
     end
@@ -2033,7 +2033,7 @@ end
 ---@field key string
 ---@field label string
 ---@field tooltip TooltipText
----@field color? number[]
+---@field color? RGBA
 ---@field diffDbKey? string
 ---@field diffDefs? ToggleDef[]
 
@@ -2143,10 +2143,10 @@ local BAR_H = SEGMENT_H + 2
 ---@field onChange? fun()
 
 ---@class SegmentStyle
----@field top number[]
----@field bottom number[]
----@field text number[]
----@field sheen number[]
+---@field top RGBA
+---@field bottom RGBA
+---@field text RGBA
+---@field sheen RGBA
 ---@field tintTop? number Fill factors on a per-content color. Nil keeps top and bottom.
 ---@field tintBottom? number
 ---@field tintText? number Text factor on a per-content color. Nil keeps text.
@@ -2161,10 +2161,10 @@ local BLOCKED_SEGMENT = {
     sheen = CLEAR,
 }
 
----@param c number[]
+---@param c RGBA
 ---@param f number
 ---@param a? number
----@return number[]
+---@return RGBA
 local function Scale(c, f, a)
     return { c[1] * f, c[2] * f, c[3] * f, a or 1 }
 end
@@ -2173,8 +2173,8 @@ end
 local tintCache = setmetatable({}, { __mode = "k" })
 
 ---@param style SegmentStyle
----@param c number[]
----@return {top: number[], bottom: number[], text: number[]}
+---@param c RGBA
+---@return {top: RGBA, bottom: RGBA, text: RGBA}
 local function Tinted(style, c)
     local byStyle = tintCache[c]
     if not byStyle then
@@ -2197,7 +2197,7 @@ end
 
 ---@param btn table Segment button with .bg, .sheen, .label
 ---@param style SegmentStyle
----@param c? number[] Per-content color
+---@param c? RGBA Per-content color
 local function PaintSegment(btn, style, c)
     local colors = c and Tinted(style, c) or style
     PaintGradient(btn.bg, "VERTICAL", colors.bottom, colors.top)
@@ -2880,7 +2880,7 @@ function Components.TextInput(parent, config)
         inputContainer:SetBoxEnabled(enabled)
     end
 
-    ---@param color? number[] Nil for the text color of the theme state
+    ---@param color? RGBA Nil for the text color of the theme state
     function holder:SetTextColor(color)
         inputContainer:SetBoxTextColor(color)
     end
