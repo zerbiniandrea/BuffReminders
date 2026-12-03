@@ -67,7 +67,7 @@ end
 ---@param widget Cooldown
 ---@param frame BuffFrame
 ---@param size number Screen pixels
----@param color number[]
+---@param color RGBA
 ---@param alpha number
 local function Style(widget, frame, size, color, alpha)
     local defs = BR.profile.defaults

@@ -45,7 +45,7 @@ end
 
 ---@param frame table
 ---@param key string Namespaces the border state on the frame
----@param color number[]|nil {r, g, b [, a]}, nil for DEFAULT_COLOR
+---@param color RGBA|nil nil for DEFAULT_COLOR
 ---@param thickness? number In pixels
 ---@param xOffset? number Outward offset on each side
 ---@param yOffset? number Outward offset on each side
@@ -256,7 +256,7 @@ end
 
 ---@param frame table
 ---@param typeIndex number A BR.Glow.Type value
----@param color number[]|nil {r, g, b, a}, nil for the library color
+---@param color RGBA|nil nil for the library color
 ---@param key string Unique per glow instance on the frame
 ---@param size? number Thickness or scale, by type
 ---@param xOffset? number Outward offset on each side
@@ -335,8 +335,8 @@ end
 -- HIGH-LEVEL GLOW FUNCTIONS
 -- ============================================================================
 
----@param a number[]|nil
----@param b number[]|nil
+---@param a RGBA|nil
+---@param b RGBA|nil
 ---@return boolean
 local function ColorsEqual(a, b)
     if a == b then

@@ -104,7 +104,7 @@ end
 local TARGET_TIP = BR.Theme.targetTooltip
 local CHOICE_SPELL_FMT = L["Tooltip.ChoiceSpell"]
 
----@param c number[]
+---@param c RGBA
 ---@return string
 local function ColorEscape(c)
     return string.format("|cff%02x%02x%02x", floor(c[1] * 255 + 0.5), floor(c[2] * 255 + 0.5), floor(c[3] * 255 + 0.5))

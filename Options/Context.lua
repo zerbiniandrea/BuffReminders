@@ -254,7 +254,7 @@ function Helpers.AddResetGlyph(frame)
 end
 
 ---@param parts table[] Lines or textures
----@param color number[]
+---@param color RGBA
 function Helpers.PaintParts(parts, color)
     for _, part in ipairs(parts) do
         -- A file texture takes a tint. A color texture or a line takes the color itself.

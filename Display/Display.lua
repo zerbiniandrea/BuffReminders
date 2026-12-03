@@ -17,7 +17,7 @@ local BR = ns
 ---@field captionTextSize number Screen pixels
 ---@field iconAlpha number
 ---@field textAlpha number
----@field textColor number[]
+---@field textColor RGBA
 ---@field spacing number
 ---@field iconZoom number
 ---@field borderSize number
@@ -31,7 +31,7 @@ local BR = ns
 ---@field countdownStyle CountdownStyle Global only
 ---@field roundMinutesUp boolean Global only. false rounds the minutes of a countdown down
 ---@field glowType number
----@field glowColor? number[]
+---@field glowColor? RGBA
 ---@field glowSize number
 ---@field glowPixelLines? number
 ---@field glowPixelFrequency? number
@@ -46,7 +46,7 @@ local BR = ns
 ---@field glowXOffset? number
 ---@field glowYOffset? number
 ---@field missingGlowType? number
----@field missingGlowColor? number[]
+---@field missingGlowColor? RGBA
 ---@field missingGlowSize? number
 ---@field missingGlowPixelLines? number
 ---@field missingGlowPixelFrequency? number
@@ -144,7 +144,7 @@ local BR = ns
 ---@field missingTextSize? number
 ---@field iconAlpha? number
 ---@field textAlpha? number
----@field textColor? number[]
+---@field textColor? RGBA
 ---@field spacing? number
 ---@field layoutDirection? string Growth direction of a split frame. nil follows defaults.growDirection
 ---@field iconZoom? number
@@ -159,7 +159,7 @@ local BR = ns
 ---@field useCustomInteraction? boolean clickable, clickableHighlight and showDescriptionTooltips follow defaults while
 ---false
 ---@field glowType? number
----@field glowColor? number[]
+---@field glowColor? RGBA
 ---@field glowSize? number
 ---@field glowPixelLines? number
 ---@field glowPixelFrequency? number
@@ -174,7 +174,7 @@ local BR = ns
 ---@field glowXOffset? number
 ---@field glowYOffset? number
 ---@field missingGlowType? number
----@field missingGlowColor? number[]
+---@field missingGlowColor? RGBA
 ---@field missingGlowSize? number
 ---@field missingGlowPixelLines? number
 ---@field missingGlowPixelFrequency? number
@@ -832,7 +832,7 @@ end
 ---@param frame BuffFrame
 ---@param overlayText? string
 ---@param shouldGlow? boolean
----@param cachedGlow? {typeIndex: number, color: number[], size: number}
+---@param cachedGlow? {typeIndex: number, color: RGBA, size: number}
 ---@return boolean visible Always true, so anyVisible can chain the result
 local function ShowTextFrame(frame, overlayText, shouldGlow, cachedGlow)
     frame.stackCount:Hide()

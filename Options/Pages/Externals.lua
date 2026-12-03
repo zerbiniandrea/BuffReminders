@@ -194,7 +194,7 @@ end
 ---A small text link. `SetFixedWidth` pins its width, so a row can clamp its label
 ---against the reserve whether the link shows or not. An unpinned link sizes to its text.
 ---@param parent Frame
----@param color number[]
+---@param color RGBA
 ---@param onClick function
 local function CreateLink(parent, color, onClick)
     local btn = CreateFrame("Button", nil, parent)
