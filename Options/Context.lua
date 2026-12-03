@@ -1016,7 +1016,7 @@ end
 function Helpers.LayoutSeparator(layout, parent)
     local sep = parent:CreateTexture(nil, "ARTWORK")
     sep:SetHeight(1)
-    sep:SetColorTexture(BORDER_R, BORDER_G, BORDER_B, 0.6)
+    BR.SetThemeColorTexture(sep, { BORDER_R, BORDER_G, BORDER_B, 0.6 })
     layout:Add(sep, 1, COMPONENT_GAP)
     sep:SetWidth((parent.GetWidth and parent:GetWidth() or 600) - 40)
 end

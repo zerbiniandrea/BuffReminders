@@ -134,7 +134,7 @@ end
 local function CreatePreview(parent)
     local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     box:SetSize(CONTENT_W, BOX_PAD * 2 + PREVIEW_ICON)
-    box:SetBackdrop({
+    BR.SetThemeBackdrop(box, {
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
@@ -236,7 +236,7 @@ local function ShowExport(key)
     ui.textArea:SetText(exportString or (L["CustomBuff.Error"] .. " " .. (err or "")))
 
     shell:SetHeight(ui.height)
-    BR.ApplyDialogScale(shell)
+    BR.ApplyPanelScale(shell)
     shell:Show()
 
     -- An edit box in a hidden frame takes no focus, so this must follow Show.
@@ -300,7 +300,7 @@ local function EnsureImportUI()
             slotHeight = math.ceil(errorText:GetStringHeight()) + BOX_PAD
         end
         shell:SetHeight(baseHeight + slotHeight)
-        BR.ApplyDialogScale(shell)
+        BR.ApplyPanelScale(shell)
     end
 
     local importBtn = CreateButton(body, L["CustomBuff.Share.Import"], function()

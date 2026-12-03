@@ -3597,6 +3597,7 @@ local function OnPixelGridChanged()
     pixelGridPending = true
     C_Timer.After(0.2, function()
         pixelGridPending = false
+        CallbackRegistry:TriggerEvent("PixelGridChanged")
         CallbackRegistry:TriggerEvent("VisualsRefresh")
     end)
 end

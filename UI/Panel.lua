@@ -5,33 +5,63 @@ local BR = ns
 -- ============================================================================
 -- PANEL SCALE
 -- ============================================================================
--- Dialogs parent to UIParent, so they do not inherit the options panel scale.
--- They mirror it instead.
+-- The options panel and its dialogs parent to UIParent, and each one sets the panel
+-- scale on its own.
 
-local min, max = math.min, math.max
+local floor, min, max = math.floor, math.min, math.max
 -- Weak keys: a dialog that rebuilds its panel per open drops out of the set
 -- with the panel it replaced.
-local scaledDialogs = setmetatable({}, { __mode = "k" })
+local scaledFrames = setmetatable({}, { __mode = "k" }) ---@type table<table, PanelDensity>
 local SCREEN_MARGIN = 40
-local MIN_DIALOG_SCALE = 0.5
 
----Zoom the user picked, in percent.
+---@alias PanelDensity "regular"|"compact"
+
+local DENSITY_SIZE = { regular = 1, compact = 5 / 6 } ---@type table<PanelDensity, number>
+local MIN_FIT_SCALE = 0.5
+
+-- The default zoom matches 1.2 times the default UI scale of the game: 768 / screen
+-- height, with a floor of 0.64.
+local LEGACY_PANEL_SCALE = 1.2
+local DEFAULT_UI_SCALE_FLOOR = 0.64
+
+---@param zoom number Percent
+---@return number
+local function ClampZoom(zoom)
+    return min(BR.PANEL_ZOOM.MAX, max(BR.PANEL_ZOOM.MIN, zoom))
+end
+
+---Zoom the user picked, in percent, or the default for the screen height.
 ---@return number
 function BR.GetPanelZoom()
-    return BR.profile.optionsPanelZoom
+    local zoom = BR.profile.optionsPanelZoom
+    if type(zoom) ~= "number" then
+        local height = BR.Pixels.ScreenHeight()
+        local pixelsPerUnit = LEGACY_PANEL_SCALE * max(768 / height, DEFAULT_UI_SCALE_FLOOR) * height / 768
+        local step = BR.PANEL_ZOOM.STEP
+        zoom = floor(pixelsPerUnit * 100 / step + 0.5) * step
+    end
+    -- An imported string can carry a zoom outside the range.
+    return ClampZoom(zoom)
 end
 
----Frame scale for one member of the options panel family.
----@param density? number Screen pixels per authored unit at 100% zoom
+---@param zoom number Percent
+function BR.SetPanelZoom(zoom)
+    BR.profile.optionsPanelZoom = ClampZoom(zoom)
+end
+
+---Frame scale for a child of UIParent in the options panel family. The scale ignores
+---the UIParent scale, so a panel unit stays a fixed number of screen pixels.
 ---@return number
-function BR.PanelScale(density)
-    return (density or BR.PANEL_DENSITY) * BR.GetPanelZoom() / 100
+function BR.PanelScale()
+    return BR.Pixels.OnePixel(UIParent) * BR.GetPanelZoom() / 100
 end
 
----Match one dialog to the options panel scale. Safe to call on every open.
+---Match one frame to the options panel scale, shrunk to fit the screen. Safe to call on every open.
 ---@param frame table
-function BR.ApplyDialogScale(frame)
-    local scale = BR.PanelScale(scaledDialogs[frame])
+function BR.ApplyPanelScale(frame)
+    -- A smaller member keeps at least one screen pixel per unit.
+    local base = max(BR.PanelScale() * DENSITY_SIZE[scaledFrames[frame] or "regular"], BR.Pixels.OnePixel(UIParent))
+    local scale = base
     local w, h = frame:GetWidth(), frame:GetHeight()
     if h and h > 0 then
         scale = min(scale, (UIParent:GetHeight() - SCREEN_MARGIN) / h)
@@ -39,26 +69,26 @@ function BR.ApplyDialogScale(frame)
     if w and w > 0 then
         scale = min(scale, (UIParent:GetWidth() - SCREEN_MARGIN) / w)
     end
-    frame:SetScale(max(scale, MIN_DIALOG_SCALE))
+    -- The floor applies to the fit only, so a dialog never draws larger than the panel.
+    frame:SetScale(max(scale, min(base, MIN_FIT_SCALE)))
 end
 
 ---Register a frame that must follow the options panel scale.
 ---@param frame table
----@param density? number Screen pixels per authored unit at 100% zoom
-function BR.RegisterScaledDialog(frame, density)
-    scaledDialogs[frame] = density or BR.PANEL_DENSITY
-    frame:HookScript("OnShow", BR.ApplyDialogScale)
+---@param density? PanelDensity
+function BR.RegisterScaledFrame(frame, density)
+    scaledFrames[frame] = density or "regular"
+    frame:HookScript("OnShow", BR.ApplyPanelScale)
     -- CreateFrame returns a shown frame, so the first Show() is a no-op and
     -- fires no OnShow. Scale it here instead.
-    BR.ApplyDialogScale(frame)
+    BR.ApplyPanelScale(frame)
 end
 
----Re-apply the scale to every open dialog. The scale stepper stays clickable
----while a dialog is open.
-function BR.RefreshDialogScales()
-    for frame in pairs(scaledDialogs) do
+---Re-apply the scale to every shown frame of the panel family.
+function BR.RefreshScaledFrames()
+    for frame in pairs(scaledFrames) do
         if frame:IsShown() then
-            BR.ApplyDialogScale(frame)
+            BR.ApplyPanelScale(frame)
         end
     end
 end
@@ -124,7 +154,7 @@ function BR.CreatePanel(name, width, height, options)
             UIFrameFadeIn(self, 0.12, 0, 1)
         end)
 
-        BR.RegisterScaledDialog(panel)
+        BR.RegisterScaledFrame(panel)
     else
         if options.escClose and name then
             tinsert(UISpecialFrames, name)

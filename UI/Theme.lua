@@ -787,12 +787,46 @@ local function ThemeColor(c, alpha)
     return color
 end
 
+-- At a zoom between whole pixels per unit, the pixel grid can round a 1-unit line to zero pixels. Without the grid, a quad at least one pixel wide
+-- always covers a pixel center.
+---@param texture table
+local function Unsnap(texture)
+    texture:SetSnapToPixelGrid(false)
+    texture:SetTexelSnappingBias(0)
+end
+
 ---@param texture table
 ---@param c number[]
 local function SetColorTexture(texture, c)
+    Unsnap(texture)
     texture:SetColorTexture(c[1], c[2], c[3], c[4] or 1)
 end
 BR.SetThemeColorTexture = SetColorTexture
+
+local BACKDROP_PIECES = {
+    "TopLeftCorner",
+    "TopRightCorner",
+    "BottomLeftCorner",
+    "BottomRightCorner",
+    "TopEdge",
+    "BottomEdge",
+    "LeftEdge",
+    "RightEdge",
+    "Center",
+}
+
+---Set a backdrop whose pieces skip the pixel grid, as a themed texture does.
+---@param frame table A BackdropTemplate frame
+---@param backdrop table
+function BR.SetThemeBackdrop(frame, backdrop)
+    frame:SetBackdrop(backdrop)
+    for _, key in ipairs(BACKDROP_PIECES) do
+        local piece = frame[key]
+        if piece then
+            Unsnap(piece)
+        end
+    end
+end
 
 ---Paint a white texture with a gradient. SetGradient takes the bottom or left color first.
 ---@param texture table
@@ -800,6 +834,7 @@ BR.SetThemeColorTexture = SetColorTexture
 ---@param first number[] Bottom or left color
 ---@param second number[] Top or right color
 local function PaintGradient(texture, orientation, first, second)
+    Unsnap(texture)
     texture:SetColorTexture(1, 1, 1, 1)
     texture:SetGradient(orientation, ThemeColor(first), ThemeColor(second))
 end
