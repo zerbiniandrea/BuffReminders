@@ -554,8 +554,9 @@ local function CreateOptionsPanel()
     searchHolder:SetPoint("RIGHT", scaleHolder, "LEFT", -16, 0)
 
     BR.CallbackRegistry:RegisterCallback("PixelGridChanged", function()
-        BR.RefreshScaledFrames()
         if panel:IsShown() then
+            -- The zoom limit reads the fitted scale, and the order of two listeners is undefined.
+            BR.RefreshScaledFrames()
             UpdateScaleText()
         end
     end)

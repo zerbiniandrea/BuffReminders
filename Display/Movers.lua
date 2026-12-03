@@ -645,8 +645,9 @@ local function CreatePickFrames()
     pickHint = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
     pickHint:SetSize(460, 60)
     pickHint:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    BR.RegisterScaledFrame(pickHint)
     pickHint:SetFrameStrata("TOOLTIP")
-    pickHint:SetBackdrop({
+    BR.SetThemeBackdrop(pickHint, {
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
@@ -804,11 +805,12 @@ local function CreateCoordinatePopup()
     end
     local popup = CreateFrame("Frame", nil, UIParent, "BackdropTemplate") --[[@as CoordinatePopup]]
     popup:SetSize(240, 210)
+    BR.RegisterScaledFrame(popup, "compact")
     popup:SetFrameStrata("DIALOG")
     popup:SetClampedToScreen(true)
     popup:EnableMouse(true)
     popup:SetMovable(true)
-    popup:SetBackdrop({
+    BR.SetThemeBackdrop(popup, {
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
@@ -870,7 +872,7 @@ local function CreateCoordinatePopup()
     local sep = popup:CreateTexture(nil, "ARTWORK")
     sep:SetSize(216, 1)
     sep:SetPoint("TOPLEFT", LABEL_X, -82)
-    sep:SetColorTexture(BORDER_R, BORDER_G, BORDER_B, 1)
+    BR.SetThemeColorTexture(sep, { BORDER_R, BORDER_G, BORDER_B, 1 })
 
     local anchorLabel = popup:CreateFontString(nil, "OVERLAY")
     ApplyFont(anchorLabel, 10)
@@ -881,7 +883,7 @@ local function CreateCoordinatePopup()
     local anchorBtn = CreateFrame("Button", nil, popup, "BackdropTemplate")
     anchorBtn:SetSize(MENU_WIDTH, 20)
     anchorBtn:SetPoint("TOPLEFT", LABEL_X, -104)
-    anchorBtn:SetBackdrop({
+    BR.SetThemeBackdrop(anchorBtn, {
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
@@ -927,7 +929,7 @@ local function CreateCoordinatePopup()
 
     local anchorMenu = CreateFrame("Frame", nil, anchorBtn, "BackdropTemplate")
     anchorMenu:SetFrameStrata("TOOLTIP")
-    anchorMenu:SetBackdrop({
+    BR.SetThemeBackdrop(anchorMenu, {
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
@@ -1090,7 +1092,7 @@ local function CreateCoordinatePopup()
     local pointBtn = CreateFrame("Button", nil, popup, "BackdropTemplate")
     pointBtn:SetSize(MENU_WIDTH, 20)
     pointBtn:SetPoint("TOPLEFT", LABEL_X, -144)
-    pointBtn:SetBackdrop({
+    BR.SetThemeBackdrop(pointBtn, {
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
@@ -1112,7 +1114,7 @@ local function CreateCoordinatePopup()
 
     local pointMenu = CreateFrame("Frame", nil, pointBtn, "BackdropTemplate")
     pointMenu:SetFrameStrata("TOOLTIP")
-    pointMenu:SetBackdrop({
+    BR.SetThemeBackdrop(pointMenu, {
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,

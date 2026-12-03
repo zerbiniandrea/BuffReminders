@@ -5,8 +5,7 @@ local BR = ns
 -- ============================================================================
 -- PANEL SCALE
 -- ============================================================================
--- The options panel and its dialogs parent to UIParent, and each one sets the panel
--- scale on its own.
+-- Each frame of the panel family parents to UIParent and sets the panel scale on its own.
 
 local floor, min, max = math.floor, math.min, math.max
 -- Weak keys: a dialog that rebuilds its panel per open drops out of the set
@@ -73,7 +72,7 @@ function BR.ApplyPanelScale(frame)
     frame:SetScale(max(scale, min(base, MIN_FIT_SCALE)))
 end
 
----Register a frame that must follow the options panel scale.
+---Add a frame to the panel family.
 ---@param frame table
 ---@param density? PanelDensity
 function BR.RegisterScaledFrame(frame, density)
@@ -92,6 +91,7 @@ function BR.RefreshScaledFrames()
         end
     end
 end
+BR.CallbackRegistry:RegisterCallback("PixelGridChanged", BR.RefreshScaledFrames)
 
 -- ============================================================================
 -- SHARED UI FACTORIES

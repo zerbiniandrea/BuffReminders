@@ -148,7 +148,7 @@ local function ShowLastTargetTooltip(anchor, name, class, hint, lead, above, spe
     if not lastTargetTooltip then
         local tip = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
         tip:SetFrameStrata("TOOLTIP")
-        tip:SetBackdrop({
+        BR.SetThemeBackdrop(tip, {
             bgFile = "Interface\\Buttons\\WHITE8x8",
             edgeFile = "Interface\\Buttons\\WHITE8x8",
             edgeSize = 1,
@@ -158,6 +158,7 @@ local function ShowLastTargetTooltip(anchor, name, class, hint, lead, above, spe
         tip:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4] or 1)
         tip.name = tip:CreateFontString(nil, "OVERLAY")
         tip.name:SetPoint("CENTER", 0, 0)
+        BR.RegisterScaledFrame(tip)
         lastTargetTooltip = tip
     end
     local tip = lastTargetTooltip
