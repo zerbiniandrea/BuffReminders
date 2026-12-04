@@ -2621,6 +2621,7 @@ local BUFF_TABLES = {
             name = L["Buff.Shadowguard"],
             class = "PRIEST",
             overlayText = L["Overlay.NoShadowguard"],
+            defaultEnabled = false,
         },
         -- Vanilla shamans do not dual-wield, so any imbue on the weapon counts.
         {
@@ -2682,6 +2683,7 @@ local BUFF_TABLES = {
             name = L["Buff.TouchOfWeakness"],
             class = "PRIEST",
             overlayText = L["Overlay.NoTouchOfWeakness"],
+            defaultEnabled = false,
         },
         {
             spellID = { 20906, 20905, 19506, 1299348, 1299346 },
