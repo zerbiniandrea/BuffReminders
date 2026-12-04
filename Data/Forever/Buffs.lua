@@ -2677,6 +2677,13 @@ local BUFF_TABLES = {
             clickMacro = WarlockStoneMacro,
         },
         {
+            spellID = { 19266, 19265, 19264, 19262, 19261, 2652 },
+            key = "touchOfWeakness",
+            name = L["Buff.TouchOfWeakness"],
+            class = "PRIEST",
+            overlayText = L["Overlay.NoTouchOfWeakness"],
+        },
+        {
             spellID = { 20906, 20905, 19506, 1299348, 1299346 },
             key = "trueshotAura",
             name = L["Buff.TrueshotAura"],
