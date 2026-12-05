@@ -491,7 +491,7 @@ local CACHE_EVENTS = {
     },
     healer = { "GROUP_ROSTER_UPDATE", "GROUP_FORMED", "PLAYER_ROLES_ASSIGNED" },
     item = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED" },
-    -- BAG_UPDATE_COOLDOWN can fire on each spell cast, so a clear of an empty cache requests no render.
+    -- BAG_UPDATE_COOLDOWN can fire on each spell cast.
     itemCooldown = { "PLAYER_ENTERING_WORLD", "BAG_UPDATE_COOLDOWN" },
     loadout = {
         "PLAYER_ENTERING_WORLD",
@@ -528,10 +528,11 @@ local CACHE_EVENTS = {
         "SPELLS_CHANGED",
     },
     spell = { "PLAYER_ENTERING_WORLD", "PLAYER_SPECIALIZATION_CHANGED", "TRAIT_CONFIG_UPDATED", "SPELLS_CHANGED" },
+    -- SPELL_UPDATE_COOLDOWN fires on each cast.
+    spellCooldown = { "PLAYER_ENTERING_WORLD", "SPELL_UPDATE_COOLDOWN" },
     spellNameMisses = { "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED" },
     spellTextureMisses = { "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED" },
-    -- SPELL_UPDATE_USABLE fires on each power change that crosses a spell cost, so a clear of an
-    -- empty cache requests no render.
+    -- SPELL_UPDATE_USABLE fires on each power change that crosses a spell cost.
     spellUsable = {
         "PLAYER_ENTERING_WORLD",
         "PLAYER_REGEN_DISABLED",
@@ -698,7 +699,8 @@ end
 local invalidators = {}
 
 ---Bind a cache id to the function that clears the cache. The function returns true when a
----reminder can change, and an event that clears the cache then requests a render.
+---reminder can change, and an event that clears the cache then requests a render. A cache
+---of a frequent event returns false when it was empty, so the event requests no render.
 ---@param id CacheId
 ---@param fn fun(): boolean?
 function GameContext.RegisterCache(id, fn)

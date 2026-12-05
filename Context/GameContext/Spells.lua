@@ -6,6 +6,9 @@ local BR = ns
 
 local IsSpellKnown = C_SpellBook.IsSpellKnown
 local Plain = BR.Secret.Plain
+local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
+local GetTime = GetTime
+local wipe = wipe
 
 local Spells = {}
 
@@ -136,8 +139,81 @@ local function InvalidateSpellUsableCache()
     return held
 end
 
+-- A cooldown of this length or less is the global cooldown.
+local GLOBAL_COOLDOWN = 1.5
+
+---"unknown": cooldowns are secret, or the read failed.
+---@alias CooldownStatus "ready"|"cooling"|"unknown"
+
+---@alias CooldownStateFn fun(id: number, ignoreGlobalCooldown?: boolean): CooldownStatus, number?
+
+---A cached cooldown read over a WoW read. The state function returns readyIn, the seconds
+---until a "cooling" ID is ready. ignoreGlobalCooldown reads a global cooldown as ready.
+---@param read fun(id: number): start: number?, duration: number?, enabled: boolean?
+---@return CooldownStateFn state
+---@return fun(): boolean invalidate Returns whether the cache held data
+function Spells.CooldownCache(read)
+    ---@type table<number, number> ID -> GetTime() at which the ID is ready
+    local readyAtByID = {}
+    ---@type table<number, number>
+    local durationByID = {}
+
+    local function State(id, ignoreGlobalCooldown)
+        if CooldownsRestricted() then
+            return "unknown"
+        end
+        local readyAt = readyAtByID[id]
+        if readyAt == nil then
+            local start, duration, enabled = read(id)
+            start, duration = Plain(start), Plain(duration)
+            if not start or not duration then
+                return "unknown"
+            end
+            -- A cooldown paused until combat ends has no end time yet.
+            if duration > 0 and Plain(enabled) == false then
+                readyAt = math.huge
+            else
+                readyAt = duration > 0 and start + duration or 0
+            end
+            readyAtByID[id] = readyAt
+            durationByID[id] = duration
+        end
+        if ignoreGlobalCooldown and durationByID[id] <= GLOBAL_COOLDOWN then
+            return "ready"
+        end
+        if readyAt == math.huge then
+            return "cooling"
+        end
+        local readyIn = readyAt - GetTime()
+        if readyIn > 0 then
+            return "cooling", readyIn
+        end
+        return "ready"
+    end
+
+    local function Invalidate()
+        local held = next(readyAtByID) ~= nil
+        wipe(readyAtByID)
+        wipe(durationByID)
+        return held
+    end
+
+    return State, Invalidate
+end
+
+local GetSpellCooldown = C_Spell.GetSpellCooldown
+local InvalidateSpellCooldownCache
+---@type CooldownStateFn
+Spells.CooldownState, InvalidateSpellCooldownCache = Spells.CooldownCache(function(spellID)
+    local info = GetSpellCooldown(spellID)
+    if info then
+        return info.startTime, info.duration, info.isEnabled
+    end
+end)
+
 BR.GameContext.Spells = Spells
 
 BR.GameContext.RegisterCache("spell", InvalidateSpellCache)
 BR.GameContext.RegisterCache("tracking", InvalidateTrackingCache)
 BR.GameContext.RegisterCache("spellUsable", InvalidateSpellUsableCache)
+BR.GameContext.RegisterCache("spellCooldown", InvalidateSpellCooldownCache)

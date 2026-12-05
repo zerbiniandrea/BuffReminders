@@ -30,23 +30,13 @@ local POISONS_SKILL = 2842
 local POISON_HANDS =
     { { slot = INVSLOT_MAINHAND, column = "mainHand" }, { slot = INVSLOT_OFFHAND, column = "offHand" } }
 
----@param column PoisonColumnKey
----@return PoisonPreference[]
-local function PoisonList(column)
-    local list = BR.profile.roguePoisonPreferences[column]
-    if #list == 0 then
-        list = BR.BuffData.poisonDefaults[column]
-    end
-    return list
-end
-
 ---First enabled poison of the hand that the bags hold, as its highest rank item.
 ---@param column PoisonColumnKey
 ---@return number? itemID
 ---@return number? spellID rank 1 spell of the poison type
 local function PickPoison(column)
     local FirstOwned = BR.GameContext.Items.FirstOwned
-    for _, entry in ipairs(PoisonList(column)) do
+    for _, entry in ipairs(BR.PoisonPreferences.List(column)) do
         local items = entry.enabled and POISON_ITEMS[entry.spellID]
         local itemID = items and FirstOwned(items)
         if itemID then
@@ -59,7 +49,7 @@ end
 ---@param column PoisonColumnKey
 ---@return boolean
 local function HasEnabledPoison(column)
-    for _, entry in ipairs(PoisonList(column)) do
+    for _, entry in ipairs(BR.PoisonPreferences.List(column)) do
         if entry.enabled and POISON_ITEMS[entry.spellID] then
             return true
         end

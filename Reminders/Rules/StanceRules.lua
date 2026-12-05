@@ -2,7 +2,7 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Warrior stance and druid form verdicts of the stance reminders on both clients.
+-- Warrior stance and druid form verdicts and clicks of the stance reminders on both clients.
 
 local Stances = BR.GameContext.Stances
 local playerClass = BR.GameContext.PLAYER_CLASS
@@ -67,6 +67,25 @@ function StanceRules.GetExpectedDruidFormID()
         return nil
     end
     return STANCE_RULES.DRUID.castID()
+end
+
+---@param castID number? Stance spell, or NO_STANCE to cancel the current form
+---@return string
+local function StanceMacro(castID)
+    if castID == NO_STANCE then
+        return "/cancelform"
+    end
+    return castID and ("/cast " .. (BR.GetSpellName(castID) or "")) or ""
+end
+
+---@return string
+function StanceRules.WarriorClickMacro()
+    return StanceMacro(StanceRules.GetExpectedWarriorStanceID())
+end
+
+---@return string
+function StanceRules.DruidClickMacro()
+    return StanceMacro(StanceRules.GetExpectedDruidFormID())
 end
 
 BR.StanceRules = StanceRules

@@ -11,8 +11,6 @@ end
 local L = BR.L
 local floor = math.floor
 local Plain = BR.Secret.Plain
-local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
-local GetSpellCooldown = C_Spell.GetSpellCooldown
 local Define = BR.BuffCatalog.Define
 -- Pet food type (ItemPetFood ID) -> the items of that type. Buff food is in the list, and
 -- the feed click skips it. Quest items are absent.
@@ -141,13 +139,7 @@ local function FeedPetMacro()
         return ""
     end
     local macro = "/cast " .. name
-    -- C_Spell.GetSpellCooldown returns secret values when cooldowns are restricted.
-    if CooldownsRestricted() then
-        return macro
-    end
-    local info = GetSpellCooldown(FEED_PET)
-    local startTime = info and Plain(info.startTime)
-    if startTime ~= 0 then
+    if BR.GameContext.Spells.CooldownState(FEED_PET) ~= "ready" then
         return macro
     end
     local food = FindPetFood()

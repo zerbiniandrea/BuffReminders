@@ -4,9 +4,8 @@ local BR = ns
 
 -- Cached item facts of the player.
 
-local AsList = BR.GameContext.Spells.AsList
-local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
-local Plain = BR.Secret.Plain
+local Spells = BR.GameContext.Spells
+local AsList = Spells.AsList
 
 local Items = {}
 
@@ -143,44 +142,15 @@ function Items.Invalidate()
 end
 
 local GetItemCooldown = C_Item.GetItemCooldown
----@type table<number, number> Item ID -> GetTime() at which the item is ready
-local cachedItemReadyAt = {}
-
----"unknown": cooldowns are secret, or the read failed.
----@alias ItemCooldownState "ready"|"cooling"|"unknown"
-
----@param itemID number
----@return ItemCooldownState
----@return number? readyIn Seconds until a "cooling" item is ready
-function Items.CooldownState(itemID)
-    if CooldownsRestricted() then
-        return "unknown"
+local InvalidateItemCooldownCache
+---@type CooldownStateFn
+Items.CooldownState, InvalidateItemCooldownCache = Spells.CooldownCache(function(itemID)
+    -- pcall: the ID can be user-entered, and an invalid ID can throw.
+    local ok, start, duration, enabled = pcall(GetItemCooldown, itemID)
+    if ok then
+        return start, duration, enabled
     end
-    local readyAt = cachedItemReadyAt[itemID]
-    if readyAt == nil then
-        -- pcall: the ID can be user-entered, and an invalid ID can throw.
-        local ok, start, duration, enabled = pcall(GetItemCooldown, itemID)
-        start, duration = ok and Plain(start) or nil, ok and Plain(duration) or nil
-        if not start or not duration then
-            return "unknown"
-        end
-        -- A cooldown paused until combat ends has no end time yet.
-        if duration > 0 and Plain(enabled) == false then
-            readyAt = math.huge
-        else
-            readyAt = duration > 0 and start + duration or 0
-        end
-        cachedItemReadyAt[itemID] = readyAt
-    end
-    if readyAt == math.huge then
-        return "cooling"
-    end
-    local readyIn = readyAt - GetTime()
-    if readyIn > 0 then
-        return "cooling", readyIn
-    end
-    return "ready"
-end
+end)
 local CooldownState = Items.CooldownState
 
 ---false on an unknown cooldown, so a reminder fails closed.
@@ -188,13 +158,6 @@ local CooldownState = Items.CooldownState
 ---@return boolean
 function Items.IsOffCooldown(itemID)
     return CooldownState(itemID) == "ready"
-end
-
----@return boolean held Whether the cache held data
-local function InvalidateItemCooldownCache()
-    local held = next(cachedItemReadyAt) ~= nil
-    wipe(cachedItemReadyAt)
-    return held
 end
 
 BR.GameContext.Items = Items
