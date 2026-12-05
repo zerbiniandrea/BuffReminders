@@ -1447,22 +1447,27 @@ local function HideAllSecureFrames()
     end
 end
 
+---@alias OverlaySyncResult
+---| "placed" # The overlay shows over the host
+---| "hidden"
+---| "noRect" # The host has no rect yet on the frame after a layout pass, so the sync retries
+
 ---Place a click overlay over its host and show it, or hide it. On a shown overlay,
 ---the caller sets the mouse.
 ---@param overlay ClickOverlay
 ---@param host table The frame that the overlay covers
 ---@param active boolean The overlay takes clicks
----@return boolean placed The overlay shows over the host
+---@return OverlaySyncResult
 local function SyncOverlay(overlay, host, active)
     if not active or not host:IsVisible() then
         overlay:EnableMouse(false)
         overlay:Hide()
         overlay._br_left = nil
-        return false
+        return "hidden"
     end
     local left, bottom, width, height = host:GetRect()
     if not left then
-        return false
+        return "noRect"
     end
     if
         overlay._br_left ~= left
@@ -1483,21 +1488,23 @@ local function SyncOverlay(overlay, host, active)
     if not overlay:IsShown() then
         overlay:Show()
     end
-    return true
+    return "placed"
 end
 
 -- Secure buttons are placed in screen coordinates, never anchored, so they cannot
 -- taint the buff frame hierarchy. Safe to call at any time. It does nothing during
 -- combat lockdown.
+---@return boolean complete false when a host had no rect to place its buttons on
 local function SyncSecureButtons()
     if InCombatLockdown() then
-        return
+        return true
     end
     -- Test mode shows frames that no real buff state backs. Unlock mode moves the frames, so a click must not cast.
     if BR.Display.IsTestMode() or not BR.Display.IsFrameLocked() then
         HideAllSecureFrames()
-        return
+        return true
     end
+    local rectMissing = false
     local outlineFlag = BR.DisplayFonts.GetOutline()
     local ApplyFont = BR.DisplayFonts.ApplyPixels
     for frame in pairs(secureHostFrames) do
@@ -1505,7 +1512,9 @@ local function SyncSecureButtons()
         if overlay then
             local clickable = IsCategoryClickable(frame.buffCategory)
                 or KeepsClickWhenCastOff(frame.buffCategory, frame.buffDef, overlay._br_chatRequestKey ~= nil)
-            if SyncOverlay(overlay, frame, clickable and overlay._br_has_action == true) then
+            local result = SyncOverlay(overlay, frame, clickable and overlay._br_has_action == true)
+            rectMissing = rectMissing or result == "noRect"
+            if result == "placed" then
                 -- The cooldown timer clears the timestamp when it expires.
                 -- The next sync run then re-enables the mouse.
                 local cdEnabled = BR.profile.chatRequestCooldown ~= false
@@ -1536,6 +1545,7 @@ local function SyncSecureButtons()
         if frame.actionButtons then
             if frame:IsVisible() then
                 local left, bottom, width, height = frame:GetRect()
+                rectMissing = rectMissing or not left
                 if left then
                     -- The row and its metrics follow the icon art, inside the border.
                     local hostInset = frame._br_borderInset or 0
@@ -1694,18 +1704,23 @@ local function SyncSecureButtons()
             local clickable = IsCategoryClickable(frame.buffCategory)
             for _, extra in ipairs(frame.extraFrames) do
                 local extraOverlay = extra.clickOverlay
-                if
-                    extraOverlay and SyncOverlay(extraOverlay, extra, clickable and extraOverlay._br_has_action == true)
-                then
-                    extraOverlay:EnableMouse(true)
+                if extraOverlay then
+                    local result = SyncOverlay(extraOverlay, extra, clickable and extraOverlay._br_has_action == true)
+                    rectMissing = rectMissing or result == "noRect"
+                    if result == "placed" then
+                        extraOverlay:EnableMouse(true)
+                    end
                 end
             end
         end
     end
+    return not rectMissing
 end
 
 -- The sync runs on the next frame, after the layout pass calculates the rects.
+local MAX_SYNC_RETRIES = 5
 local syncPending = false
+local syncRetries = 0
 local function ScheduleSecureSync()
     if syncPending then
         return
@@ -1713,7 +1728,12 @@ local function ScheduleSecureSync()
     syncPending = true
     C_Timer.After(0, function()
         syncPending = false
-        SyncSecureButtons()
+        if SyncSecureButtons() or syncRetries >= MAX_SYNC_RETRIES then
+            syncRetries = 0
+            return
+        end
+        syncRetries = syncRetries + 1
+        ScheduleSecureSync()
     end)
 end
 
