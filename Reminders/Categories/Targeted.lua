@@ -18,6 +18,7 @@ local IsAlone = GameContext.IsAlone
 local IsInCombat = GameContext.IsInCombat
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
+local IsPlayerSource = Auras.IsPlayerSource
 local IsPlayerBuffActive = Auras.IsPlayerBuffActive
 local LeadOf = Auras.Lead.Of
 local LeadPick = Auras.Lead.Pick
@@ -90,8 +91,9 @@ end
 local farTanksByKey = {}
 
 ---Reminder state of a "tankOrSelf" buff. The caster checks the first tank in range who
----lacks the buff, else the first such tank, else the player when the group has no tank. A tank of another class
----checks themselves, if a caster who can cast the buff is in the group.
+---lacks the buff, else the first such tank, else the player when the group has no tank. With every tank buffed,
+---the click goes to the tank whose copy of the player Lead.Pick chose. A tank of another class checks themselves,
+---if a caster who can cast the buff is in the group.
 ---@param buff TargetedBuff
 ---@param playerOnly boolean
 ---@param threshold number Input of Lead.Of
@@ -117,7 +119,7 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
         if not KnowsAnySpell(spellIDs) then
             return nil
         end
-        local target, farTarget, hasTank = nil, nil, false
+        local target, farTarget, renewTarget, hasTank = nil, nil, nil, false
         local farTanks = farTanksByKey[buff.key]
         if farTanks then
             wipe(farTanks)
@@ -130,7 +132,7 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
                     hasTank = true
                     -- A phased member cannot receive a cast.
                     if not data.isPhased then
-                        local has, remaining, _, duration = UnitHasBuff(data.unit, spellIDs)
+                        local has, remaining, sourceUnit, duration = UnitHasBuff(data.unit, spellIDs)
                         if not has then
                             if not OutOfRange(buff, data.unit) then
                                 target = data
@@ -143,27 +145,36 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
                             end
                             farTanks[#farTanks + 1] = data.unit
                         end
-                        local lead = remaining and LeadOf(duration, threshold, floor, share)
+                        -- The copy of another caster can be stronger than the recast, which then fails.
+                        local lead = remaining
+                            and IsPlayerSource(sourceUnit)
+                            and LeadOf(duration, threshold, floor, share)
                         if remaining and lead then
                             minRemaining, minLead, nextSlack =
                                 LeadPick(remaining, lead, minRemaining, minLead, nextSlack)
+                            if minRemaining == remaining and minLead == lead then
+                                renewTarget = data
+                            end
                         end
                     end
                 end
             end
         end
-        target = target or farTarget
+        target = target or farTarget or renewTarget
         local isSelf = target and (target.unit == "player" or Plain(UnitIsUnit(target.unit, "player")) == true)
         Observe(buff.key, true, target and not isSelf and target.name or nil, target and target.class)
-        if target then
+        if target and target ~= renewTarget then
             return true, nil
         end
         if hasTank then
             return false, minRemaining, minLead, nextSlack
         end
     end
-    local hasBuff, remaining, _, duration = UnitHasBuff("player", spellIDs)
-    local lead = remaining and LeadOf(duration, threshold, floor, share)
+    local hasBuff, remaining, sourceUnit, duration = UnitHasBuff("player", spellIDs)
+    if not (remaining and (playerClass ~= buff.class or IsPlayerSource(sourceUnit))) then
+        return not hasBuff
+    end
+    local lead = LeadOf(duration, threshold, floor, share)
     return not hasBuff, lead and remaining, lead
 end
 

@@ -167,7 +167,6 @@ function ClickActions.GetCastUnit(buff, category)
     if unit then
         return unit
     end
-    -- The memory of a tankOrSelf buff holds the tank that lacks it. With none, the player.
     if target == "tankOrSelf" then
         return "player"
     end
