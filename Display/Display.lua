@@ -3492,6 +3492,8 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
     -- the repair macro waits for the zone to settle.
     lastRepairMountUsable = nil
     C_Timer.After(1, RefreshRepairAction)
+    -- The client can still move frames and load spells and items after the loading screen.
+    C_Timer.After(1, BR.SecureButtons.RefreshOverlaySpells)
     C_Timer.After(1.5, BR.Icons.PreFillIconCaches)
 end
 
