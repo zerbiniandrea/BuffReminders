@@ -378,10 +378,8 @@ end
 -- True when no poison column has an enabled entry, so no reminder can
 -- fire. GetSpecialState colors the All Buffs row link orange for it.
 local function PoisonNeedsSetup()
-    local prefs = BR.profile.roguePoisonPreferences
     for _, column in ipairs(BR.BuffData.poisonColumns) do
-        local list = prefs and prefs[column.key]
-        for _, entry in ipairs(list or {}) do
+        for _, entry in ipairs(BR.PoisonPreferences.List(column.key)) do
             if entry.enabled and entry.spellID then
                 return false
             end

@@ -54,6 +54,8 @@ Core\Settings\Profiles.lua
 Core\Settings\Migrations.lua
 Data\BuffCatalog.lua
 Data\Retail\Consumables.lua
+Data\Retail\Features\Poisons.lua
+Data\Retail\Features\Runeforges.lua
 Data\Retail\Buffs.lua
 Data\Retail\Externals.lua
 Data\Forever\Consumables.lua
@@ -82,6 +84,7 @@ Data\Externals.lua
 Data\AlertSounds.lua
 Core\Settings\Sounds.lua
 Core\Settings\UserBuffs.lua
+Core\Settings\PoisonPreferences.lua
 Reminders\ChatRequest.lua
 Context\ConsumableMemory.lua
 Reminders\TargetMemory.lua

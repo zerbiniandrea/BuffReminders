@@ -9,28 +9,13 @@ end
 local L = BR.L
 local Spec = BR.Spec
 
-local min = math.min
 local floor = math.floor
 
 -- The locale translates only the word. Code appends the number and "%", so a locale
 -- cannot break the icon text with a bad format specifier.
 local REPAIR_LABEL = L["Overlay.RepairLabel"]
 
-local function GetSpellTextureCached(spellID)
-    return BR.Icons.GetBuffTexture(spellID)
-end
-
-local function IsPlayerSpellCached(spellID)
-    return BR.GameContext.Spells.IsKnown(spellID)
-end
-
-local AuraField = BR.Secret.AuraField
-local Plain = BR.Secret.Plain
-
-local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
--- The global cooldown reads as a cooldown of up to 1.5 s.
-local GLOBAL_COOLDOWN = 1.5
-local GetTime = GetTime
+local Take = BR.BuffCatalog.Take
 
 -- ============================================================================
 -- DK RUNEFORGE DATA
@@ -133,7 +118,7 @@ local STANCE_RULES = {
             if specId == Spec.WarriorProtection then
                 return STANCE_DEFENSIVE
             end
-            if specId == Spec.WarriorFury and IsPlayerSpellCached(STANCE_BERSERKER) then
+            if specId == Spec.WarriorFury and BR.GameContext.Spells.IsKnown(STANCE_BERSERKER) then
                 return STANCE_BERSERKER
             end
             return STANCE_BATTLE
@@ -149,7 +134,7 @@ local STANCE_RULES = {
     },
 }
 
--- BR.profile.roguePoisonPreferences overrides this order, with an enabled flag per entry.
+-- The saved poison preferences override this order, with an enabled flag per entry.
 local DEFAULT_POISON_PREFERENCES = {
     lethal = {
         { spellID = 381664, enabled = true }, -- Amplifying
@@ -169,152 +154,6 @@ local POISON_COLUMNS = {
     { key = "lethal", label = L["Options.PoisonLethal"] },
     { key = "nonLethal", label = L["Options.PoisonNonLethal"] },
 }
-
-local poisonCache = {
-    time = -1,
-    activeL = 0,
-    activeNL = 0,
-    requiredL = 0,
-    requiredNL = 0,
-    knownL = 0,
-    knownNL = 0,
-    missingL = nil, ---@type number|nil First missing lethal spell ID by priority
-    missingNL = nil, ---@type number|nil First missing non-lethal spell ID by priority
-    minRemaining = nil, ---@type number|nil Seconds until the soonest-expiring poison ends
-    expiringID = nil, ---@type number|nil Spell ID of the soonest-expiring poison
-    nextCastID = nil, ---@type number|nil Spell ID of the next poison to apply
-}
-
-local poisonScratch = { lethal = {}, nonLethal = {} }
-
----Ordered enabled spell IDs of a category. Empty preferences fall back to the default order.
----The result is a shared scratch list: it is valid only until the next call.
----@param category "lethal"|"nonLethal"
----@return number[] orderedSpellIDs
-local function GetEnabledPoisons(category)
-    local out = poisonScratch[category]
-    local prefs = BR.profile and BR.profile.roguePoisonPreferences
-    local list = prefs and prefs[category]
-    if not list or #list == 0 then
-        list = DEFAULT_POISON_PREFERENCES[category]
-    end
-    local count = 0
-    for _, entry in ipairs(list) do
-        if entry and entry.enabled and entry.spellID then
-            count = count + 1
-            out[count] = entry.spellID
-        end
-    end
-    for i = #out, count + 1, -1 do
-        out[i] = nil
-    end
-    return out
-end
-
----@param poisons number[] Enabled spell IDs in priority order
----@param now number
----@return number active, number known, number|nil missing, number|nil minRemaining, number|nil expiringID
-local function ScanPoisonCategory(poisons, now)
-    local active, known, missing = 0, 0, nil
-    local minRem, expID = nil, nil
-    for _, id in ipairs(poisons) do
-        local isKnown = IsPlayerSpellCached(id)
-        if isKnown then
-            known = known + 1
-        end
-        local auraData = BR.Auras.Find("player", id)
-        if auraData then
-            -- A secret struct still means that the poison is applied. AuraField gives
-            -- the timer only when the struct and its field are plain.
-            active = active + 1
-            local exp = AuraField(auraData, "expirationTime")
-            if exp and exp > 0 then
-                local rem = exp - now
-                if not minRem or rem < minRem then
-                    minRem = rem
-                    expID = id
-                end
-            end
-        elseif isKnown and not missing then
-            missing = id
-        end
-    end
-    return active, known, missing, minRem, expID
-end
-
----Safe to call many times per frame: the scan runs once per frame.
-local function RefreshPoisonCache()
-    local now = GetTime()
-    if poisonCache.time == now then
-        return
-    end
-    poisonCache.time = now
-
-    local activeL, knownL, missingL, minRemL, expIDL = ScanPoisonCategory(GetEnabledPoisons("lethal"), now)
-    local activeNL, knownNL, missingNL, minRemNL, expIDNL = ScanPoisonCategory(GetEnabledPoisons("nonLethal"), now)
-
-    poisonCache.activeL = activeL
-    poisonCache.activeNL = activeNL
-    poisonCache.knownL = knownL
-    poisonCache.knownNL = knownNL
-    poisonCache.missingL = missingL
-    poisonCache.missingNL = missingNL
-
-    -- Dragon-Tempered Blades (381801) allows 2 poisons of each kind.
-    local hasDTB = IsPlayerSpellCached(381801)
-    poisonCache.requiredL = min(knownL, hasDTB and 2 or 1)
-    poisonCache.requiredNL = min(knownNL, hasDTB and 2 or 1)
-
-    if minRemL and minRemNL then
-        if minRemL <= minRemNL then
-            poisonCache.minRemaining = minRemL
-            poisonCache.expiringID = expIDL
-        else
-            poisonCache.minRemaining = minRemNL
-            poisonCache.expiringID = expIDNL
-        end
-    elseif minRemL then
-        poisonCache.minRemaining = minRemL
-        poisonCache.expiringID = expIDL
-    elseif minRemNL then
-        poisonCache.minRemaining = minRemNL
-        poisonCache.expiringID = expIDNL
-    else
-        poisonCache.minRemaining = nil
-        poisonCache.expiringID = nil
-    end
-
-    local needL = missingL and activeL < poisonCache.requiredL
-    local needNL = missingNL and activeNL < poisonCache.requiredNL
-
-    if needL and activeL <= activeNL then
-        poisonCache.nextCastID = missingL
-    elseif needNL then
-        poisonCache.nextCastID = missingNL
-    elseif needL then
-        poisonCache.nextCastID = missingL
-    else
-        poisonCache.nextCastID = nil
-    end
-end
-
----@return number|nil castID Spell ID of the next poison to apply, or nil if none needed
-local function GetNextPoisonCastID()
-    RefreshPoisonCache()
-    return poisonCache.nextCastID
-end
-
----@return number|nil remaining Seconds until the soonest-expiring poison expires
----@return number|nil expiringID Spell ID of the soonest-expiring poison
-local function GetPoisonExpirationInfo()
-    RefreshPoisonCache()
-    return poisonCache.minRemaining, poisonCache.expiringID
-end
-
----Call after a change to the poison preferences.
-function BR.InvalidatePoisonCache()
-    poisonCache.time = -1
-end
 
 -- Repair sources of the click, in preference order. The vendors of the Tundra Mammoth
 -- do not repair, so it is absent. Items repair where mounting is blocked. An old
@@ -452,32 +291,14 @@ local BUFF_TABLES = {
                 if BR.GameContext.PLAYER_CLASS ~= "WARLOCK" then
                     return nil
                 end
-                local db = BR.profile
-                if not (db.defaults and db.defaults.soulstoneHideCooldown) then
+                if not BR.profile.defaults.soulstoneHideCooldown then
                     return nil -- The setting is off: the aura alone decides.
                 end
-                -- C_Spell.GetSpellCooldown returns secret values when cooldowns are restricted
-                if CooldownsRestricted() then
-                    return false
-                end
-                local info = C_Spell.GetSpellCooldown(20707)
-                if not info then
-                    return true
-                end
-                local duration = Plain(info.duration)
-                local startTime = Plain(info.startTime)
-                if not (duration and startTime) or duration <= GLOBAL_COOLDOWN then
-                    return true
-                end
-                local readyIn = startTime + duration - GetTime()
-                if readyIn <= 0 then
-                    return true
-                end
-                return false, readyIn
+                local state, readyIn = BR.GameContext.Spells.CooldownState(20707, true)
+                return state == "ready", readyIn
             end,
             pinnedTarget = function()
-                local db = BR.profile
-                local pinned = db.defaults and db.defaults.soulstonePinnedTarget
+                local pinned = BR.profile.defaults.soulstonePinnedTarget
                 if pinned and pinned ~= "" then
                     return pinned
                 end
@@ -611,7 +432,7 @@ local BUFF_TABLES = {
                 spells = { 768, 5487, 24858 }, -- Cat, Bear, Moonkin
                 dynamic = function()
                     local expected = BR.StanceRules.GetExpectedDruidFormID()
-                    return expected and GetSpellTextureCached(expected)
+                    return expected and BR.Icons.GetBuffTexture(expected)
                 end,
             },
             castSpellID = 768, -- Cat Form, known by every druid. clickMacro casts the right form.
@@ -619,9 +440,7 @@ local BUFF_TABLES = {
                 return BR.StanceRules.IsWrongDruidForm()
             end,
             clickMacro = function()
-                local expected = BR.StanceRules.GetExpectedDruidFormID()
-                local name = expected and BR.GetSpellName(expected) or ""
-                return "/cast " .. name
+                return BR.StanceRules.DruidClickMacro()
             end,
         },
         {
@@ -663,130 +482,9 @@ local BUFF_TABLES = {
             end,
             groupId = "paladinRites",
         },
-        {
-            icons = {
-                textures = { 136242 }, -- Deadly Poison (menu fallback)
-                dynamic = function()
-                    local castID = GetNextPoisonCastID()
-                    return castID and GetSpellTextureCached(castID)
-                end,
-            },
-            castSpellID = 315584, -- Instant Poison, baseline, so the click-to-cast overlay exists
-            key = "roguePoisons",
-            name = L["Buff.RoguePoisons"],
-            class = "ROGUE",
-            overlayText = L["Overlay.ApplyPoison"],
-            customCheck = function()
-                RefreshPoisonCache()
-                -- A low-level rogue knows no poison yet.
-                if poisonCache.knownL == 0 and poisonCache.knownNL == 0 then
-                    return nil
-                end
-                return poisonCache.activeL < poisonCache.requiredL or poisonCache.activeNL < poisonCache.requiredNL
-            end,
-            getExpirationInfo = GetPoisonExpirationInfo,
-            clickMacro = function()
-                local castID = GetNextPoisonCastID()
-                if not castID then
-                    -- Nothing is missing: renew the soonest-expiring poison.
-                    local _, expiringID = GetPoisonExpirationInfo()
-                    castID = expiringID
-                end
-                if castID then
-                    return "/cast " .. (BR.GetSpellName(castID) or "")
-                end
-                return ""
-            end,
-        },
-        -- DK Runeforge, main hand
-        {
-            icons = {
-                textures = { 237523 }, -- Runeforging icon (menu fallback)
-                dynamic = function()
-                    local specId = BR.GameContext.GetPlayerSpecId()
-                    local prefs = BR.profile.dkRunePreferences
-                    local specPrefs = prefs and prefs[specId]
-                    if not specPrefs then
-                        return nil
-                    end
-                    local isDW = BR.GameContext.Equipment.HasOffHandWeapon()
-                    local accepted = specPrefs[isDW and "dw_mainhand" or "mainhand"]
-                    if accepted then
-                        for _, rune in ipairs(DK_RUNEFORGES) do
-                            if accepted[rune.enchantID] then
-                                return GetSpellTextureCached(rune.spellID)
-                            end
-                        end
-                    end
-                end,
-            },
-            key = "dkRuneMH",
-            name = L["Buff.RuneforgeMH"],
-            class = "DEATHKNIGHT",
-            overlayText = L["Overlay.DKWrongRune"],
-            expiryWarning = "never",
-            groupId = "dkRunes",
-            customCheck = function(isAuraRestricted)
-                if isAuraRestricted then
-                    return nil
-                end
-                local specId = BR.GameContext.GetPlayerSpecId()
-                local prefs = BR.profile.dkRunePreferences
-                local specPrefs = prefs and prefs[specId]
-                if not specPrefs then
-                    return nil
-                end
-                local isDW = BR.GameContext.Equipment.HasOffHandWeapon()
-                local accepted = specPrefs[isDW and "dw_mainhand" or "mainhand"]
-                if not accepted or not next(accepted) then
-                    return nil
-                end
-                local current = BR.GameContext.Weapons.GetPermanentEnchantID(INVSLOT_MAINHAND)
-                return not accepted[current]
-            end,
-        },
-        -- DK Runeforge, off hand, for dual-wield only
-        {
-            icons = {
-                textures = { 237523 }, -- Runeforging icon. The options show it once for both hands.
-                dynamic = function()
-                    local specId = BR.GameContext.GetPlayerSpecId()
-                    local prefs = BR.profile.dkRunePreferences
-                    local specPrefs = prefs and prefs[specId]
-                    local accepted = specPrefs and specPrefs.dw_offhand
-                    if accepted then
-                        for _, rune in ipairs(DK_RUNEFORGES) do
-                            if accepted[rune.enchantID] then
-                                return GetSpellTextureCached(rune.spellID)
-                            end
-                        end
-                    end
-                end,
-            },
-            key = "dkRuneOH",
-            name = L["Buff.RuneforgeOH"],
-            class = "DEATHKNIGHT",
-            overlayText = L["Overlay.DKWrongRuneOH"],
-            expiryWarning = "never",
-            groupId = "dkRunes",
-            customCheck = function(isAuraRestricted)
-                if isAuraRestricted or not BR.GameContext.Equipment.HasOffHandWeapon() then
-                    return nil
-                end
-                local specId = BR.GameContext.GetPlayerSpecId()
-                local prefs = BR.profile.dkRunePreferences
-                local specPrefs = prefs and prefs[specId]
-                if not specPrefs then
-                    return nil
-                end
-                local accepted = specPrefs.dw_offhand
-                if not accepted or not next(accepted) then
-                    return nil
-                end
-                local current = BR.GameContext.Weapons.GetPermanentEnchantID(INVSLOT_OFFHAND)
-                return not accepted[current]
-            end,
-        },
+        Take("roguePoisons"),
+        Take("dkRuneMH"),
+        Take("dkRuneOH"),
         -- The stance bar stays readable where aura reads are restricted. Voidform
         -- shares the stance slot of Shadowform, so the check covers both forms.
         {
@@ -831,7 +529,7 @@ local BUFF_TABLES = {
             requireSpecId = Spec.ShamanRestoration,
             groupId = "shamanImbues",
             customCheck = function()
-                if not IsPlayerSpellCached(457481) then
+                if not BR.GameContext.Spells.IsKnown(457481) then
                     return nil
                 end
                 if not BR.GameContext.Equipment.HasShield() then
@@ -905,7 +603,7 @@ local BUFF_TABLES = {
                         return current
                     end
                     local expected = BR.StanceRules.GetExpectedWarriorStanceID()
-                    return expected and GetSpellTextureCached(expected)
+                    return expected and BR.Icons.GetBuffTexture(expected)
                 end,
             },
             castSpellID = 386208, -- Defensive Stance, known by every warrior. clickMacro casts the right stance.
@@ -913,9 +611,7 @@ local BUFF_TABLES = {
                 return BR.StanceRules.IsWrongWarriorStance()
             end,
             clickMacro = function()
-                local expected = BR.StanceRules.GetExpectedWarriorStanceID()
-                local name = expected and BR.GetSpellName(expected) or ""
-                return "/cast " .. name
+                return BR.StanceRules.WarriorClickMacro()
             end,
         },
     },
@@ -944,7 +640,7 @@ local BUFF_TABLES = {
                 -- A Marksmanship hunter uses a pet only with Unbreakable Bond.
                 if
                     BR.GameContext.GetPlayerSpecId() == Spec.HunterMarksmanship
-                    and not IsPlayerSpellCached(PET_SPELLS.unbreakableBond)
+                    and not BR.GameContext.Spells.IsKnown(PET_SPELLS.unbreakableBond)
                 then
                     return nil
                 end
@@ -1215,16 +911,7 @@ local BUFF_TABLES = {
                 atlas = "auctionhouse-icon-clock", -- clock reads "timed reminder", not the generic "!" info icon
             },
             customCheck = function()
-                -- C_Spell.GetSpellCooldown returns secret values when cooldowns are restricted
-                if CooldownsRestricted() then
-                    return false
-                end
-                local info = C_Spell.GetSpellCooldown(29893)
-                if not info then
-                    return true
-                end
-                local duration = Plain(info.duration)
-                return duration == nil or duration == 0
+                return BR.GameContext.Spells.CooldownState(29893) == "ready"
             end,
         },
         -- Conjure Refreshment drops a table in a group and conjures a personal stack when solo.
@@ -1253,16 +940,7 @@ local BUFF_TABLES = {
                 if not BR.GameContext.HasHealerInGroup() then
                     return false
                 end
-                -- C_Spell.GetSpellCooldown returns secret values when cooldowns are restricted
-                if CooldownsRestricted() then
-                    return false
-                end
-                local info = C_Spell.GetSpellCooldown(190336)
-                if not info then
-                    return true
-                end
-                local duration = Plain(info.duration)
-                return duration == nil or duration == 0
+                return BR.GameContext.Spells.CooldownState(190336) == "ready"
             end,
         },
         -- Durability is never secret, so the repair reminder needs no restriction gate.
@@ -1284,6 +962,8 @@ local BUFF_TABLES = {
         },
     },
 }
+
+BR.BuffCatalog.AssertAllTaken()
 
 ---@type BuffData
 BR.BuffData = {

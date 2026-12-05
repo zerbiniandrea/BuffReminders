@@ -20,12 +20,7 @@ local Take = BR.BuffCatalog.Take
 
 local floor = math.floor
 local AuraField = BR.Secret.AuraField
-local Plain = BR.Secret.Plain
-local CooldownsRestricted = BR.Restrictions.CooldownsRestricted
 local GetTime = GetTime
-local GetSpellCooldown = C_Spell.GetSpellCooldown
--- The global cooldown reads as a cooldown of up to 1.5 s.
-local GLOBAL_COOLDOWN = 1.5
 
 local REPAIR_LABEL = L["Overlay.RepairLabel"]
 local REAGENT_LABEL = L["Overlay.ReagentLabel"]
@@ -119,42 +114,13 @@ local function SkyborneAuraExpiration()
     return nil
 end
 
--- All Soulstone ranks share one cooldown. A stone outside the bags still reports it.
----@return boolean ready
----@return number? readyIn
-local function SoulstoneReady()
-    for _, id in ipairs(SOULSTONE_ITEMS) do
-        local startTime, duration = C_Item.GetItemCooldown(id)
-        startTime, duration = Plain(startTime), Plain(duration)
-        if startTime and duration and duration > GLOBAL_COOLDOWN then
-            local readyIn = startTime + duration - GetTime()
-            if readyIn > 0 then
-                return false, readyIn
-            end
-        end
-    end
-    return true
-end
-
 local FEAR_WARD = 6346
 
 ---@return boolean ready
 ---@return number? readyIn
 local function FearWardReady()
-    if CooldownsRestricted() then
-        return false
-    end
-    local info = GetSpellCooldown(FEAR_WARD)
-    local duration = info and Plain(info.duration)
-    local startTime = info and Plain(info.startTime)
-    if not (duration and startTime) or duration <= GLOBAL_COOLDOWN then
-        return true
-    end
-    local readyIn = startTime + duration - GetTime()
-    if readyIn <= 0 then
-        return true
-    end
-    return false, readyIn
+    local state, readyIn = BR.GameContext.Spells.CooldownState(FEAR_WARD, true)
+    return state == "ready", readyIn
 end
 
 local NO_STANCE = BR.NO_STANCE
@@ -235,15 +201,6 @@ local STANCE_RULES = {
     WARRIOR = GridStanceRule(WARRIOR_STANCE_GRID),
     DRUID = GridStanceRule(DRUID_FORM_GRID),
 }
-
----@param castID number? Stance spell, or NO_STANCE to cancel the current form
----@return string
-local function StanceMacro(castID)
-    if castID == NO_STANCE then
-        return "/cancelform"
-    end
-    return castID and ("/cast " .. (BR.GetSpellName(castID) or "")) or ""
-end
 
 ---@return boolean
 local function RighteousFuryWanted()
@@ -581,10 +538,9 @@ local BUFF_TABLES = {
                 if not BR.profile.defaults.soulstoneHideCooldown then
                     return nil
                 end
-                if CooldownsRestricted() then
-                    return false
-                end
-                return SoulstoneReady()
+                -- All Soulstone ranks share one cooldown. A stone outside the bags still reports it.
+                local state, readyIn = BR.GameContext.Items.CooldownState(SOULSTONE_ITEMS[1], true)
+                return state == "ready", readyIn
             end,
             pinnedTarget = function()
                 local pinned = BR.profile.defaults.soulstonePinnedTarget
@@ -704,7 +660,7 @@ local BUFF_TABLES = {
                 return BR.StanceRules.IsWrongDruidForm()
             end,
             clickMacro = function()
-                return StanceMacro(BR.StanceRules.GetExpectedDruidFormID())
+                return BR.StanceRules.DruidClickMacro()
             end,
         },
         {
@@ -828,7 +784,7 @@ local BUFF_TABLES = {
                 return BR.StanceRules.IsWrongWarriorStance()
             end,
             clickMacro = function()
-                return StanceMacro(BR.StanceRules.GetExpectedWarriorStanceID())
+                return BR.StanceRules.WarriorClickMacro()
             end,
         },
         {
