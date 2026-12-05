@@ -620,7 +620,8 @@ english["Options.Glow.YOffset"] = "Y Offset"
 -- ============================================================================
 english["Options.HidePvPMatchStart"] = "Hide when PvP match starts"
 english["Options.HidePvPMatchStart.Title"] = "Hide When PvP Match Starts"
-english["Options.HidePvPMatchStart.Desc"] = "Hide this category once a PvP match begins (after prep phase ends)."
+english["Options.HidePvPMatchStart.Desc"] =
+    "Hide this category once a PvP match begins (after prep phase ends).\n\nMost buffs that the game hides from addons in PvP do not show, whatever this setting."
 english["Options.ReadyCheckOnly"] = "Show only on ready check"
 english["Options.ReadyCheckOnly.Desc"] = "Only show this category's buffs for 15 seconds after a ready check starts"
 english["Options.Visibility"] = "Visibility"
@@ -1181,7 +1182,7 @@ english["Options.BuffTracking.Override.OutsideInstances.Desc"] =
     "Tracking mode to use in the open world. The mode selected above is still used inside dungeons, raids, scenarios, and PvP."
 english["Options.BuffTracking.Override.Combat"] = "In combat"
 english["Options.BuffTracking.Override.Combat.Desc"] =
-    "Tracking mode for combat. Default keeps the mode above."
+    "Tracking mode for combat. Default keeps the mode above.\n\nIn combat, the addon can only track buffs that the game does not hide from addons."
 english["Options.BuffTracking.Override.Leveling"] = "While leveling"
 english["Options.BuffTracking.Override.Leveling.Desc"] =
     "Tracking mode to use below max level. Once you reach max level, the mode selected above is used."
