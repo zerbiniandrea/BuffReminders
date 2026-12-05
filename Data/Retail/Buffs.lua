@@ -1295,7 +1295,4 @@ BR.BuffData = {
     poisonDefaults = DEFAULT_POISON_PREFERENCES,
     poisonColumns = POISON_COLUMNS,
     repairSources = REPAIR_SOURCES,
-    isRestingInBag = function()
-        return false
-    end,
 }

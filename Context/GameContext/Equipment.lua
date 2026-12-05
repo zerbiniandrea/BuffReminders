@@ -85,6 +85,19 @@ function Equipment.GetWeaponSubclass(slot)
     return cachedWeaponSubclass[slot] or nil
 end
 
+local FISHING_POLE = Enum.ItemWeaponSubclass.Fishingpole
+
+---Whether a hand holds a weapon that takes an imbue or an enchant. A fishing pole does not.
+---@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
+---@return boolean
+function Equipment.HoldsWeapon(slot)
+    if slot == INVSLOT_OFFHAND then
+        return Equipment.HasOffHandWeapon()
+    end
+    local subclass = Equipment.GetWeaponSubclass(INVSLOT_MAINHAND)
+    return subclass ~= nil and subclass ~= FISHING_POLE
+end
+
 local function InvalidateOffHandCache()
     cachedOffHandType = nil
     wipe(cachedWeaponSubclass)

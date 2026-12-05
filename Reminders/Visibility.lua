@@ -32,6 +32,12 @@ local function GetContentRow()
     return CONTENT_GRID_ROWS[GetCurrentContentType()] or "world"
 end
 
+---Row of a per-talent-group grid setting for the active talent group.
+---@return string
+local function GetTalentGroupRow()
+    return "spec" .. BR.GameContext.GetPlayerSpecGroup()
+end
+
 ---Whether a per-content grid allows a choice. A saved row holds only the keys
 ---that the user toggled, and an unchecked choice is stored as false. A missing
 ---key follows the code default.
@@ -229,6 +235,7 @@ end
 
 BR.Visibility = {
     GetContentRow = GetContentRow,
+    GetTalentGroupRow = GetTalentGroupRow,
     IsContentChoiceAllowed = IsContentChoiceAllowed,
     IsCategoryVisibleForContent = IsCategoryVisibleForContent,
     IsCustomBuffVisibleForContent = IsCustomBuffVisibleForContent,

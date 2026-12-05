@@ -620,6 +620,14 @@ local function IsTrackable(buff)
     return result
 end
 
+local SLEEPING_BAG_REST_AURA = BR.ByClient({ retail = BR.NONE, forever = 1331671 }) -- Resting, in a Cozy Sleeping Bag
+
+---The aura of the player while the player lies in a sleeping bag.
+---@return table? auraData
+local function SleepingBagRest()
+    return SLEEPING_BAG_REST_AURA and Find("player", SLEEPING_BAG_REST_AURA)
+end
+
 ---A hotfix can reclassify a spell mid-session.
 local function InvalidateTrackableCache()
     auraTrackableCache = setmetatable({}, { __mode = "k" })
@@ -638,6 +646,7 @@ Auras.PlayerAuraByIcon = PlayerAuraByIcon
 Auras.RecordInstance = RecordInstance
 Auras.QueryIDs = QueryIDs
 Auras.IsTrackable = IsTrackable
+Auras.SleepingBagRest = SleepingBagRest
 
 BR.Auras = Auras
 

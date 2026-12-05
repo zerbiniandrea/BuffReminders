@@ -484,7 +484,6 @@
 ---@field poisonDefaults table<string, PoisonPreference[]> Default poison order per column
 ---@field poisonColumns PoisonColumn[]
 ---@field repairSources RepairSources
----@field isRestingInBag fun(): boolean
 
 ---@class DKRuneforge
 ---@field enchantID number Permanent enchant ID, parsed from the weapon item link
@@ -514,8 +513,11 @@
 ---@field spellID number
 ---@field enabled boolean
 
+---Key of a poison column list in roguePoisonPreferences: lethal and nonLethal on retail, a hand on WoW Forever.
+---@alias PoisonColumnKey "lethal"|"nonLethal"|"mainHand"|"offHand"
+
 ---@class PoisonColumn
----@field key string Key of the column list in roguePoisonPreferences
+---@field key PoisonColumnKey
 ---@field label string
 
 ---@class RepairSources

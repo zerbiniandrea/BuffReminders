@@ -802,7 +802,7 @@ function Reminders.GetHideAllReason(db)
         return "solo"
     end
     -- A sleeping bag makes the player rest, but its countdown must stay visible.
-    if db.hideWhileResting and GameContext.IsResting() and not BR.BuffData.isRestingInBag() then
+    if db.hideWhileResting and GameContext.IsResting() and not Auras.SleepingBagRest() then
         return "resting"
     end
     if db.hideInCombat and GameContext.IsInCombat() then

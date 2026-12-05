@@ -37,6 +37,18 @@ function Spells.IsKnown(spellID)
 end
 local IsKnown = Spells.IsKnown
 
+---The first spell of the list that the player knows. A rank list starts with the highest rank.
+---@param spellIDs number[]
+---@return number?
+function Spells.FirstKnown(spellIDs)
+    for _, id in ipairs(spellIDs) do
+        if IsKnown(id) then
+            return id
+        end
+    end
+    return nil
+end
+
 ---@param spellIDs SpellID
 ---@return boolean
 function Spells.KnowsAny(spellIDs)

@@ -1,0 +1,256 @@
+local _, ns = ...
+---@class BR
+local BR = ns
+
+if BR.CLIENT ~= BR.ClientType.Forever then
+    return
+end
+
+-- Camp reminder: the next camp stage toward Camp Benefits, and the camp features to place.
+
+local L = BR.L
+local Lib = BR.ForeverLib
+local ARCANE_INTELLECT = Lib.ARCANE_INTELLECT
+local MARK_OF_THE_WILD = Lib.MARK_OF_THE_WILD
+local POWER_WORD_FORTITUDE = Lib.POWER_WORD_FORTITUDE
+local DIVINE_SPIRIT = Lib.DIVINE_SPIRIT
+local BLESSING_BY_KEY = Lib.BLESSING_BY_KEY
+local Define = BR.BuffCatalog.Define
+local CAMP = {
+    benefitsID = 1229741, -- Camp Benefits
+    nearbyID = 1283391, -- Campfire Nearby
+    countdownIDs = { 1229739, 1289723 }, -- Welcoming Campfire, while the player sits or crafts
+    -- Best tier first. Each kit needs a Cooking rank, and all kits share one cooldown.
+    kits = { 279974, 279961, 279981 }, -- Expert, Journeyman, Basic Campfire Kit
+}
+---@class CampFeature
+---@field itemIDs number[] Highest tier first. A higher tier also gives the buff of its tier 1 feature
+---@field auraID? number The feature buff, from the "mutually exclusive" spell tooltip
+---@field conflict? RankedBuff The class buff that does not stack with the feature buff
+---@field points? number Base points of the first effect of the feature buff. Required with conflict
+---@field conflictAuras? number[] Aura IDs of a totem or aura that does not stack with the feature buff
+
+-- The placeable features that give a buff to players who sit nearby. A feature needs
+-- a campfire nearby, and all features share one cooldown.
+---@type CampFeature[]
+local CAMP_FEATURES = {
+    -- Alchemy Laboratory, Fermenter, Mana Well
+    { itemIDs = { 279990, 279970, 279956 }, auraID = 1230587, points = 29, conflict = BLESSING_BY_KEY.wisdom },
+    -- Master Forge, Anvil, Sharpening Wheel. Strength of Earth Totem ranks 5 to 1
+    { itemIDs = { 279955, 279988, 279944 }, conflictAuras = { 25362, 10441, 8163, 8162, 8076 } },
+    -- Arcane Forge, Arcane Salvager, Enchanted Lute
+    { itemIDs = { 279987, 279985, 279976 }, auraID = 1230653, points = 308, conflict = MARK_OF_THE_WILD },
+    -- Plague Doctor's Laboratory, Toxin Study, First Aid Kit
+    { itemIDs = { 279951, 279940, 279968 }, auraID = 1230124, points = 56, conflict = POWER_WORD_FORTITUDE },
+    -- Fishing Hut, Fishing Rack, Fish Bowl
+    { itemIDs = { 279966, 279965, 279967 }, auraID = 1230098, points = 8, conflict = BLESSING_BY_KEY.kings },
+    -- Seed Hybridizer, Greenhouse, Incense Candle
+    { itemIDs = { 279947, 279964, 279962 }, auraID = 1229513, points = 25, conflict = ARCANE_INTELLECT },
+    -- Molten Foundry, Rock Garden, Lodestone
+    { itemIDs = { 279952, 279948, 279960 }, auraID = 1230164, points = 90, conflict = BLESSING_BY_KEY.might },
+    -- Field Guide, Camp Chair. Moonkin Aura
+    { itemIDs = { 279969, 279979 }, conflictAuras = { 24907 } },
+    -- Loom, Spinning Wheel, Faction Banner (Horde, Alliance)
+    { itemIDs = { 279959, 279943, 279972, 279973 }, auraID = 1229718, points = 32, conflict = DIVINE_SPIRIT },
+    -- Sewing Machine, Tanning Rack, Camp Tent
+    { itemIDs = { 279945, 279941, 279978 } },
+}
+for _, feature in ipairs(CAMP_FEATURES) do
+    if feature.conflict and feature.auraID and feature.points then
+        local blockers = feature.conflict.blockers
+        blockers[#blockers + 1] = { feature.auraID, feature.points }
+    end
+end
+
+local GetTime = GetTime
+
+local CAMP_SIT_TEXT = L["Overlay.CampSit"]
+local CAMP_KIT_TEXT = L["Overlay.CampKit"]
+-- The emote token works in every client language. The /sit command is localized.
+local CAMP_SIT_MACRO = '/run DoEmote("SIT")'
+local CAMP_KIT_MACROS = {}
+local CAMP_KIT_ICONS = {}
+for _, itemID in ipairs(CAMP.kits) do
+    CAMP_KIT_MACROS[itemID] = "/use item:" .. itemID
+    CAMP_KIT_ICONS[itemID] = C_Item.GetItemIconByID(itemID)
+end
+
+---@type table<number, SubChoiceItem>
+local CAMP_FEATURE_CHOICES = {}
+for _, feature in ipairs(CAMP_FEATURES) do
+    for _, itemID in ipairs(feature.itemIDs) do
+        CAMP_FEATURE_CHOICES[itemID] = { itemID = itemID }
+    end
+end
+
+---@alias CampStage "sit"|"camp"
+
+---The next step toward Camp Benefits, also while the buff is present, so that the step renews it.
+---@return CampStage? stage
+---@return number? kitID The kit that the click uses at the camp stage
+local function ComputeCampStage()
+    local FindAura = BR.Auras.Find
+    if FindAura("player", CAMP.nearbyID) then
+        for _, spellID in ipairs(CAMP.countdownIDs) do
+            if FindAura("player", spellID) then
+                return nil
+            end
+        end
+        return "sit"
+    end
+    if not BR.profile.defaults.campLightFire then
+        return nil
+    end
+    -- IsUsableItem also answers false indoors, so a cached answer goes stale on the way out.
+    local kitID
+    for _, itemID in ipairs(CAMP.kits) do
+        if BR.GameContext.Items.Count(itemID) > 0 and C_Item.IsUsableItem(itemID) then
+            kitID = itemID
+            break
+        end
+    end
+    if not kitID or not BR.GameContext.Items.IsOffCooldown(kitID) then
+        return nil
+    end
+    -- A campfire alone gives no benefit: the benefits come from the features placed near it.
+    for itemID in pairs(CAMP_FEATURE_CHOICES) do
+        if BR.GameContext.Items.Count(itemID) > 0 then
+            return "camp", kitID
+        end
+    end
+    return nil
+end
+
+---GetTime()-based end of the Welcoming Campfire countdown while the player sits or crafts.
+---@return number? endsAt nil when no countdown runs
+---@return number? duration
+local function CampCountdownEnd()
+    for _, spellID in ipairs(CAMP.countdownIDs) do
+        local aura = BR.Auras.Find("player", spellID)
+        if aura and aura.duration and aura.duration > 0 then
+            return aura.expirationTime, aura.duration
+        end
+    end
+    return nil
+end
+
+-- One refresh asks for the stage from several callbacks in the same frame.
+local campStageAt, campStage, campKitID
+---@return CampStage? stage
+---@return number? kitID
+local function CampStage()
+    local now = GetTime()
+    if campStageAt ~= now then
+        campStageAt = now
+        campStage, campKitID = ComputeCampStage()
+    end
+    return campStage, campKitID
+end
+
+-- The game blocks both the sit and the kit while the player is mounted.
+---@param isAuraRestricted boolean
+---@return boolean
+local function CanRenewCamp(isAuraRestricted)
+    local GameContext = BR.GameContext
+    if isAuraRestricted or GameContext.IsInCombat() or GameContext.IsResting() or GameContext.IsMounted() then
+        return false
+    end
+    return CampStage() ~= nil
+end
+
+local campChoices = {}
+
+---The carried camp features, while the player can place one. A feature whose buff
+---the player already has from a class buff goes last.
+---@return SubChoiceItem[]
+local function CampFeatureChoices()
+    wipe(campChoices)
+    if CampStage() ~= "sit" then
+        return campChoices
+    end
+    local GetItemCount = BR.GameContext.Items.Count
+    local covered = 0
+    for _, feature in ipairs(CAMP_FEATURES) do
+        local conflictIDs = feature.conflict and feature.conflict.auraIDs or feature.conflictAuras
+        local last = conflictIDs ~= nil and (BR.Auras.Has("player", conflictIDs))
+        for _, itemID in ipairs(feature.itemIDs) do
+            if GetItemCount(itemID) > 0 then
+                local choice = CAMP_FEATURE_CHOICES[itemID]
+                if last then
+                    covered = covered + 1
+                    tinsert(campChoices, choice)
+                else
+                    tinsert(campChoices, #campChoices - covered + 1, choice)
+                end
+            end
+        end
+    end
+    if campChoices[1] and not BR.GameContext.Items.IsOffCooldown(campChoices[1].itemID) then
+        wipe(campChoices)
+    end
+    return campChoices
+end
+
+---The Camp Benefits aura that the sub-choice row reads, while the player sits at the fire.
+---@return number? spellID
+---@return string? unit
+local function PickBenefits()
+    if CampStage() == "sit" then
+        return CAMP.benefitsID, "player"
+    end
+    return nil
+end
+
+---@return number?
+local function CampIcon()
+    local stage, kitID = CampStage()
+    -- A nil icon keeps the texture of the previous stage on the frame.
+    if stage == "camp" and kitID then
+        local icon = CAMP_KIT_ICONS[kitID] or C_Item.GetItemIconByID(kitID)
+        CAMP_KIT_ICONS[kitID] = icon
+        return icon
+    end
+    return BR.Icons.GetBuffTexture(CAMP.benefitsID)
+end
+
+---@return string?
+local function CampClickMacroText()
+    local stage, kitID = CampStage()
+    if stage == "sit" then
+        return CAMP_SIT_MACRO
+    end
+    return kitID and CAMP_KIT_MACROS[kitID]
+end
+
+---@return string
+local function CampOverlayText()
+    return CampStage() == "camp" and CAMP_KIT_TEXT or CAMP_SIT_TEXT
+end
+
+---@param isAuraRestricted boolean
+---@return boolean
+local function IsCampMissing(isAuraRestricted)
+    return CanRenewCamp(isAuraRestricted) and not BR.Auras.Find("player", CAMP.benefitsID)
+end
+
+---@type UtilityBuff
+local CAMP_BUFF = {
+    key = "camp",
+    name = L["Buff.Camp"],
+    icons = {
+        spells = { CAMP.benefitsID },
+        dynamic = CampIcon,
+    },
+    overlayText = L["Overlay.CampSit"],
+    overlayTextFn = CampOverlayText,
+    subChoices = {
+        pick = PickBenefits,
+        others = CampFeatureChoices,
+    },
+    clickMacroText = CampClickMacroText,
+    countdown = CampCountdownEnd,
+    customCheck = IsCampMissing,
+    renewAuraID = CAMP.benefitsID,
+    canRenew = CanRenewCamp,
+}
+Define(CAMP_BUFF)

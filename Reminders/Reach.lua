@@ -6,7 +6,7 @@ local BR = ns
 -- with its gate.
 
 local AsSpellList = BR.GameContext.Spells.AsList
-local IsPlayerSpellKnown = BR.GameContext.Spells.IsKnown
+local FirstKnown = BR.GameContext.Spells.FirstKnown
 local Roster = BR.GameContext.Roster
 local Plain = BR.Secret.Plain
 local CastRange = Roster.CastRange
@@ -25,17 +25,6 @@ local Reach = {}
 function Reach.GroupRank(ranks)
     local groupRank = BR.Ranks and BR.Ranks.GroupRank
     return groupRank and groupRank(ranks)
-end
-
----@param ranks number[] Highest rank first
----@return number?
-local function FirstKnown(ranks)
-    for _, id in ipairs(ranks) do
-        if IsPlayerSpellKnown(id) then
-            return id
-        end
-    end
-    return nil
 end
 
 ---The first rank of the buff that the player knows. The ranks share one range.
