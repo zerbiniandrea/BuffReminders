@@ -132,6 +132,14 @@ In open-world combat (no instance, `difficultyID` 0, `InCombatLockdown()` true),
 return `true`. `ShouldUnitIdentityBeSecret("player")` returns `false`.
 `GetAuraDataByIndex` on the player throws.
 
+### Battlegrounds restrict out of combat
+
+In a battleground (`instanceType` `pvp`, `difficultyID` 0), the context restricts with
+`InCombatLockdown()` false, before and after the start of the match. `ShouldAurasBeSecret()` and
+`ShouldCooldownsBeSecret()` return `true`, and `GetAuraDataByIndex` on the player throws.
+`ShouldUnitIdentityBeSecret` returns `false` for the player and for a party member.
+`GetUnitAuraBySpellID("player", 11549)` returns `nil` while Battle Shout is on the player.
+
 ### Buff spells are secret in combat
 
 Every measured buff spell classifies as `ContextuallySecret`, the group buffs included.
