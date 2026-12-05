@@ -247,8 +247,7 @@ end
 
 ---@return boolean
 local function RighteousFuryWanted()
-    local defaults = BR.profile.defaults
-    return (defaults ~= nil and defaults.righteousFuryShow == "always") or BR.GameContext.Roster.IsPlayerTank()
+    return BR.profile.defaults.righteousFuryShow == "always" or BR.GameContext.Roster.IsPlayerTank()
 end
 
 -- Ice Armor is the higher rank line of Frost Armor, so both are one choice. Highest rank first.
@@ -579,8 +578,7 @@ local BUFF_TABLES = {
                 if BR.GameContext.PLAYER_CLASS ~= "WARLOCK" then
                     return nil
                 end
-                local defaults = BR.profile.defaults
-                if not (defaults and defaults.soulstoneHideCooldown) then
+                if not BR.profile.defaults.soulstoneHideCooldown then
                     return nil
                 end
                 if CooldownsRestricted() then
@@ -589,8 +587,7 @@ local BUFF_TABLES = {
                 return SoulstoneReady()
             end,
             pinnedTarget = function()
-                local defaults = BR.profile.defaults
-                local pinned = defaults and defaults.soulstonePinnedTarget
+                local pinned = BR.profile.defaults.soulstonePinnedTarget
                 return pinned ~= "" and pinned or nil
             end,
             fallbackRole = "HEALER",
@@ -635,8 +632,7 @@ local BUFF_TABLES = {
             chatRequestable = true,
             -- A tank of another class sees the request only when the user turns it on.
             visibilityCondition = function()
-                local defaults = BR.profile.defaults
-                return BR.GameContext.PLAYER_CLASS == "DRUID" or (defaults ~= nil and defaults.thornsRequest == true)
+                return BR.GameContext.PLAYER_CLASS == "DRUID" or BR.profile.defaults.thornsRequest == true
             end,
             infoTooltip = { title = L["Tooltip.TankTarget"], desc = L["Tooltip.ThornsTank.Desc"] },
         },
@@ -900,8 +896,7 @@ local BUFF_TABLES = {
             petSacrifice = DEMONIC_SACRIFICE,
             suppressedByEntry = "demonicSacrifice",
             customCheck = function()
-                local defaults = BR.profile.defaults
-                if defaults and defaults.warlockWrongDemon == false then
+                if not BR.profile.defaults.warlockWrongDemon then
                     return false
                 end
                 return BR.PetHelpers.IsWrongDemonPet()

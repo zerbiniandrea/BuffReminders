@@ -98,9 +98,9 @@ end
 local function AmmoThreshold()
     local defaults = BR.profile.defaults
     if BR.GameContext.PLAYER_CLASS == "HUNTER" then
-        return (defaults and defaults.ammoThresholdStacks or 1) * AMMO_STACK_SIZE
+        return defaults.ammoThresholdStacks * AMMO_STACK_SIZE
     end
-    return defaults and defaults.ammoThresholdShots or 20
+    return defaults.ammoThresholdShots
 end
 
 ---@type UtilityBuff

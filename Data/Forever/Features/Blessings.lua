@@ -192,8 +192,7 @@ local PALADIN_BLESSING = {
     chatRequestable = true,
     chatRequestSpell = RequestedBlessing,
     target = function()
-        local defaults = BR.profile.defaults
-        return defaults ~= nil and defaults.paladinBlessingScope == "self" and "self" or "group"
+        return BR.profile.defaults.paladinBlessingScope == "self" and "self" or "group"
     end,
 }
 Define(PALADIN_BLESSING)
