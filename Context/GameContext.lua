@@ -491,8 +491,9 @@ local CACHE_EVENTS = {
     },
     healer = { "GROUP_ROSTER_UPDATE", "GROUP_FORMED", "PLAYER_ROLES_ASSIGNED" },
     item = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED" },
-    -- BAG_UPDATE_COOLDOWN can fire on each spell cast.
-    itemCooldown = { "PLAYER_ENTERING_WORLD", "BAG_UPDATE_COOLDOWN" },
+    -- Both cooldown events can fire on each spell cast. An item cooldown that loads after a
+    -- loading screen fires no BAG_UPDATE_COOLDOWN.
+    itemCooldown = { "PLAYER_ENTERING_WORLD", "BAG_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN" },
     loadout = {
         "PLAYER_ENTERING_WORLD",
         "PLAYER_SPECIALIZATION_CHANGED",
