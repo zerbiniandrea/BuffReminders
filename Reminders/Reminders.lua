@@ -705,7 +705,7 @@ local function Refresh(refreshMode)
     local ctx = refreshCtx
     ctx.db = db
     ctx.restricted = isAuraRestricted
-    ctx.hideExpiring = isAuraRestricted and db.hideExpiringInCombat
+    ctx.hideExpiring = GameContext.IsInCombat() and db.hideExpiringInCombat
     ctx.competitivePvP = IsInCompetitivePvP()
     ctx.trackingMode = TrackingMode.Effective(db)
 
