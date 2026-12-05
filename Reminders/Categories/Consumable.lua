@@ -21,6 +21,7 @@ local GetRememberedConsumable = ConsumableMemory.GetRemembered
 local RememberConsumable = ConsumableMemory.Remember
 local IsCountTracked = ConsumableMemory.IsCountTracked
 local IsUnrememberedSpell = ConsumableMemory.IsUnrememberedSpell
+local GetBagItems = ConsumableMemory.GetBagItems
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
 local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
 local Auras = BR.Auras
@@ -66,6 +67,61 @@ local function SetActiveConsumableSpell(category, spellID)
     BR.CallbackRegistry:TriggerEvent("ActiveConsumableChanged", category, spellID)
 end
 
+-- Stack slots that the active auras take, per buff key.
+---@type table<string, table<ConsumableStackSlot, true>>
+local coveredSlots = {}
+
+---@param buff ConsumableBuff
+---@param stackSlots table<number, ConsumableStackSlot[]>
+local function UpdateCoveredSlots(buff, stackSlots)
+    local covered = {}
+    for spellID, slots in pairs(stackSlots) do
+        if UnitHasBuff("player", spellID) then
+            for _, slot in ipairs(slots) do
+                covered[slot] = true
+            end
+        end
+    end
+    coveredSlots[buff.key] = covered
+end
+
+---True when an active aura takes a slot of the item. An item with no slots is never blocked.
+---@param buffKey string
+---@param stackSlots table<number, ConsumableStackSlot[]>
+---@param item BagItem
+---@return boolean
+local function IsStackBlocked(buffKey, stackSlots, item)
+    local covered = coveredSlots[buffKey]
+    local slots = covered and item.useSpellID and stackSlots[item.useSpellID]
+    if slots then
+        for _, slot in ipairs(slots) do
+            if covered[slot] then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+---@param buff ConsumableBuff
+---@param stackSlots table<number, ConsumableStackSlot[]>
+---@return boolean hasAny The bags hold an item of the category
+---@return boolean hasUnblocked The bags hold an item that IsStackBlocked passes
+local function StackableItems(buff, stackSlots)
+    local entries = GetBagItems()[buff.consumableCategory]
+    if not entries then
+        return false, false
+    end
+    local hasAny = false
+    for _, item in pairs(entries) do
+        hasAny = true
+        if not IsStackBlocked(buff.key, stackSlots, item) then
+            return true, true
+        end
+    end
+    return hasAny, false
+end
+
 ---Check if player is missing a consumable buff, weapon enchant, or inventory item (returns true if missing)
 ---@param buff ConsumableBuff
 ---@return boolean shouldShow
@@ -79,6 +135,10 @@ local function ShouldShowConsumableBuff(buff)
     end
     if buff.spellID then
         local category = buff.consumableCategory
+        local stackSlots = buff.stackSlots
+        if stackSlots then
+            UpdateCoveredSlots(buff, stackSlots)
+        end
         for _, id in ipairs(AsSpellList(buff.spellID)) do
             local hasBuff, remaining, _, duration = UnitHasBuff("player", id)
             if hasBuff then
@@ -90,11 +150,24 @@ local function ShouldShowConsumableBuff(buff)
                 if category then
                     SetActiveConsumableSpell(category, id)
                 end
+                if stackSlots then
+                    local _, hasUnblocked = StackableItems(buff, stackSlots)
+                    if hasUnblocked then
+                        return true
+                    end
+                end
                 return false, remaining, id, nil, duration
             end
         end
         if category then
             SetActiveConsumableSpell(category, nil)
+        end
+        -- A drink that the game refuses would leave the reminder up for good.
+        if stackSlots then
+            local hasAny, hasUnblocked = StackableItems(buff, stackSlots)
+            if hasAny and not hasUnblocked then
+                return false
+            end
         end
     end
 
@@ -241,5 +314,12 @@ BR.ConsumableCategory = {
     ---@return number? spellID
     GetActiveSpell = function(category)
         return activeConsumableSpells[category]
+    end,
+    IsStackBlocked = IsStackBlocked,
+    ---The covered slot set of the last compute. A new table means a new compute.
+    ---@param buffKey string
+    ---@return table<ConsumableStackSlot, true>?
+    GetCoveredSlots = function(buffKey)
+        return coveredSlots[buffKey]
     end,
 }

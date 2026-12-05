@@ -371,6 +371,8 @@ function ClickActions.GetCustomItem(buff)
 end
 
 ClickActions.GetConsumableSpell = BR.ConsumableCategory.GetActiveSpell
+local GetCoveredSlots = BR.ConsumableCategory.GetCoveredSlots
+local IsStackBlocked = BR.ConsumableCategory.IsStackBlocked
 
 -- Bag items in click order per consumable category, built from the bag scan in clickOrderSource.
 ---@type table<string, BagItem[]>
@@ -512,6 +514,38 @@ local function FilterForWeapon(items, slot)
     return list
 end
 
+-- Unblocked item list of a stacking buff, rebuilt when the click order changes or a compute runs.
+---@type table<string, { source: BagItem[], covered: table, list: BagItem[] }>
+local stackFitCache = {}
+
+---Drop the items that an active aura blocks. With every item blocked, the whole list stays, so
+---that a click on an expiring reminder still drinks.
+---@param buffKey string
+---@param stackSlots table<number, ConsumableStackSlot[]>
+---@param items BagItem[]
+---@return BagItem[]
+local function FilterStackBlocked(buffKey, stackSlots, items)
+    local covered = GetCoveredSlots(buffKey)
+    if not covered then
+        return items
+    end
+    local cached = stackFitCache[buffKey]
+    if cached and cached.source == items and cached.covered == covered then
+        return cached.list
+    end
+    local list = {}
+    for _, item in ipairs(items) do
+        if not IsStackBlocked(buffKey, stackSlots, item) then
+            list[#list + 1] = item
+        end
+    end
+    if #list == 0 then
+        list = items
+    end
+    stackFitCache[buffKey] = { source = items, covered = covered, list = list }
+    return list
+end
+
 ---The bag items that a click on the consumable buff uses, in click order.
 ---@param buff BuffDef
 ---@return BagItem[]? items nil when the bags hold none
@@ -531,6 +565,10 @@ function ClickActions.GetConsumableItems(buff)
     local slot = buff.checkWeaponEnchant and INVSLOT_MAINHAND or buff.checkWeaponEnchantOH and INVSLOT_OFFHAND or nil
     if items and slot then
         items = FilterForWeapon(items, slot)
+    end
+    local stackSlots = buff.stackSlots
+    if items and stackSlots then
+        items = FilterStackBlocked(buff.key, stackSlots, items)
     end
     return items and #items > 0 and items or nil
 end

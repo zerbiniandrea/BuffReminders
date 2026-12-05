@@ -385,68 +385,79 @@ local DEMON_SETUP_TEXT = {
 local CREATE_HEALTHSTONE = { 11730, 11729, 5699, 6202, 6201 }
 local CREATE_SOULSTONE = { 20757, 20756, 20755, 20752, 693 }
 local SOULSTONE_ITEMS = { 16896, 16895, 16893, 16892, 5232 } -- Major to Minor
-local ELIXIR_AURAS = {
-    24361, -- Major Troll's Blood Elixir
-    17539, -- Greater Arcane Elixir
-    17538, -- Elixir of the Mongoose
-    17537, -- Elixir of Brute Force
-    1250918, -- Elixir of Cunning
-    1250920, -- Elixir of the Phalanx
-    1250926, -- Greater Cleric's Elixir
-    1250931, -- Elixir of Greater Fortitude
-    1250932, -- Elixir of Wicked Regeneration
-    1250940, -- Elixir of the Owl
-    1250941, -- Elixir of Sages
-    1250948, -- Greater Mageblood Elixir
-    1250972, -- Elixir of Nature Power
-    1250979, -- Elixir of Greater Spirit
-    1250981, -- Elixir of the Whale
-    1250985, -- Elixir of Ferocity
-    1250986, -- Elixir of the Grizzly
-    11348, -- Elixir of Greater Defense
-    11474, -- Elixir of Shadow Power
-    24363, -- Mageblood Elixir
-    1310077, -- Elixir of Holy Power
-    11334, -- Elixir of Greater Agility
-    11405, -- Elixir of Greater Strength
-    11390, -- Arcane Elixir
-    11396, -- Elixir of Greater Intellect
-    1250925, -- Cleric's Elixir
-    1250928, -- Elixir of Fortitude
-    1250978, -- Elixir of Spirit
-    1250984, -- Elixir of Strength
-    1250989, -- Elixir of Intellect
-    17535, -- Elixir of the Sages
-    11349, -- Elixir of Defense
-    21920, -- Elixir of Frost Power
-    439959, -- Lesser Arcane Elixir
-    11328, -- Elixir of Agility
-    3223, -- Troll's Blood Elixir
-    3593, -- Elixir of Lesser Fortitude
-    3164, -- Elixir of Ogre Strength
-    3160, -- Elixir of Lesser Agility
-    7844, -- Elixir of Fire Power
-    3220, -- Elixir of Lesser Defense
-    3222, -- Lesser Troll's Blood Elixir
-    1250924, -- Lesser Cleric's Elixir
-    1250944, -- Lesser Mageblood Elixir
-    1250971, -- Lesser Arcane Elixir
-    1250976, -- Elixir of Lesser Spirit
-    1250988, -- Elixir of Lesser Intellect
-    3166, -- Elixir of Wisdom
-    2374, -- Elixir of Minor Agility
-    2378, -- Elixir of Minor Fortitude
-    3219, -- Minor Troll's Blood Elixir
-    2367, -- Elixir of Minor Strength
-    673, -- Elixir of Minor Defense
-    1245244, -- Minor Arcane Elixir
-    1245249, -- Elixir of Minor Force
-    1250922, -- Minor Cleric's Elixir
-    1250942, -- Minor Mageblood Elixir
-    1250974, -- Elixir of Minor Spirit
-    27653, -- Bloodkelp Elixir of Dodging
-    27652, -- Bloodkelp Elixir of Resistance
-}
+---@type { auras: number[], stackSlots: table<number, ConsumableStackSlot[]> }
+local ELIXIR = { auras = {}, stackSlots = {} }
+do
+    local ALL_SCHOOLS = { "arcaneDamage", "fireDamage", "frostDamage", "natureDamage", "shadowDamage", "holyDamage" }
+    -- Aura spell ID and the stack slots that the elixir takes.
+    ---@type { [1]: number, [2]: ConsumableStackSlot[] }[]
+    local ELIXIRS = {
+        { 24361, { "healthRegen" } }, -- Major Troll's Blood Elixir
+        { 17539, ALL_SCHOOLS }, -- Greater Arcane Elixir
+        { 17538, { "agility", "crit" } }, -- Elixir of the Mongoose
+        { 17537, { "strength", "stamina" } }, -- Elixir of Brute Force
+        { 1250918, { "agility", "intellect" } }, -- Elixir of Cunning
+        { 1250920, { "maxHealth", "armor" } }, -- Elixir of the Phalanx
+        { 1250926, { "healing" } }, -- Greater Cleric's Elixir
+        { 1250931, { "maxHealth" } }, -- Elixir of Greater Fortitude
+        { 1250932, { "healthRegen", "manaRegen" } }, -- Elixir of Wicked Regeneration
+        { 1250940, { "intellect", "crit" } }, -- Elixir of the Owl
+        { 1250941, { "spirit", "crit" } }, -- Elixir of Sages
+        { 1250948, { "manaRegen" } }, -- Greater Mageblood Elixir
+        { 1250972, { "natureDamage" } }, -- Elixir of Nature Power
+        { 1250979, { "spirit" } }, -- Elixir of Greater Spirit
+        { 1250981, { "spirit", "crit" } }, -- Elixir of the Whale
+        { 1250985, { "strength", "agility" } }, -- Elixir of Ferocity
+        { 1250986, { "strength", "crit" } }, -- Elixir of the Grizzly
+        { 11348, { "armor" } }, -- Elixir of Greater Defense
+        { 11474, { "shadowDamage" } }, -- Elixir of Shadow Power
+        { 24363, { "manaRegen" } }, -- Mageblood Elixir
+        { 1310077, { "holyDamage" } }, -- Elixir of Holy Power
+        { 11334, { "agility" } }, -- Elixir of Greater Agility
+        { 11405, { "strength" } }, -- Elixir of Greater Strength
+        { 11390, ALL_SCHOOLS }, -- Arcane Elixir
+        { 11396, { "intellect" } }, -- Elixir of Greater Intellect
+        { 1250925, { "healing" } }, -- Cleric's Elixir
+        { 1250928, { "maxHealth" } }, -- Elixir of Fortitude
+        { 1250978, { "spirit" } }, -- Elixir of Spirit
+        { 1250984, { "strength" } }, -- Elixir of Strength
+        { 1250989, { "intellect" } }, -- Elixir of Intellect
+        { 17535, { "intellect", "spirit" } }, -- Elixir of the Sages
+        { 11349, { "armor" } }, -- Elixir of Defense
+        { 21920, { "frostDamage" } }, -- Elixir of Frost Power
+        { 439959, ALL_SCHOOLS }, -- Lesser Arcane Elixir
+        { 11328, { "agility" } }, -- Elixir of Agility
+        { 3223, { "healthRegen" } }, -- Troll's Blood Elixir
+        { 3593, { "maxHealth" } }, -- Elixir of Lesser Fortitude
+        { 3164, { "strength" } }, -- Elixir of Ogre Strength
+        { 3160, { "agility" } }, -- Elixir of Lesser Agility
+        { 7844, { "fireDamage" } }, -- Elixir of Fire Power
+        { 3220, { "armor" } }, -- Elixir of Lesser Defense
+        { 3222, { "healthRegen" } }, -- Lesser Troll's Blood Elixir
+        { 1250924, { "healing" } }, -- Lesser Cleric's Elixir
+        { 1250944, { "manaRegen" } }, -- Lesser Mageblood Elixir
+        { 1250971, ALL_SCHOOLS }, -- Lesser Arcane Elixir
+        { 1250976, { "spirit" } }, -- Elixir of Lesser Spirit
+        { 1250988, { "intellect" } }, -- Elixir of Lesser Intellect
+        { 3166, { "intellect" } }, -- Elixir of Wisdom
+        { 2374, { "agility" } }, -- Elixir of Minor Agility
+        { 2378, { "maxHealth" } }, -- Elixir of Minor Fortitude
+        { 3219, { "healthRegen" } }, -- Minor Troll's Blood Elixir
+        { 2367, { "strength" } }, -- Elixir of Minor Strength
+        { 673, { "armor" } }, -- Elixir of Minor Defense
+        { 1245244, ALL_SCHOOLS }, -- Minor Arcane Elixir
+        { 1245249, { "physicalDamage" } }, -- Elixir of Minor Force
+        { 1250922, { "healing" } }, -- Minor Cleric's Elixir
+        { 1250942, { "manaRegen" } }, -- Minor Mageblood Elixir
+        { 1250974, { "spirit" } }, -- Elixir of Minor Spirit
+        { 27653, { "dodge" } }, -- Bloodkelp Elixir of Dodging
+        { 27652, { "resistance" } }, -- Bloodkelp Elixir of Resistance
+    }
+    for _, elixir in ipairs(ELIXIRS) do
+        ELIXIR.auras[#ELIXIR.auras + 1] = elixir[1]
+        ELIXIR.stackSlots[elixir[1]] = elixir[2]
+    end
+end
 local CONJURE_MANA_GEM = { 10054, 10053, 3552, 759 } -- Ruby, Citrine, Jade, Agate
 local SKYBORNE_RACIALS = { 1259705, 1259686 } -- Read Leyline (High Order), Skysight (Windshaper)
 -- Water Shield, the restoration talent, comes first, so that the click and the icon prefer it.
@@ -2199,6 +2210,22 @@ local TRACKING_ROW = {
     end,
 }
 
+-- A class buff, a scroll or a camp aura takes the slot of its stat, so it blocks an elixir of that stat. The
+-- Mark of the Wild bonus to all stats is left out, so that a druid does not block every elixir.
+for _, entry in ipairs({
+    { ARCANE_INTELLECT, { "intellect" } },
+    { POWER_WORD_FORTITUDE, { "stamina" } },
+    { DIVINE_SPIRIT, { "spirit" } },
+    { MARK_OF_THE_WILD, { "armor", "resistance" } },
+}) do
+    entry[1].blockerAuras(function(id)
+        ELIXIR.stackSlots[id] = entry[2]
+    end)
+end
+for _, id in ipairs({ 10958, 10957, 976, 27683 }) do -- Shadow Protection
+    ELIXIR.stackSlots[id] = { "resistance" }
+end
+
 -- Spells have ranks, and every rank ID counts as the buff. Click-to-cast casts the
 -- first ID in spellID that the player knows, so each list starts with the highest rank.
 -- A raid buff lists its single-target ranks before its reagent group version.
@@ -2799,12 +2826,13 @@ local BUFF_TABLES = {
     ---@type ConsumableBuff[]
     consumable = {
         {
-            spellID = ELIXIR_AURAS,
+            spellID = ELIXIR.auras,
             icons = { spells = { 17539, 17538 } }, -- Greater Arcane Elixir, Elixir of the Mongoose
             key = "elixir",
             name = L["Buff.Elixir"],
             overlayText = L["Overlay.NoElixir"],
             consumableCategory = "elixir",
+            stackSlots = ELIXIR.stackSlots,
             defaultEnabled = false,
             disabledInCompetitivePvP = true,
         },

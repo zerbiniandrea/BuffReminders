@@ -262,6 +262,8 @@
 ---@field glowMode? GlowMode
 ---@field consumableCategory? string Key of the item list in BR.ConsumableData.items that the bag scan reads. nil: no
 ---bag items
+---@field stackSlots? table<number, ConsumableStackSlot[]> Aura spell ID to the slots that the aura takes. Set: the
+---items of the category stack, and the reminder shows while the bags hold an item whose slots no active aura takes
 ---@field freeConsumable? boolean Skip the content gates: the reminder shows wherever it is enabled
 ---@field suppressedByEntry? string Hide while the entry with this key is visible, also while it is snoozed
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
@@ -535,6 +537,9 @@
 ---@field itemLabels boolean
 ---@field delveFood boolean
 ---@field legacyItems boolean
+
+---An effect that a stacking consumable raises. Two auras that take the same slot do not stack.
+---@alias ConsumableStackSlot "agility"|"strength"|"stamina"|"intellect"|"spirit"|"crit"|"maxHealth"|"armor"|"resistance"|"dodge"|"healing"|"healthRegen"|"manaRegen"|"physicalDamage"|"arcaneDamage"|"fireDamage"|"frostDamage"|"natureDamage"|"shadowDamage"|"holyDamage"
 
 ---@class ConsumableItemInfo
 ---@field label? string Stat abbreviation drawn on the icon
