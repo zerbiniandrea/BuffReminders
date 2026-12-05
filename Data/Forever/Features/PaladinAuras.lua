@@ -40,7 +40,6 @@ end
 local L = BR.L
 local AuraField = BR.Secret.AuraField
 local Plain = BR.Secret.Plain
-local UnitIsUnit = UnitIsUnit
 local UnitGUID = UnitGUID
 local IsInRaid = IsInRaid
 local IsGUIDInGroup = IsGUIDInGroup
@@ -125,7 +124,7 @@ local function ScanPlayerAuraTypes()
         local auraType = PALADIN_AURA_TYPE[AuraField(aura, "spellId")]
         if auraType then
             local source = AuraField(aura, "sourceUnit")
-            if source and Plain(UnitIsUnit(source, "player")) == true then
+            if BR.Auras.IsPlayerSource(source) then
                 ownAuraTypes[auraType] = true
             else
                 foreignAuraTypes[auraType] = true

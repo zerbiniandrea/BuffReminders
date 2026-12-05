@@ -18,6 +18,7 @@ local GetPlayerSpecId = GameContext.GetPlayerSpecId
 local IsAlone = GameContext.IsAlone
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
+local IsPlayerSource = Auras.IsPlayerSource
 local ForeignAuraCopy = Auras.ForeignCopy
 local Lead = Auras.Lead
 local RecordAuraInstance = Auras.RecordInstance
@@ -215,7 +216,7 @@ local function ReadChoiceCopy(unit, choice, memo)
     if not has then
         return AbsentChoiceCopy(unit, choice)
     end
-    if not (sourceUnit and Plain(UnitIsUnit(sourceUnit, "player")) == true) then
+    if not IsPlayerSource(sourceUnit) then
         return ClassChoices.Copy.Other
     end
     -- GetUnitAuraBySpellID returns one instance, so only a scan finds a second one.
