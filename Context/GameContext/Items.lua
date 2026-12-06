@@ -136,6 +136,22 @@ function Items.Icon(itemID)
     return nil
 end
 
+---The item name, or the item ID as text until the item data loads.
+---@param itemID number
+---@return string
+function Items.Name(itemID)
+    return C_Item.GetItemNameByID(itemID) or tostring(itemID)
+end
+
+---Run `callback` when the name of the item loads. A name that is already loaded runs nothing.
+---@param itemID number
+---@param callback fun()
+function Items.OnNameLoad(itemID, callback)
+    if not C_Item.GetItemNameByID(itemID) then
+        Item:CreateFromItemID(itemID):ContinueOnItemLoad(callback)
+    end
+end
+
 function Items.Invalidate()
     cachedItemOwnership = {}
     cachedItemCounts = {}

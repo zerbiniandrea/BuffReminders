@@ -14,6 +14,7 @@ local L = BR.L
 local GameContext = BR.GameContext
 local IsPlayerSpellCached = GameContext.Spells.IsKnown
 local GetItemCountCached = GameContext.Items.Count
+local ItemName = GameContext.Items.Name
 
 local WINDOW_SECONDS = 15
 
@@ -98,8 +99,7 @@ local function AddTooltipLines(tooltip)
         local rank = KnownRank(reagent)
         if rank then
             local count = GetItemCountCached(rank.item)
-            -- The name is nil until the item data loads.
-            local name = C_Item.GetItemNameByID(rank.item) or ("item:" .. rank.item)
+            local name = ItemName(rank.item)
             local low = count < Threshold(reagent)
             tooltip:AddDoubleLine(
                 "|T" .. rank.icon .. ":0|t " .. name,

@@ -11,6 +11,7 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local C = BR.Options.Constants
+local Items = BR.GameContext.Items
 
 local DIALOG_W = 380
 local DIALOG_H = 460
@@ -59,15 +60,9 @@ end
 
 ---@param itemID number
 ---@return string
-local function ItemName(itemID)
-    return C_Item.GetItemNameByID(itemID) or tostring(itemID)
-end
-
----@param itemID number
----@return string
 local function ItemLabel(itemID)
-    local icon = C_Item.GetItemIconByID(itemID) or FALLBACK_ICON
-    return "|T" .. icon .. ":16|t " .. ItemName(itemID)
+    local icon = Items.Icon(itemID) or FALLBACK_ICON
+    return "|T" .. icon .. ":16|t " .. Items.Name(itemID)
 end
 
 ---Open the item list of one consumable category.
@@ -134,7 +129,7 @@ local function Show(category, title, icon)
     local function Relayout()
         local query = search:GetValue():lower()
         table.sort(rows, function(a, b)
-            local aName, bName = ItemName(a.itemID), ItemName(b.itemID)
+            local aName, bName = Items.Name(a.itemID), Items.Name(b.itemID)
             if aName == bName then
                 return a.itemID < b.itemID
             end
@@ -142,7 +137,7 @@ local function Show(category, title, icon)
         end)
         local y = 0
         for _, row in ipairs(rows) do
-            local match = query == "" or ItemName(row.itemID):lower():find(query, 1, true) ~= nil
+            local match = query == "" or Items.Name(row.itemID):lower():find(query, 1, true) ~= nil
             row.holder:SetShown(match)
             if match then
                 row.holder:ClearAllPoints()
@@ -161,15 +156,13 @@ local function Show(category, title, icon)
 
     -- A name that loads later updates its label and its place in the sorted list.
     for _, row in ipairs(rows) do
-        if not C_Item.GetItemNameByID(row.itemID) then
-            Item:CreateFromItemID(row.itemID):ContinueOnItemLoad(function()
-                -- A close releases the body, so a load after the close finds it without a parent.
-                if body:GetParent() then
-                    row.holder.label:SetText(ItemLabel(row.itemID))
-                    Relayout()
-                end
-            end)
-        end
+        Items.OnNameLoad(row.itemID, function()
+            -- A close releases the body, so a load after the close finds it without a parent.
+            if body:GetParent() then
+                row.holder.label:SetText(ItemLabel(row.itemID))
+                Relayout()
+            end
+        end)
     end
 
     Relayout()

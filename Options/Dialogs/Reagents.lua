@@ -15,6 +15,7 @@ end
 local L = BR.L
 local Components = BR.Components
 local CreateButton = BR.CreateButton
+local Items = BR.GameContext.Items
 
 local DEPENDENT_INDENT = BR.Options.Constants.DEPENDENT_INDENT
 
@@ -37,8 +38,7 @@ end
 ---@param rank ForeverReagentRank
 ---@return string
 local function ReagentLabel(rank)
-    local name = C_Item.GetItemNameByID(rank.item) or ("item:" .. rank.item)
-    return "|T" .. rank.icon .. ":14|t " .. name
+    return "|T" .. rank.icon .. ":14|t " .. Items.Name(rank.item)
 end
 
 ---@return {class: ClassName, reagents: ForeverReagent[]}[]
@@ -152,11 +152,9 @@ local function BuildInline(parent, opts)
             })
             holder:SetPoint("TOPLEFT", cx, cy)
             register(holder)
-            if not C_Item.GetItemNameByID(rank.item) then
-                Item:CreateFromItemID(rank.item):ContinueOnItemLoad(function()
-                    holder.label:SetText(ReagentLabel(rank))
-                end)
-            end
+            Items.OnNameLoad(rank.item, function()
+                holder.label:SetText(ReagentLabel(rank))
+            end)
             cy = cy - ROW_HEIGHT
         end
         columnY[col] = cy - GROUP_GAP
