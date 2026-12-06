@@ -10,7 +10,6 @@ local ExpiryWanted = Reminders.CategoryAPI.ExpiryWanted
 local VisibleForEveryBuff = Reminders.CategoryAPI.VisibleForEveryBuff
 local GameContext = BR.GameContext
 local AsSpellList = GameContext.Spells.AsList
-local HasItemByMode = GameContext.Items.Has
 local GetItemCountCached = GameContext.Items.Count
 local GetTempWeaponEnchant = GameContext.Weapons.GetTempEnchant
 local HasCasterForBuff = GameContext.Roster.HasCasterForBuff
@@ -42,10 +41,10 @@ local function IsFreeConsumable(buff)
     if buff.freeConsumable then
         return true
     end
-    local items = buff.consumableCategory and BR.ConsumableData.items[buff.consumableCategory]
-    if items then
-        for itemID, entry in pairs(items) do
-            if type(entry) == "table" and entry.permanent and HasItemByMode(itemID) then
+    local entries = buff.consumableCategory and GetBagItems()[buff.consumableCategory]
+    if entries then
+        for _, item in pairs(entries) do
+            if item.permanent then
                 return true
             end
         end

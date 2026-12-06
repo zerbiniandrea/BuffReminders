@@ -562,6 +562,7 @@ local DefaultSettingKeys = {
     subIconSide = "LayoutRefresh",
     hideLegacyConsumables = "DisplayRefresh",
     preferReusableRunes = "DisplayRefresh",
+    ignoredConsumableItems = "DisplayRefresh",
     placeAtPlayer = "DisplayRefresh",
     -- Pet display mode
     petDisplayMode = "DisplayRefresh",

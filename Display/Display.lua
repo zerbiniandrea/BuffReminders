@@ -106,6 +106,7 @@ local BR = ns
 ---@field hideConsumableLabels? boolean
 ---@field hideLegacyConsumables? boolean
 ---@field preferReusableRunes? boolean
+---@field ignoredConsumableItems? table<number, true> Item ID -> true. The bag scan skips the item
 ---@field petDisplayMode? "generic"|"expanded"
 ---@field petLabels? boolean
 ---@field petLabelSize? number Screen pixels

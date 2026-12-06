@@ -247,6 +247,7 @@ BR.defaults = {
         subIconSide = "BOTTOM",
         hideLegacyConsumables = true,
         preferReusableRunes = false,
+        ignoredConsumableItems = {},
         placeAtPlayer = true,
         petDisplayMode = "generic", -- "generic" or "expanded"
         petLabels = true,

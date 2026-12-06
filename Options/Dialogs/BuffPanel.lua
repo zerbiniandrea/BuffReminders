@@ -1873,6 +1873,34 @@ for _, buff in ipairs(BR.BuffData.buffTables.presence) do
     end
 end
 
+-- The row of a consumable buff opens the item list of its category.
+local ConsumableItems = BR.Options.Dialogs.ConsumableItems
+local itemListRows = {}
+for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
+    local category = buff.consumableCategory
+    local rowKey = buff.groupId or buff.key
+    if category and not itemListRows[rowKey] then
+        itemListRows[rowKey] = true
+        local section = SPECIAL_SECTIONS[rowKey] or {}
+        local baseBuild = section.build
+        section.build = function(layout, relayout, info)
+            if baseBuild then
+                baseBuild(layout, relayout)
+            end
+            local ignored = ConsumableItems.CountIgnored(category)
+            local label = ignored > 0 and L["BuffPanel.TrackedItems.Ignored"]:format(ignored)
+                or L["BuffPanel.TrackedItems"]
+            local button = CreateButton(body, label, function()
+                drawer:Hide()
+                ConsumableItems.Show(category, info.displayName or info.key, info.icons and info.icons[1])
+            end)
+            button:SetSize(bodyW, 24)
+            layout:Add(button, 24, COMPONENT_GAP)
+        end
+        SPECIAL_SECTIONS[rowKey] = section
+    end
+end
+
 -- The low-stock warning counts charges, so a healthstone without charges has no section.
 for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
     if buff.key == "healthstone" and not buff.itemMaxCharges then
@@ -1894,12 +1922,13 @@ end
 ---@param section table
 ---@param layout table
 ---@param relayout? fun() Fits the surface after an :AddDynamic block changes height
-local function BuildSpecial(section, layout, relayout)
+---@param info? table The drawer info of the buff
+local function BuildSpecial(section, layout, relayout, info)
     local module = EditorModule(section)
     if module then
         AddInlineEditor(layout, module.BuildInline)
     elseif section.build then
-        section.build(layout, relayout)
+        section.build(layout, relayout, info)
     end
 end
 
@@ -2288,7 +2317,7 @@ local function Show(info, anchor)
                 editBtn:SetSize(bodyW, 24)
                 layout:Add(editBtn, 24, COMPONENT_GAP)
             else
-                BuildSpecial(special, layout, relayout)
+                BuildSpecial(special, layout, relayout, info)
             end
             layout:Space(4)
             local sep = drawerBody:CreateTexture(nil, "ARTWORK")

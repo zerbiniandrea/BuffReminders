@@ -222,6 +222,25 @@ local function InvalidateBagScan()
     bagScanDirty = true
 end
 
+---@param itemID number
+---@return boolean
+local function IsItemIgnored(itemID)
+    return BR.profile.defaults.ignoredConsumableItems[itemID] == true
+end
+
+-- An ignored item leaves the scan. Without the snapshot reset, the count tracker reads
+-- the drop to zero as a use of the item.
+local function OnIgnoredItemsChanged()
+    wipe(previousCounts)
+    InvalidateBagScan()
+end
+BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
+    if path == "defaults.ignoredConsumableItems" then
+        OnIgnoredItemsChanged()
+    end
+end)
+BR.CallbackRegistry:RegisterCallback("ProfileChanged", OnIgnoredItemsChanged)
+
 local function ScanBags()
     if not C_Container or not C_Container.GetContainerNumSlots then
         bagBuckets = {}
@@ -234,7 +253,7 @@ local function ScanBags()
     for bag = 0, (NUM_BAG_SLOTS or 4) do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local itemID = C_Container.GetContainerItemID(bag, slot)
-            if itemID then
+            if itemID and not IsItemIgnored(itemID) then
                 for category, allowedSet in pairs(itemSets) do
                     local allowedEntry = allowedSet[itemID]
                     if allowedEntry and not (buckets[category] and buckets[category][itemID]) then
@@ -286,7 +305,7 @@ local function ScanBags()
     bagBuckets = buckets
 end
 
----The consumable items in the bags, unfiltered. The bags are scanned on the first read after an invalidation.
+---The consumable items in the bags, without the ignored items. The bags are scanned on the first read after an invalidation.
 ---@return BagBuckets
 local function GetBagItems()
     if bagScanDirty then
