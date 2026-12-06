@@ -898,7 +898,7 @@ end
 ---@field dialog table? panel frame, nil until the first Open
 ---@field Open fun(self: table, titleText?: string): table, table body, dialog
 ---@field Track fun(self: table, holder: table): table
----@field SetIcon fun(self: table, texture: string|number|nil)
+---@field SetIcon fun(self: table, texture: string|number)
 ---@field Close fun(self: table)
 
 ---@class DialogConfig
@@ -1002,10 +1002,7 @@ function Helpers.CreateDialog(config)
         if not iconTex then
             return
         end
-        iconTex:SetShown(texture ~= nil)
-        if texture then
-            iconTex:SetTexture(texture)
-        end
+        iconTex:SetTexture(texture)
     end
 
     function controller:Close()
