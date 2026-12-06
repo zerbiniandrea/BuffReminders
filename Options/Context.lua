@@ -602,6 +602,43 @@ function Helpers.LayoutTextRow(layout, parent, opts)
     return row, position, last
 end
 
+---@class IconDisplayModeDropdownOpts
+---@field label string Also the tooltip title
+---@field tooltipDesc string
+---@field setting string Path of the IconDisplayMode setting under BR.Config
+---@field descs table<IconDisplayMode, string>
+---@field onChange fun(mode: IconDisplayMode)
+
+local DISPLAY_MODE_LABELS = {
+    { value = "icon_only", key = "Options.DisplayMode.IconOnly" },
+    { value = "sub_icons", key = "Options.DisplayMode.SubIcons" },
+    { value = "expanded", key = "Options.DisplayMode.Expanded" },
+}
+
+---A dropdown of the icon display modes.
+---@param parent table
+---@param opts IconDisplayModeDropdownOpts
+---@return table holder
+function Helpers.IconDisplayModeDropdown(parent, opts)
+    local options = {}
+    for i, mode in ipairs(DISPLAY_MODE_LABELS) do
+        options[i] = { value = mode.value, label = L[mode.key], desc = opts.descs[mode.value] }
+    end
+    return Components.Dropdown(parent, {
+        label = opts.label,
+        fitOptions = true,
+        get = function()
+            return BR.Config.Get(opts.setting)
+        end,
+        options = options,
+        tooltip = { title = opts.label, desc = opts.tooltipDesc },
+        onChange = function(val)
+            BR.Config.Set(opts.setting, val)
+            opts.onChange(val)
+        end,
+    })
+end
+
 ---A small speaker button that plays the current sound.
 ---@param parent table
 ---@param getValue fun(): string? Stored sound value

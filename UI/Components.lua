@@ -1549,6 +1549,9 @@ local function CloseOnOutsideClick(frame, isInside, onClose)
     end)
 end
 
+-- Insets of the selected label in the dropdown field. The right one leaves room for the arrow.
+local DROPDOWN_FIELD = { textLeft = 8, textRight = 20 }
+
 ---@param parent table
 ---@param width number
 ---@param options table[] {label, value} entries
@@ -1587,8 +1590,8 @@ local function CreateDropdownCore(parent, width, options, initialValue, onChange
     button:SetSize(width, BUTTON_HEIGHT)
 
     local buttonText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    buttonText:SetPoint("LEFT", 8, 0)
-    buttonText:SetPoint("RIGHT", -20, 0)
+    buttonText:SetPoint("LEFT", DROPDOWN_FIELD.textLeft, 0)
+    buttonText:SetPoint("RIGHT", -DROPDOWN_FIELD.textRight, 0)
     buttonText:SetWordWrap(false)
     buttonText:SetJustifyH("LEFT")
     buttonText:SetText(currentLabel)
@@ -2705,6 +2708,7 @@ end
 ---@field enabled? fun(): boolean Read on Refresh()
 ---@field tooltip? TooltipText Shown on hover over the label
 ---@field width? number
+---@field fitOptions? boolean Widens the field until the longest option label fits
 ---@field labelWidth? number
 ---@field maxItems? number Visible items before the menu scrolls, nil for no limit
 ---@field itemInit? fun(item: table, label: FontString, opt: table) Runs at each render of a menu item
@@ -2716,6 +2720,14 @@ end
 ---@return table holder With .SetValue(v), .GetValue(), .SetEnabled(bool)
 function Components.Dropdown(parent, config, _)
     local width = config.width or 100
+    if config.fitOptions then
+        local labels = {}
+        for i, opt in ipairs(config.options) do
+            labels[i] = opt.label or ""
+        end
+        local textWidth = Components.MeasureSharedLabelWidth(labels, "GameFontHighlightSmall", 0)
+        width = max(width, ceil(textWidth) + DROPDOWN_FIELD.textLeft + DROPDOWN_FIELD.textRight)
+    end
     local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 70, 70)
 
     local holder = CreateFrame("Frame", nil, parent)

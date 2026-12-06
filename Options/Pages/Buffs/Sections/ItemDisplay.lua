@@ -28,34 +28,16 @@ local function Build(ctx, layout)
 
     local updateDisplayModePreview
     local updateBadgeVisibility
-    local displayModeHolder = Components.Dropdown(parent, {
+    local displayModeHolder = Helpers.IconDisplayModeDropdown(parent, {
         label = L["Options.ItemDisplay"],
-        get = function()
-            return BR.Config.Get("defaults.consumableDisplayMode")
-        end,
-        options = {
-            {
-                value = "icon_only",
-                label = L["Options.DisplayMode.IconOnly"],
-                desc = L["Options.ItemDisplay.IconOnlyDesc"],
-            },
-            {
-                value = "sub_icons",
-                label = L["Options.DisplayMode.SubIcons"],
-                desc = L["Options.ItemDisplay.SubIconsDesc"],
-            },
-            {
-                value = "expanded",
-                label = L["Options.DisplayMode.Expanded"],
-                desc = L["Options.ItemDisplay.ExpandedDesc"],
-            },
-        },
-        tooltip = {
-            title = L["Options.ItemDisplay"],
-            desc = L["Options.ItemDisplay.Mode.Desc"],
+        tooltipDesc = L["Options.ItemDisplay.Mode.Desc"],
+        setting = "defaults.consumableDisplayMode",
+        descs = {
+            icon_only = L["Options.ItemDisplay.IconOnlyDesc"],
+            sub_icons = L["Options.ItemDisplay.SubIconsDesc"],
+            expanded = L["Options.ItemDisplay.ExpandedDesc"],
         },
         onChange = function(val)
-            BR.Config.Set("defaults.consumableDisplayMode", val)
             if updateDisplayModePreview then
                 updateDisplayModePreview(val)
             end

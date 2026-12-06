@@ -25,35 +25,16 @@ local function Build(ctx, layout)
     layout:Space(COMPONENT_GAP)
 
     local updatePetDisplayModePreview
-    local petDisplayModeHolder = Components.Dropdown(parent, {
+    local petDisplayModeHolder = Helpers.IconDisplayModeDropdown(parent, {
         label = L["Options.PetDisplay"],
-        width = 120,
-        get = function()
-            return BR.Config.Get("defaults.petDisplayMode")
-        end,
-        options = {
-            {
-                value = "icon_only",
-                label = L["Options.DisplayMode.IconOnly"],
-                desc = L["Options.PetDisplay.IconOnlyDesc"],
-            },
-            {
-                value = "sub_icons",
-                label = L["Options.DisplayMode.SubIcons"],
-                desc = L["Options.PetDisplay.SubIconsDesc"],
-            },
-            {
-                value = "expanded",
-                label = L["Options.DisplayMode.Expanded"],
-                desc = L["Options.PetDisplay.ExpandedDesc"],
-            },
-        },
-        tooltip = {
-            title = L["Options.PetDisplay"],
-            desc = L["Options.PetDisplay.Mode.Desc"],
+        tooltipDesc = L["Options.PetDisplay.Mode.Desc"],
+        setting = "defaults.petDisplayMode",
+        descs = {
+            icon_only = L["Options.PetDisplay.IconOnlyDesc"],
+            sub_icons = L["Options.PetDisplay.SubIconsDesc"],
+            expanded = L["Options.PetDisplay.ExpandedDesc"],
         },
         onChange = function(val)
-            BR.Config.Set("defaults.petDisplayMode", val)
             if updatePetDisplayModePreview then
                 updatePetDisplayModePreview(val)
             end
