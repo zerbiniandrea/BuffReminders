@@ -45,13 +45,13 @@ Locales\zhCN.lua
 Locales\zhTW.lua
 
 Core\Core.lua
-Core\GameIds.lua
 UI\Pixels.lua
 UI\Theme.lua
 Context\Restrictions.lua
 Core\TextPositions.lua
 Core\Settings\Profiles.lua
 Core\Settings\Migrations.lua
+Data\GameIds.lua
 Data\BuffCatalog.lua
 Data\Retail\Consumables.lua
 Data\Retail\Features\Poisons.lua
