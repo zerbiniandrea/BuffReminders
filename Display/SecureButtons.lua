@@ -676,11 +676,28 @@ local function ShowNextPick(overlay, frame)
     return true
 end
 
+---Hide the pet name lines while a row is open, because the row draws over them.
+---@param frame BuffFrame The buff frame
+---@param covered boolean
+local function SetPetLabelsCovered(frame, covered)
+    local alpha = covered and 0 or 1
+    if frame._br_pet_name_text then
+        frame._br_pet_name_text:SetAlpha(alpha)
+    end
+    if frame._br_pet_family_text then
+        frame._br_pet_family_text:SetAlpha(alpha)
+    end
+    if frame._br_pet_extra_text then
+        frame._br_pet_extra_text:SetAlpha(alpha)
+    end
+end
+
 ---@param frame BuffFrame The buff frame
 local function FinishCloseRow(frame)
     if frame.buffText then
         frame.buffText:SetAlpha(1)
     end
+    SetPetLabelsCovered(frame, false)
     BR.SecureButtons.ScheduleSecureSync()
 end
 
@@ -1140,6 +1157,7 @@ local function SetItemRow(frame, actionItems, startIndex, kind)
     end
     frame._br_rowItems = nil
     openRows[frame] = nil
+    SetPetLabelsCovered(frame, false)
     if not frame.actionButtons then
         return
     end
@@ -1215,6 +1233,7 @@ local function ShowItemRow(frame, shown)
     for i, btn in ipairs(frame.actionButtons) do
         btn._br_visible = i <= count
     end
+    SetPetLabelsCovered(frame, count > 0)
 end
 
 ---A click-through hover area over an icon whose item row has no overlay to open it.
