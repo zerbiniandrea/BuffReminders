@@ -439,8 +439,6 @@ BR.CATEGORY_LABELS = {
     loadout = L["Category.Loadout"],
 }
 
-BR.CATEGORIES = CATEGORIES
-
 -- The options UI and the movers list only these. Frames, defaults and state keep every category.
 BR.AVAILABLE_CATEGORIES = {}
 for _, category in ipairs(CATEGORIES) do

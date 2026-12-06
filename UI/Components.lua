@@ -265,14 +265,6 @@ local function SetupTooltip(widget, tooltipTitle, tooltipDesc, anchor)
     widget:SetScript("OnLeave", HideTooltip)
 end
 
----Keeps the OnEnter and OnLeave scripts of the widget.
-local function HookTooltip(widget, tooltipTitle, tooltipDesc, anchor)
-    widget:HookScript("OnEnter", function(self)
-        ShowTooltip(self, tooltipTitle, tooltipDesc, anchor)
-    end)
-    widget:HookScript("OnLeave", HideTooltip)
-end
-
 BR.ShowTooltip = ShowTooltip
 BR.HideTooltip = HideTooltip
 
@@ -286,7 +278,6 @@ function BR.HideOptionsTooltip()
     end
 end
 BR.SetupTooltip = SetupTooltip
-BR.HookTooltip = HookTooltip
 
 ---@param reason string|fun(): string
 ---@return string
@@ -2290,8 +2281,6 @@ local function CreateSegmentedBar(parent, barConfig)
 
     return container, toggleButtons
 end
-
-Components.CreateSegmentedBar = CreateSegmentedBar
 
 ---@class VisibilityTogglesConfig : ComponentConfig
 ---@field category? CategoryName Reads and writes the visibility of this category in the profile

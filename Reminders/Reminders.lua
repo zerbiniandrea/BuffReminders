@@ -62,11 +62,9 @@ local IsBuffEnabled = BR.Config.IsBuffEnabled
 
 ---@class Reminders
 ---@field entries table<string, ReminderEntry>
----@field lastUpdate number
 ---@field hideReason HideAllReason? Why the last Compute hid every frame
 local Reminders = {
     entries = {},
-    lastUpdate = 0,
 }
 
 local playerClass = GameContext.PLAYER_CLASS
@@ -281,13 +279,6 @@ end
 -- ============================================================================
 -- BUFF STATE API
 -- ============================================================================
-
----Get a single entry by key
----@param key string
----@return ReminderEntry?
-function Reminders.GetEntry(key)
-    return Reminders.entries[key]
-end
 
 ---@class VisibleEntryList: { [integer]: ReminderEntry }
 ---@field _sorted? boolean True when the entries are already in sortOrder
@@ -762,8 +753,6 @@ local function Refresh(refreshMode)
         ---@diagnostic disable-next-line: inject-field
         list._sorted = sorted
     end
-
-    Reminders.lastUpdate = GetTime()
 end
 
 ---Start a snooze. A new snooze replaces the snooze of the same scope and id.
