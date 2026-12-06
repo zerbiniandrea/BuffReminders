@@ -221,39 +221,64 @@ function BR.FindTrackerEntryBySpellID(scope, spellID, exceptKey)
     return nil
 end
 
----The entry that takes this entry's sound, or nil while this entry keeps its own.
----Mirrors the first-wins rule in Display/AuraSounds.lua: an earlier tracked entry
----with a sound claims every spell ID it lists, and an entry loses its alert only
----when every one of its IDs is claimed.
+---@class ExternalSoundClaim
+---@field sound string|number A file path or a file ID
+---@field spellIDs number[] The IDs this entry owns
+---@field throttle? number
+
+---Which tracked entry plays the sound of each spell ID. Two handles on one ID play
+---the sound twice, so an entry whose sound resolves claims its IDs, and the earlier
+---entry keeps a shared ID. An entry plays on the IDs that it owns.
+---@return table<string, ExternalSoundClaim> claims By entry key, only for the entries that play
+---@return table<number, TrackerEntry> owners By spell ID
+function BR.GetExternalSoundClaims()
+    local claims, owners = {}, {}
+    local tracked = BR.GetExternalSettings().entries
+
+    for _, entry in ipairs(BR.GetTrackerEntries("externals")) do
+        if tracked[entry.key] then
+            local sound = BR.Sounds.Resolve(BR.GetExternalEntrySound(entry))
+            if sound then
+                local owned = {}
+                for _, spellID in ipairs(entry.spellIDs) do
+                    if not owners[spellID] then
+                        owners[spellID] = entry
+                        owned[#owned + 1] = spellID
+                    end
+                end
+                if owned[1] then
+                    claims[entry.key] = { sound = sound, spellIDs = owned, throttle = entry.soundThrottle }
+                end
+            end
+        end
+    end
+
+    return claims, owners
+end
+
+---The entry that takes the sound of this entry, or nil while this entry keeps its own.
+---An entry loses its alert only when earlier entries own every one of its IDs.
 ---@param entry TrackerEntry
 ---@return TrackerEntry?
 function BR.FindExternalSoundOwner(entry)
-    local tracked = BR.GetExternalSettings().entries
-    if not tracked or not tracked[entry.key] then
+    if not BR.GetExternalSettings().entries[entry.key] then
         return nil
     end
 
-    local all = BR.GetTrackerEntries("externals")
+    -- A later entry owns the IDs of an entry that plays nothing, but it takes no sound from it.
+    local earlier = {}
+    for _, other in ipairs(BR.GetTrackerEntries("externals")) do
+        if other.key == entry.key then
+            break
+        end
+        earlier[other.key] = true
+    end
+
+    local _, owners = BR.GetExternalSoundClaims()
     local owner
     for _, id in ipairs(entry.spellIDs) do
-        local claimant
-        for _, other in ipairs(all) do
-            if other.key == entry.key then
-                break
-            end
-            if tracked[other.key] and BR.GetExternalEntrySound(other) then
-                for _, otherID in ipairs(other.spellIDs) do
-                    if otherID == id then
-                        claimant = other
-                        break
-                    end
-                end
-            end
-            if claimant then
-                break
-            end
-        end
-        if not claimant then
+        local claimant = owners[id]
+        if not claimant or not earlier[claimant.key] then
             return nil
         end
         owner = owner or claimant

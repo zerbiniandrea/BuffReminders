@@ -11,8 +11,6 @@ local BR = ns
 -- restriction is active, and RemoveAuraSound is not. So removals always run,
 -- and only additions wait for the lift.
 
-local Resolve = BR.Sounds.Resolve
-
 local AddAuraSound = C_UnitAuras.AddAuraSound
 local RemoveAuraSound = C_UnitAuras.RemoveAuraSound
 local IsAddOnRestrictionActive = C_RestrictedActions and C_RestrictedActions.IsAddOnRestrictionActive
@@ -22,18 +20,8 @@ local TRIGGER_ADDED = Enum.UnitAuraSoundTrigger and Enum.UnitAuraSoundTrigger.Ad
 -- The channel of the reminder sounds.
 local CHANNEL = "Master"
 
-local Settings = BR.GetExternalSettings
-
-local function Entries()
-    return BR.GetTrackerEntries("externals")
-end
-
-local EntrySound = BR.GetExternalEntrySound
-
----@class AuraSoundRegistration
----@field sound string|number  -- file path or file ID
----@field spellIDs number[]    -- the IDs this entry claimed
----@field ids number[]         -- AddAuraSound handles, one per claimed ID
+---@class AuraSoundRegistration : ExternalSoundClaim
+---@field ids number[] AddAuraSound handles, one per owned ID
 ---@type table<string, AuraSoundRegistration>
 local active = {}
 -- Set when a registration was refused, so the lift watcher retries.
@@ -115,49 +103,13 @@ local function SameIDs(a, b)
     return true
 end
 
----Sound and owned spell IDs per entry key, for the entries that must play one.
----A player entry can repeat the spell ID of a curated one, and two handles on one ID
----play the sound twice. So the earlier entry claims the ID, and an entry whose every
----ID belongs to an earlier entry drops out.
----@return table<string, table>
-local function BuildDesired()
-    local desired = {}
-    local enabled = Settings().entries
-    -- A sound belongs to an external the player tracks, so the entry's own
-    -- checkbox is the gate.
-    if not enabled then
-        return desired
-    end
-
-    local claimed = {}
-    for _, entry in ipairs(Entries()) do
-        if enabled[entry.key] then
-            local sound = Resolve(EntrySound(entry))
-            if sound then
-                local owned = {}
-                for _, spellID in ipairs(entry.spellIDs) do
-                    if not claimed[spellID] then
-                        claimed[spellID] = true
-                        owned[#owned + 1] = spellID
-                    end
-                end
-                if owned[1] then
-                    desired[entry.key] = { sound = sound, spellIDs = owned, throttle = entry.soundThrottle }
-                end
-            end
-        end
-    end
-
-    return desired
-end
-
 ---Bring the engine registrations in line with the settings.
 local function Reconcile()
     if not AddAuraSound then
         return
     end
 
-    local desired = BuildDesired()
+    local desired = BR.GetExternalSoundClaims()
 
     -- Clearing the current key during traversal is legal in Lua 5.1.
     for key, registration in pairs(active) do
@@ -170,7 +122,7 @@ local function Reconcile()
     pending = false
     local restricted = IsRestricted()
 
-    for _, entry in ipairs(Entries()) do
+    for _, entry in ipairs(BR.GetTrackerEntries("externals")) do
         local want = desired[entry.key]
         if want and not active[entry.key] then
             if restricted then
