@@ -542,11 +542,7 @@ L["Options.FelDomination.Desc"] =
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
 L["Options.PetDisplay"] = "宠物显示"
-L["Options.PetDisplay.Generic"] = "通用图标"
-L["Options.PetDisplay.GenericDesc"] = "单一的默认“无宠物”图标"
-L["Options.PetDisplay.Summon"] = "召唤法术"
-L["Options.PetDisplay.SummonDesc"] = "将每个召唤宠物法术显示为单独的图标"
-L["Options.PetDisplay.Mode"] = "宠物显示模式"
+L["Options.PetDisplay.ExpandedDesc"] = "将每个召唤宠物法术显示为单独的图标"
 L["Options.PetDisplay.Mode.Desc"] = "设置缺失宠物提示的显示方式。"
 L["Options.PetLabels"] = "宠物标签"
 L["Options.PetLabels.Desc"] = "在每个图标下方显示宠物名称和专精。"
@@ -561,11 +557,10 @@ L["Options.HideConsumableLabels.Title"] = "隐藏消耗品属性标签"
 L["Options.HideConsumableLabels.Desc"] =
     "隐藏消耗品图标左上角显示的小型属性标签（例如“高主”、“低副”）。"
 L["Options.ItemDisplay"] = "物品显示"
-L["Options.ItemDisplay.IconOnly"] = "仅图标"
+L["Options.DisplayMode.IconOnly"] = "仅图标"
 L["Options.ItemDisplay.IconOnlyDesc"] = "显示数量最多的物品"
-L["Options.ItemDisplay.Expanded"] = "展开"
+L["Options.DisplayMode.Expanded"] = "展开"
 L["Options.ItemDisplay.ExpandedDesc"] = "将每个物品变体显示为全尺寸图标"
-L["Options.ItemDisplay.Mode"] = "消耗品物品显示"
 L["Options.ItemDisplay.Mode.Desc"] =
     "设置具有多个变体的消耗品物品（例如各种合剂类型）的显示方式。"
 L["Options.SubIconSide.Bottom"] = "底部"

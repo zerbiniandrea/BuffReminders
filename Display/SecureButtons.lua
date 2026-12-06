@@ -571,6 +571,18 @@ local function ConsumableItemAction(item, frame)
     return ItemAction(item.itemID, GetWeaponSlot(frame))
 end
 
+---Summon a pet, wrapped in Fel Domination when the warlock has the option on.
+---@param spell string Pet summon spell name
+---@return BRSecureAction
+local function PetAction(spell)
+    local felMacro = ClickActions.UsesFelDomination() and GetFelDomPetMacro(spell)
+    if felMacro then
+        return MacroAction("petmacro", felMacro)
+    end
+    -- The spell attribute also takes a name.
+    return SpellAction(spell --[[@as number]])
+end
+
 -- Buff frames that own a secure child. Most frames never get one, so the sync
 -- and hide-all paths iterate this set instead of every frame.
 -- Weak keys are only a backstop: an overlay's script closures pin its frame, so
@@ -1034,8 +1046,14 @@ end
 
 ---@param owner table An item row button
 local function ShowItemRowTooltip(owner)
-    if owner.itemID and owner._br_buff_frame then
-        BR.SecureButtons.ShowDescriptionTooltip(owner, owner._br_buff_frame, { itemID = owner.itemID })
+    local frame = owner._br_buff_frame
+    if not frame then
+        return
+    end
+    if owner.itemID then
+        BR.SecureButtons.ShowDescriptionTooltip(owner, frame, { itemID = owner.itemID })
+    elseif owner._br_petSpellID then
+        BR.SecureButtons.ShowDescriptionTooltip(owner, frame, { spellID = owner._br_petSpellID })
     end
 end
 
@@ -1044,7 +1062,7 @@ local function CreateActionButton()
     local btn = SubIcons.CreateButton()
     -- The refresh runs shortly after the click so the consumed buff disappears fast.
     btn:SetScript("PostClick", function(self, button, down)
-        if HandleMenuClick(self, button, down, self._br_buff_frame) then
+        if HandleMenuClick(self, button, down, self._br_buff_frame) or not self.itemID then
             return
         end
         BR.ConsumableMemory.RememberChoice(self.itemID, self._br_buff_frame)
@@ -1100,16 +1118,21 @@ local function GetItemCooldown(itemID)
     return start, duration
 end
 
----Set the item row of a consumable buff frame to actionItems[startIndex..]. If no
----item is at or after startIndex, the row clears. SyncSecureButtons builds and
----positions the buttons.
+---@alias RowEntry BagItem|PetAction
+---@alias RowKind "item"|"pet"
+
+---Set the item row of a buff frame to actionItems[startIndex..]: the bag items of a
+---consumable or the summons of a pet. If no entry is at or after startIndex, the row
+---clears. SyncSecureButtons builds and positions the buttons.
 ---@param frame BuffFrame The buff frame
----@param actionItems table[]|false|nil Array of { itemID, count, icon }
+---@param actionItems RowEntry[]|false|nil
 ---@param startIndex? number First index in actionItems to show (default 1)
-local function SetItemRow(frame, actionItems, startIndex)
+---@param kind? RowKind Required with actionItems
+local function SetItemRow(frame, actionItems, startIndex, kind)
     startIndex = startIndex or 1
     if actionItems and #actionItems >= startIndex then
         frame._br_rowItems = actionItems
+        frame._br_rowKind = kind
         frame._br_rowStart = startIndex
         frame._br_rowDirty = true
         RegisterSecureHost(frame)
@@ -1157,7 +1180,14 @@ local function FillItemRow(frame)
         end
 
         btn.icon:SetTexture(item.icon or 134400)
-        ApplyAction(btn, ConsumableItemAction(item, frame))
+        if frame._br_rowKind == "pet" then
+            ---@cast item PetAction
+            ApplyAction(btn, PetAction(item.spellName))
+            btn._br_petSpellID = item.spellID
+        else
+            ApplyAction(btn, ConsumableItemAction(item, frame))
+            btn._br_petSpellID = nil
+        end
 
         btn:EnableMouse(clickable)
         btn.highlight:SetShown(showHighlight)
@@ -1757,18 +1787,6 @@ local function DisableOverlay(overlay)
     overlay:EnableMouse(false)
     overlay:Hide()
     overlay._br_left = nil
-end
-
----Summon a pet, wrapped in Fel Domination when the warlock has the option on.
----@param spell string Pet summon spell name
----@return BRSecureAction
-local function PetAction(spell)
-    local felMacro = ClickActions.UsesFelDomination() and GetFelDomPetMacro(spell)
-    if felMacro then
-        return MacroAction("petmacro", felMacro)
-    end
-    -- The spell attribute also takes a name.
-    return SpellAction(spell --[[@as number]])
 end
 
 ---Run a macro whose text depends on state that PreClick reads at click time, such

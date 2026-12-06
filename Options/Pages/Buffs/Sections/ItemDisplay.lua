@@ -36,22 +36,22 @@ local function Build(ctx, layout)
         options = {
             {
                 value = "icon_only",
-                label = L["Options.ItemDisplay.IconOnly"],
+                label = L["Options.DisplayMode.IconOnly"],
                 desc = L["Options.ItemDisplay.IconOnlyDesc"],
             },
             {
                 value = "sub_icons",
-                label = L["Options.ItemDisplay.SubIcons"],
+                label = L["Options.DisplayMode.SubIcons"],
                 desc = L["Options.ItemDisplay.SubIconsDesc"],
             },
             {
                 value = "expanded",
-                label = L["Options.ItemDisplay.Expanded"],
+                label = L["Options.DisplayMode.Expanded"],
                 desc = L["Options.ItemDisplay.ExpandedDesc"],
             },
         },
         tooltip = {
-            title = L["Options.ItemDisplay.Mode"],
+            title = L["Options.ItemDisplay"],
             desc = L["Options.ItemDisplay.Mode.Desc"],
         },
         onChange = function(val)

@@ -787,11 +787,7 @@ L["Options.FelDomination.Desc"] =
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
 L["Options.PetDisplay"] = "寵物顯示"
-L["Options.PetDisplay.Generic"] = "通用圖示"
-L["Options.PetDisplay.GenericDesc"] = "單一的預設“無寵物”圖示"
-L["Options.PetDisplay.Summon"] = "召喚法術"
-L["Options.PetDisplay.SummonDesc"] = "將每個召喚寵物法術顯示為單獨的圖示"
-L["Options.PetDisplay.Mode"] = "寵物顯示模式"
+L["Options.PetDisplay.ExpandedDesc"] = "將每個召喚寵物法術顯示為單獨的圖示"
 L["Options.PetDisplay.Mode.Desc"] = "設置缺失寵物提示的顯示方式。"
 L["Options.PetLabels"] = "寵物標簽"
 L["Options.PetLabels.Classes"] = "標籤用於"
@@ -810,14 +806,13 @@ L["Options.ConsumableBadgeOnSubIcons.Title"] = "品質標記在子圖示上"
 L["Options.ConsumableBadgeOnSubIcons.Desc"] =
     '在每個子圖示顯示食物品質字母 (例如 "澎"為澎湃，"普"為普通的)，而非只在主圖示。'
 L["Options.ItemDisplay"] = "物品顯示"
-L["Options.ItemDisplay.IconOnly"] = "僅圖示"
+L["Options.DisplayMode.IconOnly"] = "僅圖示"
 L["Options.ItemDisplay.IconOnlyDesc"] = "顯示數量最多的物品"
-L["Options.ItemDisplay.SubIcons"] = "子圖示"
+L["Options.DisplayMode.SubIcons"] = "子圖示"
 L["Options.ItemDisplay.SubIconsDesc"] =
     "其他項目以小圖示的形式顯示在主圖示旁。\"顯示替代的\" 在「預設值」頁面上設定它們何時顯示。"
-L["Options.ItemDisplay.Expanded"] = "展開"
+L["Options.DisplayMode.Expanded"] = "展開"
 L["Options.ItemDisplay.ExpandedDesc"] = "將每個物品變體顯示為全尺寸圖示"
-L["Options.ItemDisplay.Mode"] = "消耗品物品顯示"
 L["Options.ItemDisplay.Mode.Desc"] =
     "設置具有多個變體的消耗品物品（例如各種精鍊類型）的顯示方式。"
 L["Options.SubIconSide"] = "替代方向"

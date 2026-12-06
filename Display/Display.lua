@@ -8,6 +8,7 @@ local BR = ns
 
 ---@alias IconStyle "modern"|"blizzard"
 ---@alias SubIconReveal "hover"|"always"
+---@alias IconDisplayMode "icon_only"|"sub_icons"|"expanded"
 
 ---@class DefaultSettings
 ---@field iconSize number
@@ -93,7 +94,7 @@ local BR = ns
 ---@field shamanImbues? table<string, table<string, boolean>> Talent group row -> the imbue that the click casts, at
 ---most one (WoW Forever)
 ---@field placeAtPlayer? boolean
----@field consumableDisplayMode? "icon_only"|"sub_icons"|"expanded"
+---@field consumableDisplayMode IconDisplayMode
 ---@field consumableBadgeOnSubIcons? boolean
 ---@field clickable? boolean
 ---@field clickableHighlight? boolean
@@ -101,13 +102,13 @@ local BR = ns
 ---@field tooltipModifier? "SHIFT"|"CTRL"|"ALT" Key that hover tooltips wait for. nil: no key
 ---@field rightClickMenu? boolean false: the right click does the left-click action
 ---@field subIconReveal? SubIconReveal
----@field subIconSide? IconSide
+---@field subIconSide IconSide
 ---@field itemTextSize? number Screen pixels
 ---@field hideConsumableLabels? boolean
 ---@field hideLegacyConsumables? boolean
 ---@field preferReusableRunes? boolean
 ---@field ignoredConsumableItems? table<number, true> Item ID -> true. The bag scan skips the item
----@field petDisplayMode? "generic"|"expanded"
+---@field petDisplayMode IconDisplayMode
 ---@field petLabels? boolean
 ---@field petLabelSize? number Screen pixels
 ---@field petSpecIconOnHover? boolean
@@ -262,6 +263,7 @@ local BR = ns
 ---@field itemCooldown? Cooldown
 ---@field _br_rowItems? table[]
 ---@field _br_rowStart? number
+---@field _br_rowKind? RowKind
 ---@field _br_rowDirty? boolean
 ---@field _br_rowCount? number
 ---@field _br_rowHasChoices? boolean
@@ -2267,6 +2269,42 @@ local function RenderVisibleEntry(frame, entry)
     return true
 end
 
+---Draw plain sub-icon frames on a frame in test mode, which has no secure buttons.
+---@param frame BuffFrame
+---@param first number Index of the first extra frame to use
+---@param count number
+---@param fill fun(extra: BuffFrame, index: number) Sets the art of sub-icon index (1..count)
+local function ShowTestSubIcons(frame, first, count, fill)
+    local size, spacing = BR.SubIcons.Metrics(ArtSize(frame))
+    size, spacing = Pixels.Snap(size, frame), Pixels.Snap(spacing, frame)
+    local side = BR.profile.defaults.subIconSide
+    local width, height = frame:GetWidth(), frame:GetHeight()
+    local hostInset = frame._br_borderInset or 0
+    for i = 1, count do
+        local extra = GetOrCreateExtraFrame(frame, first + i - 1)
+        extra._br_subIcon = true
+        extra:SetParent(frame)
+        extra:SetSize(size, size)
+        fill(extra, i)
+        SetExpirationGlow(extra, false)
+        extra:SetFrameLevel(frame:GetFrameLevel() + 4)
+        local x, y = BR.SubIcons.Position(
+            i - 1,
+            count,
+            side,
+            hostInset,
+            hostInset,
+            width - 2 * hostInset,
+            height - 2 * hostInset,
+            size,
+            spacing
+        )
+        extra:ClearAllPoints()
+        extra:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", Pixels.Round(x, frame), Pixels.Round(y, frame))
+        extra:Show()
+    end
+end
+
 ---Apply consumable display mode (sub-icons or expanded extra frames) to a consumable frame.
 ---@param frame BuffFrame
 ---@param entry ReminderEntry
@@ -2299,46 +2337,19 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
 
     if displayMode == "sub_icons" then
         if testMode and items and #items > 1 then
-            -- Test mode draws plain sub-icon frames, without secure buttons.
-            local iconSize = ArtSize(frame)
-            local size, spacing = BR.SubIcons.Metrics(iconSize)
-            size, spacing = Pixels.Snap(size, frame), Pixels.Snap(spacing, frame)
-            local side = (BR.profile.defaults or {}).subIconSide or "BOTTOM"
-            local width, height = frame:GetWidth(), frame:GetHeight()
-            local hostInset = frame._br_borderInset or 0
             local cFontSize = BR.SecureButtons.ComputeConsumableFontSize("stackCount")
-            for i = 2, #items do
-                local extra = GetOrCreateExtraFrame(frame, i - 1)
-                extra._br_subIcon = true
-                extra:SetParent(frame)
-                extra:SetSize(size, size)
-                extra.icon:SetTexture(items[i].icon)
+            ShowTestSubIcons(frame, 1, #items - 1, function(extra, i)
+                local item = items[i + 1]
+                extra.icon:SetTexture(item.icon)
                 ApplyFont(extra.stackCount, cFontSize)
-                extra.stackCount:SetText(BR.SecureButtons.FormatStackCount(items[i]))
-                ApplyItemCooldown(extra, items[i])
+                extra.stackCount:SetText(BR.SecureButtons.FormatStackCount(item))
+                ApplyItemCooldown(extra, item)
                 extra.stackCount:Show()
                 extra.count:Hide()
-                SetExpirationGlow(extra, false)
-                extra:SetFrameLevel(frame:GetFrameLevel() + 4)
-
-                local x, y = BR.SubIcons.Position(
-                    i - 2,
-                    #items - 1,
-                    side,
-                    hostInset,
-                    hostInset,
-                    width - 2 * hostInset,
-                    height - 2 * hostInset,
-                    size,
-                    spacing
-                )
-                extra:ClearAllPoints()
-                extra:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", Pixels.Round(x, frame), Pixels.Round(y, frame))
-                extra:Show()
-            end
+            end)
         elseif not testMode then
             -- The main icon shows the first item.
-            BR.SecureButtons.SetItemRow(frame, items, 2)
+            BR.SecureButtons.SetItemRow(frame, items, 2, "item")
         end
     else
         BR.SecureButtons.SetItemRow(frame, nil)
@@ -2466,6 +2477,7 @@ end
 
 local function SetupPetExtraFrame(frame, index, action, entry, cachedGlow, frameList)
     local extra = GetOrCreateExtraFrame(frame, index)
+    extra._br_subIcon = nil
     extra:SetParent(frame:GetParent())
     extra:SetSize(frame:GetWidth(), frame:GetHeight())
     extra.icon:SetTexture(action.icon)
@@ -2481,7 +2493,7 @@ local function SetupPetExtraFrame(frame, index, action, entry, cachedGlow, frame
     end
 end
 
----Apply pet display mode to a frame: expand into extra frames or restore generic icon.
+---Apply pet display mode to a frame: one icon with sub-icons, extra frames, or one generic icon.
 ---@param frame BuffFrame
 ---@param entry ReminderEntry
 ---@param frameList? table[] List to append extra frames to (for positioning)
@@ -2489,6 +2501,7 @@ local function ApplyPetDisplayMode(frame, entry, frameList)
     if not entry.petActions or #entry.petActions == 0 or not frame:IsShown() then
         frame._br_pet_action = nil
         UpdatePetLabels(frame, nil)
+        BR.SecureButtons.SetItemRow(frame, nil)
         return
     end
 
@@ -2500,7 +2513,7 @@ local function ApplyPetDisplayMode(frame, entry, frameList)
         end
     end
 
-    local petMode = (BR.profile.defaults or {}).petDisplayMode or "generic"
+    local petMode = BR.profile.defaults.petDisplayMode
 
     if petMode == "expanded" then
         local first = entry.petActions[1]
@@ -2531,6 +2544,18 @@ local function ApplyPetDisplayMode(frame, entry, frameList)
             extraIndex = extraIndex + 1
             SetupPetExtraFrame(frame, extraIndex, action, entry, cachedGlow, frameList)
         end
+    end
+
+    local choices = petMode == "sub_icons" and entry.petActions.choices
+    if not testMode then
+        BR.SecureButtons.SetItemRow(frame, choices, 1, "pet")
+    elseif choices and #choices > 0 then
+        ShowTestSubIcons(frame, extraIndex + 1, #choices, function(extra, i)
+            extra.icon:SetTexture(choices[i].icon)
+            extra.count:Hide()
+            extra.stackCount:Hide()
+            extra._br_pet_action = nil
+        end)
     end
 end
 

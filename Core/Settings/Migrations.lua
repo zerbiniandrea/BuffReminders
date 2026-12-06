@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 82
+BR.Migrations.DB_VERSION = 83
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -869,6 +869,14 @@ function BR.Migrations.RunProfile(profile, isImport)
                 end
             end
             mem[0] = nil
+        end,
+        -- [83] The pet sub-icons become the default pet display, and the "generic" pet display
+        -- leaves the modes. A profile that saved it follows the new default.
+        [83] = function()
+            local profileDefaults = TableAt(profile, "defaults")
+            if profileDefaults and profileDefaults.petDisplayMode == "generic" then
+                profileDefaults.petDisplayMode = nil
+            end
         end,
     }
 

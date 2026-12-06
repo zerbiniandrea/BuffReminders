@@ -820,11 +820,10 @@ english["Options.FelDomination.Desc"] =
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
 english["Options.PetDisplay"] = "Pet display"
-english["Options.PetDisplay.Generic"] = "Generic icon"
-english["Options.PetDisplay.GenericDesc"] = "A single generic 'NO PET' icon"
-english["Options.PetDisplay.Summon"] = "Summon spells"
-english["Options.PetDisplay.SummonDesc"] = "Each pet summon spell as its own icon"
-english["Options.PetDisplay.Mode"] = "Pet display mode"
+english["Options.PetDisplay.IconOnlyDesc"] = "Shows the pet to summon"
+english["Options.PetDisplay.SubIconsDesc"] =
+    "The other pets show as small icons next to the main icon. \"Show alternatives\" on the Defaults page sets when they show."
+english["Options.PetDisplay.ExpandedDesc"] = "Each pet summon spell as its own icon"
 english["Options.PetDisplay.Mode.Desc"] = "How missing pet reminders are displayed."
 english["Options.PetLabels"] = "Pet labels"
 english["Options.PetLabels.Classes"] = "Labels for"
@@ -842,14 +841,13 @@ english["Options.ConsumableBadgeOnSubIcons.Title"] = "Quality badge on alternati
 english["Options.ConsumableBadgeOnSubIcons.Desc"] =
     'Show the food quality letter (e.g. "H" for Hearty, "F" for Fleeting) on each alternative icon, not only on the main icon.'
 english["Options.ItemDisplay"] = "Item display"
-english["Options.ItemDisplay.IconOnly"] = "Icon only"
+english["Options.DisplayMode.IconOnly"] = "Icon only"
 english["Options.ItemDisplay.IconOnlyDesc"] = "Shows the item with the highest count"
-english["Options.ItemDisplay.SubIcons"] = "Alternative icons"
+english["Options.DisplayMode.SubIcons"] = "Alternative icons"
 english["Options.ItemDisplay.SubIconsDesc"] =
     "The other items show as small icons next to the main icon. \"Show alternatives\" on the Defaults page sets when they show."
-english["Options.ItemDisplay.Expanded"] = "Expanded"
+english["Options.DisplayMode.Expanded"] = "Expanded"
 english["Options.ItemDisplay.ExpandedDesc"] = "Each item variant as a full-sized icon"
-english["Options.ItemDisplay.Mode"] = "Consumable item display"
 english["Options.ItemDisplay.Mode.Desc"] =
     "How consumable items with multiple variants (e.g. different flask types) are displayed."
 english["Options.SubIconSide"] = "Alternatives side"

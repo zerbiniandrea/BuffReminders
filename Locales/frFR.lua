@@ -784,11 +784,7 @@ L["Options.FelDomination.Desc"] =
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
 L["Options.PetDisplay"] = "Affichage des familiers"
-L["Options.PetDisplay.Generic"] = "Icône générique"
-L["Options.PetDisplay.GenericDesc"] = "Une seule icône générique « SANS FAMIL. »"
-L["Options.PetDisplay.Summon"] = "Sorts d'invocation"
-L["Options.PetDisplay.SummonDesc"] = "Chaque sort d'invocation de familier avec sa propre icône"
-L["Options.PetDisplay.Mode"] = "Mode d'affichage des familiers"
+L["Options.PetDisplay.ExpandedDesc"] = "Chaque sort d'invocation de familier avec sa propre icône"
 L["Options.PetDisplay.Mode.Desc"] = "Façon d'afficher les rappels de familier manquant."
 L["Options.PetLabels"] = "Libellés de familier"
 L["Options.PetLabels.Classes"] = "Libellés pour"
@@ -806,14 +802,13 @@ L["Options.ConsumableBadgeOnSubIcons.Title"] = "Badge de qualité sur les altern
 L["Options.ConsumableBadgeOnSubIcons.Desc"] =
     "Affiche la lettre de qualité de la nourriture (ex. « H » pour copieuse, « F » pour éphémère) sur chaque icône d'alternative, pas seulement sur l'icône principale."
 L["Options.ItemDisplay"] = "Affichage des objets"
-L["Options.ItemDisplay.IconOnly"] = "Icône seule"
+L["Options.DisplayMode.IconOnly"] = "Icône seule"
 L["Options.ItemDisplay.IconOnlyDesc"] = "Affiche l'objet que vous avez en plus grand nombre"
-L["Options.ItemDisplay.SubIcons"] = "Icônes d'alternatives"
+L["Options.DisplayMode.SubIcons"] = "Icônes d'alternatives"
 L["Options.ItemDisplay.SubIconsDesc"] =
     "Les autres objets s'affichent en petites icônes à côté de l'icône principale. « Afficher les alternatives » sur la page Par défaut règle quand elles s'affichent."
-L["Options.ItemDisplay.Expanded"] = "Étendu"
+L["Options.DisplayMode.Expanded"] = "Étendu"
 L["Options.ItemDisplay.ExpandedDesc"] = "Chaque variante d'objet en icône de taille normale"
-L["Options.ItemDisplay.Mode"] = "Affichage des consommables"
 L["Options.ItemDisplay.Mode.Desc"] =
     "Façon d'afficher les consommables à plusieurs variantes (ex. différents types de flacons)."
 L["Options.SubIconSide"] = "Côté des alternatives"

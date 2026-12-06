@@ -620,11 +620,7 @@ L["Options.FelDomination.Desc"] =
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
 L["Options.PetDisplay"] = "소환수 표시"
-L["Options.PetDisplay.Generic"] = "기본 아이콘"
-L["Options.PetDisplay.GenericDesc"] = "기본 '소환수 없음' 아이콘 1개"
-L["Options.PetDisplay.Summon"] = "소환 주문"
-L["Options.PetDisplay.SummonDesc"] = "각 소환수 주문을 개별 아이콘으로 표시"
-L["Options.PetDisplay.Mode"] = "소환수 표시 모드"
+L["Options.PetDisplay.ExpandedDesc"] = "각 소환수 주문을 개별 아이콘으로 표시"
 L["Options.PetDisplay.Mode.Desc"] = "소환수 없음 알림의 표시 방식을 설정합니다."
 L["Options.PetLabels"] = "소환수 라벨"
 L["Options.PetLabels.Classes"] = "라벨 표시:"
@@ -637,11 +633,10 @@ L["Options.PetLabels.Desc"] = "각 아이콘 아래에 소환수 이름과 특�
 L["Options.ConsumableTextScale"] = "기본 크기"
 L["Options.ConsumableTextScale.Title"] = "기본 텍스트 크기"
 L["Options.ItemDisplay"] = "아이템 표시"
-L["Options.ItemDisplay.IconOnly"] = "아이콘만 표시"
+L["Options.DisplayMode.IconOnly"] = "아이콘만 표시"
 L["Options.ItemDisplay.IconOnlyDesc"] = "수량이 가장 많은 아이템 표시"
-L["Options.ItemDisplay.Expanded"] = "확장"
+L["Options.DisplayMode.Expanded"] = "확장"
 L["Options.ItemDisplay.ExpandedDesc"] = "다른 등급 아이템 아이콘을 원래 크기로 확장합니다"
-L["Options.ItemDisplay.Mode"] = "소모품 아이템 표시"
 L["Options.ItemDisplay.Mode.Desc"] =
     "복수의 등급이 있는 소모품 아이템(예: 다양한 영약 등급)의 표시 방식을 설정합니다."
 L["Options.SubIconSide.Bottom"] = "아래"

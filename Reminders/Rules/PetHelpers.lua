@@ -12,7 +12,7 @@ local UnitName = UnitName
 -- ============================================================================
 -- PET HELPERS MODULE
 -- ============================================================================
--- Builds per-class lists of pet summon actions for expanded pet icons.
+-- Builds per-class lists of pet summon actions, with the main action and the choices beside it.
 
 -- ============================================================================
 -- TYPE DEFINITIONS
@@ -30,7 +30,8 @@ local UnitName = UnitName
 ---@field petSpiritBeast? boolean
 
 ---@class PetActionList : PetAction[]
----@field genericIndex? number Preferred index for the generic (collapsed) display mode
+---@field genericIndex? number Index of the main action, the pet that one icon summons
+---@field choices? PetAction[] The other pets that a sub-icon row offers beside the main icon
 
 local PET_SPELLS = BR.BuffData.petSpells
 
@@ -336,6 +337,45 @@ for class, pet in pairs(SINGLE_PET) do
     end
 end
 
+---@param row string
+---@return boolean
+local function RowAllowsAnyDemon(row)
+    for _, demon in ipairs(WARLOCK_DEMON_CHOICES) do
+        if IsWarlockDemonAllowed(row, demon.key) then
+            return true
+        end
+    end
+    return false
+end
+
+---Fill the choices of a list: the actions beside the main one, without Revive Pet. A
+---warlock gets only the demons that the content row allows, and a row that allows none
+---allows all. The grid can change at any time, so each call fills the choices again.
+---@param class ClassName?
+---@param actions PetActionList
+local function FillChoices(class, actions)
+    local choices = actions.choices
+    if choices then
+        wipe(choices)
+    else
+        choices = {}
+        actions.choices = choices
+    end
+    local main = actions.genericIndex or 1
+    local row = class == "WARLOCK" and GetWarlockDemonRow()
+    if row and not RowAllowsAnyDemon(row) then
+        row = false
+    end
+    for i, action in ipairs(actions) do
+        if i ~= main and action.spellID ~= REVIVE_PET then
+            local key = row and DEMON_KEY_BY_SPELL[action.spellID]
+            if not row or (key and IsWarlockDemonAllowed(row, key)) then
+                choices[#choices + 1] = action
+            end
+        end
+    end
+end
+
 ---The pet summon actions of a class, cached until InvalidatePetActions.
 ---@param class ClassName?
 ---@return PetActionList?
@@ -364,6 +404,9 @@ local function GetPetActions(class)
             cachedActions.genericIndex = remembered and IndexOfSpell(cachedActions, remembered)
             resolvedPreferredPet = remembered
         end
+    end
+    if cachedActions then
+        FillChoices(class, cachedActions)
     end
     return cachedActions
 end
