@@ -330,7 +330,7 @@ local function HandleMenuClick(button, mouseButton, down, frame)
         return false
     end
     if not down and frame then
-        BR.Display.OpenReminderMenu(button, frame)
+        BR.Display.OpenReminderMenu(frame)
     end
     return true
 end

@@ -2572,9 +2572,8 @@ local SNOOZE_CATEGORY_LABELS = {
 }
 
 ---Open the right-click menu of a reminder. Out of combat only.
----@param owner table The frame that the menu opens at
 ---@param frame BuffFrame The buff frame, or one of its extra frames
-function BR.Display.OpenReminderMenu(owner, frame)
+function BR.Display.OpenReminderMenu(frame)
     if InCombatLockdown() then
         return
     end
@@ -2585,24 +2584,35 @@ function BR.Display.OpenReminderMenu(owner, frame)
     local key = groupId or host.key
     local name = group and group.displayName or host.displayName or key
     local categoryLabel = SNOOZE_CATEGORY_LABELS[category] or category
-    MenuUtil.CreateContextMenu(owner, function(_, root)
-        root:CreateButton(format(L["Menu.Snooze"], name), function()
-            BR.Snooze("reminder", key, name)
-        end)
-        root:CreateButton(format(L["Menu.Snooze"], categoryLabel), function()
-            BR.Snooze("category", category, categoryLabel)
-        end)
-        root:CreateButton(L["Menu.SnoozeAll"], function()
-            BR.Snooze("all", nil, L["Menu.AllReminders"])
-        end)
-        root:CreateDivider()
-        local unsnooze = root:CreateButton(L["Menu.UnsnoozeAll"], ClearSnoozes)
-        unsnooze:SetEnabled(BR.Reminders.CountSnoozes() > 0)
-        root:CreateDivider()
-        root:CreateButton(L["Menu.Settings"], function()
-            BR.Options.OpenReminderSettings(host.buffDef, category)
-        end)
-    end)
+    BR.Components.OpenContextMenu({
+        {
+            label = format(L["Menu.Snooze"], name),
+            onClick = function()
+                BR.Snooze("reminder", key, name)
+            end,
+        },
+        {
+            label = format(L["Menu.Snooze"], categoryLabel),
+            onClick = function()
+                BR.Snooze("category", category, categoryLabel)
+            end,
+        },
+        {
+            label = L["Menu.SnoozeAll"],
+            onClick = function()
+                BR.Snooze("all", nil, L["Menu.AllReminders"])
+            end,
+        },
+        "divider",
+        { label = L["Menu.UnsnoozeAll"], onClick = ClearSnoozes, disabled = BR.Reminders.CountSnoozes() == 0 },
+        "divider",
+        {
+            label = L["Menu.Settings"],
+            onClick = function()
+                BR.Options.OpenReminderSettings(host.buffDef, category)
+            end,
+        },
+    })
 end
 
 -- Play the sound of a buff when its icon first appears.
@@ -2839,7 +2849,7 @@ local function WireLoadoutFrameClick(frame)
         local db = BR.profile
         if button == "RightButton" and db.defaults.rightClickMenu ~= false then
             if BR.Config.GetCategorySetting("loadout", "clickable") == true then
-                BR.Display.OpenReminderMenu(self, self)
+                BR.Display.OpenReminderMenu(self)
             end
             return
         end
