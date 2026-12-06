@@ -4,7 +4,7 @@ local BR = ns
 local L = BR.L
 local Spec = BR.Spec
 
-local IsSpellKnown = C_SpellBook.IsSpellKnown
+local IsKnown = BR.GameContext.Spells.IsKnown
 
 -- ============================================================================
 -- PET HELPERS MODULE
@@ -47,15 +47,26 @@ local SUMMON_FELHUNTER = 691
 local SUMMON_FELGUARD = PET_SPELLS.felguard
 local UNBREAKABLE_BOND = PET_SPELLS.unbreakableBond
 
--- Warlock summon spell ID -> short pet name (fallback: full spell name)
-local WARLOCK_PET_NAMES = {
-    [688] = L["Label.Imp"],
-    [697] = L["Label.Voidwalker"],
-    [691] = L["Label.Felhunter"],
-    [712] = L["Label.Succubus"],
-    [366222] = L["Label.Sayaad"],
-    [30146] = L["Label.Felguard"],
+---@class WarlockDemonChoice
+---@field spellID number
+---@field key string Saved-variable key in the warlockDemons rows
+---@field label string
+
+---@type table<string, WarlockDemonChoice>
+local WARLOCK_DEMONS = {
+    imp = { spellID = 688, key = "imp", label = L["Label.Imp"] },
+    voidwalker = { spellID = 697, key = "voidwalker", label = L["Label.Voidwalker"] },
+    felhunter = { spellID = 691, key = "felhunter", label = L["Label.Felhunter"] },
+    succubus = { spellID = 712, key = "succubus", label = L["Label.Succubus"] },
+    incubus = { spellID = 713, key = "incubus", label = L["Label.Incubus"] },
+    sayaad = { spellID = 366222, key = "sayaad", label = L["Label.Sayaad"] },
 }
+
+-- Warlock summon spell ID -> short pet name (fallback: full spell name)
+local WARLOCK_PET_NAMES = { [30146] = L["Label.Felguard"] }
+for _, demon in pairs(WARLOCK_DEMONS) do
+    WARLOCK_PET_NAMES[demon.spellID] = demon.label
+end
 
 -- Warlock summon spell ID -> creature family IDs that UnitCreatureFamily reports for
 -- the pet. A cosmetic reskin, for example Wrathguard or Incubus, reports its own family.
@@ -63,7 +74,8 @@ local WARLOCK_DEMON_FAMILIES = {
     [688] = { [23] = true, [100] = true }, -- Imp
     [697] = { [16] = true, [101] = true }, -- Voidwalker
     [691] = { [15] = true, [103] = true }, -- Felhunter
-    [712] = { [17] = true, [302] = true }, -- Succubus
+    [712] = { [17] = true }, -- Succubus
+    [713] = { [302] = true }, -- Incubus
     [366222] = { [17] = true, [102] = true, [302] = true }, -- Sayaad
     [30146] = { [29] = true, [104] = true }, -- Felguard
 }
@@ -82,17 +94,17 @@ local function BuildHunterActions()
     if
         UNBREAKABLE_BOND
         and BR.GameContext.GetPlayerSpecId() == Spec.HunterMarksmanship
-        and not IsSpellKnown(UNBREAKABLE_BOND)
+        and not IsKnown(UNBREAKABLE_BOND)
     then
         return nil
     end
 
-    local canUseExotic = IsSpellKnown(53270) -- Exotic Beasts (BM passive)
+    local canUseExotic = IsKnown(53270) -- Exotic Beasts (BM passive)
     local actions = {}
     local order = 0
 
     for slotIndex, spellID in ipairs(CALL_PET_SPELLS) do
-        local known = IsSpellKnown(spellID)
+        local known = IsKnown(spellID)
         if known and not PET_SPELLS.stableSlots then
             local info = C_Spell.GetSpellInfo(spellID)
             if info then
@@ -125,7 +137,7 @@ local function BuildHunterActions()
         end
     end
 
-    if #actions > 0 and IsSpellKnown(REVIVE_PET) then
+    if #actions > 0 and IsKnown(REVIVE_PET) then
         order = order + 1
         local icon = C_Spell.GetSpellTexture(REVIVE_PET)
         if icon then
@@ -178,7 +190,7 @@ local function BuildWarlockActions()
         end
     else
         for _, spellID in ipairs(PET_SPELLS.demonSummons or {}) do
-            if IsSpellKnown(spellID) then
+            if IsKnown(spellID) then
                 AddDemonAction(actions, spellID)
             end
         end
@@ -198,20 +210,6 @@ local function IndexOfSpell(actions, spellID)
     end
     return nil
 end
-
----@class WarlockDemonChoice
----@field spellID number
----@field key string Saved-variable key in the warlockDemons rows
----@field label string
-
----@type table<string, WarlockDemonChoice>
-local WARLOCK_DEMONS = {
-    imp = { spellID = 688, key = "imp", label = L["Label.Imp"] },
-    voidwalker = { spellID = 697, key = "voidwalker", label = L["Label.Voidwalker"] },
-    felhunter = { spellID = 691, key = "felhunter", label = L["Label.Felhunter"] },
-    succubus = { spellID = 712, key = "succubus", label = L["Label.Succubus"] },
-    sayaad = { spellID = 366222, key = "sayaad", label = L["Label.Sayaad"] },
-}
 
 ---@param keys string[]
 ---@return WarlockDemonChoice[]
@@ -285,7 +283,7 @@ end
 ---@param spellID number
 ---@return PetAction[]?
 local function BuildSingleAction(spellID)
-    if not IsSpellKnown(spellID) then
+    if not IsKnown(spellID) then
         return nil
     end
     local info = C_Spell.GetSpellInfo(spellID)

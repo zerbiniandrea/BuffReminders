@@ -271,10 +271,10 @@ BR.defaults = {
                 pvp = { felhunter = true },
             },
             forever = {
-                world = { imp = true, voidwalker = true, succubus = true, felhunter = true },
+                world = { imp = true, voidwalker = true, succubus = true, incubus = true, felhunter = true },
                 dungeon = { imp = true, felhunter = true },
-                raid = { imp = true, succubus = true },
-                pvp = { succubus = true, felhunter = true },
+                raid = { imp = true, succubus = true, incubus = true },
+                pvp = { succubus = true, incubus = true, felhunter = true },
             },
         }),
         -- The demon to sacrifice in each talent group (WoW Forever), at most one.

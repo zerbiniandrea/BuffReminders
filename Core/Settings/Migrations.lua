@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 80
+BR.Migrations.DB_VERSION = 81
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -843,6 +843,17 @@ function BR.Migrations.RunProfile(profile, isImport)
         -- value draws at another size. Every profile takes the default for its screen.
         [80] = function()
             profile.optionsPanelZoom = nil
+        end,
+        -- [81] The Incubus becomes its own choice of the demon grid, with the default of the
+        -- Succubus. A row that saves a Succubus value gives the Incubus the same value, so that
+        -- the default does not allow the Incubus where the player unticked the Succubus.
+        [81] = function()
+            local demons = TableAt(TableAt(profile, "defaults"), "warlockDemons")
+            for _, row in pairs(demons or {}) do
+                if type(row) == "table" and row.succubus ~= nil then
+                    row.incubus = row.succubus
+                end
+            end
         end,
     }
 

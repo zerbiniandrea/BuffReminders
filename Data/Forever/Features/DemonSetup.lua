@@ -22,10 +22,16 @@ local SETUP = {
     -- Soul Link needs a live demon, so without Demonic Pact it excludes the sacrifice.
     -- Demonic Pact keeps the sacrifice buff through the summon of a different demon.
     demonicPact = 425464,
-    -- Sacrifice buff -> summon spell of the sacrificed demon.
-    sacrificedDemon = { [18789] = 688, [18790] = 691, [18791] = 712, [18792] = 697 },
-    -- Summon spells of the demons that Soul Link accepts: Imp, Voidwalker, Felhunter, Succubus.
-    soulLinkDemons = { 688, 697, 691, 712 },
+    -- Sacrifice buff -> summon spells of the demons that give it.
+    ---@type table<number, table<number, true>>
+    sacrificedDemon = {
+        [18789] = { [688] = true },
+        [18790] = { [691] = true },
+        [18791] = { [712] = true, [713] = true },
+        [18792] = { [697] = true },
+    },
+    -- Summon spells of the demons that Soul Link accepts: Imp, Voidwalker, Felhunter, Succubus, Incubus.
+    soulLinkDemons = { 688, 697, 691, 712, 713 },
     -- The sacrifice buffs come first, so that the expiration check reads the timed buff.
     auras = {},
 }
@@ -46,12 +52,12 @@ local function IsSoulLinkFamily(familyID)
     return false
 end
 
----Summon spell of the sacrificed demon, nil without a sacrifice buff.
----@return number?
+---Summon spells that can have given the sacrifice buff, nil without a sacrifice buff.
+---@return table<number, true>?
 local function SacrificedDemon()
-    for auraID, summonID in pairs(SETUP.sacrificedDemon) do
+    for auraID, summonIDs in pairs(SETUP.sacrificedDemon) do
         if BR.Auras.FindPlayer(auraID) then
-            return summonID
+            return summonIDs
         end
     end
     return nil
@@ -94,15 +100,15 @@ end
 ---Known demon of the first choice that a grid allows in a row.
 ---@param setting string Key of the grid in profile.defaults
 ---@param row string
----@param skipSpellID number?
+---@param skip table<number, true>? Summon spells to pass over
 ---@return PetAction?
-local function GridDemonAction(setting, row, skipSpellID)
+local function GridDemonAction(setting, row, skip)
     local actions = BR.PetHelpers.GetPetActions("WARLOCK")
     if not actions then
         return nil
     end
     for _, demon in ipairs(BR.PetHelpers.WARLOCK_DEMON_CHOICES) do
-        if demon.spellID ~= skipSpellID and BR.Visibility.IsContentChoiceAllowed(setting, row, demon.key) then
+        if not (skip and skip[demon.spellID]) and BR.Visibility.IsContentChoiceAllowed(setting, row, demon.key) then
             for _, action in ipairs(actions) do
                 if action.spellID == demon.spellID then
                     return action
@@ -113,12 +119,12 @@ local function GridDemonAction(setting, row, skipSpellID)
     return nil
 end
 
----First known demon other than the given one.
----@param skipSpellID number?
+---First known demon outside the given summon spells.
+---@param skip table<number, true>
 ---@return PetAction?
-local function OtherDemonAction(skipSpellID)
+local function OtherDemonAction(skip)
     for _, action in ipairs(BR.PetHelpers.GetPetActions("WARLOCK") or {}) do
-        if action.spellID ~= skipSpellID then
+        if not skip[action.spellID] then
             return action
         end
     end
@@ -130,10 +136,11 @@ end
 local function PactSummonAction()
     local sacrificed = SacrificedDemon()
     local desired = BR.PetHelpers.GetDesiredWarlockDemon()
-    if desired and desired.spellID ~= sacrificed then
+    if desired and not (sacrificed and sacrificed[desired.spellID]) then
         return desired
     end
-    return GridDemonAction("warlockDemons", BR.Visibility.GetContentRow(), sacrificed) or OtherDemonAction(sacrificed)
+    return GridDemonAction("warlockDemons", BR.Visibility.GetContentRow(), sacrificed)
+        or OtherDemonAction(sacrificed or {})
 end
 
 ---Demon that the sacrifice click summons when no demon is out and the talent group picks none.
@@ -143,7 +150,7 @@ local function FallbackSacrificeDemon()
     local desired = BR.PetHelpers.GetDesiredWarlockDemon() or (actions and actions[1])
     -- With Demonic Pact, the preferred demon is the one that stays out after the sacrifice.
     if desired and KnowsDemonicPact() then
-        return OtherDemonAction(desired.spellID) or desired
+        return OtherDemonAction({ [desired.spellID] = true }) or desired
     end
     return desired
 end

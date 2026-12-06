@@ -78,10 +78,10 @@ local POISON_COLUMNS = {
 ---@type PetSpells
 local PET_SPELLS = {
     callPet = { 883 },
-    demonSummons = { 688, 697, 712, 691 }, -- Imp, Voidwalker, Succubus, Felhunter
-    demonChoices = { "imp", "voidwalker", "succubus", "felhunter" },
+    demonSummons = { 688, 697, 712, 713, 691 }, -- Imp, Voidwalker, Succubus, Incubus, Felhunter
+    demonChoices = { "imp", "voidwalker", "succubus", "incubus", "felhunter" },
     -- Voidwalker first for solo play. Felhunter is learned at level 30, Imp at level 1.
-    demonPreference = { "voidwalker", "felhunter", "imp", "succubus" },
+    demonPreference = { "voidwalker", "felhunter", "imp", "succubus", "incubus" },
     felDomination = 18708,
 }
 
