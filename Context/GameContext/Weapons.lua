@@ -6,6 +6,7 @@ local BR = ns
 
 local AuraList = BR.Secret.AuraList
 local AuraField = BR.Secret.AuraField
+local HandSlot = BR.HandSlot
 
 local Weapons = {}
 
@@ -123,13 +124,13 @@ function Weapons.GetEnchantRemaining(enchantID)
 end
 
 ---The enchant in the temporary slot of a weapon.
----@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
+---@param slot HandSlot
 ---@return number? tempID 0 when the legacy API reports an enchant with no ID
 ---@return number? remaining seconds
 function Weapons.GetTempEnchant(slot)
     local we = Current()
     local id, exp
-    if slot == INVSLOT_MAINHAND then
+    if slot == HandSlot.MainHand then
         id, exp = we.mainHandTempID, we.mainHandTempExpiration
     else
         id, exp = we.offHandTempID, we.offHandTempExpiration
@@ -144,13 +145,13 @@ function Weapons.GetOffHandEnchantID()
 end
 
 ---The imbue on a weapon slot. Always nil on a client with no imbue slot.
----@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
+---@param slot HandSlot
 ---@return number? imbueID
 ---@return number? remaining seconds
 function Weapons.GetImbue(slot)
     local we = Current()
     local id, exp
-    if slot == INVSLOT_MAINHAND then
+    if slot == HandSlot.MainHand then
         id, exp = we.mainHandImbueID, we.mainHandImbueExpiration
     else
         id, exp = we.offHandImbueID, we.offHandImbueExpiration
@@ -159,11 +160,11 @@ function Weapons.GetImbue(slot)
 end
 
 -- Slot -> permanent enchant ID, or false for none. A missing key is unread.
----@type table<number, number|false>
+---@type table<HandSlot, number|false>
 local cachedPermanentEnchants = {}
 
 ---Get the permanent enchant ID on a weapon slot (cached)
----@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
+---@param slot HandSlot
 ---@return number|nil
 function Weapons.GetPermanentEnchantID(slot)
     local cached = cachedPermanentEnchants[slot]

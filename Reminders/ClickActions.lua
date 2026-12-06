@@ -7,6 +7,7 @@ local BR = ns
 local AsSpellList = BR.GameContext.Spells.AsList
 local FirstOwnedItem = BR.GameContext.Items.FirstOwned
 local RaidCategory = BR.RaidCategory
+local HandSlot = BR.HandSlot
 local GetMissingUnits = RaidCategory.GetMissingUnits
 local GetRenewTargets = RaidCategory.GetRenewTargets
 local GetChoiceState = RaidCategory.GetChoiceState
@@ -27,8 +28,6 @@ local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
 local GetBagItems = BR.ConsumableMemory.GetBagItems
 local GetRemembered = BR.ConsumableMemory.GetRemembered
 local BUFF_KEY_TO_CATEGORY = BR.BUFF_KEY_TO_CATEGORY
-local INVSLOT_MAINHAND = INVSLOT_MAINHAND
-local INVSLOT_OFFHAND = INVSLOT_OFFHAND
 local tsort = table.sort
 local pairs = pairs
 local wipe = wipe
@@ -489,12 +488,12 @@ local WEAPON_CLASS_SUBCLASSES = {
 
 -- Filtered weapon item list per hand slot. It is rebuilt when the click order makes a
 -- new list or the weapon in the hand changes.
----@type table<number, { source: BagItem[], subclass: number|false, list: BagItem[] }>
+---@type table<HandSlot, { source: BagItem[], subclass: number|false, list: BagItem[] }>
 local weaponFitCache = {}
 
 ---Drop the items that do not fit the weapon in the hand. The order of the sorted list stays.
 ---@param items BagItem[] Weapon category items in click order
----@param slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
+---@param slot HandSlot
 ---@return BagItem[]
 local function FilterForWeapon(items, slot)
     local subclass = GetWeaponSubclass(slot) or false
@@ -561,7 +560,7 @@ function ClickActions.GetConsumableItems(buff)
         BuildClickOrder(buckets)
     end
     local items = clickOrder[category]
-    local slot = buff.checkWeaponEnchant and INVSLOT_MAINHAND or buff.checkWeaponEnchantOH and INVSLOT_OFFHAND or nil
+    local slot = buff.checkWeaponEnchant and HandSlot.MainHand or buff.checkWeaponEnchantOH and HandSlot.OffHand or nil
     if items and slot then
         items = FilterForWeapon(items, slot)
     end

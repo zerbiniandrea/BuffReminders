@@ -59,3 +59,11 @@ BR.Difficulty = {
     -- The "Decor Duel" brawl, a hide-and-seek as furniture. Only its difficulty ID identifies it.
     DecorDuel = 253,
 }
+
+---@enum HandSlot
+BR.HandSlot = {
+    MainHand = 16,
+    OffHand = 17,
+}
+
+BR.RANGED_SLOT = 18

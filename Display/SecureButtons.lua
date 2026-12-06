@@ -16,6 +16,7 @@ local wipe = wipe
 local playerClass = BR.GameContext.PLAYER_CLASS
 local GetCategorySettings = BR.Helpers.GetCategorySettings
 local IsCategorySplit = BR.Helpers.IsCategorySplit
+local HandSlot = BR.HandSlot
 local GetCategorySetting = BR.Config.GetCategorySetting
 
 local ChatRequest = BR.ChatRequest
@@ -376,7 +377,7 @@ end
 ---@field id any Identity within the tag
 ---@field macrotext string? Macro text, when it does not depend on live state
 ---@field itemID number? Item behind the action, also for tooltips and click memory
----@field slot number? Weapon slot the macro applies the item to
+---@field slot HandSlot? Weapon slot the macro applies the item to
 ---@field atPlayer boolean? The macro uses the item at the player location
 ---@field spellID number? kind == "spell"
 ---@field unit string? Cast target (nil = default targeting)
@@ -508,7 +509,7 @@ local function ApplyAction(button, action)
 end
 
 ---@param itemID number
----@param slot number? INVSLOT_MAINHAND or INVSLOT_OFFHAND for a weapon buff, nil otherwise
+---@param slot HandSlot? nil for a buff that is not a weapon buff
 ---@param tag string? Overrides the dirty-gate namespace
 ---@param unit string? Use target (nil = default targeting)
 ---@return BRSecureAction
@@ -543,13 +544,13 @@ local function MacroAction(tag, macrotext, id)
 end
 
 ---@param frame BuffFrame The buff frame
----@return number? slot INVSLOT_MAINHAND or INVSLOT_OFFHAND, or nil
+---@return HandSlot?
 local function GetWeaponSlot(frame)
     if frame.key == "weaponBuff" then
-        return INVSLOT_MAINHAND
+        return HandSlot.MainHand
     end
     if frame.key == "weaponBuffOH" then
-        return INVSLOT_OFFHAND
+        return HandSlot.OffHand
     end
     return nil
 end

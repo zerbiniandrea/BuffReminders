@@ -23,6 +23,7 @@ local IsCountTracked = ConsumableMemory.IsCountTracked
 local IsUnrememberedSpell = ConsumableMemory.IsUnrememberedSpell
 local GetBagItems = ConsumableMemory.GetBagItems
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
+local HandSlot = BR.HandSlot
 local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
@@ -30,8 +31,6 @@ local PlayerAuraByIcon = Auras.PlayerAuraByIcon
 local LeadOf = Auras.Lead.Of
 local AuraField = BR.Secret.AuraField
 local GetTime = GetTime
-local INVSLOT_MAINHAND = INVSLOT_MAINHAND
-local INVSLOT_OFFHAND = INVSLOT_OFFHAND
 local ipairs = ipairs
 local pairs = pairs
 local type = type
@@ -185,14 +184,14 @@ local function ShouldShowConsumableBuff(buff)
     end
 
     if buff.checkWeaponEnchant then
-        local tempID, remaining = GetTempWeaponEnchant(INVSLOT_MAINHAND)
+        local tempID, remaining = GetTempWeaponEnchant(HandSlot.MainHand)
         if tempID then
             return false, remaining
         end
     end
 
     if buff.checkWeaponEnchantOH then
-        local tempID, remaining = GetTempWeaponEnchant(INVSLOT_OFFHAND)
+        local tempID, remaining = GetTempWeaponEnchant(HandSlot.OffHand)
         if tempID then
             return false, remaining
         end

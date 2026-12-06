@@ -53,9 +53,9 @@ end
 -- The client can lack the ranged slot, so the main hand is the fallback.
 ---@return number? subclassID A ranged weapon that fires ammo
 local function AmmoWeaponSubclass()
-    local subclass = INVSLOT_RANGED and BR.GameContext.Equipment.GetWeaponSubclass(INVSLOT_RANGED)
+    local subclass = BR.GameContext.Equipment.GetWeaponSubclass(BR.RANGED_SLOT)
     if not (subclass and AMMO_BY_WEAPON[subclass]) then
-        subclass = BR.GameContext.Equipment.GetWeaponSubclass(INVSLOT_MAINHAND)
+        subclass = BR.GameContext.Equipment.GetWeaponSubclass(BR.HandSlot.MainHand)
     end
     return subclass and AMMO_BY_WEAPON[subclass] and subclass or nil
 end

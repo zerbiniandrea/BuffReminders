@@ -72,7 +72,7 @@ local SHAMAN_IMBUE = {
     enchantID = SHAMAN_IMBUE_ENCHANTS,
     enchantDuration = 3600, -- seconds
     visibilityCondition = function()
-        return BR.GameContext.Equipment.HoldsWeapon(INVSLOT_MAINHAND)
+        return BR.GameContext.Equipment.HoldsWeapon(BR.HandSlot.MainHand)
     end,
     icons = {
         spells = { 16362, 16342, 16316, 16356 }, -- Windfury, Flametongue, Rockbiter, Frostbrand

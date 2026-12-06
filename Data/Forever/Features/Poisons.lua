@@ -23,12 +23,12 @@ local POISON_ITEMS = {
 local POISONS_SKILL = 2842
 
 ---@class PoisonHand
----@field slot number INVSLOT_MAINHAND or INVSLOT_OFFHAND
+---@field slot HandSlot
 ---@field column PoisonColumnKey
 
 ---@type PoisonHand[]
 local POISON_HANDS =
-    { { slot = INVSLOT_MAINHAND, column = "mainHand" }, { slot = INVSLOT_OFFHAND, column = "offHand" } }
+    { { slot = BR.HandSlot.MainHand, column = "mainHand" }, { slot = BR.HandSlot.OffHand, column = "offHand" } }
 
 ---First enabled poison of the hand that the bags hold, as its highest rank item.
 ---@param column PoisonColumnKey

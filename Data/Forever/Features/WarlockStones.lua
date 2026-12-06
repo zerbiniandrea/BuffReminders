@@ -104,13 +104,13 @@ local WARLOCK_STONE = {
     enchantID = WARLOCK_STONE_ENCHANTS,
     enchantDuration = 7200, -- seconds
     visibilityCondition = function()
-        return BR.GameContext.Equipment.HoldsWeapon(INVSLOT_MAINHAND)
+        return BR.GameContext.Equipment.HoldsWeapon(BR.HandSlot.MainHand)
     end,
     customCheck = function()
         if not BR.GameContext.Spells.FirstKnown(WARLOCK_STONE_CREATE) then
             return nil
         end
-        local id = BR.GameContext.Weapons.GetImbue(INVSLOT_MAINHAND)
+        local id = BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand)
         local picked = PickedStone()
         return not (id and (picked and picked.enchants or WARLOCK_STONE_ENCHANTS)[id])
     end,

@@ -41,7 +41,7 @@ local function RuneIcon(hand)
 end
 
 ---@param hand RuneforgeHand
----@param slot number
+---@param slot HandSlot
 ---@return boolean? wrong nil when the spec accepts no rune on the hand
 local function HoldsWrongRune(hand, slot)
     local accepted = AcceptedRunes(hand)
@@ -69,7 +69,7 @@ local MAIN_HAND = {
         if isAuraRestricted then
             return nil
         end
-        return HoldsWrongRune(MainHand(), INVSLOT_MAINHAND)
+        return HoldsWrongRune(MainHand(), BR.HandSlot.MainHand)
     end,
 }
 Define(MAIN_HAND)
@@ -93,7 +93,7 @@ local OFF_HAND = {
         if isAuraRestricted or not BR.GameContext.Equipment.HasOffHandWeapon() then
             return nil
         end
-        return HoldsWrongRune("dw_offhand", INVSLOT_OFFHAND)
+        return HoldsWrongRune("dw_offhand", BR.HandSlot.OffHand)
     end,
 }
 Define(OFF_HAND)
