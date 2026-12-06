@@ -88,6 +88,7 @@ Core\Settings\UserBuffs.lua
 Core\Settings\PoisonPreferences.lua
 Reminders\ChatRequest.lua
 Context\ConsumableMemory.lua
+Context\PetMemory.lua
 Reminders\TargetMemory.lua
 Reminders\Loadouts\TalentLoadoutEx.lua
 Reminders\Loadouts\Loadouts.lua

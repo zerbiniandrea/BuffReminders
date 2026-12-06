@@ -5,6 +5,9 @@ local L = BR.L
 local Spec = BR.Spec
 
 local IsKnown = BR.GameContext.Spells.IsKnown
+local UnitExists = UnitExists
+local UnitIsDead = UnitIsDead
+local UnitName = UnitName
 
 -- ============================================================================
 -- PET HELPERS MODULE
@@ -238,12 +241,25 @@ local function IsWarlockDemonAllowed(row, key)
     return BR.Visibility.IsContentChoiceAllowed("warlockDemons", row, key)
 end
 
----Summon spell ID for the current content row: the first demon in preference order
----that the row allows and the player knows, else Felhunter.
+---@type table<number, string>
+local DEMON_KEY_BY_SPELL = {}
+for key, demon in pairs(WARLOCK_DEMONS) do
+    DEMON_KEY_BY_SPELL[demon.spellID] = key
+end
+
+---Summon spell ID for the current content row: the remembered demon if the row allows
+---it, else the first demon in preference order that the row allows, else Felhunter.
 ---@param actions PetActionList
 ---@return number
 local function GetPreferredDemonSpell(actions)
     local row = GetWarlockDemonRow()
+    local remembered = BR.PetMemory.GetRemembered()
+    if remembered then
+        local key = DEMON_KEY_BY_SPELL[remembered]
+        if key and IsWarlockDemonAllowed(row, key) and IndexOfSpell(actions, remembered) then
+            return remembered
+        end
+    end
     for _, demon in ipairs(WARLOCK_DEMON_PREFERENCE) do
         if IsWarlockDemonAllowed(row, demon.key) and IndexOfSpell(actions, demon.spellID) then
             return demon.spellID
@@ -342,8 +358,69 @@ local function GetPetActions(class)
             cachedDesiredDemonList = gi and { cachedActions[gi], genericIndex = 1 } or nil
             resolvedPreferredPet = preferred
         end
+    elseif cachedActions and class == "HUNTER" then
+        local remembered = BR.PetMemory.GetRemembered()
+        if remembered ~= resolvedPreferredPet then
+            cachedActions.genericIndex = remembered and IndexOfSpell(cachedActions, remembered)
+            resolvedPreferredPet = remembered
+        end
     end
     return cachedActions
+end
+
+---Summon spell of the current pet. A warlock demon matches by creature family, the
+---hunter pet of a stable slot by name. Two slots with the same name match no action.
+---@param class ClassName?
+---@param actions PetActionList
+---@return boolean found false while the identity of the pet does not read
+---@return number? spellID nil when no action matches the pet
+local function CurrentPetSpell(class, actions)
+    if class == "WARLOCK" then
+        local familyID = BR.GameContext.Pets.GetPetFamily()
+        if not familyID then
+            return false
+        end
+        for _, action in ipairs(actions) do
+            local families = WARLOCK_DEMON_FAMILIES[action.spellID]
+            if families and families[familyID] then
+                return true, action.spellID
+            end
+        end
+        return true
+    end
+    local name = BR.Secret.Plain(UnitName("pet"))
+    if not name then
+        return false
+    end
+    local match
+    for _, action in ipairs(actions) do
+        if action.spellID ~= REVIVE_PET and action.label == name then
+            if match then
+                return true
+            end
+            match = action.spellID
+        end
+    end
+    return true, match
+end
+
+-- Classes with a choice of pets that the memory can tell apart.
+local OBSERVED_CLASSES = { WARLOCK = true, HUNTER = PET_SPELLS.stableSlots == true }
+
+---Pass the summon spell of the current pet to the memory. Safe to call on every compute.
+---@param class ClassName?
+local function ObservePet(class)
+    if not OBSERVED_CLASSES[class] or not BR.PetMemory.WantsPet() or not UnitExists("pet") or UnitIsDead("pet") then
+        return
+    end
+    local actions = GetPetActions(class)
+    if not actions then
+        return
+    end
+    local found, spellID = CurrentPetSpell(class, actions)
+    if found then
+        BR.PetMemory.SeePet(spellID)
+    end
 end
 
 ---The warlock demon that the player wants out now, or nil if none can be summoned.
@@ -421,6 +498,7 @@ BR.PetHelpers = {
     REVIVE_PET_ID = REVIVE_PET,
     FELGUARD_SPELL_ID = SUMMON_FELGUARD,
     GetPetActions = GetPetActions,
+    ObservePet = ObservePet,
     IsPetOnPassive = IsPetOnPassive,
     WARLOCK_DEMON_FAMILIES = WARLOCK_DEMON_FAMILIES,
     WARLOCK_DEMON_CHOICES = WARLOCK_DEMON_CHOICES,

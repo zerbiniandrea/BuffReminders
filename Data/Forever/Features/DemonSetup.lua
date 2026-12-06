@@ -97,6 +97,16 @@ local function DemonSetupStep()
     return nil
 end
 
+---Whether the current demon is out to be sacrificed, not to stay out.
+---@return boolean
+local function IsSacrificeFodderOut()
+    return BR.Config.IsBuffEnabled("demonicSacrifice")
+        and BR.GameContext.Spells.IsKnown(DEMONIC_SACRIFICE.spellID)
+        and DemonSetupStep() == "sacrifice"
+end
+
+BR.DemonSetup = { IsSacrificeFodderOut = IsSacrificeFodderOut }
+
 ---Known demon of the first choice that a grid allows in a row.
 ---@param setting string Key of the grid in profile.defaults
 ---@param row string

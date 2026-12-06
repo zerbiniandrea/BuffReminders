@@ -18,7 +18,7 @@ local TAG_PATTERN = "^!BR_(%a+)_(.*)$"
 local DEFLATE_CONFIG = { level = 9 }
 
 -- Shareable profile keys with no entry in BR.defaults. An import replaces them too.
--- rememberedConsumables is runtime memory and stays local.
+-- rememberedConsumables and rememberedPets are runtime memory and stay local.
 local EXTRA_PROFILE_KEYS = {
     "customBuffs",
     "detachedIcons",

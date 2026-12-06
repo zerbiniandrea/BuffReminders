@@ -142,6 +142,19 @@ local function GetPlayerRole()
     return cachedPlayerRole
 end
 
+local KEY_BY_TALENT_GROUP = BR.ByClient({ retail = false, forever = true })
+
+---Key of a spec in a per-spec memory: the spec ID, or the talent group on WoW Forever.
+---nil while the spec is unknown.
+---@param specId number?
+---@return number?
+local function GetMemoryKey(specId)
+    if KEY_BY_TALENT_GROUP then
+        return GetPlayerSpecGroup()
+    end
+    return specId
+end
+
 local function InvalidateSpecCache()
     cachedSpecId = nil
     cachedSpecGroup = nil
@@ -149,6 +162,7 @@ local function InvalidateSpecCache()
 end
 
 GameContext.GetPlayerSpecId = GetPlayerSpecId
+GameContext.GetMemoryKey = GetMemoryKey
 GameContext.GetPlayerSpecGroup = GetPlayerSpecGroup
 GameContext.GetPlayerRole = GetPlayerRole
 
@@ -520,6 +534,7 @@ local CACHE_EVENTS = {
         "SPELLS_CHANGED",
     },
     petHappiness = { "PLAYER_ENTERING_WORLD", "UNIT_PET", "UNIT_HAPPINESS" },
+    petMemory = { "PLAYER_ENTERING_WORLD", "UNIT_PET", "PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED" },
     repairSource = { "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED", "NEW_MOUNT_ADDED" },
     spec = {
         "PLAYER_ENTERING_WORLD",

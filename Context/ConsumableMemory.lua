@@ -11,15 +11,6 @@ local BR = ns
 
 local GetItemSpell = C_Item.GetItemSpell
 
--- WoW Forever has no specializations, so its memory uses one fixed key in place of the spec ID.
-local NO_SPEC_KEY = BR.ByClient({ retail = BR.NONE, forever = 0 })
-
----@param specId number?
----@return number?
-local function MemoryKey(specId)
-    return specId or NO_SPEC_KEY
-end
-
 -- Categories whose memory comes from item count deltas. The remembered spell is the
 -- use spell of the item.
 local COUNT_TRACKED = { food = true, weapon = true }
@@ -71,7 +62,7 @@ end
 ---@param spellID number
 ---@param updateOnly? boolean When true, only update an existing entry of the spec and category
 local function Remember(specId, category, spellID, updateOnly)
-    specId = MemoryKey(specId)
+    specId = BR.GameContext.GetMemoryKey(specId)
     if not specId or not category or not spellID then
         return
     end
@@ -99,7 +90,7 @@ end
 ---@param category string
 ---@return number? spellID
 local function GetRemembered(specId, category)
-    specId = MemoryKey(specId)
+    specId = BR.GameContext.GetMemoryKey(specId)
     if not specId then
         return nil
     end
@@ -127,7 +118,7 @@ local function RememberChoice(itemID, buffFrame)
     end
     local resolvedFrame = buffFrame.mainFrame or buffFrame
     local cat = BR.BUFF_KEY_TO_CATEGORY[resolvedFrame.key]
-    local specId = MemoryKey(BR.GameContext.GetPlayerSpecId())
+    local specId = BR.GameContext.GetMemoryKey(BR.GameContext.GetPlayerSpecId())
     if not cat or not specId then
         return
     end
@@ -145,7 +136,7 @@ local previousCounts = {}
 ---@param buckets BagBuckets
 ---@param specId number?
 local function DetectConsumedItems(buckets, specId)
-    specId = MemoryKey(specId)
+    specId = BR.GameContext.GetMemoryKey(specId)
     if not specId then
         return
     end

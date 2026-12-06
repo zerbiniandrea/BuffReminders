@@ -39,6 +39,9 @@ local handler = {
     visibility = function()
         return IsCategoryVisibleForContent("pet") and not (IsPlayerMounted() or IsPetDismountSuppressed())
     end,
+    prepare = function()
+        BR.PetHelpers.ObservePet(playerClass)
+    end,
     ---@param buff SelfBuff
     gate = function(buff, ctx)
         return not (buff.petSacrifice and IsPetSacrificed(buff.petSacrifice, ctx.restricted))

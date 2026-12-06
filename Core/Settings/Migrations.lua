@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 81
+BR.Migrations.DB_VERSION = 82
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -854,6 +854,21 @@ function BR.Migrations.RunProfile(profile, isImport)
                     row.incubus = row.succubus
                 end
             end
+        end,
+        -- [82] The consumable memory of WoW Forever moves from the fixed key 0 to one key per
+        -- talent group. Both groups start from the old memory. A retail profile has no key 0.
+        [82] = function()
+            local mem = TableAt(profile, "rememberedConsumables")
+            local old = TableAt(mem, 0)
+            if not mem or not old then
+                return
+            end
+            for _, group in ipairs({ 1, 2 }) do
+                if mem[group] == nil then
+                    mem[group] = CopyTable(old)
+                end
+            end
+            mem[0] = nil
         end,
     }
 
