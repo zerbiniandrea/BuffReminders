@@ -7,12 +7,6 @@ local BR = ns
 -- ============================================================================
 -- One reorderable column of poison checkboxes per BR.BuffData.poisonColumns entry. The
 -- top row is the highest priority.
---
--- BuildInline(parent, opts) draws the editor into `parent` at (opts.x, opts.y)
--- within opts.width and returns the vertical space it consumed. The buff panel
--- rebuilds its body (and this editor) on every open, so the editor holds no
--- widget state between builds. Checkbox holders go to opts.registerHolder, so the
--- panel can unregister them on teardown.
 
 local L = BR.L
 local Components = BR.Components
@@ -85,11 +79,11 @@ end
 
 ---Render the poison editor into `parent`. Returns the height consumed (px).
 ---@param parent table Frame to parent the editor into
----@param opts table { x, y, width, registerHolder? }
+---@param opts InlineEditorOpts
 ---@return number height
 local function BuildInline(parent, opts)
     local x, y, width = opts.x, opts.y, opts.width
-    local register = opts.registerHolder or function(_) end
+    local register = opts.registerHolder
     local columns = BR.BuffData.poisonColumns
     local colWidth = width / #columns
     local colX, rows = {}, {}

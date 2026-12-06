@@ -354,9 +354,15 @@ local function AddWarlockDemonGrid(layout)
     layout:Add(felguard, 16, COMPONENT_GAP)
 end
 
--- Render a buff's inline editor at the layout cursor, then advance the layout
--- past it. The builder parents its frames to `body` and registers its holders
--- for teardown.
+---The panel rebuilds its body and the editor on every open, so an editor keeps no widget state between builds.
+---@class InlineEditorOpts
+---@field x number
+---@field y number
+---@field width number
+---@field registerHolder fun(holder: table) The panel unregisters each holder on teardown
+
+-- Renders a buff's inline editor at the layout cursor, then advances the layout past it.
+---@param builder fun(parent: table, opts: InlineEditorOpts): number
 local function AddInlineEditor(layout, builder)
     local height = builder(body, {
         x = 0,
