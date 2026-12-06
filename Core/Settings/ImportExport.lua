@@ -37,17 +37,11 @@ local TAGS = {
     CB = { encoding = "deflate", kind = "custombuff" },
 }
 
-local function DeepCopy(orig)
-    local copy
-    if type(orig) == "table" then
-        copy = {}
-        for k, v in pairs(orig) do
-            copy[k] = DeepCopy(v)
-        end
-    else
-        copy = orig
+local function DeepCopy(value)
+    if type(value) == "table" then
+        return CopyTable(value)
     end
-    return copy
+    return value
 end
 
 -- Returns (payload, tag), or nil if the prefix is missing. The tag "" is the legacy untagged form.
@@ -581,7 +575,6 @@ end
 BuffRemindersAPI = BuffReminders
 
 BR.ImportExport = {
-    DeepCopy = DeepCopy,
     Export = ExportSettings,
     ExportCustomBuff = ExportCustomBuff,
     ImportCustomBuff = ImportCustomBuff,

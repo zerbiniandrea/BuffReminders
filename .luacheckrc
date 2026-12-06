@@ -168,6 +168,7 @@ read_globals = {
     "strtrim",
     "tinsert",
     "wipe",
+    "CopyTable",
 
     -- WoW Enums
     "Enum",
