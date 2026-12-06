@@ -130,7 +130,7 @@ for _, list in ipairs({ BR.BuffData.buffTables.raid, BR.BuffData.buffTables.pres
 end
 
 ---@return table<string, number>
-function Roster.GetRaidSubgroups()
+local function GetRaidSubgroups()
     if raidSubgroupsValid then
         return raidSubgroups
     end
@@ -218,7 +218,7 @@ function Roster.Snapshot()
     local memberCount = groupSize == 0 and 1 or groupSize
 
     -- An unknown player subgroup counts every raid member as the player's party
-    local subgroups = inRaid and hasPartyReachBuff and Roster.GetRaidSubgroups()
+    local subgroups = inRaid and hasPartyReachBuff and GetRaidSubgroups()
     local playerSubgroup = subgroups and subgroups.player
 
     for i = 1, memberCount do
@@ -360,7 +360,7 @@ function Roster.GroupRankSubgroup(unit)
     if not IsInRaid() then
         return 0
     end
-    return Roster.GetRaidSubgroups()[unit]
+    return GetRaidSubgroups()[unit]
 end
 
 ---@type table<number, string>

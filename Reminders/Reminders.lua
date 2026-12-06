@@ -780,7 +780,7 @@ Reminders.IsRestricted = BR.Restrictions.AurasRestricted
 ---The reason to hide every display frame, or nil to show them. Safe to call every render pass.
 ---@param db BRProfile
 ---@return HideAllReason?
-function Reminders.GetHideAllReason(db)
+local function GetHideAllReason(db)
     if GameContext.IsDeadOrGhost() then
         return "dead"
     end
@@ -815,7 +815,7 @@ end
 ---@param refreshMode? RefreshMode
 function Reminders.Compute(refreshMode)
     refreshMode = refreshMode or "full"
-    Reminders.hideReason = Reminders.GetHideAllReason(BR.profile)
+    Reminders.hideReason = GetHideAllReason(BR.profile)
     if not Reminders.hideReason then
         Refresh(refreshMode)
     end

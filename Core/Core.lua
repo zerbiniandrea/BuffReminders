@@ -172,7 +172,7 @@ end
 ---The specializations of a class, in spec index order. Empty on WoW Forever.
 ---@param classID number
 ---@return { specID: number, name: string }[]
-function BR.Client.ListClassSpecs(classID)
+local function ListClassSpecs(classID)
     local specs = {}
     if BR.CLIENT == BR.ClientType.Forever then
         return specs
@@ -1036,7 +1036,7 @@ local CLASS_IDS = {
 BR.CLASS_SPEC_OPTIONS = {}
 for token, classID in pairs(CLASS_IDS) do
     local specs = {}
-    for _, spec in ipairs(BR.Client.ListClassSpecs(classID)) do
+    for _, spec in ipairs(ListClassSpecs(classID)) do
         table.insert(specs, { value = spec.specID, label = spec.name })
     end
     table.sort(specs, function(a, b)

@@ -110,7 +110,7 @@ end
 
 ---@param spellID number?
 ---@return boolean
-function Loadouts.IsTalentKnown(spellID)
+local function IsTalentKnown(spellID)
     if not spellID then
         return true
     end
@@ -155,7 +155,7 @@ Loadouts.IsTLXRule = IsTLXRule
 ---that asks an external addon a question: the load it needs is a client-wide one,
 ---so an unrelated profile must not pay for it.
 ---@param rules LoadoutRule[]
-function Loadouts.EnsureAddonsReady(rules)
+local function EnsureAddonsReady(rules)
     for _, rule in ipairs(rules) do
         if IsTLXRule(rule) then
             TalentLoadoutEx.EnsureReady()
@@ -172,7 +172,7 @@ end
 
 ---@param setID number?
 ---@return boolean
-function Loadouts.IsSetEquipped(setID)
+local function IsSetEquipped(setID)
     if not setID or not C_EquipmentSet then
         return setID == nil
     end
@@ -199,7 +199,7 @@ end
 ---@param rule LoadoutRule.Gear
 ---@return boolean, boolean
 local function GearIsSatisfied(rule)
-    return Loadouts.IsSetEquipped(rule.gear and rule.gear.setID), true
+    return IsSetEquipped(rule.gear and rule.gear.setID), true
 end
 
 ---@param rule LoadoutRule.Gear
@@ -233,7 +233,7 @@ end
 ---@param rule LoadoutRule.Talent
 ---@return boolean, boolean
 local function TalentIsSatisfied(rule)
-    return Loadouts.IsTalentKnown(rule.spellID), true
+    return IsTalentKnown(rule.spellID), true
 end
 
 ---@param rule LoadoutRule.Talent
@@ -488,5 +488,5 @@ BR.Loadouts = Loadouts
 local readyFrame = CreateFrame("Frame")
 BR.Client.RegisterEvent(readyFrame, "PLAYER_ENTERING_WORLD")
 readyFrame:SetScript("OnEvent", function()
-    Loadouts.EnsureAddonsReady(BR.BuffData.buffTables.loadout)
+    EnsureAddonsReady(BR.BuffData.buffTables.loadout)
 end)

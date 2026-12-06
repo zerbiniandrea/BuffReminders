@@ -835,7 +835,7 @@ end
 -- write an explicit closure, so the call site shows them.
 
 ---Read a root profile key (BR.profile[key]) with a fallback default.
-function Helpers.GetProfileSetting(key, default)
+local function GetProfileSetting(key, default)
     local v = BR.profile and BR.profile[key]
     if v == nil then
         return default
@@ -845,7 +845,7 @@ end
 
 function Helpers.MakeProfileGetter(key, default)
     return function()
-        return Helpers.GetProfileSetting(key, default)
+        return GetProfileSetting(key, default)
     end
 end
 

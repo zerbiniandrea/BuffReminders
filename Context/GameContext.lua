@@ -812,20 +812,14 @@ function GameContext.IsInReadyCheck()
     return readyCheckTimer ~= nil
 end
 
----@return boolean inDungeonEntry True for ENTRY_WINDOW_SECONDS after a grouped dungeon entry, until a soulwell cast
-function GameContext.IsInDungeonEntry()
-    return dungeonEntryTimer ~= nil
-end
-
----@return boolean inDelveEntry True for ENTRY_WINDOW_SECONDS after a delve entry, until combat starts
-function GameContext.IsInDelveEntry()
-    return delveEntryTimer ~= nil
-end
-
 ---@type table<EntryWindow, fun(): boolean>
 local ENTRY_WINDOW_CHECKS = {
-    dungeon = GameContext.IsInDungeonEntry,
-    delve = GameContext.IsInDelveEntry,
+    dungeon = function()
+        return dungeonEntryTimer ~= nil
+    end,
+    delve = function()
+        return delveEntryTimer ~= nil
+    end,
 }
 
 ---@param window EntryWindow?

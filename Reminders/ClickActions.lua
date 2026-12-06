@@ -369,7 +369,7 @@ function ClickActions.GetCustomItem(buff)
     return FirstOwnedItem(items, CustomItemMode(buff)) or AsSpellList(items)[1]
 end
 
-ClickActions.GetConsumableSpell = BR.ConsumableCategory.GetActiveSpell
+local GetConsumableSpell = BR.ConsumableCategory.GetActiveSpell
 local GetCoveredSlots = BR.ConsumableCategory.GetCoveredSlots
 local IsStackBlocked = BR.ConsumableCategory.IsStackBlocked
 
@@ -420,7 +420,7 @@ local function BuildClickOrder(buckets)
         end
         if #items > 0 then
             local rememberedSpell = GetRemembered(specId, category)
-            local activeSpell = ClickActions.GetConsumableSpell(category)
+            local activeSpell = GetConsumableSpell(category)
             -- The stat label spans the regular and fleeting forms of one consumable. An
             -- unlabeled category, such as runes, keeps its priority order: every rune
             -- grants the same effect, so no item is "the same" one to refresh.

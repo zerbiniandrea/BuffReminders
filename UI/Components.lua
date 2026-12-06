@@ -292,7 +292,7 @@ end
 ---@param holder table
 ---@param isEnabledFn fun(): boolean The same predicate that drives the enabled state of the control
 ---@param reason string|fun(): string Why the control is disabled and where to change that
-function Components.AttachDisabledReason(holder, isEnabledFn, reason)
+local function AttachDisabledReason(holder, isEnabledFn, reason)
     -- The tooltip anchors to the holder, so it stays still while the cursor crosses the parts.
     local reasonShown = false
     local function showReason()
@@ -945,7 +945,7 @@ function Components.Slider(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        Components.AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason)
     end
 
     return holder
@@ -1194,7 +1194,7 @@ function Components.Checkbox(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        Components.AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason)
     end
 
     return holder
@@ -1216,7 +1216,7 @@ local UNLINK_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\unlink.tga"
 ---@param parent Frame
 ---@param config DimensionLinkConfig
 ---@return Frame
-function Components.DimensionLink(parent, config)
+local function DimensionLink(parent, config)
     local colors = Theme.link
     local ICON_SIZE = 16
 
@@ -1413,7 +1413,7 @@ function Components.Toggle(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        Components.AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason)
     end
 
     UpdateVisual()
@@ -1864,7 +1864,7 @@ function Components.DirectionButtons(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        Components.AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason)
     end
 
     return holder
@@ -2013,7 +2013,7 @@ function Components.ZonePicker(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        Components.AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason)
     end
 
     holder:Refresh()
@@ -2645,7 +2645,7 @@ function Components.Dropdown(parent, config, _)
     end
 
     if config.disabledReason and config.enabled then
-        Components.AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason)
     end
 
     return holder
@@ -2888,7 +2888,7 @@ function Components.TextInput(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        Components.AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason)
     end
 
     return holder
@@ -3146,7 +3146,7 @@ function Components.NumericStepper(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        Components.AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason)
     end
 
     return holder
@@ -3346,7 +3346,7 @@ function Components.ColorSwatch(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        Components.AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason)
     end
 
     return holder
@@ -3783,7 +3783,7 @@ function Components.AppearanceGrid(parent, config)
     })
     widthHolder:SetPoint("TOPLEFT", 0, 0)
 
-    local linkBtn = Components.DimensionLink(frame, {
+    local linkBtn = DimensionLink(frame, {
         isLinked = config.isLinked,
         enabled = enabled and baseEnabled or nil,
         onLink = config.onLink,

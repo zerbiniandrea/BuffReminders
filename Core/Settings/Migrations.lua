@@ -25,7 +25,7 @@ BR.Migrations.MIN_DB_VERSION = 48
 ---The main frame has no override and always followed Defaults, so a stale main
 ---growDirection goes too.
 ---@param categorySettings table|nil One profile's categorySettings
-function BR.Migrations.MoveCategoryDirection(categorySettings)
+local function MoveCategoryDirection(categorySettings)
     if type(categorySettings) ~= "table" then
         return
     end
@@ -42,7 +42,7 @@ end
 ---Move the shared buff tooltip toggle (defaults.showBuffTooltips, read by raid
 ---and presence) to a per-category key on both, so each keeps what it showed.
 ---@param profile table One profile
-function BR.Migrations.SplitBuffTooltips(profile)
+local function SplitBuffTooltips(profile)
     local profileDefaults = type(profile.defaults) == "table" and profile.defaults
     if not profileDefaults then
         return
@@ -90,7 +90,7 @@ end
 ---size, so it gets that value in pixels. The main frame reads the Defaults spacing, so
 ---its own key has no reader.
 ---@param profile table One profile
-function BR.Migrations.SpacingToPixels(profile)
+local function SpacingToPixels(profile)
     local profileDefaults = type(profile.defaults) == "table" and profile.defaults or nil
     local globalDirection = profileDefaults and profileDefaults.growDirection or "CENTER"
     if profileDefaults then
@@ -142,7 +142,7 @@ end
 ---Blizzard icon style and a Masque skin draw no native border on the reminder icons. The
 ---Masque check is an estimate: a disabled Masque group still counts as a skin.
 ---@param profile table One profile
-function BR.Migrations.BorderInside(profile)
+local function BorderInside(profile)
     local profileDefaults = type(profile.defaults) == "table" and profile.defaults or nil
     local iconStyle = profileDefaults and profileDefaults.iconStyle
         or BR.ByClient({ retail = "modern", forever = "blizzard" })
@@ -202,7 +202,7 @@ end
 ---width). The numbers of the other sizes stay as they are. Each size key names its text:
 ---textSize becomes countTextSize.
 ---@param profile table One profile
-function BR.Migrations.TextSizesToPixels(profile)
+local function TextSizesToPixels(profile)
     local floor = math.floor
     if type(profile.defaults) ~= "table" then
         profile.defaults = {}
@@ -286,7 +286,7 @@ end
 ---which only exists after login. A key that the profile does not store keeps its default,
 ---except where the default of the client equals the old look: then the default is recorded.
 ---@param profile table One profile
-function BR.Migrations.RecordTextSizesForScale(profile)
+local function RecordTextSizesForScale(profile)
     local retail = BR.CLIENT ~= BR.ClientType.Forever
     local pending = {}
     local profileDefaults = type(profile.defaults) == "table" and profile.defaults or {}
@@ -383,7 +383,7 @@ local OLD_KEYS = { showDescriptionTooltips = "showBuffTooltips" }
 ---global keeps its values under an override. A category without a control follows
 ---the global. The category key showBuffTooltips becomes showDescriptionTooltips.
 ---@param profile table One profile
-function BR.Migrations.FoldInteraction(profile)
+local function FoldInteraction(profile)
     if type(profile.defaults) ~= "table" then
         profile.defaults = {}
     end
@@ -473,7 +473,7 @@ end
 
 ---Move defaults.feastAtPlayer to defaults.placeAtPlayer. The setting also places cauldrons.
 ---@param profile table One profile
-function BR.Migrations.RenameFeastAtPlayer(profile)
+local function RenameFeastAtPlayer(profile)
     local profileDefaults = type(profile.defaults) == "table" and profile.defaults
     if not profileDefaults then
         return
@@ -488,7 +488,7 @@ end
 ---a custom entry, sound override included. labelSpellID, not a stored name: aura
 ---228050 reads as "Divine Shield", and the granting ability localizes on every client.
 ---@param profile table One profile
-function BR.Migrations.KeepForgottenQueen(profile)
+local function KeepForgottenQueen(profile)
     local externals = profile.externals
     if type(externals) ~= "table" then
         return
@@ -514,7 +514,7 @@ end
 ---Clear the saved entry and sound of curated externals that left the list.
 ---@param profile table One profile
 ---@param keys string[] Curated external keys
-function BR.Migrations.ClearExternals(profile, keys)
+local function ClearExternals(profile, keys)
     local externals = type(profile.externals) == "table" and profile.externals
     if not externals then
         return
@@ -537,7 +537,7 @@ local WARLOCK_DEMON_KEYS = { [688] = "imp", [697] = "voidwalker", [691] = "felhu
 ---(a set of allowed demons per row). Every key is written, because a missing key
 ---follows the default, which allows Felhunter.
 ---@param profile table One profile
-function BR.Migrations.ConvertWarlockDemons(profile)
+local function ConvertWarlockDemons(profile)
     local profileDefaults = type(profile.defaults) == "table" and profile.defaults
     if not profileDefaults then
         return
@@ -688,9 +688,9 @@ function BR.Migrations.RunProfile(profile, isImport)
         end,
         -- [51] Guardian of the Forgotten Queen leaves the curated externals list:
         -- it is a PvP talent, too niche to offer everyone
-        -- (BR.Migrations.KeepForgottenQueen).
+        -- (KeepForgottenQueen).
         [51] = function()
-            BR.Migrations.KeepForgottenQueen(profile)
+            KeepForgottenQueen(profile)
         end,
         -- [52] The options panel zoom replaces a raw frame scale that held 1.2 at
         -- 100%. The zoom snaps to a 10% step in the 80% to 150% range of that time.
@@ -707,14 +707,14 @@ function BR.Migrations.RunProfile(profile, isImport)
         -- for the player it was offered to. Nothing walks a tracked key without a
         -- matching entry, so this pass only clears the dead saved keys.
         [53] = function()
-            BR.Migrations.ClearExternals(profile, { "auraMastery" })
+            ClearExternals(profile, { "auraMastery" })
         end,
         -- [54] Luminous Barrier and Earthen Wall Totem leave the curated externals
         -- list: the game removed both abilities, so auras 271466 and 201633 can never
         -- apply. Nothing walks a tracked key without a matching entry, so this pass
         -- only clears the dead saved keys.
         [54] = function()
-            BR.Migrations.ClearExternals(profile, { "luminousBarrier", "earthenWall" })
+            ClearExternals(profile, { "luminousBarrier", "earthenWall" })
         end,
         -- [55] The icon cache leaves the custom buff entries. The display code
         -- wrote `_iconsCache` onto each entry, so SavedVariables and profile
@@ -731,16 +731,16 @@ function BR.Migrations.RunProfile(profile, isImport)
         end,
 
         -- [56] defaults.warlockDemon becomes defaults.warlockDemons
-        -- (BR.Migrations.ConvertWarlockDemons).
+        -- (ConvertWarlockDemons).
         [56] = function()
-            BR.Migrations.ConvertWarlockDemons(profile)
+            ConvertWarlockDemons(profile)
         end,
 
         -- [57] Ancestral Protection Totem leaves the curated externals list: the game
         -- removed the ability, so aura 207498 can never apply. Nothing walks a tracked
         -- key without a matching entry, so this pass only clears the dead saved keys.
         [57] = function()
-            BR.Migrations.ClearExternals(profile, { "ancestralProtection" })
+            ClearExternals(profile, { "ancestralProtection" })
         end,
 
         -- [58] /br debug leaves: no code reads debugMode, so this pass clears the
@@ -750,19 +750,19 @@ function BR.Migrations.RunProfile(profile, isImport)
         end,
 
         -- [59] A category's direction moves from growDirection to layoutDirection
-        -- (BR.Migrations.MoveCategoryDirection).
+        -- (MoveCategoryDirection).
         [59] = function()
-            BR.Migrations.MoveCategoryDirection(profile.categorySettings)
+            MoveCategoryDirection(profile.categorySettings)
         end,
         -- [60] The buff tooltip toggle becomes per category
-        -- (BR.Migrations.SplitBuffTooltips).
+        -- (SplitBuffTooltips).
         [60] = function()
-            BR.Migrations.SplitBuffTooltips(profile)
+            SplitBuffTooltips(profile)
         end,
         -- [61] defaults.feastAtPlayer becomes defaults.placeAtPlayer
-        -- (BR.Migrations.RenameFeastAtPlayer).
+        -- (RenameFeastAtPlayer).
         [61] = function()
-            BR.Migrations.RenameFeastAtPlayer(profile)
+            RenameFeastAtPlayer(profile)
         end,
         -- [62] The paladin blessings move to a priority list per class
         -- (defaults.paladinBlessingsByClass). No code reads the blessing of each
@@ -842,27 +842,27 @@ function BR.Migrations.RunProfile(profile, isImport)
         end,
         -- [67] Click to cast, the hover highlight and the tooltips become global
         -- defaults with an Interaction override per category
-        -- (BR.Migrations.FoldInteraction).
+        -- (FoldInteraction).
         [67] = function()
-            BR.Migrations.FoldInteraction(profile)
+            FoldInteraction(profile)
         end,
         -- [68] Spacing becomes whole pixels, not a fraction of the icon size
-        -- (BR.Migrations.SpacingToPixels).
+        -- (SpacingToPixels).
         [68] = function()
-            BR.Migrations.SpacingToPixels(profile)
+            SpacingToPixels(profile)
         end,
-        -- [69] The icon border moves inside the icon frame (BR.Migrations.BorderInside).
+        -- [69] The icon border moves inside the icon frame (BorderInside).
         [69] = function()
-            BR.Migrations.BorderInside(profile)
+            BorderInside(profile)
         end,
-        -- [70] Text sizes become screen pixels, with a key per text (BR.Migrations.TextSizesToPixels).
+        -- [70] Text sizes become screen pixels, with a key per text (TextSizesToPixels).
         [70] = function()
-            BR.Migrations.TextSizesToPixels(profile)
+            TextSizesToPixels(profile)
         end,
         -- [71] Record the text sizes for a one-time conversion with the live UI scale
-        -- (BR.Migrations.RecordTextSizesForScale).
+        -- (RecordTextSizesForScale).
         [71] = function()
-            BR.Migrations.RecordTextSizesForScale(profile)
+            RecordTextSizesForScale(profile)
         end,
         -- [72] A custom buff gets one item list and an explicit click action
         -- (BR.Migrations.ConvertCustomBuffItems).
