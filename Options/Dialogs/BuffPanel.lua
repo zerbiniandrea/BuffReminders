@@ -5,13 +5,11 @@ local BR = ns
 -- ============================================================================
 -- PER-BUFF SETTINGS: DRAWER + EDITOR
 -- ============================================================================
--- An All Buffs row link opens one of two surfaces. The drawer is a popover
--- beside the row with the small settings of the buff. The editor is a focused
--- panel for a special section that is a full
--- editor. Neither surface holds Enable, because the row checkbox owns it.
--- The module builds the chrome one time and the body per open. Teardown must
--- unregister every holder that the body created. Click-away or ESC dismisses
--- the drawer.
+-- An All Buffs row link opens one of two surfaces. The drawer is a popover beside
+-- the row with the small settings of the buff. The editor is a focused panel for a
+-- special section that is a full editor. Neither surface holds Enable, because the
+-- row checkbox owns it. The module builds the chrome one time and the body per open.
+-- Teardown must unregister every holder that the body created.
 
 local L = BR.L
 local Components = BR.Components

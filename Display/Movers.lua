@@ -524,11 +524,10 @@ end
 -- name, such as a container, a bar or a frame from any interface, reaches the
 -- dropdown: a pick goes into the custom anchor list.
 --
--- The client already knows which frame the pointer is over, so this asks it once a
--- tick and walks no frames of its own. Nothing here captures the mouse: the button
--- state is polled, and the click also reaches whatever sits under it. A frame that
--- covers the screen to catch the click becomes the frame under the pointer, and
--- keeping the frames below it visible needs a call that combat forbids.
+-- Each tick asks the client for the frame under the pointer and polls the button state.
+-- Nothing captures the mouse, so the click also reaches the frame under it. A full-screen
+-- catcher frame would become the frame under the pointer, and to hide it from that query
+-- needs a call that combat forbids.
 
 local pickHighlight, pickHint, pickKeys
 local pickChain, pickIndex = {}, 1

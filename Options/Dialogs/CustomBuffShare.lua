@@ -10,8 +10,7 @@ local BR = ns
 -- click action can carry a macro that runs on the importing player's character.
 --
 -- The game never destroys a frame, so the module builds the shell and both
--- bodies one time. A panel rebuilt per open accumulates for the session. The two
--- bodies share the shell, and only one of them shows at a time.
+-- bodies one time. A panel rebuilt per open accumulates for the session.
 --
 -- The dialog opens over the custom buff editor, so its frame level sits above
 -- the shared dialog level.

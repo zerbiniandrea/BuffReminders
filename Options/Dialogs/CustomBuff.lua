@@ -5,9 +5,6 @@ local BR = ns
 -- ============================================================================
 -- CUSTOM BUFF DIALOG
 -- ============================================================================
--- One dialog for creating and editing. Creating is the empty state: no Delete
--- button, and Save stays disabled until one spell ID resolves.
---
 -- The shell never changes size. A pinned header and footer sandwich a scrolling
 -- body, so no control can reach the footer and no spell row can grow the window.
 --

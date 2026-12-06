@@ -5,11 +5,11 @@ local BR = ns
 -- ============================================================================
 -- BUFF PAGE SECTION: Tracker Appearance
 -- ============================================================================
--- The whole body of the tab of one aura tracker scope, which `ctx.scope` names. A tracker
--- has no categorySettings entry and no reminder entries, so this section stands alone,
--- in the section order of the template.
--- Blizzard controls the visibility, click to cast is impossible on a forbidden button,
--- and the container flow layout grows in four directions only, with no center.
+-- The whole tab body of the aura tracker scope in `ctx.scope`. A tracker has no
+-- categorySettings entry and no reminder entries, so no other section applies.
+-- The section offers no visibility, no click to cast, and no centered direction:
+-- the client controls visibility, a forbidden button cannot cast, and the
+-- container layout grows in four directions only.
 -- An Override checkbox gates the icon keys. While it is off, they inherit the global
 -- defaults through BR.GetTrackerSetting. Direction, text and tooltips have no
 -- `defaults` counterpart, so they ignore the override.

@@ -7,25 +7,8 @@ local BR = ns
 -- ============================================================================
 -- A present-based display: it shows the defensives and buffs that the player
 -- RECEIVES, for example Power Infusion, Bloodlust and Prescience, while they are
--- active. It shares nothing with Reminders.lua. Blizzard's AuraContainer filters and
--- renders, so the display works for auras that the addon cannot read.
---
--- The AuraContainer constraints:
---
---   * Decoration is CREATION-WINDOW ONLY. The whole button subtree, the addon's
---     own textures included, becomes forbidden while auras are secret. So each
---     restyle runs in a pcall, and a denied one waits for the next restriction lift.
---   * Never read geometry off a button. Its dimensions come back as secret numbers,
---     and any arithmetic on them throws. All sizes come from config.
---   * Per-button state lives in a weak-keyed table here, never on the button.
---   * A group cannot be removed, because the client does not expose ClearAuraGroups.
---     So a change of the entry set reconfigures the filters of the group.
---     A live group does not re-parse the auras already on the player when its
---     filters change, so every reconfigure runs inside a container Hide/Show pair.
---   * The engine honors includeSpellIDs only while the player is assistable, and it
---     fails OPEN: a group that asks for one spell then renders every buff. Vehicles,
---     cinematics and faction flips drop assistability, so the display hides itself
---     for those windows.
+-- active. Blizzard's AuraContainer filters and renders, so the display works for
+-- auras that the addon cannot read.
 --
 -- Each spec of SPECS gets its own container, mover and AuraGroup. One AuraGroup holds
 -- every enabled spell ID of its scope. Blizzard packs the visible buttons:
@@ -239,7 +222,8 @@ local function CreateTracker(spec)
     end
 
     local anchorFrame, container
-    -- Regions the addon creates, per button. Weak keys: Blizzard owns the buttons' lifetime.
+    -- Regions the addon creates, per button. State lives here, never on the button.
+    -- Weak keys: Blizzard owns the buttons' lifetime.
     local buttonRegions = setmetatable({}, { __mode = "k" })
     -- Set when a reconfigure or restyle was denied, so the lift watcher retries.
     local applyPending = false
@@ -270,7 +254,8 @@ local function CreateTracker(spec)
         return map, entryCount
     end
 
-    ---Icon dimensions from config. A nil iconWidth gives a square icon.
+    ---Icon dimensions from config. A button reports its size as secret numbers, and
+    ---arithmetic on them throws. A nil iconWidth gives a square icon.
     ---@return number width
     ---@return number height
     local function GetIconDimensions()
@@ -279,7 +264,8 @@ local function CreateTracker(spec)
     end
 
     ---Apply the configured look to one button. The call is legal at frame creation only.
-    ---A later call is denied while auras are secret, so callers pcall it.
+    ---While auras are secret, the whole button subtree is forbidden, the addon's own
+    ---regions included. So a later call is denied, and callers pcall it.
     local function StyleButton(button)
         local regions = buttonRegions[button]
         if not regions then
@@ -586,6 +572,7 @@ local function CreateTracker(spec)
 
     ---Push the current config into the container. Every button-touching call here can
     ---be denied while auras are secret. A denial is flagged and retried on the next lift.
+    ---The client cannot remove an AuraGroup, so an entry change reconfigures the filters.
     local function ApplyConfig()
         if not container then
             return

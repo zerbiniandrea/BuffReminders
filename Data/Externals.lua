@@ -3,8 +3,7 @@ local _, ns = ...
 local BR = ns
 
 -- The scopes of the aura trackers and the accessors of each scope: settings, entries,
--- labels and sounds. The client data files hold the curated externals. Loads before
--- Display and Options, so both can alias the accessors at file scope. Consumers walk
+-- labels and sounds. The client data files hold the curated externals. Consumers walk
 -- BR.GetTrackerEntries, never BR.EXTERNALS, because only the accessor adds the player's
 -- own entries.
 --

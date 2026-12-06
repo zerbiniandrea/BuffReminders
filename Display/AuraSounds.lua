@@ -6,19 +6,10 @@ local BR = ns
 -- EXTERNALS: SOUND ALERTS
 -- ============================================================================
 -- Plays a sound when a tracked external lands on the player. These auras are
--- secret, so no Lua code can see one arrive: the trigger must live in the
--- engine. AddAuraSound registers a spell ID plus a file, and the client plays it.
---
--- AddAuraSound is refused while an addon restriction is active, so a denied
--- registration waits for the lift. RemoveAuraSound carries no such restriction,
--- so removals always run and only additions defer.
---
--- A resolved sound is a file path OR a file ID, and the two go in different struct
--- fields. The wrong field is rejected silently, with no sound and no error.
---
--- Two entries can list the same spell ID, because the player's own entries are free
--- to repeat a curated one. Two handles on one ID play the sound twice, so each ID is
--- claimed once per pass and the earlier entry wins.
+-- secret, so no Lua code can see one arrive: AddAuraSound registers a spell ID
+-- plus a file, and the client plays it. AddAuraSound is refused while an addon
+-- restriction is active, and RemoveAuraSound is not. So removals always run,
+-- and only additions wait for the lift.
 
 local Resolve = BR.Sounds.Resolve
 
@@ -83,6 +74,7 @@ end
 local function Register(key, spellIDs, sound, throttle)
     local ids = {}
     -- One table for the whole loop: AddAuraSound reads it synchronously.
+    -- A sound in the wrong field is rejected silently, with no sound and no error.
     local info = {
         unitToken = "player",
         soundFileName = type(sound) == "string" and sound or nil,
@@ -124,7 +116,9 @@ local function SameIDs(a, b)
 end
 
 ---Sound and owned spell IDs per entry key, for the entries that must play one.
----An entry whose every ID belongs to an earlier entry drops out here.
+---A player entry can repeat the spell ID of a curated one, and two handles on one ID
+---play the sound twice. So the earlier entry claims the ID, and an entry whose every
+---ID belongs to an earlier entry drops out.
 ---@return table<string, table>
 local function BuildDesired()
     local desired = {}
