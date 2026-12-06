@@ -760,12 +760,10 @@ function BR.ApplyNoteColor(fontString)
     SetTextColor(fontString, BR.Theme.note)
 end
 
-local GetAtlasInfo = C_Texture.GetAtlasInfo
-
 ---@param atlas string?
 ---@return boolean
 function BR.HasThemeAtlas(atlas)
-    return atlas ~= nil and GetAtlasInfo(atlas) ~= nil
+    return atlas ~= nil and C_Texture.GetAtlasInfo(atlas) ~= nil
 end
 
 -- One color object per color table and alpha. Callers must not change a returned color.

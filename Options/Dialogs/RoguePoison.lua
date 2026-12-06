@@ -18,8 +18,6 @@ local L = BR.L
 local Components = BR.Components
 local CreateButton = BR.CreateButton
 
-local tinsert = table.insert
-
 local ROW_HEIGHT = 24
 local NOTE_TO_LABEL_GAP = 8
 local LABEL_TO_ROW_GAP = 18

@@ -19,8 +19,6 @@ local ListEditor = BR.Options.Helpers.ListEditor
 
 local TEXCOORD_INSET = BR.TEXCOORD_INSET
 
-local C_ClassColor = C_ClassColor
-
 local ROW_HEIGHT = 28
 local ICON_SIZE = 20
 local ACTION_BUTTON_WIDTH = 60

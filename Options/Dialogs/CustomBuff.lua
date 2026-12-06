@@ -25,8 +25,7 @@ local ValidateSpellID = BR.Helpers.ValidateSpellID
 local ValidateItemID = BR.Helpers.ValidateItemID
 local GenerateCustomBuffKey = BR.Helpers.GenerateCustomBuffKey
 
-local tinsert = table.insert
-local ceil, floor, max = math.ceil, math.floor, math.max
+local ceil = math.ceil
 
 -- The request only warms the item cache. On failure, the row keeps its "not found" text.
 local function RequestItemData(itemID)
@@ -143,7 +142,7 @@ local Dialog = BR.Options.Helpers.CreateDialog({
 ---@param x? number Left offset, default 0. Pass FIELD_X for a label-less control.
 local function AddControl(layout, holder, x)
     local height = (holder.GetHeight and holder:GetHeight()) or ROW_H
-    local pad = max(0, floor((ROW_H - height) / 2))
+    local pad = math.max(0, math.floor((ROW_H - height) / 2))
     layout:Space(pad)
     if x and x ~= 0 then
         layout:AddRow({ { holder, x } }, 0)

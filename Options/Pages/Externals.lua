@@ -561,8 +561,6 @@ local AuraByIndex = BR.Secret.AuraByIndex
 local AuraField = BR.Secret.AuraField
 
 local ceil = math.ceil
-local type = type
-local wipe = wipe
 
 local EDITOR_LABEL_WIDTH = 52
 local EDITOR_INPUT_WIDTH = 120

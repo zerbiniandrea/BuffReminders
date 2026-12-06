@@ -17,8 +17,6 @@ local GetBuffIcons = BR.Icons.GetBuffIcons
 
 local TEXCOORD_INSET = BR.TEXCOORD_INSET
 
-local tinsert = table.insert
-
 local ROW_HEIGHT = 28
 local ICON_SIZE = 20
 local ACTION_BUTTON_WIDTH = 60

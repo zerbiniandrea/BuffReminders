@@ -20,11 +20,6 @@ local BR = ns
 -- to repeat a curated one. Two handles on one ID play the sound twice, so each ID is
 -- claimed once per pass and the earlier entry wins.
 
-local ipairs = ipairs
-local pairs = pairs
-local pcall = pcall
-local type = type
-
 local Resolve = BR.Sounds.Resolve
 
 local AddAuraSound = C_UnitAuras.AddAuraSound

@@ -18,8 +18,6 @@ local SECTION_GAP = BR.Options.Constants.SECTION_GAP
 
 local BORDER_R, BORDER_G, BORDER_B = unpack(BR.Colors.Border)
 
-local wipe = wipe
-
 local DIALOG_WIDTH = 396
 local CONTENT_LEFT = 18
 local CONTENT_W = DIALOG_WIDTH - CONTENT_LEFT * 2

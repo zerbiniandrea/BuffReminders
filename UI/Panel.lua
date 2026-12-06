@@ -7,7 +7,7 @@ local BR = ns
 -- ============================================================================
 -- Each frame of the panel family parents to UIParent and sets the panel scale on its own.
 
-local floor, min, max = math.floor, math.min, math.max
+local min, max = math.min, math.max
 -- Weak keys: a dialog that rebuilds its panel per open drops out of the set
 -- with the panel it replaced.
 local scaledFrames = setmetatable({}, { __mode = "k" }) ---@type table<table, PanelDensity>
@@ -37,7 +37,7 @@ function BR.GetPanelZoom()
         local height = BR.Pixels.ScreenHeight()
         local pixelsPerUnit = LEGACY_PANEL_SCALE * max(768 / height, DEFAULT_UI_SCALE_FLOOR) * height / 768
         local step = BR.PANEL_ZOOM.STEP
-        zoom = floor(pixelsPerUnit * 100 / step + 0.5) * step
+        zoom = math.floor(pixelsPerUnit * 100 / step + 0.5) * step
     end
     -- An imported string can carry a zoom outside the range.
     return ClampZoom(zoom)

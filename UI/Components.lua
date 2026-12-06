@@ -62,7 +62,6 @@ end
 ---@field tooltip? TooltipText
 
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
-local tinsert = table.insert
 
 local L = BR.L
 local Components = BR.Components

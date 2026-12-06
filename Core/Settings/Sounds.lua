@@ -12,9 +12,6 @@ local BR = ns
 --   * anything else - a LibSharedMedia name. Older saved values have this format and
 --     need no migration.
 
-local ipairs = ipairs
-local format = string.format
-
 local LSM = LibStub("LibSharedMedia-3.0")
 local L = BR.L
 
@@ -97,7 +94,7 @@ function Sounds.BuildOptions()
             local text = _G[LabelGlobal(sound.key)]
             if text then
                 options[#options + 1] = {
-                    label = format("%s: %s", categoryText, text),
+                    label = string.format("%s: %s", categoryText, text),
                     value = ALERT_PREFIX .. sound.key,
                 }
             end

@@ -14,12 +14,6 @@ end
 
 local LoadoutActions = {}
 
-local InCombatLockdown = InCombatLockdown
-local C_ClassTalents = C_ClassTalents
-local C_EquipmentSet = C_EquipmentSet
-local C_Timer = C_Timer
-local Enum = Enum
-
 local Loadouts = BR.Loadouts
 
 -- The talent loadout dropdown shows the last selected saved config of the spec. A stamp

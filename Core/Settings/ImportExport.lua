@@ -192,9 +192,6 @@ end
 -- profile, each one checked against the values that its editor writes. A click
 -- action runs castMacro as the string gives it.
 
-local floor = math.floor
-local strtrim = strtrim
-
 local NAME_LIMIT = 100
 local OVERLAY_LIMIT = 100
 local MACRO_LIMIT = 1024
@@ -233,7 +230,7 @@ local function PositiveInt(value)
     if type(value) ~= "number" or value ~= value or value < 1 or value == math.huge then
         return nil
     end
-    return floor(value)
+    return math.floor(value)
 end
 
 local function BoundedString(value, limit)

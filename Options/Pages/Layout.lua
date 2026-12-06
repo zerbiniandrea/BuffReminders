@@ -26,8 +26,6 @@ local COL_PADDING = BR.Options.Constants.COL_PADDING
 local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 local SCROLLBAR_WIDTH = BR.Options.Constants.SCROLLBAR_WIDTH
 
-local tinsert = table.insert
-
 local ALL_CATEGORIES = BR.AVAILABLE_CATEGORIES
 
 -- ============================================================================

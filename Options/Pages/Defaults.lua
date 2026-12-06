@@ -30,8 +30,6 @@ local COL_PADDING = BR.Options.Constants.COL_PADDING
 local DEPENDENT_INDENT = BR.Options.Constants.DEPENDENT_INDENT
 local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 
-local tinsert = table.insert
-
 local TEXT_DD_W = 200
 
 local function BuildFontOptions()

@@ -20,8 +20,6 @@ local Sounds = BR.Sounds
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
-local tinsert = table.insert
-local wipe = wipe
 local Theme = BR.Theme
 local CELL_EDGE = Theme.cell.edge
 local CELL_EDGE_SELECTED = Theme.cell.selected

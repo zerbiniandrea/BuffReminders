@@ -25,13 +25,10 @@ local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
 local IsSpellInSpellBook = C_SpellBook.IsSpellInSpellBook
 local IsSpellKnown = C_SpellBook.IsSpellKnown
 local GetSpecializationInfoByID = GetSpecializationInfoByID
-local UnitName = UnitName
-local GetRealmName = GetRealmName
 local LOCALIZED_CLASS_NAMES_MALE = LOCALIZED_CLASS_NAMES_MALE
 local C_ClassTalents = C_ClassTalents
 local C_Traits = C_Traits
 local C_EquipmentSet = C_EquipmentSet
-local C_ChallengeMode = C_ChallengeMode
 
 local DEFAULT_TALENT_ICON = 133741 -- inv_misc_book_09: generic talent/loadout book icon, last resort
 local DEFAULT_GEAR_ICON = 7539422 -- ui-transmog-showequippedgear: fallback for sets with no icon

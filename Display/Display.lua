@@ -282,8 +282,6 @@ local DEFAULT_ICON_ZOOM = BR.DEFAULT_ICON_ZOOM
 local TEXCOORD_INSET = BR.TEXCOORD_INSET
 local GetAspectCropInsets = BR.GetAspectCropInsets
 
-local PlaySoundFile = PlaySoundFile
-
 local DisplayFonts = BR.DisplayFonts
 local Pixels = BR.Pixels
 local ApplyFont = DisplayFonts.ApplyPixels

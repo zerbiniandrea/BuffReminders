@@ -8,8 +8,6 @@ local BR = ns
 -- Resolves the names of spells and the textures that represent a buff def. This module never
 -- touches a frame.
 
-local tinsert = table.insert
-
 -- A spell name is immutable for a given spellID within a session. A miss stays
 -- cached until a spell data event clears the misses.
 local spellNameCache = {}
