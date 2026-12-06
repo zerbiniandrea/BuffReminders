@@ -81,6 +81,7 @@ local ITEMS = {
         [13933] = true, -- Lobster Stew
         [13934] = true, -- Mightfish Steak
         [13935] = true, -- Baked Salmon
+        [16766] = true, -- Undermine Clam Chowder
         [16971] = true, -- Clamlette Surprise
         [17197] = true, -- Gingerbread Cookie
         [17198] = true, -- Egg Nog
