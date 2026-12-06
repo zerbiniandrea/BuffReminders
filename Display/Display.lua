@@ -1025,7 +1025,7 @@ function BLIZZARD_ICON_ART.AnchorCooldown(cd, region, artFrame)
 end
 
 ---Give an item cooldown the look of an action-bar cooldown while the frame art shows:
----no edge and no bling. Safe to call every render pass.
+---no bling. Safe to call every render pass.
 ---@param cd table The Cooldown frame
 ---@param artFrame table The frame that holds the art
 function BLIZZARD_ICON_ART.StyleItemCooldown(cd, artFrame)
@@ -1034,7 +1034,7 @@ function BLIZZARD_ICON_ART.StyleItemCooldown(cd, artFrame)
         return
     end
     cd._br_actionLook = actionLook
-    cd:SetDrawEdge(not actionLook)
+    cd:SetDrawEdge(false)
     cd:SetDrawBling(not actionLook)
 end
 
@@ -2009,6 +2009,7 @@ local function ApplyCountdown(frame, endTime, duration)
     if not widget then
         widget = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate") --[[@as Cooldown]]
         widget:SetDrawBling(false)
+        widget:SetDrawEdge(false)
         -- Shows the number whatever the cooldown-number setting of the client says.
         widget:SetHideCountdownNumbers(false)
         widget.noCooldownCount = true
@@ -2028,9 +2029,7 @@ local function ApplyCountdown(frame, endTime, duration)
     end
     frame.countdownTextHost:SetFrameLevel(widget:GetFrameLevel() + 2)
     BLIZZARD_ICON_ART.AnchorCooldown(widget, frame.icon, frame)
-    -- The edge draws even without the swipe.
     widget:SetDrawSwipe(duration ~= nil)
-    widget:SetDrawEdge(duration ~= nil)
     duration = duration or max(endTime - GetTime(), 0)
     widget:SetCooldown(endTime - duration, duration)
 end
