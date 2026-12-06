@@ -18,49 +18,6 @@ BR.Migrations = {}
 BR.Migrations.DB_VERSION = 80
 BR.Migrations.MIN_DB_VERSION = 48
 
----Move a category's growth direction from growDirection, read only under the
----appearance override, to layoutDirection, which inherits on its own. The
----effective direction stays the same: an override with no stored direction
----resolved to CENTER, and a direction stored without the override was ignored.
----The main frame has no override and always followed Defaults, so a stale main
----growDirection goes too.
----@param categorySettings table|nil One profile's categorySettings
-local function MoveCategoryDirection(categorySettings)
-    if type(categorySettings) ~= "table" then
-        return
-    end
-    for category, catSettings in pairs(categorySettings) do
-        if type(catSettings) == "table" then
-            if category ~= "main" and catSettings.useCustomAppearance and catSettings.layoutDirection == nil then
-                catSettings.layoutDirection = catSettings.growDirection or "CENTER"
-            end
-            catSettings.growDirection = nil
-        end
-    end
-end
-
----Move the shared buff tooltip toggle (defaults.showBuffTooltips, read by raid
----and presence) to a per-category key on both, so each keeps what it showed.
----@param profile table One profile
-local function SplitBuffTooltips(profile)
-    local profileDefaults = type(profile.defaults) == "table" and profile.defaults
-    if not profileDefaults then
-        return
-    end
-    if profileDefaults.showBuffTooltips == true then
-        if type(profile.categorySettings) ~= "table" then
-            profile.categorySettings = {}
-        end
-        for _, category in ipairs({ "raid", "presence" }) do
-            if type(profile.categorySettings[category]) ~= "table" then
-                profile.categorySettings[category] = {}
-            end
-            profile.categorySettings[category].showBuffTooltips = true
-        end
-    end
-    profileDefaults.showBuffTooltips = nil
-end
-
 local VERTICAL_DIRECTIONS = { UP = true, DOWN = true }
 
 ---Convert one appearance scope's spacing from a fraction of the icon size to whole pixels.
@@ -82,35 +39,6 @@ local function SpacingScopeToPixels(scope, direction, keepNil)
     local width = tonumber(scope.iconWidth) or height
     local mainDim = VERTICAL_DIRECTIONS[direction] and height or width
     scope.spacing = math.floor(fraction * mainDim)
-end
-
----Spacing changes from a fraction of the icon size to whole pixels. Each stored value
----converts with the icon size of its own scope, so the gaps on screen stay the same.
----A category under the appearance override with no stored spacing drew 20% of its own
----size, so it gets that value in pixels. The main frame reads the Defaults spacing, so
----its own key has no reader.
----@param profile table One profile
-local function SpacingToPixels(profile)
-    local profileDefaults = type(profile.defaults) == "table" and profile.defaults or nil
-    local globalDirection = profileDefaults and profileDefaults.growDirection or "CENTER"
-    if profileDefaults then
-        SpacingScopeToPixels(profileDefaults, globalDirection, false)
-    end
-    local categorySettings = profile.categorySettings
-    if type(categorySettings) ~= "table" then
-        return
-    end
-    for category, catSettings in pairs(categorySettings) do
-        if category == "main" and type(catSettings) == "table" then
-            catSettings.spacing = nil
-        elseif type(catSettings) == "table" then
-            local direction = globalDirection
-            if catSettings.split and catSettings.layoutDirection then
-                direction = catSettings.layoutDirection
-            end
-            SpacingScopeToPixels(catSettings, direction, not catSettings.useCustomAppearance)
-        end
-    end
 end
 
 ---Grow one appearance scope by its border, so the icon art and the visible gap stay the same.
@@ -137,42 +65,6 @@ local function GrowScopeByBorder(scope, fallbackBorder, fill, sizeDefault, spaci
     end
 end
 
----The native border moves from outside the icon frame to inside it. Each scope that drew
----the border grows by it, so the icon art and the visible gaps stay the same. The
----Blizzard icon style and a Masque skin draw no native border on the reminder icons. The
----Masque check is an estimate: a disabled Masque group still counts as a skin.
----@param profile table One profile
-local function BorderInside(profile)
-    local profileDefaults = type(profile.defaults) == "table" and profile.defaults or nil
-    local iconStyle = profileDefaults and profileDefaults.iconStyle
-        or BR.ByClient({ retail = "modern", forever = "blizzard" })
-    local masqueLoaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Masque")
-    if iconStyle ~= "blizzard" and not masqueLoaded then
-        if not profileDefaults then
-            profileDefaults = {}
-            profile.defaults = profileDefaults
-        end
-        local defaultBorder = tonumber(profileDefaults.borderSize) or 2
-        GrowScopeByBorder(profileDefaults, 2, true, 64, 12)
-        if type(profile.categorySettings) == "table" then
-            for category, catSettings in pairs(profile.categorySettings) do
-                if category ~= "main" and type(catSettings) == "table" then
-                    if catSettings.useCustomAppearance then
-                        GrowScopeByBorder(catSettings, 2, true, 64, 12)
-                    else
-                        GrowScopeByBorder(catSettings, defaultBorder, false, 64, 12)
-                    end
-                end
-            end
-        end
-    end
-    -- The externals draw the native border under every icon style and skin.
-    local externals = profile.externals
-    if type(externals) == "table" and externals.useCustomAppearance then
-        GrowScopeByBorder(externals, 2, true, 40, 4)
-    end
-end
-
 ---Effective appearance values of a category, as the display resolved them: its own under
 ---the appearance override, else the Defaults values.
 ---@param profile table One profile
@@ -193,141 +85,6 @@ local function EffectiveAppearance(profile, category, key, codeDefault)
         return profileDefaults[key]
     end
     return codeDefault
-end
-
----Text sizes become screen pixels, and no size derives from another setting or from the
----icon size. A value from a stored size keeps the font size that the display drew: "NO X"
----labels (0.6 of the text size), BUFF! and the loadout names (0.8 of the raid text size), the
----consumable texts (a percentage of the icon art) and the pet labels (a share of the icon
----width). The numbers of the other sizes stay as they are. Each size key names its text:
----textSize becomes countTextSize.
----@param profile table One profile
-local function TextSizesToPixels(profile)
-    local floor = math.floor
-    if type(profile.defaults) ~= "table" then
-        profile.defaults = {}
-    end
-    local profileDefaults = profile.defaults
-
-    -- A size derives only from a stored value. A profile on the old defaults gets the new
-    -- defaults, which can differ by client.
-    local textSize = tonumber(profileDefaults.textSize)
-    if textSize then
-        profileDefaults.missingTextSize = math.max(6, floor(textSize * 0.6))
-    end
-    local categorySettings = type(profile.categorySettings) == "table" and profile.categorySettings or {}
-    for category, catSettings in pairs(categorySettings) do
-        if category ~= "main" and type(catSettings) == "table" then
-            local own = tonumber(catSettings.textSize)
-            if own then
-                catSettings.missingTextSize = math.max(6, floor(own * 0.6))
-            end
-        end
-    end
-
-    local raid = categorySettings.raid
-    local caption = type(raid) == "table" and tonumber(raid.buffTextSize)
-    if not caption then
-        local raidTextSize = tonumber(EffectiveAppearance(profile, "raid", "textSize", nil))
-        caption = raidTextSize and math.max(6, floor(raidTextSize * 0.8))
-    end
-    if caption then
-        profileDefaults.captionTextSize = caption
-    end
-    if type(raid) == "table" then
-        raid.buffTextSize = nil
-    end
-
-    -- The art is the icon frame minus the native border, which the Blizzard style and a
-    -- Masque skin do not draw. The Masque check is an estimate, as in BorderInside.
-    local iconStyle = profileDefaults.iconStyle or (BR.CLIENT == BR.ClientType.Forever and "blizzard" or "modern")
-    local masqueLoaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Masque")
-    local function ArtWidth(category)
-        local height = tonumber(EffectiveAppearance(profile, category, "iconSize", 64)) or 64
-        local width = tonumber(EffectiveAppearance(profile, category, "iconWidth", nil)) or height
-        local border = 0
-        if iconStyle ~= "blizzard" and not masqueLoaded then
-            border = tonumber(EffectiveAppearance(profile, category, "borderSize", 2)) or 2
-        end
-        return width, width - 2 * border
-    end
-
-    local _, consumableArt = ArtWidth("consumable")
-    local basePercent = tonumber(profileDefaults.consumableTextScale) or 25
-    profileDefaults.itemTextSize = math.max(6, floor(consumableArt * basePercent / 100))
-    profileDefaults.consumableTextScale = nil
-    if type(profileDefaults.textSizes) == "table" then
-        for item, percent in pairs(profileDefaults.textSizes) do
-            if type(percent) == "number" then
-                profileDefaults.textSizes[item] = math.max(6, floor(consumableArt * percent / 100))
-            end
-        end
-    end
-
-    local petWidth = ArtWidth("pet")
-    local petPercent = tonumber(profileDefaults.petLabelScale) or 100
-    profileDefaults.petLabelSize = math.max(7, floor(petWidth * 0.18 * petPercent / 100))
-    profileDefaults.petLabelScale = nil
-
-    -- textSize becomes countTextSize, after every read of the old key above.
-    profileDefaults.countTextSize = profileDefaults.textSize
-    profileDefaults.textSize = nil
-    for _, catSettings in pairs(categorySettings) do
-        if type(catSettings) == "table" then
-            catSettings.countTextSize = catSettings.textSize
-            catSettings.textSize = nil
-        end
-    end
-end
-
----Record, for the one-time conversion at login, each text size of the profile in UI units.
----Migration 70 kept the numbers, so a UI scale that is not pixel-perfect drew them at another
----pixel size. The conversion multiplies each recorded value by the live pixels per UI unit,
----which only exists after login. A key that the profile does not store keeps its default,
----except where the default of the client equals the old look: then the default is recorded.
----@param profile table One profile
-local function RecordTextSizesForScale(profile)
-    local retail = BR.CLIENT ~= BR.ClientType.Forever
-    local pending = {}
-    local profileDefaults = type(profile.defaults) == "table" and profile.defaults or {}
-    -- Forever count, missing and caption sizes got new defaults with the pixel unit.
-    local mainDefaults = {
-        { "countTextSize", retail and 20 or nil },
-        { "missingTextSize", retail and 12 or nil },
-        { "captionTextSize", retail and 16 or nil },
-        { "itemTextSize", retail and 15 or 16 },
-        { "petLabelSize", 11 },
-    }
-    for _, entry in ipairs(mainDefaults) do
-        local value = tonumber(profileDefaults[entry[1]]) or entry[2]
-        if value then
-            pending["defaults." .. entry[1]] = value
-        end
-    end
-    if type(profileDefaults.textSizes) == "table" then
-        for item, value in pairs(profileDefaults.textSizes) do
-            if type(value) == "number" then
-                pending["defaults.textSizes." .. item] = value
-            end
-        end
-    end
-    if type(profile.categorySettings) == "table" then
-        for category, catSettings in pairs(profile.categorySettings) do
-            if type(catSettings) == "table" then
-                for _, key in ipairs({ "countTextSize", "missingTextSize" }) do
-                    if type(catSettings[key]) == "number" then
-                        pending["categorySettings." .. category .. "." .. key] = catSettings[key]
-                    end
-                end
-            end
-        end
-    end
-    if retail then
-        local externals = type(profile.externals) == "table" and profile.externals or {}
-        pending["externals.durationSize"] = tonumber(externals.durationSize) or 16
-        pending["externals.casterNameSize"] = tonumber(externals.casterNameSize) or 12
-    end
-    profile.textScalePending = pending
 end
 
 ---Apply the recorded text sizes, scaled by the live pixels per UI unit, and clear the
@@ -355,162 +112,6 @@ function BR.Migrations.ApplyTextScale(profile, pixelsPerUnit)
     return true
 end
 
--- The categories that had each interaction control, and the global default of the control.
-local INTERACTION_FOLD = {
-    {
-        key = "clickable",
-        default = true,
-        categories = { "raid", "presence", "targeted", "self", "pet", "consumable", "utility" },
-    },
-    {
-        key = "clickableHighlight",
-        default = true,
-        categories = { "raid", "presence", "targeted", "self", "pet", "consumable", "utility" },
-    },
-    {
-        key = "showDescriptionTooltips",
-        default = false,
-        categories = { "raid", "presence", "targeted", "self", "consumable" },
-    },
-}
-
--- The saved key that each interaction key replaces.
-local OLD_KEYS = { showDescriptionTooltips = "showBuffTooltips" }
-
----Fold the per-category interaction keys into global defaults with an override per
----category (useCustomInteraction). A key whose categories all agree becomes that
----global value, else the global takes its default. A category that differs from a
----global keeps its values under an override. A category without a control follows
----the global. The category key showBuffTooltips becomes showDescriptionTooltips.
----@param profile table One profile
-local function FoldInteraction(profile)
-    if type(profile.defaults) ~= "table" then
-        profile.defaults = {}
-    end
-    local profileDefaults = profile.defaults
-    if type(profile.categorySettings) ~= "table" then
-        profile.categorySettings = {}
-    end
-    local categorySettings = profile.categorySettings
-
-    -- The old effective value: clickable and clickableHighlight defaulted to on, and
-    -- the consumable tooltip toggle was defaults.showConsumableTooltips.
-    local function oldValue(category, key)
-        if key == "showDescriptionTooltips" and category == "consumable" then
-            return profileDefaults.showConsumableTooltips == true
-        end
-        local cs = categorySettings[category]
-        local raw
-        if type(cs) == "table" then
-            raw = cs[OLD_KEYS[key] or key]
-        end
-        if key == "showDescriptionTooltips" then
-            return raw == true
-        end
-        return raw ~= false
-    end
-
-    local globals = {}
-    local controls = {}
-    for _, fold in ipairs(INTERACTION_FOLD) do
-        local first = oldValue(fold.categories[1], fold.key)
-        local agree = true
-        for _, category in ipairs(fold.categories) do
-            controls[category] = controls[category] or {}
-            controls[category][fold.key] = true
-            if oldValue(category, fold.key) ~= first then
-                agree = false
-            end
-        end
-        if agree then
-            globals[fold.key] = first
-        else
-            globals[fold.key] = fold.default
-        end
-    end
-
-    local overrides = {}
-    for category, keys in pairs(controls) do
-        for key in pairs(keys) do
-            if oldValue(category, key) ~= globals[key] then
-                local values = {}
-                for _, fold in ipairs(INTERACTION_FOLD) do
-                    if keys[fold.key] then
-                        values[fold.key] = oldValue(category, fold.key)
-                    else
-                        values[fold.key] = globals[fold.key]
-                    end
-                end
-                overrides[category] = values
-                break
-            end
-        end
-    end
-
-    for _, fold in ipairs(INTERACTION_FOLD) do
-        profileDefaults[fold.key] = globals[fold.key]
-    end
-    for _, cs in pairs(categorySettings) do
-        if type(cs) == "table" then
-            for _, fold in ipairs(INTERACTION_FOLD) do
-                cs[fold.key] = nil
-            end
-            cs.showBuffTooltips = nil
-        end
-    end
-    for category, values in pairs(overrides) do
-        if type(categorySettings[category]) ~= "table" then
-            categorySettings[category] = {}
-        end
-        local cs = categorySettings[category]
-        cs.useCustomInteraction = true
-        for key, value in pairs(values) do
-            cs[key] = value
-        end
-    end
-    profileDefaults.showConsumableTooltips = nil
-end
-
----Move defaults.feastAtPlayer to defaults.placeAtPlayer. The setting also places cauldrons.
----@param profile table One profile
-local function RenameFeastAtPlayer(profile)
-    local profileDefaults = type(profile.defaults) == "table" and profile.defaults
-    if not profileDefaults then
-        return
-    end
-    if profileDefaults.feastAtPlayer ~= nil then
-        profileDefaults.placeAtPlayer = profileDefaults.feastAtPlayer
-    end
-    profileDefaults.feastAtPlayer = nil
-end
-
----Move a tracked Guardian of the Forgotten Queen from the curated externals list to
----a custom entry, sound override included. labelSpellID, not a stored name: aura
----228050 reads as "Divine Shield", and the granting ability localizes on every client.
----@param profile table One profile
-local function KeepForgottenQueen(profile)
-    local externals = profile.externals
-    if type(externals) ~= "table" then
-        return
-    end
-    local entries = externals.entries
-    if type(entries) ~= "table" or not entries.forgottenQueen then
-        return
-    end
-
-    externals.custom = externals.custom or {}
-    local key = BR.NewTrackerKey(228050)
-    externals.custom[key] = { spellIDs = { 228050 }, labelSpellID = 228049 }
-    entries[key] = true
-    entries.forgottenQueen = nil
-
-    local sounds = externals.sounds
-    if type(sounds) == "table" and sounds.forgottenQueen ~= nil then
-        sounds[key] = sounds.forgottenQueen
-        sounds.forgottenQueen = nil
-    end
-end
-
 ---Clear the saved entry and sound of curated externals that left the list.
 ---@param profile table One profile
 ---@param keys string[] Curated external keys
@@ -529,37 +130,6 @@ local function ClearExternals(profile, keys)
             sounds[key] = nil
         end
     end
-end
-
-local WARLOCK_DEMON_KEYS = { [688] = "imp", [697] = "voidwalker", [691] = "felhunter", [366222] = "sayaad" }
-
----Move defaults.warlockDemon (one summon spell ID per row) to defaults.warlockDemons
----(a set of allowed demons per row). Every key is written, because a missing key
----follows the default, which allows Felhunter.
----@param profile table One profile
-local function ConvertWarlockDemons(profile)
-    local profileDefaults = type(profile.defaults) == "table" and profile.defaults
-    if not profileDefaults then
-        return
-    end
-    local old = rawget(profileDefaults, "warlockDemon")
-    if type(old) == "table" then
-        local new = rawget(profileDefaults, "warlockDemons")
-        if type(new) ~= "table" then
-            new = {}
-            profileDefaults.warlockDemons = new
-        end
-        for row, spellID in pairs(old) do
-            if type(row) == "string" and WARLOCK_DEMON_KEYS[spellID] then
-                local accepted = {}
-                for id, key in pairs(WARLOCK_DEMON_KEYS) do
-                    accepted[key] = id == spellID
-                end
-                new[row] = accepted
-            end
-        end
-    end
-    profileDefaults.warlockDemon = nil
 end
 
 -- Versioning predates multiple profiles, so an unversioned profile comes from a build
@@ -686,11 +256,31 @@ function BR.Migrations.RunProfile(profile, isImport)
                 profile.externals.enabled = nil
             end
         end,
-        -- [51] Guardian of the Forgotten Queen leaves the curated externals list:
-        -- it is a PvP talent, too niche to offer everyone
-        -- (KeepForgottenQueen).
+        -- [51] Guardian of the Forgotten Queen leaves the curated externals list: it is a PvP
+        -- talent, too niche to offer everyone. A tracked entry moves to a custom entry, sound
+        -- override included. labelSpellID, not a stored name: aura 228050 reads as "Divine
+        -- Shield", and the granting ability localizes on every client.
         [51] = function()
-            KeepForgottenQueen(profile)
+            local externals = profile.externals
+            if type(externals) ~= "table" then
+                return
+            end
+            local entries = externals.entries
+            if type(entries) ~= "table" or not entries.forgottenQueen then
+                return
+            end
+
+            externals.custom = externals.custom or {}
+            local key = BR.NewTrackerKey(228050)
+            externals.custom[key] = { spellIDs = { 228050 }, labelSpellID = 228049 }
+            entries[key] = true
+            entries.forgottenQueen = nil
+
+            local sounds = externals.sounds
+            if type(sounds) == "table" and sounds.forgottenQueen ~= nil then
+                sounds[key] = sounds.forgottenQueen
+                sounds.forgottenQueen = nil
+            end
         end,
         -- [52] The options panel zoom replaces a raw frame scale that held 1.2 at
         -- 100%. The zoom snaps to a 10% step in the 80% to 150% range of that time.
@@ -730,10 +320,34 @@ function BR.Migrations.RunProfile(profile, isImport)
             end
         end,
 
-        -- [56] defaults.warlockDemon becomes defaults.warlockDemons
-        -- (ConvertWarlockDemons).
+        -- [56] defaults.warlockDemon (one summon spell ID per row) becomes defaults.warlockDemons
+        -- (a set of allowed demons per row). Every key is written, because a missing key follows
+        -- the default, which allows Felhunter.
         [56] = function()
-            ConvertWarlockDemons(profile)
+            local WARLOCK_DEMON_KEYS = { [688] = "imp", [697] = "voidwalker", [691] = "felhunter", [366222] = "sayaad" }
+
+            local profileDefaults = type(profile.defaults) == "table" and profile.defaults
+            if not profileDefaults then
+                return
+            end
+            local old = rawget(profileDefaults, "warlockDemon")
+            if type(old) == "table" then
+                local new = rawget(profileDefaults, "warlockDemons")
+                if type(new) ~= "table" then
+                    new = {}
+                    profileDefaults.warlockDemons = new
+                end
+                for row, spellID in pairs(old) do
+                    if type(row) == "string" and WARLOCK_DEMON_KEYS[spellID] then
+                        local accepted = {}
+                        for id, key in pairs(WARLOCK_DEMON_KEYS) do
+                            accepted[key] = id == spellID
+                        end
+                        new[row] = accepted
+                    end
+                end
+            end
+            profileDefaults.warlockDemon = nil
         end,
 
         -- [57] Ancestral Protection Totem leaves the curated externals list: the game
@@ -749,20 +363,60 @@ function BR.Migrations.RunProfile(profile, isImport)
             profile.debugMode = nil
         end,
 
-        -- [59] A category's direction moves from growDirection to layoutDirection
-        -- (MoveCategoryDirection).
+        -- [59] A category's direction moves from growDirection, read only under the appearance
+        -- override, to layoutDirection, which inherits on its own. The effective direction stays
+        -- the same: an override with no stored direction resolved to CENTER, and a direction
+        -- stored without the override was ignored. The main frame has no override and always
+        -- followed Defaults, so a stale main growDirection goes too.
         [59] = function()
-            MoveCategoryDirection(profile.categorySettings)
+            local categorySettings = profile.categorySettings
+            if type(categorySettings) ~= "table" then
+                return
+            end
+            for category, catSettings in pairs(categorySettings) do
+                if type(catSettings) == "table" then
+                    if
+                        category ~= "main"
+                        and catSettings.useCustomAppearance
+                        and catSettings.layoutDirection == nil
+                    then
+                        catSettings.layoutDirection = catSettings.growDirection or "CENTER"
+                    end
+                    catSettings.growDirection = nil
+                end
+            end
         end,
-        -- [60] The buff tooltip toggle becomes per category
-        -- (SplitBuffTooltips).
+        -- [60] The shared buff tooltip toggle (defaults.showBuffTooltips, read by raid and
+        -- presence) becomes a key per category on both, so each keeps what it showed.
         [60] = function()
-            SplitBuffTooltips(profile)
+            local profileDefaults = type(profile.defaults) == "table" and profile.defaults
+            if not profileDefaults then
+                return
+            end
+            if profileDefaults.showBuffTooltips == true then
+                if type(profile.categorySettings) ~= "table" then
+                    profile.categorySettings = {}
+                end
+                for _, category in ipairs({ "raid", "presence" }) do
+                    if type(profile.categorySettings[category]) ~= "table" then
+                        profile.categorySettings[category] = {}
+                    end
+                    profile.categorySettings[category].showBuffTooltips = true
+                end
+            end
+            profileDefaults.showBuffTooltips = nil
         end,
-        -- [61] defaults.feastAtPlayer becomes defaults.placeAtPlayer
-        -- (RenameFeastAtPlayer).
+        -- [61] defaults.feastAtPlayer becomes defaults.placeAtPlayer. The setting also places
+        -- cauldrons.
         [61] = function()
-            RenameFeastAtPlayer(profile)
+            local profileDefaults = type(profile.defaults) == "table" and profile.defaults
+            if not profileDefaults then
+                return
+            end
+            if profileDefaults.feastAtPlayer ~= nil then
+                profileDefaults.placeAtPlayer = profileDefaults.feastAtPlayer
+            end
+            profileDefaults.feastAtPlayer = nil
         end,
         -- [62] The paladin blessings move to a priority list per class
         -- (defaults.paladinBlessingsByClass). No code reads the blessing of each
@@ -840,32 +494,315 @@ function BR.Migrations.RunProfile(profile, isImport)
                 end
             end
         end,
-        -- [67] Click to cast, the hover highlight and the tooltips become global
-        -- defaults with an Interaction override per category
-        -- (FoldInteraction).
+        -- [67] Click to cast, the hover highlight and the tooltips become global defaults with
+        -- an Interaction override per category (useCustomInteraction). A key whose categories
+        -- all agree becomes that global value, else the global takes its default. A category
+        -- that differs from a global keeps its values under an override. A category without a
+        -- control follows the global. The category key showBuffTooltips becomes
+        -- showDescriptionTooltips.
         [67] = function()
-            FoldInteraction(profile)
+            -- The categories that had each interaction control, and the global default of the control.
+            local INTERACTION_FOLD = {
+                {
+                    key = "clickable",
+                    default = true,
+                    categories = { "raid", "presence", "targeted", "self", "pet", "consumable", "utility" },
+                },
+                {
+                    key = "clickableHighlight",
+                    default = true,
+                    categories = { "raid", "presence", "targeted", "self", "pet", "consumable", "utility" },
+                },
+                {
+                    key = "showDescriptionTooltips",
+                    default = false,
+                    categories = { "raid", "presence", "targeted", "self", "consumable" },
+                },
+            }
+
+            -- The saved key that each interaction key replaces.
+            local OLD_KEYS = { showDescriptionTooltips = "showBuffTooltips" }
+
+            if type(profile.defaults) ~= "table" then
+                profile.defaults = {}
+            end
+            local profileDefaults = profile.defaults
+            if type(profile.categorySettings) ~= "table" then
+                profile.categorySettings = {}
+            end
+            local categorySettings = profile.categorySettings
+
+            -- The old effective value: clickable and clickableHighlight defaulted to on, and
+            -- the consumable tooltip toggle was defaults.showConsumableTooltips.
+            local function oldValue(category, key)
+                if key == "showDescriptionTooltips" and category == "consumable" then
+                    return profileDefaults.showConsumableTooltips == true
+                end
+                local cs = categorySettings[category]
+                local raw
+                if type(cs) == "table" then
+                    raw = cs[OLD_KEYS[key] or key]
+                end
+                if key == "showDescriptionTooltips" then
+                    return raw == true
+                end
+                return raw ~= false
+            end
+
+            local globals = {}
+            local controls = {}
+            for _, fold in ipairs(INTERACTION_FOLD) do
+                local first = oldValue(fold.categories[1], fold.key)
+                local agree = true
+                for _, category in ipairs(fold.categories) do
+                    controls[category] = controls[category] or {}
+                    controls[category][fold.key] = true
+                    if oldValue(category, fold.key) ~= first then
+                        agree = false
+                    end
+                end
+                if agree then
+                    globals[fold.key] = first
+                else
+                    globals[fold.key] = fold.default
+                end
+            end
+
+            local overrides = {}
+            for category, keys in pairs(controls) do
+                for key in pairs(keys) do
+                    if oldValue(category, key) ~= globals[key] then
+                        local values = {}
+                        for _, fold in ipairs(INTERACTION_FOLD) do
+                            if keys[fold.key] then
+                                values[fold.key] = oldValue(category, fold.key)
+                            else
+                                values[fold.key] = globals[fold.key]
+                            end
+                        end
+                        overrides[category] = values
+                        break
+                    end
+                end
+            end
+
+            for _, fold in ipairs(INTERACTION_FOLD) do
+                profileDefaults[fold.key] = globals[fold.key]
+            end
+            for _, cs in pairs(categorySettings) do
+                if type(cs) == "table" then
+                    for _, fold in ipairs(INTERACTION_FOLD) do
+                        cs[fold.key] = nil
+                    end
+                    cs.showBuffTooltips = nil
+                end
+            end
+            for category, values in pairs(overrides) do
+                if type(categorySettings[category]) ~= "table" then
+                    categorySettings[category] = {}
+                end
+                local cs = categorySettings[category]
+                cs.useCustomInteraction = true
+                for key, value in pairs(values) do
+                    cs[key] = value
+                end
+            end
+            profileDefaults.showConsumableTooltips = nil
         end,
-        -- [68] Spacing becomes whole pixels, not a fraction of the icon size
-        -- (SpacingToPixels).
+        -- [68] Spacing changes from a fraction of the icon size to whole pixels. Each stored
+        -- value converts with the icon size of its own scope, so the gaps on screen stay the
+        -- same. A category under the appearance override with no stored spacing drew 20% of its
+        -- own size, so it gets that value in pixels. The main frame reads the Defaults spacing,
+        -- so its own key has no reader.
         [68] = function()
-            SpacingToPixels(profile)
+            local profileDefaults = type(profile.defaults) == "table" and profile.defaults or nil
+            local globalDirection = profileDefaults and profileDefaults.growDirection or "CENTER"
+            if profileDefaults then
+                SpacingScopeToPixels(profileDefaults, globalDirection, false)
+            end
+            local categorySettings = profile.categorySettings
+            if type(categorySettings) ~= "table" then
+                return
+            end
+            for category, catSettings in pairs(categorySettings) do
+                if category == "main" and type(catSettings) == "table" then
+                    catSettings.spacing = nil
+                elseif type(catSettings) == "table" then
+                    local direction = globalDirection
+                    if catSettings.split and catSettings.layoutDirection then
+                        direction = catSettings.layoutDirection
+                    end
+                    SpacingScopeToPixels(catSettings, direction, not catSettings.useCustomAppearance)
+                end
+            end
         end,
-        -- [69] The icon border moves inside the icon frame (BorderInside).
+        -- [69] The native border moves from outside the icon frame to inside it. Each scope that
+        -- drew the border grows by it, so the icon art and the visible gaps stay the same. The
+        -- Blizzard icon style and a Masque skin draw no native border on the reminder icons. The
+        -- Masque check is an estimate: a disabled Masque group still counts as a skin.
         [69] = function()
-            BorderInside(profile)
+            local profileDefaults = type(profile.defaults) == "table" and profile.defaults or nil
+            local iconStyle = profileDefaults and profileDefaults.iconStyle
+                or BR.ByClient({ retail = "modern", forever = "blizzard" })
+            local masqueLoaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Masque")
+            if iconStyle ~= "blizzard" and not masqueLoaded then
+                if not profileDefaults then
+                    profileDefaults = {}
+                    profile.defaults = profileDefaults
+                end
+                local defaultBorder = tonumber(profileDefaults.borderSize) or 2
+                GrowScopeByBorder(profileDefaults, 2, true, 64, 12)
+                if type(profile.categorySettings) == "table" then
+                    for category, catSettings in pairs(profile.categorySettings) do
+                        if category ~= "main" and type(catSettings) == "table" then
+                            if catSettings.useCustomAppearance then
+                                GrowScopeByBorder(catSettings, 2, true, 64, 12)
+                            else
+                                GrowScopeByBorder(catSettings, defaultBorder, false, 64, 12)
+                            end
+                        end
+                    end
+                end
+            end
+            -- The externals draw the native border under every icon style and skin.
+            local externals = profile.externals
+            if type(externals) == "table" and externals.useCustomAppearance then
+                GrowScopeByBorder(externals, 2, true, 40, 4)
+            end
         end,
-        -- [70] Text sizes become screen pixels, with a key per text (TextSizesToPixels).
+        -- [70] Text sizes become screen pixels, and no size derives from another setting or from
+        -- the icon size. A value from a stored size keeps the font size that the display drew:
+        -- "NO X" labels (0.6 of the text size), BUFF! and the loadout names (0.8 of the raid
+        -- text size), the consumable texts (a percentage of the icon art) and the pet labels (a
+        -- share of the icon width). The numbers of the other sizes stay as they are. Each size
+        -- key names its text: textSize becomes countTextSize.
         [70] = function()
-            TextSizesToPixels(profile)
+            local floor = math.floor
+            if type(profile.defaults) ~= "table" then
+                profile.defaults = {}
+            end
+            local profileDefaults = profile.defaults
+
+            -- A size derives only from a stored value. A profile on the old defaults gets the new
+            -- defaults, which can differ by client.
+            local textSize = tonumber(profileDefaults.textSize)
+            if textSize then
+                profileDefaults.missingTextSize = math.max(6, floor(textSize * 0.6))
+            end
+            local categorySettings = type(profile.categorySettings) == "table" and profile.categorySettings or {}
+            for category, catSettings in pairs(categorySettings) do
+                if category ~= "main" and type(catSettings) == "table" then
+                    local own = tonumber(catSettings.textSize)
+                    if own then
+                        catSettings.missingTextSize = math.max(6, floor(own * 0.6))
+                    end
+                end
+            end
+
+            local raid = categorySettings.raid
+            local caption = type(raid) == "table" and tonumber(raid.buffTextSize)
+            if not caption then
+                local raidTextSize = tonumber(EffectiveAppearance(profile, "raid", "textSize", nil))
+                caption = raidTextSize and math.max(6, floor(raidTextSize * 0.8))
+            end
+            if caption then
+                profileDefaults.captionTextSize = caption
+            end
+            if type(raid) == "table" then
+                raid.buffTextSize = nil
+            end
+
+            -- The art is the icon frame minus the native border, which the Blizzard style and a
+            -- Masque skin do not draw. The Masque check is an estimate, as in [69].
+            local iconStyle = profileDefaults.iconStyle or BR.ByClient({ retail = "modern", forever = "blizzard" })
+            local masqueLoaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Masque")
+            local function ArtWidth(category)
+                local height = tonumber(EffectiveAppearance(profile, category, "iconSize", 64)) or 64
+                local width = tonumber(EffectiveAppearance(profile, category, "iconWidth", nil)) or height
+                local border = 0
+                if iconStyle ~= "blizzard" and not masqueLoaded then
+                    border = tonumber(EffectiveAppearance(profile, category, "borderSize", 2)) or 2
+                end
+                return width, width - 2 * border
+            end
+
+            local _, consumableArt = ArtWidth("consumable")
+            local basePercent = tonumber(profileDefaults.consumableTextScale) or 25
+            profileDefaults.itemTextSize = math.max(6, floor(consumableArt * basePercent / 100))
+            profileDefaults.consumableTextScale = nil
+            if type(profileDefaults.textSizes) == "table" then
+                for item, percent in pairs(profileDefaults.textSizes) do
+                    if type(percent) == "number" then
+                        profileDefaults.textSizes[item] = math.max(6, floor(consumableArt * percent / 100))
+                    end
+                end
+            end
+
+            local petWidth = ArtWidth("pet")
+            local petPercent = tonumber(profileDefaults.petLabelScale) or 100
+            profileDefaults.petLabelSize = math.max(7, floor(petWidth * 0.18 * petPercent / 100))
+            profileDefaults.petLabelScale = nil
+
+            -- textSize becomes countTextSize, after every read of the old key above.
+            profileDefaults.countTextSize = profileDefaults.textSize
+            profileDefaults.textSize = nil
+            for _, catSettings in pairs(categorySettings) do
+                if type(catSettings) == "table" then
+                    catSettings.countTextSize = catSettings.textSize
+                    catSettings.textSize = nil
+                end
+            end
         end,
-        -- [71] Record the text sizes for a one-time conversion with the live UI scale
-        -- (RecordTextSizesForScale).
+        -- [71] Record, for the one-time conversion at login, each text size of the profile in UI
+        -- units. Migration 70 kept the numbers, so a UI scale that is not pixel-perfect drew them
+        -- at another pixel size. The conversion multiplies each recorded value by the live pixels
+        -- per UI unit, which only exists after login. A key that the profile does not store keeps
+        -- its default, except where the default of the client equals the old look: then the
+        -- default is recorded.
         [71] = function()
-            RecordTextSizesForScale(profile)
+            local retail = BR.CLIENT ~= BR.ClientType.Forever
+            local pending = {}
+            local profileDefaults = type(profile.defaults) == "table" and profile.defaults or {}
+            -- Forever count, missing and caption sizes got new defaults with the pixel unit.
+            local mainDefaults = {
+                { "countTextSize", retail and 20 or nil },
+                { "missingTextSize", retail and 12 or nil },
+                { "captionTextSize", retail and 16 or nil },
+                { "itemTextSize", retail and 15 or 16 },
+                { "petLabelSize", 11 },
+            }
+            for _, entry in ipairs(mainDefaults) do
+                local value = tonumber(profileDefaults[entry[1]]) or entry[2]
+                if value then
+                    pending["defaults." .. entry[1]] = value
+                end
+            end
+            if type(profileDefaults.textSizes) == "table" then
+                for item, value in pairs(profileDefaults.textSizes) do
+                    if type(value) == "number" then
+                        pending["defaults.textSizes." .. item] = value
+                    end
+                end
+            end
+            if type(profile.categorySettings) == "table" then
+                for category, catSettings in pairs(profile.categorySettings) do
+                    if type(catSettings) == "table" then
+                        for _, key in ipairs({ "countTextSize", "missingTextSize" }) do
+                            if type(catSettings[key]) == "number" then
+                                pending["categorySettings." .. category .. "." .. key] = catSettings[key]
+                            end
+                        end
+                    end
+                end
+            end
+            if retail then
+                local externals = type(profile.externals) == "table" and profile.externals or {}
+                pending["externals.durationSize"] = tonumber(externals.durationSize) or 16
+                pending["externals.casterNameSize"] = tonumber(externals.casterNameSize) or 12
+            end
+            profile.textScalePending = pending
         end,
-        -- [72] A custom buff gets one item list and an explicit click action
-        -- (BR.Migrations.ConvertCustomBuffItems).
+        -- [72] A custom buff gets one item list and an explicit click action.
         [72] = function()
             local customBuffs = profile.customBuffs
             if type(customBuffs) == "table" then
