@@ -1458,13 +1458,22 @@ local MENU_ITEM = { height = 22, padding = 4, checkSize = 14, checkLeft = 6, lab
 MENU_ITEM.labelLeft = MENU_ITEM.checkLeft + MENU_ITEM.checkSize + 4
 
 ---@class MenuItem : Button
----@field _bg Texture
----@field _bar Texture
----@field _label FontString
+---@field bg Texture
+---@field bar Texture
+---@field label FontString
 ---@field check Texture
+---@field idleColor RGBA The label color when the row is not hovered
 ---@field opt? table The dropdown option of the row
 ---@field value? any
 ---@field onClick? fun() The action of a context menu row
+---@field PaintIdle fun(self: MenuItem) Clear the hover paint and color the label with idleColor
+
+---@param self MenuItem
+local function PaintMenuItemIdle(self)
+    self.bg:SetColorTexture(0, 0, 0, 0)
+    self.bar:Hide()
+    SetTextColor(self.label, self.idleColor)
+end
 
 ---Create a row of a popup list. The row paints its hover state, and shows a tooltip if item.opt has a desc.
 ---@param parent Frame
@@ -1476,14 +1485,14 @@ local function CreateMenuItem(parent)
 
     local itemBg = item:CreateTexture(nil, "BACKGROUND")
     itemBg:SetAllPoints()
-    item._bg = itemBg
+    item.bg = itemBg
     local bar = item:CreateTexture(nil, "BORDER")
     bar:SetPoint("TOPLEFT", 0, 0)
     bar:SetPoint("BOTTOMLEFT", 0, 0)
     bar:SetWidth(2)
     SetColorTexture(bar, colors.bar)
     bar:Hide()
-    item._bar = bar
+    item.bar = bar
 
     local check = item:CreateTexture(nil, "ARTWORK")
     check:SetSize(MENU_ITEM.checkSize, MENU_ITEM.checkSize)
@@ -1497,26 +1506,23 @@ local function CreateMenuItem(parent)
     label:SetPoint("RIGHT", -MENU_ITEM.labelRight, 0)
     label:SetWordWrap(false)
     label:SetJustifyH("LEFT")
-    item._label = label
+    item.label = label
+    item.idleColor = colors.text
+    item.PaintIdle = PaintMenuItemIdle
 
     item:SetScript("OnEnter", function()
         if not item:IsEnabled() then
             return
         end
-        PaintGradient(item._bg, "HORIZONTAL", colors.hoverLeft, colors.hoverRight)
-        item._bar:Show()
-        SetTextColor(item._label, colors.textHover)
+        PaintGradient(item.bg, "HORIZONTAL", colors.hoverLeft, colors.hoverRight)
+        item.bar:Show()
+        SetTextColor(item.label, colors.textHover)
         if item.opt and item.opt.desc then
             ShowTooltip(item, item.opt.label, item.opt.desc, "ANCHOR_RIGHT")
         end
     end)
     item:SetScript("OnLeave", function()
-        if not item:IsEnabled() then
-            return
-        end
-        item._bg:SetColorTexture(0, 0, 0, 0)
-        item._bar:Hide()
-        SetTextColor(item._label, colors.text)
+        item:PaintIdle()
         HideTooltip()
     end)
     return item
@@ -1729,13 +1735,11 @@ local function CreateDropdownCore(parent, width, options, initialValue, onChange
             item:SetPoint("TOPLEFT", 0, -(hasScroll and 0 or MENU_ITEM.padding) - (i - 1) * MENU_ITEM.height)
             item.opt = opt
             item.value = opt.value
-            item._bg:SetColorTexture(0, 0, 0, 0)
-            item._bar:Hide()
-            item._label:SetText(opt.label)
-            SetTextColor(item._label, Theme.menuItem.text)
+            item.label:SetText(opt.label)
+            item:PaintIdle()
             item.check:SetShown(opt.value == currentValue)
             if itemInit then
-                itemInit(item, item._label, opt)
+                itemInit(item, item.label, opt)
             end
             item:Show()
         end
@@ -1893,7 +1897,7 @@ function Components.OpenContextMenu(entries)
             if not item then
                 item = CreateMenuItem(menu)
                 item.check:Hide()
-                item._label:SetPoint("LEFT", LABEL_LEFT, 0)
+                item.label:SetPoint("LEFT", LABEL_LEFT, 0)
                 item:SetScript("OnClick", function()
                     menu:Hide()
                     item.onClick()
@@ -1905,10 +1909,9 @@ function Components.OpenContextMenu(entries)
             item:ClearAllPoints()
             item:SetPoint("TOPLEFT", 1, y)
             item:SetWidth(width - 2)
-            item._bg:SetColorTexture(0, 0, 0, 0)
-            item._bar:Hide()
-            item._label:SetText(entry.label)
-            SetTextColor(item._label, entry.disabled and Theme.textDisabled or colors.text)
+            item.label:SetText(entry.label)
+            item.idleColor = entry.disabled and Theme.textDisabled or colors.text
+            item:PaintIdle()
             item:Show()
             y = y - MENU_ITEM.height
         end
@@ -4442,3 +4445,6 @@ function Components.Banner(parent, config)
 
     return holder
 end
+
+BR.CreateMenuItem = CreateMenuItem
+BR.CloseOnOutsideClick = CloseOnOutsideClick

@@ -619,6 +619,14 @@ local function PaintLearned(icon, slash, learned)
     slash:SetShown(not learned)
 end
 
+---@class ChoiceFlyoutItem : MenuItem
+---@field icon? Texture
+---@field slash? table
+---@field note FontString
+---@field choice? StanceChoice nil for the Clear row
+---@field textLeft number
+---@field isCurrent boolean
+
 ---The picker under a slot: every choice, a separator, then Clear. Escape or a click
 ---outside closes it. The flyout is a child of the body, so a teardown removes it.
 ---@param grid ChoiceOrderGrid
@@ -637,16 +645,9 @@ local function CreateChoiceFlyout(grid, isLearned, inMainNote)
     local inBackupNote = L["BuffPanel.Blessing.InBackup"]
     local items = {}
     local function AddItem(choice)
-        local item = CreateFrame("Button", nil, flyout)
+        local item = BR.CreateMenuItem(flyout) --[[@as ChoiceFlyoutItem]]
         item:SetHeight(FLYOUT_ITEM_H)
-        item.bg = item:CreateTexture(nil, "BACKGROUND")
-        item.bg:SetAllPoints()
-        item.bar = item:CreateTexture(nil, "BORDER")
-        item.bar:SetPoint("TOPLEFT")
-        item.bar:SetPoint("BOTTOMLEFT")
-        item.bar:SetWidth(2)
-        BR.SetThemeColorTexture(item.bar, itemColors.bar)
-        item.bar:Hide()
+        item.check:Hide()
         local textLeft = 6
         if choice then
             local iconHolder = CreateFrame("Frame", nil, item)
@@ -657,10 +658,8 @@ local function CreateChoiceFlyout(grid, isLearned, inMainNote)
             item.slash = AddNotLearnedSlash(iconHolder)
             textLeft = 28
         end
-        item.label = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        item.label:ClearAllPoints()
         item.label:SetPoint("LEFT", textLeft, 0)
-        item.label:SetJustifyH("LEFT")
-        item.label:SetWordWrap(false)
         item.label:SetText(
             choice and (BR.GetSpellName(choice.spellIDs[#choice.spellIDs]) or choice.key)
                 or L["BuffPanel.Blessing.Clear"]
@@ -670,16 +669,7 @@ local function CreateChoiceFlyout(grid, isLearned, inMainNote)
         item.note:SetJustifyH("RIGHT")
         item.choice = choice
         item.textLeft = textLeft
-        item:SetScript("OnEnter", function(self)
-            BR.PaintGradient(self.bg, "HORIZONTAL", itemColors.hoverLeft, itemColors.hoverRight)
-            self.bar:Show()
-            BR.SetThemeTextColor(self.label, itemColors.textHover)
-        end)
-        item:SetScript("OnLeave", function(self)
-            self.bg:SetColorTexture(0, 0, 0, 0)
-            self.bar:Hide()
-            BR.SetThemeTextColor(self.label, self.isCurrent and Theme.cell.check or itemColors.text)
-        end)
+        item.isCurrent = false
         item:SetScript("OnClick", function(self)
             local order = RowChoiceOrder(grid, flyout.rowKey)
             SetChoiceSlot(order, flyout.slot, self.choice and self.choice.key)
@@ -697,15 +687,11 @@ local function CreateChoiceFlyout(grid, isLearned, inMainNote)
     BR.SetThemeColorTexture(separator, Theme.cell.separator)
     local clearItem = AddItem(nil)
 
-    local wasMouseDown = false
-    flyout:SetScript("OnUpdate", function(self)
-        local isMouseDown = IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")
-        if isMouseDown and not wasMouseDown and not self:IsMouseOver() then
-            if not (self.anchor and self.anchor:IsMouseOver()) then
-                self:Close()
-            end
-        end
-        wasMouseDown = isMouseDown
+    BR.CloseOnOutsideClick(flyout, function()
+        local anchor = flyout.anchor
+        return flyout:IsMouseOver() or (anchor ~= nil and anchor:IsMouseOver())
+    end, function()
+        flyout:Close()
     end)
     BR.CloseOnEscape(flyout, function()
         flyout:Close()
@@ -734,10 +720,9 @@ local function CreateChoiceFlyout(grid, isLearned, inMainNote)
                 end
                 note = note or (not learned and L["BuffPanel.Blessing.NotLearnedShort"]) or nil
             end
-            BR.SetThemeTextColor(item.label, item.isCurrent and Theme.cell.check or itemColors.text)
+            item.idleColor = item.isCurrent and Theme.cell.check or itemColors.text
+            item:PaintIdle()
             item.note:SetText(note or "")
-            item.bg:SetColorTexture(0, 0, 0, 0)
-            item.bar:Hide()
             local noteW = note and item.note:GetStringWidth() + 12 or 0
             width = math.max(width, item.textLeft + item.label:GetStringWidth() + noteW + 10)
         end
@@ -765,7 +750,6 @@ local function CreateChoiceFlyout(grid, isLearned, inMainNote)
         self:ClearAllPoints()
         self:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
         self:SetFrameLevel(anchor:GetFrameLevel() + 50)
-        wasMouseDown = IsMouseButtonDown("LeftButton")
         BR.HideTooltip()
         self:Show()
     end
