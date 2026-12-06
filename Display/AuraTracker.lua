@@ -35,7 +35,6 @@ local min = math.min
 local floor = math.floor
 local format = string.format
 local ipairs = ipairs
-local pairs = pairs
 local pcall = pcall
 local UnitCanAssist = UnitCanAssist
 local InVehicle = UnitUsingVehicle or UnitInVehicle

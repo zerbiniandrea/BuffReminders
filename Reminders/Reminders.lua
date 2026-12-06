@@ -33,7 +33,6 @@ local BR = ns
 ---@field noClick boolean?                    -- The click casts nothing
 
 local tinsert = table.insert
-local tostring = tostring
 local GetTime = GetTime
 
 local TargetMemory = BR.TargetMemory
