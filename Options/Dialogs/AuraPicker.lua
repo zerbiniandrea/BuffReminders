@@ -108,13 +108,6 @@ local function PaintRow(row)
         SetTextColor(row.name, Theme.menuItem.textHover)
     else
         row.bg:SetColorTexture(0, 0, 0, 0)
-
-        row.bar = row:CreateTexture(nil, "BORDER")
-        row.bar:SetPoint("TOPLEFT")
-        row.bar:SetPoint("BOTTOMLEFT")
-        row.bar:SetWidth(2)
-        BR.SetThemeColorTexture(row.bar, Theme.menuItem.selected)
-        row.bar:Hide()
         SetTextColor(row.name, Theme.menuItem.text)
     end
     row.bar:SetShown(selected)
@@ -236,6 +229,13 @@ local function AcquireRow(index)
     row.bg = row:CreateTexture(nil, "BACKGROUND")
     row.bg:SetAllPoints()
     row.bg:SetColorTexture(0, 0, 0, 0)
+
+    row.bar = row:CreateTexture(nil, "BORDER")
+    row.bar:SetPoint("TOPLEFT")
+    row.bar:SetPoint("BOTTOMLEFT")
+    row.bar:SetWidth(2)
+    BR.SetThemeColorTexture(row.bar, Theme.menuItem.selected)
+    row.bar:Hide()
 
     row.icon = CreateBuffIcon(row, ICON_SIZE)
     row.icon:SetPoint("LEFT", 4, 0)
