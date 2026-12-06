@@ -264,7 +264,7 @@ local function AddBuffSearchTerms(terms, seen, buff)
         end
     end
     if buff.class then
-        AddSearchTerm(terms, seen, LOCALIZED_CLASS_NAMES_MALE[buff.class])
+        AddSearchTerm(terms, seen, BR.Classes.Name(buff.class))
     end
 end
 

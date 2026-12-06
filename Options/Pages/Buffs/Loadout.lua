@@ -70,7 +70,7 @@ local function FormatBinding(rule)
     if not binding then
         return nil
     end
-    local color = classToken and C_ClassColor and C_ClassColor.GetClassColor(classToken)
+    local color = classToken and BR.Classes.Color(classToken)
     if color then
         binding = color:WrapTextInColorCode(binding)
     end

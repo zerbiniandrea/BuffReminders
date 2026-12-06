@@ -90,8 +90,6 @@ read_globals = {
     "UnitName",
     "UnitClass",
     "GetRealmName",
-    "C_ClassColor",
-    "LOCALIZED_CLASS_NAMES_MALE",
     "GetSpecializationInfoByID",
     "GetLocale",
     "GetSpecializationInfoForClassID",

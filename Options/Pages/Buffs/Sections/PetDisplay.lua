@@ -227,7 +227,7 @@ local function BuildOverlays(ctx, layout)
 
     local previous
     for _, class in ipairs(PET_CLASSES) do
-        local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class.key]
+        local color = BR.Classes.Color(class.key)
         local text = color and color:WrapTextInColorCode(class.label) or class.label
         local holder = Components.Checkbox(classRow, {
             label = text,

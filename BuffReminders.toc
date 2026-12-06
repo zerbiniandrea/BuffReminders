@@ -76,6 +76,7 @@ Data\Forever\Features\Elixirs.lua
 Data\Forever\Buffs.lua
 Data\Forever\Externals.lua
 Context\GameContext.lua
+Context\Classes.lua
 Context\Icons.lua
 Data\BuffIndex.lua
 Data\Defaults.lua

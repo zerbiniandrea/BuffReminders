@@ -25,7 +25,7 @@ local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
 local IsSpellInSpellBook = C_SpellBook.IsSpellInSpellBook
 local IsSpellKnown = C_SpellBook.IsSpellKnown
 local GetSpecializationInfoByID = GetSpecializationInfoByID
-local LOCALIZED_CLASS_NAMES_MALE = LOCALIZED_CLASS_NAMES_MALE
+local ClassName = BR.Classes.Name
 local C_ClassTalents = C_ClassTalents
 local C_Traits = C_Traits
 local C_EquipmentSet = C_EquipmentSet
@@ -220,7 +220,7 @@ local function TalentBindingLabel(rule)
     if not specName then
         return nil
     end
-    local className = rule.class and LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[rule.class]
+    local className = rule.class and ClassName(rule.class)
     if className then
         return BR.L["Loadout.SpecClass"]:format(specName, className)
     end

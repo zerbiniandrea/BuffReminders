@@ -16,6 +16,7 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local CreateButton = BR.CreateButton
+local Classes = BR.Classes
 local Sounds = BR.Sounds
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
@@ -176,7 +177,7 @@ local GRID_INFO_ICON = 14
 
 -- Class-colored header above controls that apply to one class only.
 local function AddClassHeader(layout, classToken)
-    local color = C_ClassColor.GetClassColor(classToken)
+    local color = Classes.Color(classToken)
     local r, g, b = 1, 1, 1
     if color then
         r, g, b = color:GetRGB()
@@ -186,7 +187,7 @@ local function AddClassHeader(layout, classToken)
     head:SetSize(bodyW, 14)
     local name = head:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     name:SetPoint("LEFT")
-    name:SetText(LOCALIZED_CLASS_NAMES_MALE[classToken] or classToken)
+    name:SetText(Classes.Name(classToken))
     name:SetTextColor(r, g, b)
     local rule = head:CreateTexture(nil, "ARTWORK")
     rule:SetHeight(1)
@@ -1811,10 +1812,8 @@ for _, buff in ipairs(BR.BuffData.buffTables.raid) do
                 end
                 AddChoiceOrderGrid(layout, grid, {
                     ownerClass = buff.class,
-                    rowLabel = function(class)
-                        return LOCALIZED_CLASS_NAMES_MALE[class] or class
-                    end,
-                    rowColor = C_ClassColor.GetClassColor,
+                    rowLabel = Classes.Name,
+                    rowColor = Classes.Color,
                     selfOnly = IsSelfOnly,
                     hint = L["BuffPanel.PaladinBlessing.Hint"],
                     mainHeader = L["BuffPanel.Blessing.Give"],

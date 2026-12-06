@@ -17,6 +17,7 @@ local playerClass = BR.GameContext.PLAYER_CLASS
 local GetCategorySettings = BR.Helpers.GetCategorySettings
 local IsCategorySplit = BR.Helpers.IsCategorySplit
 local HandSlot = BR.HandSlot
+local ClassColor = BR.Classes.Color
 local GetCategorySetting = BR.Config.GetCategorySetting
 
 local ChatRequest = BR.ChatRequest
@@ -123,7 +124,7 @@ local nativeOwner
 ---@param above? boolean Place the tooltip above the anchor
 ---@param spellID? number Spell shown after the name
 local function ShowLastTargetTooltip(anchor, name, class, hint, lead, above, spellID)
-    local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+    local c = class and ClassColor(class)
     local spellName = spellID and BR.GetSpellName(spellID)
     if TARGET_TIP.native then
         local line = (lead and (lead .. " ") or "") .. (c and ("|c" .. c.colorStr) or "|cffffffff") .. name .. "|r"
@@ -818,7 +819,7 @@ local function ShowOverlayTooltip(overlay, frame)
                 if lastTargetTooltip then
                     lastTargetTooltip:Hide()
                 end
-                local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+                local c = class and ClassColor(class)
                 local text = hint and (name .. " |cff888888" .. hint .. "|r") or name
                 tooltip:AddLine(" ")
                 tooltip:AddLine(L["Tooltip.TargetLine"]:format(text), c and c.r or 1, c and c.g or 1, c and c.b or 1)
@@ -2133,8 +2134,8 @@ local function DrawDescriptionTooltip(owner, def, kind, id, name, addLines)
         GameTooltip:SetSpellByID(id)
         -- The provider line helps only when another class gives the buff.
         if def and def.class and def.class ~= playerClass then
-            local className = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[def.class]) or def.class
-            local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[def.class]
+            local className = BR.Classes.Name(def.class)
+            local c = ClassColor(def.class)
             GameTooltip:AddLine(
                 L["BuffTooltip.ProvidedBy"]:format(className),
                 c and c.r or 1,

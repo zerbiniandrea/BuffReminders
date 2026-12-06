@@ -120,8 +120,8 @@ local function BuildInline(parent, opts)
         local cx = x + (col - 1) * (colWidth + COLUMN_GAP)
         local cy = columnY[col]
 
-        local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[group.class]
-        local className = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[group.class]) or group.class
+        local color = BR.Classes.Color(group.class)
+        local className = BR.Classes.Name(group.class)
         local header = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         header:SetPoint("TOPLEFT", cx, cy)
         header:SetText(color and color:WrapTextInColorCode(className) or className)
