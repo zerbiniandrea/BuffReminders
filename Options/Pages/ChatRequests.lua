@@ -30,12 +30,6 @@ local GLYPH_GAP = 4
 local MAX_LETTERS = 120
 local DOT_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\dot.tga"
 
-local function RefreshChatActions()
-    for _, cat in ipairs(ChatRequest.Categories()) do
-        BR.SecureButtons.UpdateActionButtons(cat)
-    end
-end
-
 local function RequestsOn()
     return BR.profile.requestBuffInChat == true
 end
@@ -70,7 +64,6 @@ local function Build(content, scrollFrame)
         onChange = function(checked)
             CommitFocus()
             BR.Config.Set("requestBuffInChat", checked)
-            RefreshChatActions()
             Components.RefreshAll()
         end,
     })
@@ -113,7 +106,7 @@ local function Build(content, scrollFrame)
     local resetAll
 
     local function SavedMessage(row)
-        local custom = (BR.profile.chatRequestMessages or {})[row.key]
+        local custom = BR.profile.chatRequestMessages[row.key]
         -- Same text that ResolveMessage sends.
         custom = custom and custom:gsub("|", "")
         if custom and custom ~= "" and custom ~= row.default then
@@ -129,15 +122,8 @@ local function Build(content, scrollFrame)
     end
 
     local function Save(row, text)
-        if not BR.profile.chatRequestMessages then
-            BR.profile.chatRequestMessages = {}
-        end
-        local before = SavedMessage(row)
-        BR.profile.chatRequestMessages[row.key] = CleanMessage(text, row.default)
+        BR.Config.Set("chatRequestMessages." .. row.key, CleanMessage(text, row.default))
         local saved = SavedMessage(row)
-        if saved ~= before then
-            RefreshChatActions()
-        end
         row.input:SetValue(saved or row.default)
         PaintRow(row, saved ~= nil)
         resetAll:Refresh()
@@ -224,8 +210,7 @@ local function Build(content, scrollFrame)
     local headerRow = header:GetParent()
     resetAll = BR.CreateButton(headerRow, L["Options.ChatRequest.ResetAll"], function()
         CommitFocus()
-        BR.profile.chatRequestMessages = {}
-        RefreshChatActions()
+        BR.Config.Set("chatRequestMessages", {})
         Components.RefreshAll()
     end)
     resetAll:SetHeight(18)

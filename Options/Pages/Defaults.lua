@@ -508,7 +508,6 @@ local function Build(content)
         get = isClickable,
         onChange = function(checked)
             BR.Config.Set("defaults.clickable", checked)
-            BR.SecureButtons.UpdateAllActionButtons()
             Components.RefreshAll()
         end,
     })
@@ -523,7 +522,6 @@ local function Build(content)
         disabledReason = L["DisabledReason.ClickToCast"],
         onChange = function(checked)
             BR.Config.Set("defaults.clickableHighlight", checked)
-            BR.SecureButtons.UpdateAllActionButtons()
         end,
     })
     layout:Add(highlightHolder, nil, COMPONENT_GAP)

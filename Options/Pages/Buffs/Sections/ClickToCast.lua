@@ -54,7 +54,6 @@ local function Build(ctx, layout)
                 end
             end
             BR.Config.SetMulti(changes)
-            BR.SecureButtons.UpdateActionButtons(category)
             Components.RefreshAll()
         end,
     })
@@ -70,7 +69,6 @@ local function Build(ctx, layout)
         },
         onChange = function(checked)
             BR.Config.Set(prefix .. "clickable", checked)
-            BR.SecureButtons.UpdateActionButtons(category)
             Components.RefreshAll()
         end,
     })
@@ -95,7 +93,6 @@ local function Build(ctx, layout)
         },
         onChange = function(checked)
             BR.Config.Set(prefix .. "clickableHighlight", checked)
-            BR.SecureButtons.UpdateActionButtons(category)
         end,
     })
     layout:Add(highlightHolder, nil, COMPONENT_GAP)

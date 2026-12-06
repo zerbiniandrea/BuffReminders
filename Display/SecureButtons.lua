@@ -2302,6 +2302,26 @@ local function UpdateAllActionButtons()
     end
 end
 
+-- The registry maps a path to one refresh event, and some of these paths already have one.
+local CLICK_SETTING_KEYS = { clickable = true, clickableHighlight = true, useCustomInteraction = true }
+local CHAT_SETTING_ROOTS = { requestBuffInChat = true, chatRequestMessages = true }
+local rewirePending = false
+
+-- Deferred, so that one SetMulti rewires once, after every cache wipe of the write.
+BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
+    if rewirePending then
+        return
+    end
+    if not (CLICK_SETTING_KEYS[path:match("[^.]+$")] or CHAT_SETTING_ROOTS[path:match("^[^.]+")]) then
+        return
+    end
+    rewirePending = true
+    C_Timer.After(0, function()
+        rewirePending = false
+        UpdateAllActionButtons()
+    end)
+end)
+
 local function RefreshOverlaySpells()
     if InCombatLockdown() or BR.Display.IsTestMode() then
         return
@@ -2321,7 +2341,6 @@ end
 
 BR.SecureButtons = {
     UpdateActionButtons = UpdateActionButtons,
-    UpdateAllActionButtons = UpdateAllActionButtons,
     ShowDescriptionTooltip = ShowDescriptionTooltip,
     UnregisterSecureHost = UnregisterSecureHost,
     RefreshOverlaySpells = RefreshOverlaySpells,

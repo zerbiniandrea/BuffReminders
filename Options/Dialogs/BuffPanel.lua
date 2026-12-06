@@ -497,8 +497,6 @@ local function WriteChoiceRows(grid, orderFor)
         map[rowKey] = slots
     end
     BR.Config.Set("defaults." .. grid.setting, map)
-    -- A chat request macro can name a choice of the class list. Only a rebuild rewrites the macro.
-    BR.SecureButtons.UpdateActionButtons("raid")
 end
 
 ---Write one row list and keep the others.
