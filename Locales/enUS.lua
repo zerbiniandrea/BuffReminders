@@ -959,6 +959,9 @@ english["ConsumableItems.Note"] = "The addon never suggests, uses or counts an u
 english["ConsumableItems.NoMatch"] = "No item matches the search."
 english["BuffPanel.Show"] = "Show"
 english["BuffPanel.MageFoodContent"] = "Where"
+english["BuffPanel.FoodMacro"] = "Macro"
+english["BuffPanel.FoodMacro.Hint"] =
+    "Runs before a click eats the food, for example /cast Shadowmeld. Separate lines with \\n."
 english["BuffPanel.MageFoodContent.All"] = "All instances"
 english["BuffPanel.MageFoodContent.Dungeon"] = "Dungeons only"
 english["BuffPanel.MageFoodContent.Raid"] = "Raids only"

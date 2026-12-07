@@ -250,6 +250,7 @@ BR.defaults = {
         preferReusableRunes = false,
         ignoredConsumableItems = {},
         placeAtPlayer = true,
+        foodMacroPrefix = "",
         petDisplayMode = "sub_icons",
         petLabels = true,
         petLabelSize = 11,

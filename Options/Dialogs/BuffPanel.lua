@@ -195,6 +195,14 @@ local function AddClassHeader(layout, classToken)
     layout:Add(head, 14, COMPONENT_GAP)
 end
 
+local function AddDrawerHint(layout, text)
+    local hint = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetWidth(bodyW)
+    hint:SetJustifyH("LEFT")
+    hint:SetText(text)
+    layout:AddText(hint, math.max(12, math.ceil(hint:GetStringHeight())), GRID_GAP + 2)
+end
+
 ---@class ContentGridChoice
 ---@field key string Saved-variable key in the grid rows
 ---@field label string
@@ -212,11 +220,7 @@ end
 local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
     rows = rows or GRID_ROWS
     local IsContentChoiceAllowed = BR.Visibility.IsContentChoiceAllowed
-    local hint = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetWidth(bodyW)
-    hint:SetJustifyH("LEFT")
-    hint:SetText(hintText)
-    layout:AddText(hint, math.max(12, math.ceil(hint:GetStringHeight())), GRID_GAP + 2)
+    AddDrawerHint(layout, hintText)
 
     local rowLabels = {}
     for i, row in ipairs(rows) do
@@ -776,11 +780,7 @@ end
 ---@param spec ChoiceOrderSpec
 local function AddChoiceOrderGrid(layout, grid, spec)
     local ownerClass = spec.ownerClass
-    local hint = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetWidth(bodyW)
-    hint:SetJustifyH("LEFT")
-    hint:SetText(spec.hint)
-    layout:AddText(hint, math.max(12, math.ceil(hint:GetStringHeight())), GRID_GAP + 2)
+    AddDrawerHint(layout, spec.hint)
 
     -- The spellbook of another class tells nothing, so there every choice reads as learned.
     local _, playerClass = UnitClass("player")
@@ -1455,7 +1455,24 @@ local SPECIAL_SECTIONS = {
     },
 
     food = {
-        build = AddPlaceAtPlayerCheckbox,
+        build = function(layout)
+            AddPlaceAtPlayerCheckbox(layout)
+            AddDrawerHint(layout, L["BuffPanel.FoodMacro.Hint"])
+            local macro = Components.TextInput(body, {
+                label = L["BuffPanel.FoodMacro"],
+                labelWidth = DRAWER_LABEL_W,
+                width = DRAWER_FIELD_W,
+                get = function()
+                    return BR.Config.Get("defaults.foodMacroPrefix")
+                end,
+                onChange = function(text)
+                    BR.Config.Set("defaults.foodMacroPrefix", strtrim(text or ""))
+                end,
+            })
+            macro.editBox:SetMaxLetters(200)
+            tinsert(bodyHolders, macro)
+            layout:Add(macro, 26, COMPONENT_GAP)
+        end,
     },
 
     flask = {
