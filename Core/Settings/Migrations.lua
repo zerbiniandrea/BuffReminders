@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 83
+BR.Migrations.DB_VERSION = 84
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -876,6 +876,17 @@ function BR.Migrations.RunProfile(profile, isImport)
             local profileDefaults = TableAt(profile, "defaults")
             if profileDefaults and profileDefaults.petDisplayMode == "generic" then
                 profileDefaults.petDisplayMode = nil
+            end
+        end,
+        -- [84] Might becomes the last blessing of four class lists by default. A list that the
+        -- profile saved keeps its empty last slot, which AceDB would now fill with Might.
+        [84] = function()
+            local lists = TableAt(TableAt(profile, "defaults"), "paladinBlessingsByClass")
+            for _, class in ipairs({ "HUNTER", "DRUID", "SHAMAN", "PALADIN" }) do
+                local order = TableAt(lists, class)
+                if order and order[3] == nil then
+                    order[3] = false
+                end
             end
         end,
     }

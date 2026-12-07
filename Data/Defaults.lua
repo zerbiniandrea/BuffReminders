@@ -304,13 +304,13 @@ BR.defaults = {
             forever = {
                 WARRIOR = { "might", "kings", false },
                 ROGUE = { "might", "kings", false },
-                HUNTER = { "kings", "wisdom", false },
+                HUNTER = { "kings", "wisdom", "might" },
                 MAGE = { "wisdom", "kings", false },
                 WARLOCK = { "wisdom", "kings", false },
                 PRIEST = { "wisdom", "kings", false },
-                DRUID = { "wisdom", "kings", false },
-                SHAMAN = { "wisdom", "kings", false },
-                PALADIN = { "wisdom", "kings", false },
+                DRUID = { "wisdom", "kings", "might" },
+                SHAMAN = { "wisdom", "kings", "might" },
+                PALADIN = { "wisdom", "kings", "might" },
             },
         }),
         -- WoW Forever: "self" checks and blesses only the player.
