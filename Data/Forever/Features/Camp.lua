@@ -23,11 +23,14 @@ local CAMP = {
     -- Best tier first. Each kit needs a Cooking rank, and all kits share one cooldown.
     kits = { 279974, 279961, 279981 }, -- Expert, Journeyman, Basic Campfire Kit
 }
+---@class CampBlock
+---@field buff RankedBuff The class buff that does not stack with the feature buff
+---@field auraID number The feature buff, from the "mutually exclusive" spell tooltip
+---@field points number Base points of the first effect of the feature buff
+
 ---@class CampFeature
 ---@field itemIDs number[] Highest tier first. A higher tier also gives the buff of its tier 1 feature
----@field auraID? number The feature buff, from the "mutually exclusive" spell tooltip
----@field conflict? RankedBuff The class buff that does not stack with the feature buff
----@field points? number Base points of the first effect of the feature buff. Required with conflict
+---@field blocks? CampBlock
 ---@field conflictAuras? number[] Aura IDs of a totem or aura that does not stack with the feature buff
 
 -- The placeable features that give a buff to players who sit nearby. A feature needs
@@ -35,29 +38,30 @@ local CAMP = {
 ---@type CampFeature[]
 local CAMP_FEATURES = {
     -- Alchemy Laboratory, Fermenter, Mana Well
-    { itemIDs = { 279990, 279970, 279956 }, auraID = 1230587, points = 29, conflict = BLESSING_BY_KEY.wisdom },
+    { itemIDs = { 279990, 279970, 279956 }, blocks = { buff = BLESSING_BY_KEY.wisdom, auraID = 1230587, points = 29 } },
     -- Master Forge, Anvil, Sharpening Wheel. Strength of Earth Totem ranks 5 to 1
     { itemIDs = { 279955, 279988, 279944 }, conflictAuras = { 25362, 10441, 8163, 8162, 8076 } },
     -- Arcane Forge, Arcane Salvager, Enchanted Lute
-    { itemIDs = { 279987, 279985, 279976 }, auraID = 1230653, points = 308, conflict = MARK_OF_THE_WILD },
+    { itemIDs = { 279987, 279985, 279976 }, blocks = { buff = MARK_OF_THE_WILD, auraID = 1230653, points = 308 } },
     -- Plague Doctor's Laboratory, Toxin Study, First Aid Kit
-    { itemIDs = { 279951, 279940, 279968 }, auraID = 1230124, points = 56, conflict = POWER_WORD_FORTITUDE },
+    { itemIDs = { 279951, 279940, 279968 }, blocks = { buff = POWER_WORD_FORTITUDE, auraID = 1230124, points = 56 } },
     -- Fishing Hut, Fishing Rack, Fish Bowl
-    { itemIDs = { 279966, 279965, 279967 }, auraID = 1230098, points = 8, conflict = BLESSING_BY_KEY.kings },
+    { itemIDs = { 279966, 279965, 279967 }, blocks = { buff = BLESSING_BY_KEY.kings, auraID = 1230098, points = 8 } },
     -- Seed Hybridizer, Greenhouse, Incense Candle
-    { itemIDs = { 279947, 279964, 279962 }, auraID = 1229513, points = 25, conflict = ARCANE_INTELLECT },
+    { itemIDs = { 279947, 279964, 279962 }, blocks = { buff = ARCANE_INTELLECT, auraID = 1229513, points = 25 } },
     -- Molten Foundry, Rock Garden, Lodestone
-    { itemIDs = { 279952, 279948, 279960 }, auraID = 1230164, points = 90, conflict = BLESSING_BY_KEY.might },
+    { itemIDs = { 279952, 279948, 279960 }, blocks = { buff = BLESSING_BY_KEY.might, auraID = 1230164, points = 90 } },
     -- Field Guide, Camp Chair. Moonkin Aura
     { itemIDs = { 279969, 279979 }, conflictAuras = { 24907 } },
     -- Loom, Spinning Wheel, Faction Banner (Horde, Alliance)
-    { itemIDs = { 279959, 279943, 279972, 279973 }, auraID = 1229718, points = 32, conflict = DIVINE_SPIRIT },
+    { itemIDs = { 279959, 279943, 279972, 279973 }, blocks = { buff = DIVINE_SPIRIT, auraID = 1229718, points = 32 } },
     -- Sewing Machine, Tanning Rack, Camp Tent
     { itemIDs = { 279945, 279941, 279978 } },
 }
 for _, feature in ipairs(CAMP_FEATURES) do
-    if feature.conflict and feature.auraID and feature.points then
-        Lib.AddBlocker(feature.conflict, feature.auraID, feature.points)
+    local blocks = feature.blocks
+    if blocks then
+        Lib.AddBlocker(blocks.buff, blocks.auraID, blocks.points)
     end
 end
 
@@ -170,7 +174,8 @@ local function CampFeatureChoices()
     local GetItemCount = BR.GameContext.Items.Count
     local covered = 0
     for _, feature in ipairs(CAMP_FEATURES) do
-        local conflictIDs = feature.conflict and feature.conflict.auraIDs or feature.conflictAuras
+        local blocks = feature.blocks
+        local conflictIDs = blocks and blocks.buff.auraIDs or feature.conflictAuras
         local last = conflictIDs ~= nil and (BR.Auras.Has("player", conflictIDs))
         for _, itemID in ipairs(feature.itemIDs) do
             if GetItemCount(itemID) > 0 then

@@ -18,6 +18,15 @@ local SHADOW_PROTECTION = Lib.SHADOW_PROTECTION
 local Define = BR.BuffCatalog.Define
 ---@type { auras: number[], stackSlots: table<number, ConsumableStackSlot[]> }
 local ELIXIR = { auras = {}, stackSlots = {} }
+-- The stack slots of each class buff. The Mark of the Wild bonus to all stats is left out, so that a druid does not
+-- block every elixir.
+---@type { [1]: RankedBuff, [2]: ConsumableStackSlot[] }[]
+local CLASS_BUFF_SLOTS = {
+    { ARCANE_INTELLECT, { "intellect" } },
+    { POWER_WORD_FORTITUDE, { "stamina" } },
+    { DIVINE_SPIRIT, { "spirit" } },
+    { MARK_OF_THE_WILD, { "armor", "resistance" } },
+}
 do
     local ALL_SCHOOLS = { "arcaneDamage", "fireDamage", "frostDamage", "natureDamage", "shadowDamage", "holyDamage" }
     -- Aura spell ID, the stack slots that the elixir takes, and the base points of the stat effect of an elixir
@@ -86,7 +95,12 @@ do
         { 27652, { "resistance" } }, -- Bloodkelp Elixir of Resistance
     }
     ---@type table<ConsumableStackSlot, RankedBuff>
-    local CLASS_BUFF_OF_SLOT = { intellect = ARCANE_INTELLECT, spirit = DIVINE_SPIRIT }
+    local CLASS_BUFF_OF_SLOT = {}
+    for _, entry in ipairs(CLASS_BUFF_SLOTS) do
+        for _, slot in ipairs(entry[2]) do
+            CLASS_BUFF_OF_SLOT[slot] = entry[1]
+        end
+    end
     for _, elixir in ipairs(ELIXIRS) do
         ELIXIR.auras[#ELIXIR.auras + 1] = elixir[1]
         ELIXIR.stackSlots[elixir[1]] = elixir[2]
@@ -96,15 +110,9 @@ do
     end
 end
 
--- A class buff, a scroll or a camp aura takes the slot of its stat, so it blocks an elixir of that stat. The
--- Mark of the Wild bonus to all stats is left out, so that a druid does not block every elixir.
+-- A class buff, a scroll or a camp aura takes the slot of its stat, so it blocks an elixir of that stat.
 -- A feature that adds to the blockers at load must load before this file.
-for _, entry in ipairs({
-    { ARCANE_INTELLECT, { "intellect" } },
-    { POWER_WORD_FORTITUDE, { "stamina" } },
-    { DIVINE_SPIRIT, { "spirit" } },
-    { MARK_OF_THE_WILD, { "armor", "resistance" } },
-}) do
+for _, entry in ipairs(CLASS_BUFF_SLOTS) do
     entry[1].blockerAuras(function(id)
         ELIXIR.stackSlots[id] = ELIXIR.stackSlots[id] or entry[2]
     end)

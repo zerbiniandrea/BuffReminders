@@ -14,12 +14,14 @@ local ARCANE_INTELLECT = Lib.ARCANE_INTELLECT
 local POWER_WORD_FORTITUDE = Lib.POWER_WORD_FORTITUDE
 local DIVINE_SPIRIT = Lib.DIVINE_SPIRIT
 local Define = BR.BuffCatalog.Define
+---@class ScrollBlock
+---@field buff RankedBuff The class buff that replaces the scroll aura, and that a scroll at least as strong blocks
+---@field points number[] Base points of the stat effect of each rank
+
 ---@class ScrollStat
 ---@field items number[] Highest rank first
 ---@field auras number[] The aura of each rank
----@field conflict? RankedBuff The class buff that replaces the scroll aura, and that a scroll at least as strong
----blocks
----@field points? number[] Base points of the stat effect of each rank, for a stat with a conflict
+---@field blocks? ScrollBlock
 ---@field beneficiaries? string Key in BR.BuffBeneficiaries. Absent: every class benefits
 
 local PickScroll
@@ -43,29 +45,26 @@ do
         { -- Stamina
             items = { 10307, 4422, 1711, 1180 },
             auras = { 12178, 8101, 8100, 8099 },
-            conflict = POWER_WORD_FORTITUDE,
-            points = { 16, 12, 8, 4 },
+            blocks = { buff = POWER_WORD_FORTITUDE, points = { 16, 12, 8, 4 } },
         },
         { -- Intellect
             items = { 10308, 4419, 2290, 955 },
             auras = { 12176, 8098, 8097, 8096 },
-            conflict = ARCANE_INTELLECT,
-            points = { 16, 12, 8, 4 },
+            blocks = { buff = ARCANE_INTELLECT, points = { 16, 12, 8, 4 } },
             beneficiaries = "intellect",
         },
         { -- Spirit
             items = { 10306, 4424, 1712, 1181 },
             auras = { 12177, 8114, 8113, 8112 },
-            conflict = DIVINE_SPIRIT,
-            points = { 15, 11, 7, 3 },
+            blocks = { buff = DIVINE_SPIRIT, points = { 15, 11, 7, 3 } },
             beneficiaries = "spirit",
         },
     }
     for _, stat in ipairs(SCROLLS) do
-        local conflict, points = stat.conflict, stat.points
-        if conflict and points then
+        local blocks = stat.blocks
+        if blocks then
             for i, auraID in ipairs(stat.auras) do
-                Lib.AddBlocker(conflict, auraID, points[i])
+                Lib.AddBlocker(blocks.buff, auraID, blocks.points[i])
             end
         end
     end
@@ -79,10 +78,10 @@ do
             if not classes or classes[BR.GameContext.PLAYER_CLASS] then
                 for _, itemID in ipairs(stat.items) do
                     if getCount(itemID) > 0 and C_Item.IsUsableItem(itemID) then
-                        local conflict = stat.conflict
+                        local blocks = stat.blocks
                         if
                             not BR.Auras.Has("player", stat.auras)
-                            and not (conflict and BR.Auras.Has("player", conflict.auraIDs))
+                            and not (blocks and BR.Auras.Has("player", blocks.buff.auraIDs))
                         then
                             return itemID
                         end
