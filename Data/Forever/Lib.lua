@@ -30,11 +30,11 @@ local SYMBOL_OF_KINGS = 21177
 ---@field key string
 ---@field ranks number[][] Single-target ranks, highest first: spell ID, SpellLevel, base points of the first effect
 ---@field groupCast? RankedGroupCast[] Highest rank first
----@field blockers? number[][] Scroll auras: aura ID, base points of the first effect. Each camp feature adds the
----aura of its buff
+---@field blockers? number[][] Scroll auras: aura ID, base points of the first effect. Each camp feature and
+---single-stat elixir adds its aura
 
 ---@class RankedBuff : StanceChoice, RankSpec
----@field blockers number[][] The auras exclude each other, so the first one found decides
+---@field blockers number[][]
 ---@field renewBlocked fun(unit: string): boolean
 ---@field blockerAuras fun(add: SpellSink)
 
@@ -65,9 +65,13 @@ local function RankBlockers(buff)
         return RANK_POINTS[castID or buff.spellIDs[1]] or 0
     end
     return function(unit)
+        local castPoints
         for _, blocker in ipairs(buff.blockers) do
             if BR.Auras.Has(unit, blocker[1]) then
-                return blocker[2] >= CastPoints(unit)
+                castPoints = castPoints or CastPoints(unit)
+                if blocker[2] >= castPoints then
+                    return true
+                end
             end
         end
         return false

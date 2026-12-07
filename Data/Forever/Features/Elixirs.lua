@@ -20,8 +20,9 @@ local Define = BR.BuffCatalog.Define
 local ELIXIR = { auras = {}, stackSlots = {} }
 do
     local ALL_SCHOOLS = { "arcaneDamage", "fireDamage", "frostDamage", "natureDamage", "shadowDamage", "holyDamage" }
-    -- Aura spell ID and the stack slots that the elixir takes.
-    ---@type { [1]: number, [2]: ConsumableStackSlot[] }[]
+    -- Aura spell ID, the stack slots that the elixir takes, and the base points of the stat effect of an elixir
+    -- that blocks a class buff.
+    ---@type { [1]: number, [2]: ConsumableStackSlot[], [3]?: number }[]
     local ELIXIRS = {
         { 24361, { "healthRegen" } }, -- Major Troll's Blood Elixir
         { 17539, ALL_SCHOOLS }, -- Greater Arcane Elixir
@@ -36,7 +37,7 @@ do
         { 1250941, { "spirit", "crit" } }, -- Elixir of Sages
         { 1250948, { "manaRegen" } }, -- Greater Mageblood Elixir
         { 1250972, { "natureDamage" } }, -- Elixir of Nature Power
-        { 1250979, { "spirit" } }, -- Elixir of Greater Spirit
+        { 1250979, { "spirit" }, 18 }, -- Elixir of Greater Spirit
         { 1250981, { "spirit", "crit" } }, -- Elixir of the Whale
         { 1250985, { "strength", "agility" } }, -- Elixir of Ferocity
         { 1250986, { "strength", "crit" } }, -- Elixir of the Grizzly
@@ -47,12 +48,12 @@ do
         { 11334, { "agility" } }, -- Elixir of Greater Agility
         { 11405, { "strength" } }, -- Elixir of Greater Strength
         { 11390, ALL_SCHOOLS }, -- Arcane Elixir
-        { 11396, { "intellect" } }, -- Elixir of Greater Intellect
+        { 11396, { "intellect" }, 25 }, -- Elixir of Greater Intellect
         { 1250925, { "healing" } }, -- Cleric's Elixir
         { 1250928, { "maxHealth" } }, -- Elixir of Fortitude
-        { 1250978, { "spirit" } }, -- Elixir of Spirit
+        { 1250978, { "spirit" }, 10 }, -- Elixir of Spirit
         { 1250984, { "strength" } }, -- Elixir of Strength
-        { 1250989, { "intellect" } }, -- Elixir of Intellect
+        { 1250989, { "intellect" }, 10 }, -- Elixir of Intellect
         { 17535, { "intellect", "spirit" } }, -- Elixir of the Sages
         { 11349, { "armor" } }, -- Elixir of Defense
         { 21920, { "frostDamage" } }, -- Elixir of Frost Power
@@ -68,9 +69,9 @@ do
         { 1250924, { "healing" } }, -- Lesser Cleric's Elixir
         { 1250944, { "manaRegen" } }, -- Lesser Mageblood Elixir
         { 1250971, ALL_SCHOOLS }, -- Lesser Arcane Elixir
-        { 1250976, { "spirit" } }, -- Elixir of Lesser Spirit
-        { 1250988, { "intellect" } }, -- Elixir of Lesser Intellect
-        { 3166, { "intellect" } }, -- Elixir of Wisdom
+        { 1250976, { "spirit" }, 6 }, -- Elixir of Lesser Spirit
+        { 1250988, { "intellect" }, 6 }, -- Elixir of Lesser Intellect
+        { 3166, { "intellect" }, 3 }, -- Elixir of Wisdom
         { 2374, { "agility" } }, -- Elixir of Minor Agility
         { 2378, { "maxHealth" } }, -- Elixir of Minor Fortitude
         { 3219, { "healthRegen" } }, -- Minor Troll's Blood Elixir
@@ -80,13 +81,19 @@ do
         { 1245249, { "physicalDamage" } }, -- Elixir of Minor Force
         { 1250922, { "healing" } }, -- Minor Cleric's Elixir
         { 1250942, { "manaRegen" } }, -- Minor Mageblood Elixir
-        { 1250974, { "spirit" } }, -- Elixir of Minor Spirit
+        { 1250974, { "spirit" }, 3 }, -- Elixir of Minor Spirit
         { 27653, { "dodge" } }, -- Bloodkelp Elixir of Dodging
         { 27652, { "resistance" } }, -- Bloodkelp Elixir of Resistance
     }
+    ---@type table<ConsumableStackSlot, RankedBuff>
+    local CLASS_BUFF_OF_SLOT = { intellect = ARCANE_INTELLECT, spirit = DIVINE_SPIRIT }
     for _, elixir in ipairs(ELIXIRS) do
         ELIXIR.auras[#ELIXIR.auras + 1] = elixir[1]
         ELIXIR.stackSlots[elixir[1]] = elixir[2]
+        if elixir[3] then
+            local blockers = CLASS_BUFF_OF_SLOT[elixir[2][1]].blockers
+            blockers[#blockers + 1] = { elixir[1], elixir[3] }
+        end
     end
 end
 
@@ -100,7 +107,7 @@ for _, entry in ipairs({
     { MARK_OF_THE_WILD, { "armor", "resistance" } },
 }) do
     entry[1].blockerAuras(function(id)
-        ELIXIR.stackSlots[id] = entry[2]
+        ELIXIR.stackSlots[id] = ELIXIR.stackSlots[id] or entry[2]
     end)
 end
 for _, id in ipairs(SHADOW_PROTECTION) do
