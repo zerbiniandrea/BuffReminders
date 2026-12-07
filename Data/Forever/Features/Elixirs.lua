@@ -91,15 +91,14 @@ do
         ELIXIR.auras[#ELIXIR.auras + 1] = elixir[1]
         ELIXIR.stackSlots[elixir[1]] = elixir[2]
         if elixir[3] then
-            local blockers = CLASS_BUFF_OF_SLOT[elixir[2][1]].blockers
-            blockers[#blockers + 1] = { elixir[1], elixir[3] }
+            Lib.AddBlocker(CLASS_BUFF_OF_SLOT[elixir[2][1]], elixir[1], elixir[3])
         end
     end
 end
 
 -- A class buff, a scroll or a camp aura takes the slot of its stat, so it blocks an elixir of that stat. The
 -- Mark of the Wild bonus to all stats is left out, so that a druid does not block every elixir.
--- The camp feature adds its auras to the blockers at load, so the TOC loads it before this file.
+-- A feature that adds to the blockers at load must load before this file.
 for _, entry in ipairs({
     { ARCANE_INTELLECT, { "intellect" } },
     { POWER_WORD_FORTITUDE, { "stamina" } },

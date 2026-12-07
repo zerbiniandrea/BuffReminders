@@ -30,11 +30,9 @@ local SYMBOL_OF_KINGS = 21177
 ---@field key string
 ---@field ranks number[][] Single-target ranks, highest first: spell ID, SpellLevel, base points of the first effect
 ---@field groupCast? RankedGroupCast[] Highest rank first
----@field blockers? number[][] Scroll auras: aura ID, base points of the first effect. Each camp feature and
----single-stat elixir adds its aura
 
 ---@class RankedBuff : StanceChoice, RankSpec
----@field blockers number[][]
+---@field blockers number[][] Auras of the same stat from other features: aura ID, base points of the stat effect
 ---@field renewBlocked fun(unit: string): boolean
 ---@field blockerAuras fun(add: SpellSink)
 
@@ -105,9 +103,9 @@ local function Ranked(spec)
     end
     spec.spellIDs = spellIDs
     spec.auraIDs = auraIDs
-    spec.blockers = spec.blockers or {}
+    spec.blockers = {}
     spec.castBlocked, spec.renewBlocked = RankBlockers(spec)
-    -- Reads the blockers at call time, because a camp feature can add one after this call.
+    -- Reads the blockers at call time, because a feature adds to them after this call.
     spec.blockerAuras = function(add)
         for _, blocker in ipairs(spec.blockers) do
             add(blocker[1])
@@ -119,12 +117,20 @@ local function Ranked(spec)
     return spec
 end
 
+---The aura then blocks a cast of the buff with at most its points. Call it at load, before a file that reads
+---blockerAuras at load.
+---@param buff RankedBuff
+---@param auraID number
+---@param points number Base points of the stat effect
+local function AddBlocker(buff, auraID, points)
+    buff.blockers[#buff.blockers + 1] = { auraID, points }
+end
+
 -- Single-target rank data from the SpellLevels and SpellEffect DB2 tables.
 local ARCANE_INTELLECT = Ranked({
     key = "intellect",
     ranks = { { 10157, 56, 31 }, { 10156, 42, 22 }, { 1461, 28, 15 }, { 1460, 14, 7 }, { 1459, 1, 2 } },
     groupCast = { { spellID = 23028, reagent = 17020, points = 31 } },
-    blockers = { { 12176, 16 }, { 8098, 12 }, { 8097, 8 }, { 8096, 4 } }, -- Scroll of Intellect IV to I
 })
 local MARK_OF_THE_WILD = Ranked({
     key = "versatility",
@@ -156,14 +162,12 @@ local POWER_WORD_FORTITUDE = Ranked({
         { spellID = 21564, reagent = 17029, points = 70 },
         { spellID = 21562, reagent = 17028, points = 56 },
     },
-    blockers = { { 12178, 16 }, { 8101, 12 }, { 8100, 8 }, { 8099, 4 } }, -- Scroll of Stamina IV to I
 })
 local SHADOW_PROTECTION = { 10958, 10957, 976, 27683 }
 local DIVINE_SPIRIT = Ranked({
     key = "spirit",
     ranks = { { 27841, 60, 40 }, { 14819, 50, 33 }, { 14818, 40, 23 }, { 14752, 30, 17 } },
     groupCast = { { spellID = 27681, reagent = 17029, points = 40 } },
-    blockers = { { 12177, 15 }, { 8114, 11 }, { 8113, 7 }, { 8112, 3 } }, -- Scroll of Spirit IV to I
 })
 
 -- A player keeps one blessing from each paladin, and the same blessing from two
@@ -234,4 +238,5 @@ BR.ForeverLib = {
     SINGLE_TARGET_RANKS = SINGLE_TARGET_RANKS,
     DEMONIC_SACRIFICE = DEMONIC_SACRIFICE,
     CastHighestKnownMacro = CastHighestKnownMacro,
+    AddBlocker = AddBlocker,
 }

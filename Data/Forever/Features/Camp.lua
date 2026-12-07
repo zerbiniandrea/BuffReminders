@@ -57,8 +57,7 @@ local CAMP_FEATURES = {
 }
 for _, feature in ipairs(CAMP_FEATURES) do
     if feature.conflict and feature.auraID and feature.points then
-        local blockers = feature.conflict.blockers
-        blockers[#blockers + 1] = { feature.auraID, feature.points }
+        Lib.AddBlocker(feature.conflict, feature.auraID, feature.points)
     end
 end
 
