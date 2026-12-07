@@ -141,6 +141,7 @@ Display\SecureButtons.lua
 Display\AuraTracker.lua
 Display\AuraSounds.lua
 Display\Debug.lua
+Core\CastDebug.lua
 Core\Bootstrap.lua
 Core\Commands.lua
 Options\Context.lua

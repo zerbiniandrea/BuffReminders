@@ -88,6 +88,8 @@ read_globals = {
     "GetNumSpecializations",
     "GetUnitName",
     "UnitName",
+    "Ambiguate",
+    "SPELL_FAILED_AURA_BOUNCED",
     "UnitClass",
     "GetRealmName",
     "GetSpecializationInfoByID",

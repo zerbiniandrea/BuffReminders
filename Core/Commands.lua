@@ -58,6 +58,9 @@ local SLASH_COMMANDS = {
     spelldebug = function()
         BR.Display.ShowSpellDebug()
     end,
+    debug = function()
+        BR.CastDebug.Toggle()
+    end,
     auras = function(msg)
         BR.Options.Dialogs.AuraPicker.Show(SlashArg(msg))
     end,
