@@ -822,6 +822,7 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoPet"],
             icons = { textures = { 132161 } }, -- Call Pet
             requiresSpellID = 883,
+            excludeSpellIDs = 415370, -- Lone Wolf lowers damage while a pet is out
             groupId = "pets",
             customCheck = function()
                 return not UnitExists("pet") or UnitIsDead("pet") or nil
