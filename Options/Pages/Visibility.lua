@@ -23,21 +23,17 @@ local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local COL_PADDING = BR.Options.Constants.COL_PADDING
 local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 
--- One declarative row per HideWhen toggle. `default` is the value the getter
--- returns when the key is unset. Some keys default on and some default off, so
--- each row carries its own value. `shown = false` leaves out a row that cannot
+-- One declarative row per HideWhen toggle. `shown = false` leaves out a row that cannot
 -- apply on this client.
 local HIDE_WHEN_ROWS = {
     {
         key = "showOnlyInGroup",
-        default = true,
         labelKey = "Options.HideWhen.Alone",
         tooltipTitle = "Options.HideWhen.Alone.Title",
         tooltipDesc = "Options.HideWhen.Alone.Desc",
     },
     {
         key = "hideInCombat",
-        default = false,
         labelKey = "Options.HideWhen.Combat",
         extraOnChange = function()
             Components.RefreshAll()
@@ -45,7 +41,6 @@ local HIDE_WHEN_ROWS = {
     },
     {
         key = "hideExpiringInCombat",
-        default = true,
         labelKey = "Options.HideWhen.Expiring",
         tooltipTitle = "Options.HideWhen.Expiring.Title",
         tooltipDesc = BR.ByClient({
@@ -59,21 +54,24 @@ local HIDE_WHEN_ROWS = {
     },
     {
         key = "hideWhileMounted",
-        default = false,
         labelKey = "Options.HideWhen.Mounted",
         tooltipTitle = "Options.HideWhen.Mounted.Title",
         tooltipDesc = "Options.HideWhen.Mounted.Desc",
     },
     {
+        key = "hideOnTaxi",
+        labelKey = "Options.HideWhen.Taxi",
+        tooltipTitle = "Options.HideWhen.Taxi.Title",
+        tooltipDesc = "Options.HideWhen.Taxi.Desc",
+    },
+    {
         key = "hideAllInVehicle",
-        default = false,
         labelKey = "Options.HideWhen.Vehicle",
         tooltipTitle = "Options.HideWhen.Vehicle.Title",
         tooltipDesc = "Options.HideWhen.Vehicle.Desc",
     },
     {
         key = "hideWhileResting",
-        default = false,
         labelKey = "Options.HideWhen.Resting",
         tooltipTitle = "Options.HideWhen.Resting.Title",
         tooltipDesc = "Options.HideWhen.Resting.Desc",
@@ -81,14 +79,12 @@ local HIDE_WHEN_ROWS = {
     {
         key = "hideInLegacyInstances",
         shown = BR.BuffData.instanceContent.legacyLoot,
-        default = false,
         labelKey = "Options.HideWhen.Legacy",
         tooltipTitle = "Options.HideWhen.Legacy.Title",
         tooltipDesc = "Options.HideWhen.Legacy.Desc",
     },
     {
         key = "hideWhileLeveling",
-        default = false,
         labelKey = "Options.HideWhen.Leveling",
         tooltipTitle = "Options.HideWhen.Leveling.Title",
         tooltipDesc = "Options.HideWhen.Leveling.Desc",
@@ -113,7 +109,7 @@ local function BuildHideWhenSection(content, layout)
 
             local cfg = {
                 label = L[row.labelKey],
-                get = MakeProfileGetter(row.key, row.default),
+                get = MakeProfileGetter(row.key),
                 onChange = onChange,
                 enabled = row.enabled,
                 disabledReason = row.disabledReason and L[row.disabledReason] or nil,

@@ -385,6 +385,7 @@ local RootSettings = {
     showOnlyInGroup = "VisibilityRefresh",
     hideAllInVehicle = "VisibilityRefresh",
     hideWhileMounted = "VisibilityRefresh",
+    hideOnTaxi = "VisibilityRefresh",
     hideWhileResting = "VisibilityRefresh",
     hideInLegacyInstances = "VisibilityRefresh",
     hideWhileLeveling = "VisibilityRefresh",

@@ -157,6 +157,7 @@ read_globals = {
     "UnitIsUnit",
     "UnitIsVisible",
     "UnitLevel",
+    "UnitOnTaxi",
     "UnitPhaseReason",
     "UnitRace",
     "UnitUsingVehicle",

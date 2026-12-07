@@ -774,7 +774,7 @@ end
 ---@type fun(): boolean
 Reminders.IsRestricted = BR.Restrictions.AurasRestricted
 
----@alias HideAllReason "dead"|"decorDuel"|"solo"|"resting"|"combat"|"vehicle"|"mounted"|"legacyInstance"|"leveling"
+---@alias HideAllReason "dead"|"decorDuel"|"solo"|"resting"|"combat"|"vehicle"|"taxi"|"mounted"|"legacyInstance"|"leveling"
 
 ---The reason to hide every display frame, or nil to show them. Safe to call every render pass.
 ---@param db BRProfile
@@ -799,7 +799,10 @@ local function GetHideAllReason(db)
     if db.hideAllInVehicle and GameContext.IsInVehicle() then
         return "vehicle"
     end
-    if db.hideWhileMounted and GameContext.IsMounted() then
+    if db.hideOnTaxi and GameContext.IsOnTaxi() then
+        return "taxi"
+    end
+    if db.hideWhileMounted and GameContext.IsMounted() and not GameContext.IsOnTaxi() then
         return "mounted"
     end
     if db.hideInLegacyInstances and GameContext.IsLegacyInstance() then

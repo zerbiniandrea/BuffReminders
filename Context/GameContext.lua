@@ -18,6 +18,7 @@ local maxExpansionLevel = GetMaxLevelForPlayerExpansion()
 local inPvPPrepPhase = false
 
 local isMounted = IsMounted()
+local onTaxi = UnitOnTaxi("player")
 -- A pet respawns with a delay after a dismount, so pet checks pause for a short time.
 local petDismountSuppressed = false
 
@@ -27,6 +28,8 @@ local dungeonEntryTimer
 local delveEntryTimer
 
 local READY_CHECK_SECONDS = 15
+-- UnitOnTaxi updates only after the control events that start and end a flight.
+local TAXI_SETTLE_SECONDS = 0.5
 local ENTRY_WINDOW_SECONDS = 30
 local DISMOUNT_SUPPRESS_SECONDS = 1.5
 local SOULWELL_SPELL_IDS = { [29893] = true, [6201] = true } -- Create Soulwell, Create Healthstone
@@ -450,6 +453,14 @@ local function ExpireReadyCheck()
     NotifyChanged(true)
 end
 
+local function ReadTaxi()
+    local taxi = UnitOnTaxi("player")
+    if taxi ~= onTaxi then
+        onTaxi = taxi
+        NotifyChanged(true)
+    end
+end
+
 -- A second dismount inside the window does not restart it, so the first timer ends it.
 local function EndDismountSuppression()
     petDismountSuppressed = false
@@ -607,6 +618,7 @@ local EVENT_HANDLERS = {
         maxExpansionLevel = GetMaxLevelForPlayerExpansion()
         inVehicle = UnitInVehicle("player") == true
         isMounted = IsMounted()
+        onTaxi = UnitOnTaxi("player")
         ComputePvPPrep()
         C_Timer.After(1, OnEnteredWorldSettled)
         SeedGlowingSpells()
@@ -650,6 +662,12 @@ local EVENT_HANDLERS = {
     end,
     UNIT_EXITED_VEHICLE = function()
         inVehicle = false
+    end,
+    PLAYER_CONTROL_LOST = function()
+        C_Timer.After(TAXI_SETTLE_SECONDS, ReadTaxi)
+    end,
+    PLAYER_CONTROL_GAINED = function()
+        C_Timer.After(TAXI_SETTLE_SECONDS, ReadTaxi)
     end,
     UNIT_HAPPINESS = RequestRender,
     MINIMAP_UPDATE_TRACKING = RequestRender,
@@ -805,6 +823,11 @@ end
 ---@return boolean
 function GameContext.IsMounted()
     return isMounted
+end
+
+---@return boolean
+function GameContext.IsOnTaxi()
+    return onTaxi
 end
 
 ---@return boolean

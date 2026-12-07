@@ -877,18 +877,9 @@ end
 -- Use these only for a plain truthy or equality read. If an onChange has side effects,
 -- write an explicit closure, so the call site shows them.
 
----Read a root profile key (BR.profile[key]) with a fallback default.
-local function GetProfileSetting(key, default)
-    local v = BR.profile and BR.profile[key]
-    if v == nil then
-        return default
-    end
-    return v
-end
-
-function Helpers.MakeProfileGetter(key, default)
+function Helpers.MakeProfileGetter(key)
     return function()
-        return GetProfileSetting(key, default)
+        return BR.profile[key]
     end
 end
 

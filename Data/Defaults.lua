@@ -90,6 +90,7 @@ end
 ---@field levelingMode BuffTrackingMode|"default"
 ---@field hideAllInVehicle boolean
 ---@field hideWhileMounted boolean
+---@field hideOnTaxi boolean
 ---@field hideInLegacyInstances boolean
 ---@field hideWhileLeveling boolean
 ---@field showMissingCountOnly boolean
@@ -135,6 +136,7 @@ BR.defaults = {
     levelingMode = BR.ByClient({ retail = "my_buffs", forever = "default" }),
     hideAllInVehicle = false,
     hideWhileMounted = false,
+    hideOnTaxi = true,
     hideInLegacyInstances = true,
     hideWhileLeveling = false,
     showMissingCountOnly = false,
