@@ -381,6 +381,7 @@ end
 ---@field slot HandSlot? Weapon slot the macro applies the item to
 ---@field atPlayer boolean? The macro uses the item at the player location
 ---@field before string? Macro lines that run before the item use
+---@field after string? Macro lines that run after the item use
 ---@field spellID number? kind == "spell"
 ---@field unit string? Cast target (nil = default targeting)
 ---@field macroFn function? Builds the macro text, also re-run by PreClick
@@ -423,6 +424,7 @@ local function SameAction(a, b)
         and a.slot == b.slot
         and a.prefix == b.prefix
         and a.before == b.before
+        and a.after == b.after
 end
 
 ---A macro action that depends on live state carries its inputs, not its text, so a
@@ -441,13 +443,16 @@ local function MacroText(action)
         use = "/use item:" .. action.itemID .. "\n/use " .. action.slot
     elseif action.atPlayer then
         use = "/use [@player] item:" .. action.itemID
-    elseif action.before then
+    elseif action.before or action.after then
         use = "/use item:" .. action.itemID
     else
         return action.macrotext
     end
     if action.before then
-        return action.before .. "\n" .. use
+        use = action.before .. "\n" .. use
+    end
+    if action.after then
+        use = use .. "\n" .. action.after
     end
     return use
 end
@@ -523,14 +528,16 @@ end
 ---@param tag string? Overrides the dirty-gate namespace
 ---@param unit string? Use target (nil = default targeting)
 ---@param before string? Macro lines that run before the item use
+---@param after string? Macro lines that run after the item use
 ---@return BRSecureAction
-local function ItemAction(itemID, slot, tag, unit, before)
-    local asMacro = slot or before
+local function ItemAction(itemID, slot, tag, unit, before, after)
+    local asMacro = slot or before or after
     local action = NewAction(asMacro and "macro" or "item", tag or (asMacro and "macroitem" or "item"), itemID)
     action.itemID = itemID
     action.slot = slot
     action.unit = unit
     action.before = before
+    action.after = after
     return action
 end
 
@@ -568,38 +575,22 @@ local function GetWeaponSlot(frame)
     return nil
 end
 
--- A macro body that the user types stores its line breaks as a literal backslash-n.
--- The resolver runs on every display cycle, but the bodies do not change. The cache
--- holds every body the profile has used this session: weak keys release nothing,
--- because Lua 5.1 never removes strings from a weak table.
-local expandedMacroBodies = {}
-local function ExpandMacroBody(raw)
-    local text = expandedMacroBodies[raw]
-    if not text then
-        text = (raw:gsub("\\n", "\n"))
-        expandedMacroBodies[raw] = text
-    end
-    return text
-end
-
 ---A bag item from the consumable scan. A feast or cauldron drops at the player location when
 ---the placeAtPlayer setting is on, because a ground target needs a second click.
 ---@param item table Scan entry with itemID and placed
 ---@param frame BuffFrame The buff frame
 ---@return BRSecureAction
 local function ConsumableItemAction(item, frame)
-    local before = ClickActions.GetItemMacroPrefix(frame.key)
-    if before then
-        before = ExpandMacroBody(before)
-    end
+    local before, after = ClickActions.GetItemMacroLines(frame.key)
     if item.placed and BR.profile.defaults.placeAtPlayer then
         local action = NewAction("macro", "placeditem", item.itemID)
         action.itemID = item.itemID
         action.atPlayer = true
         action.before = before
+        action.after = after
         return action
     end
-    return ItemAction(item.itemID, GetWeaponSlot(frame), nil, nil, before)
+    return ItemAction(item.itemID, GetWeaponSlot(frame), nil, nil, before, after)
 end
 
 ---Summon a pet, wrapped in Fel Domination when the warlock has the option on.
@@ -1869,6 +1860,20 @@ local function ChatAction(frame)
     return action
 end
 
+-- A custom macro body stores its line breaks as a literal backslash-n. The
+-- resolver runs on every display cycle, but the bodies do not change. The cache
+-- holds every body the profile has used this session: weak keys release nothing,
+-- because Lua 5.1 never removes strings from a weak table.
+local expandedCustomMacros = {}
+local function ExpandCustomMacro(raw)
+    local text = expandedCustomMacros[raw]
+    if not text then
+        text = (raw:gsub("\\n", "\n"))
+        expandedCustomMacros[raw] = text
+    end
+    return text
+end
+
 -- ============================================================================
 -- SUB-ELEMENT HANDLERS
 -- ============================================================================
@@ -2063,7 +2068,7 @@ local function ResolveAction(frame, category, db)
         if customType == "spell" then
             castableID = customValue
         elseif customType == "macro" then
-            return MacroAction("custommacro", ExpandMacroBody(customValue), customValue)
+            return MacroAction("custommacro", ExpandCustomMacro(customValue), customValue)
         elseif customType == "item" then
             return ItemAction(customValue, nil, "customitem")
         end

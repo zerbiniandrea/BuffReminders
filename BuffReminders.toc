@@ -154,6 +154,7 @@ Options\Dialogs\LoadoutReminder.lua
 Options\Dialogs\RoguePoison.lua
 Options\Dialogs\Runeforge.lua
 Options\Dialogs\Reagents.lua
+Options\Dialogs\FoodMacro.lua
 Options\Dialogs\ConsumableItems.lua
 Options\Dialogs\BuffPanel.lua
 Options\Pages\Defaults.lua

@@ -1084,6 +1084,7 @@ end
 -- `build(layout)` appends this buff's extra controls to the panel body. A
 -- section too big for the drawer names an `editor` module instead: the drawer
 -- shows a door to the focused editor, which renders that module inline.
+-- `drawer(layout)` adds controls above that door.
 local SPECIAL_SECTIONS = {
     healthstone = {
         build = function(layout)
@@ -1455,24 +1456,8 @@ local SPECIAL_SECTIONS = {
     },
 
     food = {
-        build = function(layout)
-            AddPlaceAtPlayerCheckbox(layout)
-            AddDrawerHint(layout, L["BuffPanel.FoodMacro.Hint"])
-            local macro = Components.TextInput(body, {
-                label = L["BuffPanel.FoodMacro"],
-                labelWidth = DRAWER_LABEL_W,
-                width = DRAWER_FIELD_W,
-                get = function()
-                    return BR.Config.Get("defaults.foodMacroPrefix")
-                end,
-                onChange = function(text)
-                    BR.Config.Set("defaults.foodMacroPrefix", strtrim(text or ""))
-                end,
-            })
-            macro.editBox:SetMaxLetters(200)
-            tinsert(bodyHolders, macro)
-            layout:Add(macro, 26, COMPONENT_GAP)
-        end,
+        drawer = AddPlaceAtPlayerCheckbox,
+        editor = "FoodMacro",
     },
 
     flask = {
@@ -2302,6 +2287,9 @@ local function Show(info, anchor)
         local special = SPECIAL_SECTIONS[key]
         if special then
             local module = EditorModule(special)
+            if special.drawer then
+                special.drawer(layout)
+            end
             if module then
                 local editBtn = CreateButton(
                     drawerBody,

@@ -869,15 +869,17 @@ function ClickActions.UsesFelDomination()
     return (BR.profile.defaults or {}).useFelDomination and IsSpellKnown(FEL_DOMINATION_ID)
 end
 
----Macro lines that run before a click uses the item of a buff.
+---Macro lines that run before and after a click uses the item of a buff.
 ---@param key string Buff key
----@return string?
-function ClickActions.GetItemMacroPrefix(key)
+---@return string? before
+---@return string? after
+function ClickActions.GetItemMacroLines(key)
     if key ~= "food" then
-        return nil
+        return nil, nil
     end
-    local prefix = BR.profile.defaults.foodMacroPrefix
-    return prefix ~= "" and prefix or nil
+    local defaults = BR.profile.defaults
+    local before, after = defaults.foodMacroBefore, defaults.foodMacroAfter
+    return before ~= "" and before or nil, after ~= "" and after or nil
 end
 
 BR.ClickActions = ClickActions

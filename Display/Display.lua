@@ -94,7 +94,8 @@ local BR = ns
 ---@field shamanImbues? table<string, table<string, boolean>> Talent group row -> the imbue that the click casts, at
 ---most one (WoW Forever)
 ---@field placeAtPlayer? boolean
----@field foodMacroPrefix string Macro lines that run before a click eats the food
+---@field foodMacroBefore string Macro lines that run before a click eats the food
+---@field foodMacroAfter string Macro lines that run after a click eats the food
 ---@field consumableDisplayMode IconDisplayMode
 ---@field consumableBadgeOnSubIcons? boolean
 ---@field clickable? boolean

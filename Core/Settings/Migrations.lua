@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 84
+BR.Migrations.DB_VERSION = 85
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -888,6 +888,19 @@ function BR.Migrations.RunProfile(profile, isImport)
                     order[3] = false
                 end
             end
+        end,
+        -- [85] The food macro splits into lines before and after the food use. The old lines
+        -- ran before it, and stored each line break as a literal backslash-n.
+        [85] = function()
+            local profileDefaults = TableAt(profile, "defaults")
+            if not profileDefaults then
+                return
+            end
+            local prefix = profileDefaults.foodMacroPrefix
+            if type(prefix) == "string" and prefix ~= "" then
+                profileDefaults.foodMacroBefore = (prefix:gsub("\\n", "\n"))
+            end
+            profileDefaults.foodMacroPrefix = nil
         end,
     }
 
