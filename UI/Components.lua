@@ -572,14 +572,19 @@ local function DecorateEditBox(container, editBox)
         SetTextColor(editBox, text)
     end
 
-    editBox:HookScript("OnEnter", function()
+    -- The container gets OnEnter only when it takes the mouse, as a text area holder does.
+    local function OnEnter()
         isHovered = true
         Paint()
-    end)
-    editBox:HookScript("OnLeave", function()
+    end
+    local function OnLeave()
         isHovered = false
         Paint()
-    end)
+    end
+    editBox:HookScript("OnEnter", OnEnter)
+    editBox:HookScript("OnLeave", OnLeave)
+    container:HookScript("OnEnter", OnEnter)
+    container:HookScript("OnLeave", OnLeave)
     editBox:HookScript("OnEditFocusGained", function()
         isFocused = true
         Paint()
@@ -3647,10 +3652,20 @@ function Components.TextArea(parent, config)
     local editBox = CreateFrame("EditBox", nil, scrollFrame)
     editBox:SetMultiLine(true)
     editBox:SetFontObject("GameFontHighlightSmall")
-    editBox:SetSize(config.width - 4, config.height)
+    -- The client sizes a multiline box to its text. A box held taller draws no cursor,
+    -- so the holder takes the clicks below the text.
+    editBox:SetWidth(config.width - 4)
     editBox:SetAutoFocus(false)
     editBox:SetTextInsets(6, 6, 6, 6)
     editBox:EnableMouse(true)
+
+    holder:EnableMouse(true)
+    holder:SetScript("OnMouseDown", function()
+        editBox:SetFocus()
+        if not config.copyOnly then
+            editBox:SetCursorPosition(#editBox:GetText())
+        end
+    end)
 
     if config.readOnly then
         editBox:SetScript("OnChar", function() end)
@@ -3678,14 +3693,25 @@ function Components.TextArea(parent, config)
     end)
 
     editBox:SetScript("OnTextChanged", function(self)
-        local text = self:GetText()
-        local _, fontHeight = self:GetFont()
-        local lineCount = select(2, string.gsub(text, "\n", "\n")) + 1
-        local contentHeight = max(config.height - 4, fontHeight * lineCount + 12)
-        self:SetHeight(contentHeight)
-
         if config.onTextChanged then
-            config.onTextChanged(text)
+            config.onTextChanged(self:GetText())
+        end
+    end)
+
+    -- Scroll the cursor line into view. y is the negative offset from the top of the box.
+    editBox:SetScript("OnCursorChanged", function(self, _, y, _, lineHeight)
+        -- SetText also moves the cursor, to the end, and a filled box opens at the top.
+        if not self:HasFocus() then
+            return
+        end
+        scrollFrame:UpdateScrollChildRect()
+        local top = -y
+        local scroll = scrollFrame:GetVerticalScroll()
+        local view = scrollFrame:GetHeight()
+        if top < scroll then
+            scrollFrame:SetVerticalScroll(top)
+        elseif top + lineHeight > scroll + view then
+            scrollFrame:SetVerticalScroll(top + lineHeight - view)
         end
     end)
 
