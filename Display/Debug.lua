@@ -239,14 +239,14 @@ local COPY_HINT = "Press Ctrl+C, then Esc to close."
 local COPIED_HINT_SECONDS = 2
 
 ---@param text string
-local function ShowCopyWindow(text)
+---@param titleText string
+local function ShowCopyWindow(text, titleText)
     if not spellDebugWindow then
         local panel = BR.CreatePanel("BuffRemindersSpellDebug", 720, 460, { escClose = true })
         panel:SetPoint("CENTER")
         local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         BR.ApplyTitleColor(title)
         title:SetPoint("TOP", 0, -12)
-        title:SetText("BuffReminders spell debug")
         BR.AddCloseButton(panel)
 
         local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -274,8 +274,10 @@ local function ShowCopyWindow(text)
         end)
         panel.area = area
         panel.hint = hint
+        panel.title = title
         spellDebugWindow = panel
     end
+    spellDebugWindow.title:SetText(titleText)
     spellDebugWindow.hint:SetText(COPY_HINT)
     spellDebugWindow.area:SetText(text)
     spellDebugWindow:Show()
@@ -333,9 +335,296 @@ local function ShowSpellDebug()
             end
         end
     end
-    ShowCopyWindow(table.concat(lines, "\n"))
+    ShowCopyWindow(table.concat(lines, "\n"), "BuffReminders spell debug")
+end
+
+local lastEnterTime, lastEnterKind
+local enterWatcher = CreateFrame("Frame")
+BR.Client.RegisterEvent(enterWatcher, "PLAYER_ENTERING_WORLD")
+enterWatcher:SetScript("OnEvent", function(_, _, isInitialLogin, isReloadingUi)
+    lastEnterTime = GetTime()
+    lastEnterKind = isInitialLogin and "login" or isReloadingUi and "reload" or "zone"
+end)
+
+local CLICK_ATTRIBUTES = { "type", "type1", "type2", "spell", "item", "unit", "macrotext" }
+
+---@param v any
+---@return string
+local function ClickStr(v)
+    if v == nil then
+        return "nil"
+    end
+    if issecretvalue(v) then
+        return "SECRET"
+    end
+    if type(v) == "number" then
+        return (string.format("%.2f", v):gsub("%.?0+$", ""))
+    end
+    return (tostring(v):gsub("\n", "\\n"))
+end
+
+---Calls a method of the object and joins its results with commas.
+---@param obj table
+---@param method string
+---@return string
+local function Ask(obj, method, ...)
+    local fn = obj[method]
+    if type(fn) ~= "function" then
+        return "n/a"
+    end
+    local function join(ok, ...)
+        if not ok then
+            return "ERROR(" .. tostring((...)) .. ")"
+        end
+        local parts = {}
+        for i = 1, select("#", ...) do
+            parts[i] = ClickStr((select(i, ...)))
+        end
+        return #parts > 0 and table.concat(parts, ",") or "nil"
+    end
+    return join(pcall(fn, obj, ...))
+end
+
+---@param frame table?
+---@return string
+local function FrameName(frame)
+    if not frame then
+        return "nil"
+    end
+    local okForbidden, forbidden = pcall(frame.IsForbidden, frame)
+    if okForbidden and forbidden then
+        return "FORBIDDEN"
+    end
+    local okDebug, debugName = pcall(frame.GetDebugName, frame)
+    if okDebug and debugName and debugName ~= "" then
+        return ClickStr(debugName)
+    end
+    local okName, name = pcall(frame.GetName, frame)
+    if okName and name then
+        return ClickStr(name)
+    end
+    return tostring(frame)
+end
+
+---The rect of the frame in screen pixels, or nil when the frame has no rect.
+---@param frame table
+---@return number?, number?, number?, number?
+local function PixelRect(frame)
+    local okRect, left, bottom, width, height = pcall(frame.GetRect, frame)
+    local okScale, scale = pcall(frame.GetEffectiveScale, frame)
+    if not okRect or not okScale or not left or issecretvalue(left) or issecretvalue(scale) then
+        return nil
+    end
+    return left * scale, bottom * scale, width * scale, height * scale
+end
+
+---@param host table
+---@param overlay table
+---@return string
+local function RectMatch(host, overlay)
+    local hl, hb, hw, hh = PixelRect(host)
+    local ol, ob, ow, oh = PixelRect(overlay)
+    if not hl or not ol then
+        return "unknown"
+    end
+    local match = math.abs(hl - ol) <= 0.5
+        and math.abs(hb - ob) <= 0.5
+        and math.abs(hw - ow) <= 0.5
+        and math.abs(hh - oh) <= 0.5
+    return tostring(match)
+end
+
+---@param lines string[]
+---@param label string
+---@param host table
+---@param overlay ClickOverlay?
+local function AddOverlayLines(lines, label, host, overlay)
+    if not overlay then
+        lines[#lines + 1] = "  " .. label .. ": none"
+        return
+    end
+    lines[#lines + 1] = string.format(
+        "  %s: shown=%s visible=%s mouse=%s rect=%s scale=%s strata=%s level=%s hasAction=%s actionType=%s"
+            .. " chatKey=%s chatCooldownUntil=%s",
+        label,
+        Ask(overlay, "IsShown"),
+        Ask(overlay, "IsVisible"),
+        Ask(overlay, "IsMouseEnabled"),
+        Ask(overlay, "GetRect"),
+        Ask(overlay, "GetEffectiveScale"),
+        Ask(overlay, "GetFrameStrata"),
+        Ask(overlay, "GetFrameLevel"),
+        ClickStr(overlay._br_has_action),
+        ClickStr(overlay._br_action_type),
+        ClickStr(overlay._br_chatRequestKey),
+        ClickStr(overlay._br_chatRequestCooldownUntil)
+    )
+    local attrs = {}
+    for _, name in ipairs(CLICK_ATTRIBUTES) do
+        attrs[#attrs + 1] = name .. "=" .. Ask(overlay, "GetAttribute", name)
+    end
+    lines[#lines + 1] = "    attrs: " .. table.concat(attrs, " ")
+    lines[#lines + 1] = string.format(
+        "    rectMatch=%s cached=%s,%s,%s,%s",
+        RectMatch(host, overlay),
+        ClickStr(overlay._br_left),
+        ClickStr(overlay._br_bottom),
+        ClickStr(overlay._br_width),
+        ClickStr(overlay._br_height)
+    )
+end
+
+---@param lines string[]
+---@param frame BuffFrame
+local function AddHostLines(lines, frame)
+    local category = frame.buffCategory
+    local clickable = category and BR.Config.GetCategorySetting(category, "clickable")
+    local okPoint, _, relativeTo = pcall(frame.GetPoint, frame, 1)
+    lines[#lines + 1] = string.format(
+        "host key=%s category=%s clickable=%s shown=%s visible=%s rect=%s scale=%s alpha=%s strata=%s"
+            .. " level=%s points=%s anchor=%s",
+        ClickStr(frame.key),
+        ClickStr(category),
+        ClickStr(clickable),
+        Ask(frame, "IsShown"),
+        Ask(frame, "IsVisible"),
+        Ask(frame, "GetRect"),
+        Ask(frame, "GetEffectiveScale"),
+        Ask(frame, "GetEffectiveAlpha"),
+        Ask(frame, "GetFrameStrata"),
+        Ask(frame, "GetFrameLevel"),
+        Ask(frame, "GetNumPoints"),
+        okPoint and FrameName(relativeTo) or "ERROR"
+    )
+    AddOverlayLines(lines, "overlay", frame, frame.clickOverlay)
+    for i, extra in ipairs(frame.extraFrames or {}) do
+        AddOverlayLines(lines, "extra" .. i .. " overlay", extra, extra.clickOverlay)
+    end
+    for i, btn in ipairs(frame.actionButtons or {}) do
+        lines[#lines + 1] = string.format(
+            "  sub%d: shown=%s visible=%s mouse=%s rect=%s type=%s spell=%s item=%s",
+            i,
+            Ask(btn, "IsShown"),
+            Ask(btn, "IsVisible"),
+            Ask(btn, "IsMouseEnabled"),
+            Ask(btn, "GetRect"),
+            Ask(btn, "GetAttribute", "type"),
+            Ask(btn, "GetAttribute", "spell"),
+            Ask(btn, "GetAttribute", "item")
+        )
+    end
+end
+
+-- Opens a copy window with every value that decides whether a click reaches a secure
+-- button of the addon.
+local function ShowClickDebug()
+    ---@type BuffFrame[]
+    local hosts = {}
+    BR.SecureButtons.EachHostFrame(function(frame)
+        hosts[#hosts + 1] = frame
+    end)
+    local function visibleRank(frame)
+        local ok, visible = pcall(frame.IsVisible, frame)
+        return ok and visible == true and 0 or 1
+    end
+    table.sort(hosts, function(a, b)
+        local ra, rb = visibleRank(a), visibleRank(b)
+        if ra ~= rb then
+            return ra < rb
+        end
+        return tostring(a.key) < tostring(b.key)
+    end)
+
+    ---@type table<table, string>
+    local ownButtons = {}
+    for _, frame in ipairs(hosts) do
+        local key = tostring(frame.key)
+        if frame.clickOverlay then
+            ownButtons[frame.clickOverlay] = key .. " overlay"
+        end
+        for i, extra in ipairs(frame.extraFrames or {}) do
+            if extra.clickOverlay then
+                ownButtons[extra.clickOverlay] = key .. " extra" .. i .. " overlay"
+            end
+        end
+        for i, btn in ipairs(frame.actionButtons or {}) do
+            ownButtons[btn] = key .. " sub" .. i
+        end
+    end
+
+    local version, build = GetBuildInfo()
+    local physicalWidth, physicalHeight = GetPhysicalScreenSize()
+    local lines = {
+        "Hover the icon that does not react to clicks while you type /br clickdebug.",
+        string.format(
+            "addon=%s client=%s build=%s.%s",
+            ClickStr(C_AddOns.GetAddOnMetadata("BuffReminders", "Version")),
+            ClickStr(BR.CLIENT),
+            ClickStr(version),
+            ClickStr(build)
+        ),
+        string.format(
+            "combat=%s testMode=%s locked=%s sinceEnterWorld=%s enterKind=%s",
+            ClickStr(InCombatLockdown()),
+            ClickStr(BR.Display.IsTestMode()),
+            ClickStr(BR.Display.IsFrameLocked()),
+            lastEnterTime and ClickStr(GetTime() - lastEnterTime) or "nil",
+            ClickStr(lastEnterKind)
+        ),
+        string.format(
+            "screen physical=%sx%s size=%sx%s uiScale=%s useUiScale=%s parentScale=%s parentEffective=%s"
+                .. " parentRect=%s",
+            ClickStr(physicalWidth),
+            ClickStr(physicalHeight),
+            ClickStr(GetScreenWidth()),
+            ClickStr(GetScreenHeight()),
+            ClickStr(C_CVar.GetCVar("uiScale")),
+            ClickStr(C_CVar.GetCVar("useUiScale")),
+            Ask(UIParent, "GetScale"),
+            Ask(UIParent, "GetEffectiveScale"),
+            Ask(UIParent, "GetRect")
+        ),
+    }
+
+    local okFoci, foci = pcall(GetMouseFoci)
+    if not okFoci or type(foci) ~= "table" then
+        lines[#lines + 1] = "focus: unavailable"
+        foci = {}
+    elseif #foci == 0 then
+        lines[#lines + 1] = "focus: none"
+    end
+    for i, focus in ipairs(foci) do
+        local okForbidden, forbidden = pcall(focus.IsForbidden, focus)
+        if okForbidden and forbidden then
+            lines[#lines + 1] = string.format("focus%d: FORBIDDEN", i)
+        else
+            local okParent, parent = pcall(focus.GetParent, focus)
+            lines[#lines + 1] = string.format(
+                "focus%d: name=%s parent=%s type=%s strata=%s level=%s mouse=%s mouseClick=%s protected=%s own=%s",
+                i,
+                FrameName(focus),
+                okParent and FrameName(parent) or "ERROR",
+                Ask(focus, "GetObjectType"),
+                Ask(focus, "GetFrameStrata"),
+                Ask(focus, "GetFrameLevel"),
+                Ask(focus, "IsMouseEnabled"),
+                Ask(focus, "IsMouseClickEnabled"),
+                Ask(focus, "IsProtected"),
+                ownButtons[focus] or "no"
+            )
+        end
+    end
+
+    if #hosts == 0 then
+        lines[#lines + 1] = "hosts: none"
+    end
+    for _, frame in ipairs(hosts) do
+        AddHostLines(lines, frame)
+    end
+    ShowCopyWindow(table.concat(lines, "\n"), "BuffReminders click debug")
 end
 
 BR.Display.PrintRuneDebug = PrintRuneDebug
 BR.Display.PrintSecretDebug = PrintSecretDebug
 BR.Display.ShowSpellDebug = ShowSpellDebug
+BR.Display.ShowClickDebug = ShowClickDebug

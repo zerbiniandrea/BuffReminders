@@ -623,6 +623,13 @@ local function UnregisterSecureHost(frame)
     secureHostFrames[frame] = nil
 end
 
+---@param fn fun(frame: BuffFrame)
+local function EachHostFrame(fn)
+    for frame in pairs(secureHostFrames) do
+        fn(frame)
+    end
+end
+
 local ICON_HOVER_ATLAS = "UI-HUD-ActionBar-IconFrame-Mouseover"
 
 ---Match the hover highlight of a click overlay to the icon style. The Blizzard
@@ -2370,6 +2377,7 @@ BR.SecureButtons = {
     UpdateActionButtons = UpdateActionButtons,
     ShowDescriptionTooltip = ShowDescriptionTooltip,
     UnregisterSecureHost = UnregisterSecureHost,
+    EachHostFrame = EachHostFrame,
     RefreshOverlaySpells = RefreshOverlaySpells,
     RefreshChatRequestMacros = RefreshChatRequestMacros,
     SetItemRow = SetItemRow,

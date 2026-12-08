@@ -58,6 +58,9 @@ local SLASH_COMMANDS = {
     spelldebug = function()
         BR.Display.ShowSpellDebug()
     end,
+    clickdebug = function()
+        BR.Display.ShowClickDebug()
+    end,
     debug = function()
         BR.CastDebug.Toggle()
     end,
