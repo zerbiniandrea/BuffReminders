@@ -172,8 +172,8 @@ local function SavePosition(catKey, x, y)
     local container = catKey == "main" and BR.Display.mainFrame or BR.Display.categoryFrames[catKey]
     if container then
         local settings = GetCategorySettings(catKey)
-        local direction = settings.growDirection or "CENTER"
-        local anchor = DIRECTION_ANCHORS[direction] or "CENTER"
+        local direction = settings.growDirection
+        local anchor = DIRECTION_ANCHORS[direction]
         container:ClearAllPoints()
         local extFrame, extPoint = ResolveAnchorParent(catKey)
         if extFrame then
@@ -286,8 +286,8 @@ end
 ---@return Frame relativeTo
 ---@return string relativePoint
 local function CategoryMoverOffsets(mover, catKey)
-    local direction = GetCategorySettings(catKey).growDirection or "CENTER"
-    local anchor = DIRECTION_ANCHORS[direction] or "CENTER"
+    local direction = GetCategorySettings(catKey).growDirection
+    local anchor = DIRECTION_ANCHORS[direction]
 
     local extFrame, extPoint = ResolveAnchorParent(catKey)
     if extFrame then
@@ -777,7 +777,7 @@ local function UpdateMoverCaption(catKey)
     local db = BR.profile
     local catSettings = db.categorySettings and db.categorySettings[catKey]
     local label = AnchorFrameLabel(catSettings and catSettings.anchorFrame)
-    local dir = GetCategorySettings(catKey).growDirection or "CENTER"
+    local dir = GetCategorySettings(catKey).growDirection
     mover.anchorText:SetText(
         label and format(L["Mover.AnchorGrowthFrame"], dir, label) or format(L["Mover.AnchorGrowth"], dir)
     )
@@ -1345,8 +1345,8 @@ local function CreateMoverFrame(catKey, displayName)
     end
 
     local pos = GetSavedPosition(catKey)
-    local initDirection = GetCategorySettings(catKey).growDirection or "CENTER"
-    local initAnchor = DIRECTION_ANCHORS[initDirection] or "CENTER"
+    local initDirection = GetCategorySettings(catKey).growDirection
+    local initAnchor = DIRECTION_ANCHORS[initDirection]
     local extFrame, extPoint = ResolveAnchorParent(catKey)
     if extFrame then
         local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][initDirection]
@@ -1406,8 +1406,8 @@ PositionMoverFrame = function(catKey)
     end
     local pos = GetSavedPosition(catKey)
     local settings = GetCategorySettings(catKey)
-    local direction = settings.growDirection or "CENTER"
-    local anchor = DIRECTION_ANCHORS[direction] or "CENTER"
+    local direction = settings.growDirection
+    local anchor = DIRECTION_ANCHORS[direction]
     mover:ClearAllPoints()
     local extFrame, extPoint = ResolveAnchorParent(catKey)
     if extFrame then
@@ -1608,10 +1608,10 @@ local function InitializeMovers()
     EXT_DIRECTION_ANCHORS = BR.EXT_DIRECTION_ANCHORS
 
     moverFrames["main"] = CreateMoverFrame("main", GetMainFrameLabel())
-    lastDirection["main"] = (GetCategorySettings("main").growDirection or "CENTER")
+    lastDirection["main"] = GetCategorySettings("main").growDirection
     for _, category in ipairs(CATEGORIES) do
         moverFrames[category] = CreateMoverFrame(category, CATEGORY_LABELS[category])
-        lastDirection[category] = (GetCategorySettings(category).growDirection or "CENTER")
+        lastDirection[category] = GetCategorySettings(category).growDirection
     end
 end
 
@@ -1708,12 +1708,12 @@ local function ConvertDirectionPositions()
     end
     for _, catKey in ipairs(allCatKeys) do
         local settings = GetCategorySettings(catKey)
-        local dir = settings.growDirection or "CENTER"
+        local dir = settings.growDirection
         local oldDir = lastDirection[catKey]
         -- The offset of an anchored display is relative to the anchor, so it needs no conversion.
         if oldDir and oldDir ~= dir and not ResolveAnchorParent(catKey) then
-            local oldAnchor = DIRECTION_ANCHORS[oldDir] or "CENTER"
-            local newAnchor = DIRECTION_ANCHORS[dir] or "CENTER"
+            local oldAnchor = DIRECTION_ANCHORS[oldDir]
+            local newAnchor = DIRECTION_ANCHORS[dir]
             local pos = GetSavedPosition(catKey)
             local size = settings.iconSize or 64
             local w = settings.iconWidth or size
@@ -1727,9 +1727,9 @@ end
 -- Must run before LayoutRefresh on a profile switch. A stale oldDir makes
 -- ConvertDirectionPositions convert a position that did not change direction.
 local function SyncDirectionCache()
-    lastDirection["main"] = (GetCategorySettings("main").growDirection or "CENTER")
+    lastDirection["main"] = GetCategorySettings("main").growDirection
     for _, category in ipairs(CATEGORIES) do
-        lastDirection[category] = (GetCategorySettings(category).growDirection or "CENTER")
+        lastDirection[category] = GetCategorySettings(category).growDirection
     end
 end
 

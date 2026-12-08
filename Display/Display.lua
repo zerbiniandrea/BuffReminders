@@ -527,7 +527,7 @@ local function BuildCategorySettings(category)
             spacing = globalDefaults.spacing or defaults.defaults.spacing,
             iconZoom = globalDefaults.iconZoom or 0,
             borderSize = globalDefaults.borderSize or 2,
-            growDirection = globalDefaults.growDirection or "CENTER",
+            growDirection = globalDefaults.growDirection,
             showBuffReminder = false, -- Main decides per frame, from the category of the buff
         }
     end
@@ -569,7 +569,7 @@ local function BuildCategorySettings(category)
     end
     -- The direction inherits on its own: nil follows the Defaults page, whatever the
     -- appearance override says.
-    result.growDirection = (catSettings and catSettings.layoutDirection) or globalDefaults.growDirection or "CENTER"
+    result.growDirection = (catSettings and catSettings.layoutDirection) or globalDefaults.growDirection
 
     -- Only the raid category shows the BUFF! text, with its own toggle and no inheritance.
     if category == "raid" then
@@ -939,11 +939,8 @@ local function CreateCategoryFrame(category)
     local db = BR.profile
     local catSettings = db.categorySettings and db.categorySettings[category] or defaults.categorySettings[category]
     local pos = catSettings.position or defaults.categorySettings[category].position
-    local direction = catSettings.layoutDirection
-        or (db.defaults and db.defaults.growDirection)
-        or defaults.defaults.growDirection
-        or "CENTER"
-    local anchor = DIRECTION_ANCHORS[direction] or "CENTER"
+    local direction = GetCategorySettings(category).growDirection
+    local anchor = DIRECTION_ANCHORS[direction]
 
     local frame = CreateFrame("Frame", "BuffReminders_Category_" .. category, UIParent) --[[@as CategoryFrame]]
     frame:SetSize(200, 50)
@@ -1520,7 +1517,7 @@ local function PositionMainContainer(mainFrameBuffs)
         end
         lastMainSignature = sig
 
-        local direction = GetCategorySettings("main").growDirection or "CENTER"
+        local direction = GetCategorySettings("main").growDirection
         local isVertical = direction == "UP" or direction == "DOWN"
 
         local widths = {}
@@ -1563,7 +1560,7 @@ local function PositionMainContainer(mainFrameBuffs)
         end
 
         -- The growth direction anchor keeps the first icon at the anchor position.
-        local anchor = DIRECTION_ANCHORS[direction] or "CENTER"
+        local anchor = DIRECTION_ANCHORS[direction]
         local pos = (db.categorySettings and db.categorySettings.main and db.categorySettings.main.position)
             or db.position
             or { point = "CENTER", x = 0, y = 0 }
@@ -1598,8 +1595,8 @@ local function PositionSplitCategory(category, frames)
         lastSplitSignatures[category] = sig
 
         local catSettings = GetCategorySettings(category)
-        local direction = catSettings.growDirection or "CENTER"
-        local anchor = DIRECTION_ANCHORS[direction] or "CENTER"
+        local direction = catSettings.growDirection
+        local anchor = DIRECTION_ANCHORS[direction]
         local pos = catSettings.position or { point = "CENTER", x = 0, y = 0 }
         local iconSize = Pixels.Snap(catSettings.iconSize or 64, catFrame)
         local iconWidth = Pixels.Snap(GetEffectiveWidth(catSettings.iconWidth, catSettings.iconSize or 64), catFrame)
@@ -2907,8 +2904,8 @@ local function InitializeFrames()
     local pos = (db.categorySettings and db.categorySettings.main and db.categorySettings.main.position)
         or db.position
         or { point = "CENTER", x = 0, y = 0 }
-    local initDirection = (db.defaults and db.defaults.growDirection) or "CENTER"
-    local anchor = DIRECTION_ANCHORS[initDirection] or "CENTER"
+    local initDirection = GetCategorySettings("main").growDirection
+    local anchor = DIRECTION_ANCHORS[initDirection]
     local extFrame, extPoint = ResolveAnchorParent("main")
     if extFrame then
         local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][initDirection] or anchor
