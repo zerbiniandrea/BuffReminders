@@ -133,6 +133,7 @@ local BR = ns
 ---@field righteousFuryShow? "tank"|"always"
 ---@field battleShoutWithoutRage? BattleShoutWithoutRage
 ---@field battleShoutSeconds number Seconds before the end of Battle Shout when its reminder warns
+---@field sleepingBagSeconds? number Seconds before the end of Well-Rested when the sleeping bag reminder warns
 ---@field mageArmors? table<string, table<string, boolean>> Content row -> the armor that the icon shows and the click
 ---casts, at most one (WoW Forever)
 ---@field textPositions? table<TextItem, {zone: TextZone?, offsetX: number?, offsetY: number?}>

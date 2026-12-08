@@ -1191,6 +1191,32 @@ local SPECIAL_SECTIONS = {
         end,
     },
 
+    sleepingBag = {
+        build = function(layout)
+            local minutesHolder = Components.Slider(body, {
+                label = L["BuffPanel.SleepingBagMinutes"],
+                labelWidth = 110,
+                sliderWidth = 90,
+                min = 0,
+                max = 10,
+                step = 1,
+                formatValue = function(val)
+                    return val == 0 and L["BuffPanel.SleepingBagMinutes.Inherited"] or (val .. " " .. L["Options.Min"])
+                end,
+                get = function()
+                    local seconds = BR.Config.Get("defaults.sleepingBagSeconds")
+                    return seconds and math.floor(seconds / 60) or 0
+                end,
+                tooltip = { title = L["BuffPanel.SleepingBagMinutes"], desc = L["BuffPanel.SleepingBagMinutes.Desc"] },
+                onChange = function(val)
+                    BR.Config.Set("defaults.sleepingBagSeconds", val > 0 and val * 60 or nil)
+                end,
+            })
+            tinsert(bodyHolders, minutesHolder)
+            layout:Add(minutesHolder, nil, COMPONENT_GAP)
+        end,
+    },
+
     lowAmmo = {
         build = function(layout)
             local thresholdHolder = Components.Slider(body, {

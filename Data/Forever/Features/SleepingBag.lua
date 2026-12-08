@@ -95,5 +95,6 @@ local SLEEPING_BAG_BUFF = {
     customCheck = IsSleepingBagMissing,
     renewAuraID = SLEEPING_BAG.auraID,
     canRenew = CanPlaceSleepingBag,
+    expiryLead = "sleepingBagSeconds",
 }
 Define(SLEEPING_BAG_BUFF)

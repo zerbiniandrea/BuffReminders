@@ -343,6 +343,7 @@ BR.defaults = {
         -- thornsRequest is absent: nil means off.
         battleShoutWithoutRage = BR.ByClient({ retail = BR.NONE, forever = "combat" }),
         battleShoutSeconds = 15, -- WoW Forever: the Battle Shout reminder warns this many seconds before the end
+        -- sleepingBagSeconds is absent: nil means the expiration settings decide.
         righteousFuryShow = BR.ByClient({ retail = BR.NONE, forever = "tank" }),
         -- The armor that the icon shows and a click casts in each content row (WoW Forever), at most one.
         mageArmors = BR.ByClient({

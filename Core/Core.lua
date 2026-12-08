@@ -580,6 +580,7 @@ local DefaultSettingKeys = {
     thornsRequest = "DisplayRefresh",
     battleShoutWithoutRage = "DisplayRefresh",
     battleShoutSeconds = "DisplayRefresh",
+    sleepingBagSeconds = "DisplayRefresh",
     righteousFuryShow = "DisplayRefresh",
     -- Font, global only
     fontFace = "VisualsRefresh",

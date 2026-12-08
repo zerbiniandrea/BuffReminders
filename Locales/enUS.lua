@@ -1067,6 +1067,10 @@ english["BuffPanel.BattleShoutWithoutRage.Desc"] =
 english["BuffPanel.BattleShoutSeconds"] = "Warn at seconds left"
 english["BuffPanel.BattleShoutSeconds.Desc"] =
     "The reminder shows when your Battle Shout has this many seconds left. It also shows in combat, even with \"Hide expiring buffs in combat\" on."
+english["BuffPanel.SleepingBagMinutes"] = "Warn at minutes left"
+english["BuffPanel.SleepingBagMinutes.Inherited"] = "Inherited"
+english["BuffPanel.SleepingBagMinutes.Desc"] =
+    "The reminder shows when your Well-Rested has this many minutes left. At Inherited, the expiration warning of the category applies."
 english["BuffPanel.RighteousFuryShow"] = "Show"
 english["BuffPanel.RighteousFuryShow.Tank"] = "When tanking"
 english["BuffPanel.RighteousFuryShow.Always"] = "Always"

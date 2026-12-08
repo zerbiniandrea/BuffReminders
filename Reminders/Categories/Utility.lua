@@ -36,7 +36,8 @@ local handler = {
             if buff.renewAuraID and ExpiryWanted(buff) and (not buff.canRenew or buff.canRenew(isAuraRestricted)) then
                 local _, duration
                 _, out.remaining, _, duration = UnitHasBuff("player", buff.renewAuraID)
-                out.lead = LeadOf(duration, ctx.threshold, ctx.floor, ctx.share)
+                local leadKey = buff.expiryLead
+                out.lead = leadKey and ctx.db.defaults[leadKey] or LeadOf(duration, ctx.threshold, ctx.floor, ctx.share)
             end
         end
     end,

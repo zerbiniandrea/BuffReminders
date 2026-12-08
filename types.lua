@@ -66,8 +66,8 @@
 -- or a short buff. inCombat: also under the combat hide, for a buff that gets recast in combat. nil: the expiration
 -- settings decide.
 ---@alias ExpiryWarning "never"|"inCombat"
--- A key of the profile defaults that holds a warning lead in seconds.
----@alias LeadSettingKey "battleShoutSeconds"
+-- A key of the profile defaults that holds a warning lead in seconds. A nil value: the expiration settings decide.
+---@alias LeadSettingKey "battleShoutSeconds"|"sleepingBagSeconds"
 -- Action bar glow fallback while auras are restricted. nil: no fallback.
 ---@alias GlowMode "whenGlowing"|"whenNotGlowing"
 -- also: the entry window also lifts the ready-check gate. only: the reminder shows only in the entry window.
@@ -119,7 +119,7 @@
 ---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
 ---@field predictedRemaining? fun(): number? Seconds left on the copy of the player while auras read secret. nil: the
 ---reminder hides
----@field expiryLead? LeadSettingKey The setting of the warning lead, in place of the lead from the expiration settings
+---@field expiryLead? LeadSettingKey The setting of the warning lead
 ---@field expiryWarning? ExpiryWarning
 ---@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of
 ---the largest class set
@@ -384,6 +384,7 @@
 ---@field renewAuraID? number Aura that the chore gives. While customCheck is false, the reminder warns before the aura
 ---ends
 ---@field canRenew? fun(isRestricted: boolean): boolean Gates the warning on whether the player can do the chore now
+---@field expiryLead? LeadSettingKey The setting of the warning lead
 ---@field newTagExpires? string Last day of the what's-new tag on the row, as YYYY-MM-DD
 
 ---@class BuffTables
