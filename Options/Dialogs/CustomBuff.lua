@@ -64,6 +64,7 @@ local ICON_GAP = 8
 local NAME_GAP = ICON_GAP + ICON_SIZE + 6
 local REMOVE_W = 20
 local ROW_H = 26
+local MACRO_H = 60
 local ROW_GAP = 4
 local ROW_PITCH = ROW_H + ROW_GAP
 local PREVIEW_SIZE = 42
@@ -833,14 +834,19 @@ local function BuildUseTab(ctx, frame)
         Debounce(spellRow, ValidateCastSpell)
     end)
 
-    local macroInput = Components.TextInput(inputHost, {
-        label = L["CustomBuff.Action.MacroText"],
-        labelWidth = LABEL_W,
-        width = CONTENT_W - FIELD_X,
-        value = ctx.editing and ctx.editing.castMacro or "",
-    })
-    macroInput:SetPoint("LEFT", inputHost, "LEFT", 0, 0)
-    tinsert(ctx.editBoxes, macroInput.editBox)
+    local macroInput = CreateFrame("Frame", nil, inputHost)
+    macroInput:SetSize(CONTENT_W, MACRO_H)
+    macroInput:SetPoint("TOPLEFT", 0, 0)
+    local macroLabel = macroInput:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    macroLabel:SetPoint("TOPLEFT", 0, -6)
+    macroLabel:SetWidth(LABEL_W)
+    macroLabel:SetJustifyH("LEFT")
+    macroLabel:SetText(L["CustomBuff.Action.MacroText"])
+    local macroArea = Components.TextArea(macroInput, { width = CONTENT_W - FIELD_X, height = MACRO_H })
+    macroArea:SetPoint("TOPLEFT", FIELD_X, 0)
+    macroArea:SetText(ctx.editing and ctx.editing.castMacro or "")
+    macroInput.editBox = macroArea.editBox
+    tinsert(ctx.editBoxes, macroArea.editBox)
 
     ctx.w.castSpell = spellEditBox
     ctx.w.castMacro = macroInput.editBox
@@ -941,7 +947,7 @@ local function BuildUseTab(ctx, frame)
 
     local function UpdateUseTabHeight()
         local hint = hints[draft.action]
-        local slotH = (draft.action == "spell" or draft.action == "macro") and ROW_H or 0
+        local slotH = draft.action == "macro" and MACRO_H or draft.action == "spell" and ROW_H or 0
         local hintH = ceil(hint:GetStringHeight())
         hint:ClearAllPoints()
         hint:SetPoint("TOPLEFT", clickBlock, "TOPLEFT", FIELD_X, -(slotH + ROW_GAP))

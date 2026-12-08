@@ -1384,7 +1384,7 @@ english["CustomBuff.Action.OnClick"] = "Runs"
 english["CustomBuff.Action.Title"] = "Click action"
 english["CustomBuff.Action.Desc"] =
     "What happens when you click this buff icon. Spell casts a spell, Item uses an item, Macro runs a macro command."
-english["CustomBuff.Action.MacroHint"] = "e.g. /use item:12345\\n/use 13"
+english["CustomBuff.Action.MacroHint"] = "e.g. /use item:12345\n/use 13"
 english["CustomBuff.Action.SpellID"] = "Spell ID"
 english["CustomBuff.ItemIDs"] = "Item IDs"
 english["CustomBuff.Action.MacroText"] = "Macro"

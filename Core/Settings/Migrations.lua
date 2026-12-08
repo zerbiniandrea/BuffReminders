@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 85
+BR.Migrations.DB_VERSION = 86
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -181,6 +181,15 @@ function BR.Migrations.ConvertCustomBuffItems(buff)
     buff.castItemID = nil
     buff.requireItemID = nil
     buff.requireItemMode = nil
+end
+
+---A custom macro stored each line break as a literal backslash-n. Single custom buff
+---strings skip the migrations, so the import also calls this.
+---@param buff table Raw custom buff
+function BR.Migrations.ConvertCustomMacroBreaks(buff)
+    if type(buff.castMacro) == "string" then
+        buff.castMacro = buff.castMacro:gsub("\\n", "\n")
+    end
 end
 
 ---Run the pending migrations on one raw profile table and stamp it. A profile below
@@ -901,6 +910,14 @@ function BR.Migrations.RunProfile(profile, isImport)
                 profileDefaults.foodMacroBefore = (prefix:gsub("\\n", "\n"))
             end
             profileDefaults.foodMacroPrefix = nil
+        end,
+        -- [86] A custom macro stores real line breaks.
+        [86] = function()
+            for _, buff in pairs(TableAt(profile, "customBuffs") or {}) do
+                if type(buff) == "table" then
+                    BR.Migrations.ConvertCustomMacroBreaks(buff)
+                end
+            end
         end,
     }
 

@@ -327,6 +327,7 @@ local function SanitizeCustomBuff(data)
     data.castItemID = SanitizeIDList(data.castItemID)
     data.requireItemID = SanitizeIDList(data.requireItemID)
     BR.Migrations.ConvertCustomBuffItems(data)
+    BR.Migrations.ConvertCustomMacroBreaks(data)
 
     local clickAction = CLICK_ACTIONS[data.clickAction] and data.clickAction or nil
     local itemIDs = SanitizeIDList(data.itemIDs)

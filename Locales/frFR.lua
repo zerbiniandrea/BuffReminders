@@ -1320,7 +1320,6 @@ L["CustomBuff.Action.OnClick"] = "Exécute"
 L["CustomBuff.Action.Title"] = "Action au clic"
 L["CustomBuff.Action.Desc"] =
     "Ce qui se passe quand vous cliquez sur cette icône de buff. Sort lance un sort, Objet utilise un objet, Macro exécute une commande de macro."
-L["CustomBuff.Action.MacroHint"] = "ex. /use item:12345\\n/use 13"
 L["CustomBuff.Action.SpellID"] = "ID de sort"
 L["CustomBuff.ItemIDs"] = "ID d'objets"
 L["CustomBuff.Action.MacroText"] = "Macro"

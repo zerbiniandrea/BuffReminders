@@ -1860,20 +1860,6 @@ local function ChatAction(frame)
     return action
 end
 
--- A custom macro body stores its line breaks as a literal backslash-n. The
--- resolver runs on every display cycle, but the bodies do not change. The cache
--- holds every body the profile has used this session: weak keys release nothing,
--- because Lua 5.1 never removes strings from a weak table.
-local expandedCustomMacros = {}
-local function ExpandCustomMacro(raw)
-    local text = expandedCustomMacros[raw]
-    if not text then
-        text = (raw:gsub("\\n", "\n"))
-        expandedCustomMacros[raw] = text
-    end
-    return text
-end
-
 -- ============================================================================
 -- SUB-ELEMENT HANDLERS
 -- ============================================================================
@@ -2068,7 +2054,7 @@ local function ResolveAction(frame, category, db)
         if customType == "spell" then
             castableID = customValue
         elseif customType == "macro" then
-            return MacroAction("custommacro", ExpandCustomMacro(customValue), customValue)
+            return MacroAction("custommacro", customValue)
         elseif customType == "item" then
             return ItemAction(customValue, nil, "customitem")
         end
