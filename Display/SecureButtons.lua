@@ -370,6 +370,7 @@ end
 ---@field _br_bottom? number
 ---@field _br_width? number
 ---@field _br_height? number
+---@field _br_driver_active? boolean The combat driver shows the overlay
 
 ---@class BRSecureAction
 ---@field kind SecureActionKind "none": the left click does nothing
@@ -612,10 +613,28 @@ end
 -- registered on purpose, so the next sync hides its orphaned overlay.
 local secureHostFrames = setmetatable({}, { __mode = "k" })
 
+---The overlays sit on UIParent, so they follow a host only through a sync. A host can
+---show or hide with no render, for example through a parent, so its visibility syncs.
+---@param host BuffFrame
+local function SyncOnVisibilityChange(host)
+    if host._br_visibility_hooked then
+        return
+    end
+    host._br_visibility_hooked = true
+    local function sync()
+        if not InCombatLockdown() then
+            BR.SecureButtons.ScheduleSecureSync()
+        end
+    end
+    host:HookScript("OnShow", sync)
+    host:HookScript("OnHide", sync)
+end
+
 ---An extra frame registers its main frame, which is what SyncSecureButtons iterates.
 ---@param frame BuffFrame The frame a secure child was created for
 local function RegisterSecureHost(frame)
     secureHostFrames[frame.isExtraFrame and frame.mainFrame or frame] = true
+    SyncOnVisibilityChange(frame)
 end
 
 ---@param frame table
@@ -892,6 +911,20 @@ local function ShowOverlayTooltip(overlay, frame)
     BR.SecureButtons.ShowDescriptionTooltip(overlay, frame)
 end
 
+---Hide an overlay until the next sync places it. A plain Hide() does not hold: the
+---combat driver shows the overlay again out of combat, with its mouse still off.
+---Out of combat only.
+---@param overlay ClickOverlay
+local function ParkOverlay(overlay)
+    overlay:EnableMouse(false)
+    if overlay._br_driver_active == false then
+        return
+    end
+    RegisterStateDriver(overlay, "visibility", "hide")
+    overlay._br_driver_active = false
+    overlay._br_left = nil
+end
+
 -- The overlay is parented to UIParent with NO anchor to the buff frame hierarchy:
 -- a layout dependency on that hierarchy makes the hierarchy protected.
 -- SyncSecureButtons positions it after each layout pass.
@@ -901,9 +934,8 @@ local function CreateClickOverlay(frame)
     RegisterSecureHost(frame)
     local overlay = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate") --[[@as ClickOverlay]]
     overlay:RegisterForClicks("AnyDown", "AnyUp")
-    overlay:EnableMouse(false)
     overlay:Hide()
-    RegisterStateDriver(overlay, "visibility", "[combat] hide; show")
+    ParkOverlay(overlay)
     overlay._br_hostFrame = frame
     -- IsVisible(), not IsShown(): the frame's own shown state can be true while
     -- its parent container is hidden.
@@ -1478,16 +1510,12 @@ local function HideSecureFramesForCatKey(catKey)
                 end
             end
             if frame.clickOverlay then
-                frame.clickOverlay:EnableMouse(false)
-                frame.clickOverlay:Hide()
-                frame.clickOverlay._br_left = nil
+                ParkOverlay(frame.clickOverlay)
             end
             if frame.extraFrames then
                 for _, extra in ipairs(frame.extraFrames) do
                     if extra.clickOverlay then
-                        extra.clickOverlay:EnableMouse(false)
-                        extra.clickOverlay:Hide()
-                        extra.clickOverlay._br_left = nil
+                        ParkOverlay(extra.clickOverlay)
                     end
                 end
             end
@@ -1502,9 +1530,7 @@ local function HideAllSecureFrames()
     end
     for frame in pairs(secureHostFrames) do
         if frame.clickOverlay then
-            frame.clickOverlay:EnableMouse(false)
-            frame.clickOverlay:Hide()
-            frame.clickOverlay._br_left = nil
+            ParkOverlay(frame.clickOverlay)
         end
         openRows[frame] = nil
         if frame._br_hoverCatcher then
@@ -1518,9 +1544,7 @@ local function HideAllSecureFrames()
         if frame.extraFrames then
             for _, extra in ipairs(frame.extraFrames) do
                 if extra.clickOverlay then
-                    extra.clickOverlay:EnableMouse(false)
-                    extra.clickOverlay:Hide()
-                    extra.clickOverlay._br_left = nil
+                    ParkOverlay(extra.clickOverlay)
                 end
             end
         end
@@ -1540,9 +1564,9 @@ end
 ---@return OverlaySyncResult
 local function SyncOverlay(overlay, host, active)
     if not active or not host:IsVisible() then
-        overlay:EnableMouse(false)
-        overlay:Hide()
-        overlay._br_left = nil
+        if overlay._br_driver_active then
+            ParkOverlay(overlay)
+        end
         return "hidden"
     end
     local left, bottom, width, height = host:GetRect()
@@ -1564,6 +1588,10 @@ local function SyncOverlay(overlay, host, active)
         overlay._br_bottom = bottom
         overlay._br_width = width
         overlay._br_height = height
+    end
+    if not overlay._br_driver_active then
+        RegisterStateDriver(overlay, "visibility", "[combat] hide; show")
+        overlay._br_driver_active = true
     end
     if not overlay:IsShown() then
         overlay:Show()
@@ -1832,9 +1860,7 @@ local function DisableOverlay(overlay)
     overlay._br_chatRequestMsg = nil
     overlay._br_chatRequestCooldownUntil = nil
     overlay.itemID = nil
-    overlay:EnableMouse(false)
-    overlay:Hide()
-    overlay._br_left = nil
+    ParkOverlay(overlay)
 end
 
 ---Run a macro whose text depends on state that PreClick reads at click time, such

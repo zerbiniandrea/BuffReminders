@@ -223,6 +223,7 @@ local BR = ns
 
 ---@class BuffFrame: Frame
 ---@field key string
+---@field _br_visibility_hooked? boolean
 ---@field spellIDs SpellID
 ---@field displayName string
 ---@field buffDef table
