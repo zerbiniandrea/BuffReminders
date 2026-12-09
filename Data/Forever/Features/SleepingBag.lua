@@ -67,14 +67,13 @@ end
 ---@return boolean
 local function CanPlaceSleepingBag(isAuraRestricted)
     local GameContext = BR.GameContext
-    if isAuraRestricted or GameContext.IsInCombat() or GameContext.IsResting() then
+    if isAuraRestricted or GameContext.IsResting() then
         return false
     end
     if GameContext.GetPlayerLevel() >= GameContext.GetMaxExpansionLevel() then
         return false
     end
-    return BR.GameContext.Items.Count(SLEEPING_BAG.itemID) > 0
-        and BR.GameContext.Items.IsOffCooldown(SLEEPING_BAG.itemID)
+    return GameContext.Items.Count(SLEEPING_BAG.itemID) > 0 and GameContext.Items.IsOffCooldown(SLEEPING_BAG.itemID)
 end
 
 ---@param isAuraRestricted boolean

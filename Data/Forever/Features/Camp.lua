@@ -150,12 +150,10 @@ local function CampStage()
     return campStage, campKitID
 end
 
--- The game blocks both the sit and the kit while the player is mounted.
 ---@param isAuraRestricted boolean
 ---@return boolean
 local function CanRenewCamp(isAuraRestricted)
-    local GameContext = BR.GameContext
-    if isAuraRestricted or GameContext.IsInCombat() or GameContext.IsResting() or GameContext.IsMounted() then
+    if isAuraRestricted or BR.GameContext.IsResting() then
         return false
     end
     return CampStage() ~= nil
