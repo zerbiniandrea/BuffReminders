@@ -15,6 +15,7 @@ local GameContext = BR.GameContext
 local IsPlayerSpellCached = GameContext.Spells.IsKnown
 local GetItemCountCached = GameContext.Items.Count
 local ItemName = GameContext.Items.Name
+local NeedsReagents = BR.Ranks.NeedsReagents
 
 local WINDOW_SECONDS = 15
 
@@ -75,6 +76,9 @@ end
 ---@return ForeverReagentRank?
 ---@return number? count
 local function Low()
+    if not NeedsReagents() then
+        return nil
+    end
     if windowReagent then
         local rank, count = LowRank(windowReagent)
         if rank then
@@ -147,6 +151,9 @@ local function Scan()
     lowBefore, lowNow = lowNow, lowBefore
     wipe(lowNow)
     local dropped
+    if not NeedsReagents() then
+        return nil
+    end
     for _, reagent in ipairs(PLAYER_REAGENTS) do
         local rank = KnownRank(reagent)
         if rank then

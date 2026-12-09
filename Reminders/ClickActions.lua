@@ -280,7 +280,7 @@ function ClickActions.GetChoiceCast(buff)
     return buff.classChoices.castID(state.renewChoices[unit]), unit
 end
 
----Highest group rank of the buff that the player knows and has the reagent for, and
+---Highest group rank of the buff that the player knows and can cast, and
 ---its target, when the user turned on the group cast and enough members that the rank
 ---reaches lack the buff or need a renewal. A classChoices buff casts the Greater rank of the picked choice
 ---on a member of its class, because that rank reaches the whole class. Every counted
@@ -683,7 +683,7 @@ local function SingleRanks(def)
 end
 
 -- A raid buff with a group version offers the variant that the main click does not
--- cast, on a member who lacks the buff. A group version needs its reagent in the bags.
+-- cast, on a member who lacks the buff.
 ---@type SubChoiceRow
 local GROUP_VARIANT_ROW = {
     choiceUnit = function(def)

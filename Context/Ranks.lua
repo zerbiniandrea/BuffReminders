@@ -6,7 +6,8 @@ if BR.CLIENT ~= BR.ClientType.Forever then
     return
 end
 
--- Spell ranks: the highest known rank that a target of a given level accepts.
+-- Spell ranks: the highest known rank that a target of a given level accepts, and the
+-- group rank that the player can cast with the reagents in the bags or the reagent talent.
 
 local LEVELS = BR.SPELL_RANKS.levels
 local LEVEL_SPAN = BR.SPELL_RANKS.levelSpan
@@ -14,6 +15,14 @@ local LEVEL_SPAN = BR.SPELL_RANKS.levelSpan
 -- below it counts as known too.
 local IsPlayerSpellCached = BR.GameContext.Spells.IsKnown
 local GetItemCountCached = BR.GameContext.Items.Count
+
+-- Legacy talent that removes the vendor reagent cost of every class spell.
+local REAGENT_ECONOMY = 1225503
+
+---@return boolean
+local function NeedsReagents()
+    return not IsPlayerSpellCached(REAGENT_ECONOMY)
+end
 
 ---@param ranks number[] Highest rank first. An ID with no level is skipped
 ---@param level number Target level, -1 when unknown
@@ -32,16 +41,17 @@ local function Fit(ranks, level)
     return nil
 end
 
----Highest rank in the list that the player knows and has the reagent for.
+---Highest rank in the list that the player knows and can cast.
 ---@param ranks GroupCastRank[]
----@return number? spellID nil when no known rank has its reagent in the bags
+---@return number? spellID nil when no known rank is castable
 ---@return boolean known The player knows a rank of the list
 local function GroupRank(ranks)
     local known = false
+    local needsReagents = NeedsReagents()
     for i = 1, #ranks do
         local rank = ranks[i]
         known = known or IsPlayerSpellCached(rank.spellID)
-        if known and GetItemCountCached(rank.reagent) > 0 then
+        if known and (not needsReagents or GetItemCountCached(rank.reagent) > 0) then
             return rank.spellID, true
         end
     end
@@ -51,4 +61,5 @@ end
 BR.Ranks = {
     Fit = Fit,
     GroupRank = GroupRank,
+    NeedsReagents = NeedsReagents,
 }

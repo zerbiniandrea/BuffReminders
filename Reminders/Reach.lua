@@ -62,7 +62,7 @@ function Reach.GroupCastMin(buff)
     return BR.profile.defaults.groupCastMin
 end
 
----The highest of the group ranks that the player knows and has the reagent for, when the
+---The highest of the group ranks that the player knows and can cast, when the
 ---user turned on the group cast of the buff.
 ---@param buff RaidBuff
 ---@param ranks GroupCastRank[]? The group ranks of the buff, or of its class choice
