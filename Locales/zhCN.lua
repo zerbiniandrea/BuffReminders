@@ -40,7 +40,6 @@ L["Category.ConsumableNote"] = "（药水、食物、符文、刀油）"
 L["Category.UtilityNote"] = "（杂项与非增益类提示）"
 L["Category.PresenceNote"] = "（至少需要一人）"
 L["Category.SelfNote"] = "（仅对自己施放的增益）"
-L["Category.PetNote"] = "（宠物召唤提示）"
 L["Category.CustomNote"] = "（按法术ID追踪增益或高亮）"
 L["Category.LoadoutNote"] = "（当装备或天赋与当前环境不匹配时提醒）"
 L["Category.LoadoutTLXNote"] = "检测到 Talent Loadout Ex - 其方案将显示在天赋选择器中。"
@@ -49,7 +48,7 @@ L["Category.LoadoutTLXNote"] = "检测到 Talent Loadout Ex - 其方案将显示
 L["Loadout.Add"] = "添加配装提示"
 L["Loadout.Edit"] = "编辑配装提示"
 L["Loadout.AddButton"] = "+ 添加配装提示"
-L["Loadout.Empty"] = "暂无配装提示。请在下方添加。"
+L["Loadout.Empty"] = "暂无配装提示。"
 L["Loadout.Name"] = "名称"
 L["Loadout.Expect"] = "预期要求"
 L["Loadout.Applies"] = "应用于"
@@ -57,12 +56,12 @@ L["Loadout.Content"] = "内容环境"
 L["Loadout.Requirement"] = "要求"
 L["Loadout.EquipmentSet"] = "装备方案"
 L["Loadout.TalentSpell"] = "天赋法术ID"
-L["Loadout.NoSets"] = "未找到装备方案。请先在角色面板（装备管理器）中创建。"
+L["Loadout.NoSets"] = "未找到装备方案。请先在装备管理器中创建。"
 L["Loadout.NoSetSelected"] = "请先选择一个装备方案。"
 L["Loadout.NoLoadouts"] = "该专精暂无已保存的天赋方案。"
 L["Loadout.NoLoadoutSelected"] = "请先选择一个天赋方案。"
 L["Loadout.TLXTag"] = "|cff9d9d9d(Loadout Ex)|r"
-L["Loadout.InvalidSpell"] = "该法术ID不存在。请使用天赋的法术ID。"
+L["Loadout.InvalidSpell"] = "该法术ID不存在。"
 L["Loadout.CombatBlocked"] = "战斗中无法更换装备或天赋。"
 L["Loadout.Instances"] = "%d 个副本"
 L["Loadout.LimitRaids"] = "仅限特定团队副本"
@@ -298,8 +297,6 @@ L["Display.FramesLocked"] = "框体已锁定。"
 L["Display.FramesUnlocked"] = "框体已解锁。"
 L["Display.MinimapHidden"] = "小地图图标已隐藏。"
 L["Display.MinimapShown"] = "小地图图标已显示。"
-L["Display.DebugEnabled"] = "调试模式已启用。再次输入 |cFFFFD100/br debug|r 将其关闭。"
-L["Display.DebugDisabled"] = "调试模式已禁用。"
 L["Display.Description"] = "一目了然地查看所有缺失的增益。"
 L["Display.OpenOptions"] = "打开选项"
 L["Display.SlashCommands"] = "斜杠命令: /br, /br lock, /br unlock, /br test, /br minimap, /br snooze, /br auras"
@@ -316,26 +313,19 @@ L["Tab.DisplayBehavior"] = "显示与行为"
 -- Sidebar groups
 L["Sidebar.AddonSettings"] = "插件设置"
 L["Sidebar.Buffs"] = "增益"
-L["Sidebar.Appearance"] = "外观"
-L["Sidebar.Display"] = "显示"
-L["Sidebar.Alerts"] = "警报"
 
 -- Externals (present-based display)
 L["Externals.Title"] = "外部增益"
-L["Externals.Defensives"] = "外部减伤"
-L["Externals.GroupBuffs"] = "团队增益"
 L["Externals.Movement"] = "移动加速"
 L["Externals.Aggro"] = "仇恨转移"
 L["Externals.Augmentation"] = "增效"
-L["Externals.Appearance"] = "外观"
 
 -- Page titles
 L["Page.General"] = "常规"
-L["Page.Defaults"] = "默认值"
+L["Page.Addon"] = "插件"
 L["Page.Visibility"] = "可见性"
-L["Page.ChatRequests"] = "聊天频道请求"
-L["Page.Layout"] = "布局"
 L["Page.Categories"] = "类别"
+L["ChatRequests.DialogTitle"] = "聊天频道请求"
 L["Page.Profiles"] = "配置文件"
 L["Page.Reminders"] = "提示项"
 L["Page.CustomAnchors"] = "自定义锚点"
@@ -345,7 +335,6 @@ L["Section.Tracking"] = "追踪"
 L["Section.TrackingOverrides"] = "追踪覆盖规则"
 L["Section.TrackingOverrides.Desc"] =
     "在特定情况下收窄追踪模式。保持在“默认”则始终使用上方的模式。当多个条件同时满足时（例如练级时处于战斗中），最严格的规则生效。"
-L["DisabledReason.PvPDisabled"] = "此类别在PvP中已被完全隐藏（详见“可见性”页面）。"
 
 -- ============================================================================
 -- OPTIONS: SOUND ALERTS
@@ -356,11 +345,7 @@ L["Options.Preview"] = "预览"
 -- ============================================================================
 -- OPTIONS: GLOBAL DEFAULTS
 -- ============================================================================
-L["Options.GlobalDefaults"] = "全局默认值"
-L["Options.GlobalDefaults.Note"] = "（应用于所有类别，除非被自定义外观覆盖）"
 L["Options.Default"] = "默认"
-L["Options.Text"] = "文本"
-L["Options.Text.Note"] = "（字体大小和颜色可按类别单独覆盖；字体、描边和位置始终全局生效）"
 L["Options.Font"] = "字体"
 L["Options.TextOutline"] = "描边"
 L["Options.TextOutline.None"] = "无"
@@ -373,19 +358,10 @@ L["Options.TextOutline.ThickMono"] = "粗描边 + 单色"
 -- ============================================================================
 -- OPTIONS: GLOW SETTINGS
 -- ============================================================================
-L["Options.GlowReminderIcons.Title"] = "提示图标发光"
 L["Options.GlowReminderIcons.CpuWarning"] =
     "发光动画会在屏幕上的每个图标上逐帧渲染，因此会消耗更多CPU。如果图标长时间显示（例如战斗中不需要补的增益），该消耗将持续存在。因此默认处于禁用状态。"
-L["Options.GlowKind.Expiring"] = "即将过期"
-L["Options.GlowKind.Missing"] = "缺失"
 L["Options.ExpiringGlow"] = "即将过期发光"
-L["Options.ExpiringGlow.Desc"] = "当增益仍存在但即将耗尽时，使图标发光。"
 L["Options.MissingGlow"] = "缺失发光"
-L["Options.MissingGlow.Desc"] = "当增益完全缺失时，使图标发光。"
-L["Options.GlowSettings.Expiring"] = "发光设置 - 即将过期"
-L["Options.GlowSettings.Missing"] = "发光设置 - 缺失"
-L["Options.Glow.Enabled"] = "启用"
-L["Options.Threshold"] = "阈值"
 L["Options.GlowMissingPets"] = "缺失宠物发光"
 L["Options.Expiration"] = "过期"
 L["Options.Glow"] = "发光"
@@ -393,17 +369,13 @@ L["Options.UseCustomColor"] = "使用自定义颜色"
 L["Options.UseCustomColor.Desc"] =
     "启用后会降低触发发光的饱和度并更改颜色。\n可能看起来不如默认触发发光清晰。"
 L["Options.ExpirationReminder"] = "过期提示"
-L["Options.Timing"] = "计时"
-L["Options.UseDefaultThreshold"] = "使用默认阈值"
-L["Options.UseDefaultThreshold.Desc"] =
-    "勾选后，该类别将继承“默认值”页面中的全局过期阈值。\n取消勾选可为该类别单独设置阈值。"
 L["Options.PreKeyThreshold"] = "插钥匙前阈值"
 L["Options.PreKeyThreshold.Desc"] =
     "在史诗地下城（0层）中，插入钥石前使用更长的过期提醒阈值。\n有助于确保插钥匙前你的增益时间充足。"
 
 -- Glow params
-L["Options.Glow.Type"] = "类型:"
-L["Options.Glow.Size"] = "大小:"
+L["Options.Glow.Size"] = "大小"
+L["Options.GlowColor"] = "颜色"
 L["Options.Glow.Duration"] = "持续时间"
 L["Options.Glow.Frequency"] = "频率"
 L["Options.Glow.Length"] = "长度"
@@ -419,7 +391,6 @@ L["Options.Glow.YOffset"] = "Y轴偏移"
 -- OPTIONS: CONTENT VISIBILITY
 -- ============================================================================
 L["Options.HidePvPMatchStart"] = "PvP比赛开始时隐藏"
-L["Options.HidePvPMatchStart.Title"] = "PvP比赛开始时隐藏"
 L["Options.HidePvPMatchStart.Desc"] = "PvP比赛开始后（准备阶段结束）隐藏此类别。"
 L["Options.ReadyCheckOnly"] = "仅在就位确认时显示"
 L["Options.ReadyCheckOnly.Desc"] = "仅在就位确认发起后的15秒内显示此类别中的增益。"
@@ -429,22 +400,16 @@ L["Options.Visibility"] = "显示条件"
 -- OPTIONS: HEALTHSTONE & REPAIR
 -- ============================================================================
 L["Options.Healthstone.LowStock"] = "治疗石不足警告"
-L["Options.Healthstone.LowStock.Desc"] =
-    "当有治疗石但数量较少时显示警告。不管此设置如何，没有治疗石（0个）时都会被追踪。"
+L["Options.Healthstone.LowStock.Desc"] = "没有治疗石（0个）时都会被追踪。"
 L["Options.Healthstone.Threshold"] = "警告阈值"
-L["Options.Healthstone.Threshold.Desc"] =
-    "当治疗石等于或低于此数量时显示不足警告。\n\n|cffffcc001:|r 仅在刚好有1个时警告。\n|cffffcc002:|r 有1个或2个时警告。"
+L["Options.Healthstone.Threshold.Desc"] = "当治疗石等于或低于此数量时显示警告。"
 L["Options.Repair.Threshold"] = "警告阈值（耐久度低于）"
-L["Options.Repair.Threshold.Desc"] = "当身上任意已装备物品的耐久度低于此百分比时显示修理提示。"
 L["Options.RepairHideInCombat"] = "战斗中隐藏"
-L["Options.RepairHideInCombat.Desc"] = "在战斗中隐藏修理提示。战斗中无法找商人修理，因此仅在脱战后提示。"
 
 -- ============================================================================
 -- OPTIONS: SOULSTONE
 -- ============================================================================
 L["Options.Soulstone.HideCooldown"] = "冷却时隐藏（术士）"
-L["Options.Soulstone.HideCooldown.Desc"] =
-    "启用后，当灵魂石法术处于冷却中时，不会向术士显示提示。仅适用于术士。"
 L["Options.Soulstone.PinnedTarget"] = "始终施放于"
 L["Tooltip.PinNotInGroup"] = "(不在队伍中)"
 
@@ -452,62 +417,28 @@ L["Tooltip.PinNotInGroup"] = "(不在队伍中)"
 -- OPTIONS: FREE CONSUMABLES
 -- ============================================================================
 L["Options.FreeConsumables"] = "免费消耗品"
-L["Options.FreeConsumables.Note"] = "（治疗石、永久强化符文）"
-L["Options.FreeConsumables.Override"] = "覆盖内容过滤"
-L["Options.FreeConsumables.Override.Desc"] =
-    "勾选后，免费消耗品将使用下方独立的内容类型设置。\n\n取消勾选后，它们将遵循与其他消耗品相同的内容过滤规则。"
+L["Options.FreeConsumables.Items"] = "治疗石、永久强化符文。"
 
 -- ============================================================================
 -- OPTIONS: ICONS
 -- ============================================================================
 L["Options.Icons"] = "图标"
-L["Options.ShowText"] = "在图标上显示文本"
-L["Options.ShowText.Desc"] =
-    "在此类别的增益图标上显示层数或缺失文本覆盖。即将过期的倒计时时间始终保持可见。"
 L["Options.ShowMissingCountOnly"] = "仅显示缺失数量"
 L["Options.ShowMissingCountOnly.Desc"] =
     "仅显示缺失增益的数量（例如：”1“），而不是完整的分数形式（例如：”19/20“）。"
-L["Options.ShowBuffReminderText"] = "显示“补BUFF”提示文本"
-L["Options.Size"] = "大小"
 
 -- ============================================================================
 -- OPTIONS: TEXT POSITIONS
 -- ============================================================================
-L["Options.TextPositions"] = "文本"
-L["Options.TextPositions.Zone"] = "位置"
-L["Options.TextPositions.OffsetX.Short"] = "X轴"
-L["Options.TextPositions.OffsetY.Short"] = "Y轴"
-L["Options.TextPositions.MainText"] = "主文本"
-L["Options.TextPositions.MainText.Note"] = "图标上大号文本的位置——如 17/20 计数、倒计时以及“没有合剂”等标签。"
 L["Options.TextPositions.StackCount"] = "层数"
-L["Options.TextPositions.StatLabel"] = "属性标签"
-L["Options.TextPositions.Badge"] = "品质标签 (丰盛/飞逝)"
-L["Options.TextPositions.Vertical.Above"] = "顶部上方"
-L["Options.TextPositions.Vertical.InsideTop"] = "内部顶部"
-L["Options.TextPositions.Vertical.InsideMiddle"] = "内部居中"
-L["Options.TextPositions.Vertical.InsideBottom"] = "内部底部"
-L["Options.TextPositions.Vertical.Below"] = "底部下方"
-L["Options.TextPositions.Align.Left"] = "靠左"
-L["Options.TextPositions.Align.Center"] = "居中"
-L["Options.TextPositions.Align.Right"] = "靠右"
 
 -- ============================================================================
 -- OPTIONS: CLICK TO CAST
 -- ============================================================================
 L["Options.ClickToCast"] = "点击施法"
-L["Options.ClickToCast.DescFull"] =
-    "你可以点击增益图标来施放对应的法术（仅限非战斗状态）。只对你的角色可施放的法术有效。"
+L["Options.ClickToCast.DescFull"] = "你可以点击增益图标来施放对应的法术（仅限非战斗状态）。"
 L["Options.HoverHighlight"] = "悬停高亮"
-L["Options.HoverHighlight.Desc"] = "将鼠标悬停在可点击的增益图标上时，显示微弱的高亮效果。"
 L["Options.RequestBuffInChat"] = "在聊天频道中请求缺失的增益"
-L["Options.RequestBuffInChat.Desc"] =
-    "点击你的职业无法提供的缺失增益，可在聊天频道中发送请求。插件会自动检测当前合适的频道（副本/团队/小队/说）。"
-L["Options.ChatRequest.Cooldown"] = "求BUFF冷却时间"
-L["Options.ChatRequest.Cooldown.Desc"] =
-    "在聊天请求之间等待5秒，以防止误触连点刷屏。\n如果你的请求有时完全无法发送到聊天频道，请关闭此项。"
-L["Options.ChatRequest.Cooldown.Hint"] = "请求未在聊天中显示？请关闭此项。"
-L["Options.ChatRequest.ResetAll"] = "全部重置"
-L["ChatRequests.PerBuffMessages"] = "独立增益喊话信息"
 -- Chat request messages
 L["ChatRequest.intellect"] = "来个智力"
 L["ChatRequest.attackPower"] = "来个攻强"
@@ -525,37 +456,21 @@ L["ChatRequest.mageFood"] = "来个面包"
 -- OPTIONS: PET
 -- ============================================================================
 L["Options.PetSpecIcon"] = "悬停时显示猎人宠物专精图标"
-L["Options.PetSpecIcon.Title"] = "悬停时宠物专精图标"
 L["Options.PetSpecIcon.Desc"] =
     "鼠标悬停时，宠物图标将变为对应的专精技能（狡诈、狂野、坚韧）。"
-L["Options.ShowItemTooltips"] = "显示物品提示信息"
-L["Options.ShowItemTooltips.Desc"] = "将鼠标悬停在消耗品图标上时显示物品详细信息。"
-L["Options.Behavior"] = "行为"
 L["Options.PetPassiveCombat"] = "仅在战斗中提示被动宠物"
-L["Options.PetPassiveCombat.Desc"] = "仅在战斗中显示被动宠物提示。禁用时则始终显示。"
 L["Options.FelDomination"] = "召唤前使用邪能统御"
-L["Options.FelDomination.Title"] = "邪能统御"
-L["Options.FelDomination.Desc"] =
-    "通过点击施法召唤恶魔前自动施放邪能统御。如果邪能统御在冷却中，则正常召唤。需要点出邪能统御天赋。"
+L["Options.FelDomination.Desc"] = "如果邪能统御在冷却中，则正常召唤。需要点出邪能统御天赋。"
 
 -- ============================================================================
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
 L["Options.PetDisplay"] = "宠物显示"
 L["Options.PetDisplay.ExpandedDesc"] = "将每个召唤宠物法术显示为单独的图标"
-L["Options.PetDisplay.Mode.Desc"] = "设置缺失宠物提示的显示方式。"
-L["Options.PetLabels"] = "宠物标签"
-L["Options.PetLabels.Desc"] = "在每个图标下方显示宠物名称和专精。"
-L["Options.PetLabels.SizePct"] = "尺寸占比 %"
 
 -- ============================================================================
 -- OPTIONS: CONSUMABLE DISPLAY
 -- ============================================================================
-L["Options.ConsumableBadgeOnSubIcons.Disabled"] = "仅在“子图标”显示模式下可用。"
-L["Options.HideConsumableLabels"] = "隐藏属性标签"
-L["Options.HideConsumableLabels.Title"] = "隐藏消耗品属性标签"
-L["Options.HideConsumableLabels.Desc"] =
-    "隐藏消耗品图标左上角显示的小型属性标签（例如“高主”、“低副”）。"
 L["Options.ItemDisplay"] = "物品显示"
 L["Options.DisplayMode.IconOnly"] = "仅图标"
 L["Options.ItemDisplay.IconOnlyDesc"] = "显示数量最多的物品"
@@ -567,18 +482,8 @@ L["Options.SubIconSide.Bottom"] = "底部"
 L["Options.SubIconSide.Top"] = "顶部"
 L["Options.SubIconSide.Left"] = "左侧"
 L["Options.SubIconSide.Right"] = "右侧"
-L["Options.ShowWithoutItems"] = "背包中没有也显示"
-L["Options.ShowWithoutItems.Title"] = "没有物品也显示"
-L["Options.ShowWithoutItems.Desc"] =
-    "启用后，即使背包中没有该物品，也会显示消耗品提示。禁用后，仅显示实际拥有的消耗品。"
-L["Options.ShowWithoutItemsReadyCheckOnly"] = "仅在就位确认时"
-L["Options.ShowWithoutItemsReadyCheckOnly.Title"] = "仅在就位确认时显示缺失物品"
-L["Options.ShowWithoutItemsReadyCheckOnly.Desc"] =
-    "启用后，背包中未拥有的消耗品仅在就位确认期间显示。这非常适合作为开打前去补充物品的快速提醒。"
 L["Options.DelveFoodOnly"] = "在地下堡中仅显示地下堡食物"
-L["Options.DelveFoodOnly.Desc"] = "在地下堡中隐藏除地下堡食物外的所有消耗品提示。"
 L["Options.HideLegacyConsumables"] = "隐藏旧版本消耗品"
-L["Options.HideLegacyConsumables.Title"] = "隐藏旧版本消耗品"
 L["Options.HideLegacyConsumables.Desc"] =
     "启用后，来自旧资料片的食物、合剂和符文将从动作按钮中过滤掉。如果你还在为了时光漫游、单刷旧团本或给低装等小号使用旧版消耗品，请禁用此项。"
 
@@ -605,8 +510,6 @@ L["Options.PoisonReset"] = "重置为默认"
 -- OPTIONS: BUFF SETTINGS GEAR ICONS
 -- ============================================================================
 L["Options.BronzeHideInCombat"] = "战斗中隐藏"
-L["Options.BronzeHideInCombat.Desc"] =
-    "在战斗中隐藏青铜龙的祝福提示。这个增益没那么关键，你通常不会想在战斗中途去补它。"
 L["Options.DruidIgnoreTravelForm"] = "在旅行途中忽略"
 L["Options.DruidIgnoreTravelForm.Desc"] =
     "在处于旅行形态（陆地、水生、飞行或坐骑形态）或骑乘坐骑时隐藏形态错误提示，以免在跑路时打扰你。"
@@ -618,11 +521,7 @@ L["Options.DelveFoodTimer.Desc"] =
 -- OPTIONS: LAYOUT
 -- ============================================================================
 L["Options.Layout"] = "布局"
-L["Options.SplitFrame"] = "分离为独立框体"
-L["Options.SplitFrame.Desc"] = "将此类别中的增益显示在可独立移动的单独框体中。"
 L["Options.DisplayOrder"] = "堆叠顺序"
-L["Options.DisplayOrder.Note"] =
-    "整合框体中各类别的自上而下排列顺序。已分离的类别位于独立的框体中，不参与此排序。"
 
 -- Layout page
 L["Layout.DetachedIcons"] = "已独立图标"
@@ -633,13 +532,11 @@ L["Layout.FrameNotFound"] =
 
 -- Buff panel
 L["BuffPanel.SettingsLink"] = "设置"
-L["BuffRow.SettingsLink.Tooltip"] = "该增益的声音警报、显示模式及分离选项。"
 L["BuffRow.Extras"] = "选项"
 L["BuffRow.Option.Poisons"] = "毒药"
 L["BuffRow.Option.Runeforge"] = "符文熔铸"
 L["BuffRow.Glyph.Sound"] = "声音警报"
 L["BuffRow.Glyph.Detached"] = "独立图标"
-L["BuffRow.Glyph.Detached.Desc"] = "该图标可在屏幕上自由放置。可在该增益的“设置”或“布局”页面中管理。"
 L["BuffPanel.EditOption"] = "编辑 %s"
 L["BuffPanel.Show"] = "显示"
 L["BuffPanel.MageFoodContent"] = "显示地点"
@@ -649,12 +546,7 @@ L["BuffPanel.MageFoodContent.Raid"] = "仅团队副本"
 L["BuffPanel.Sound"] = "声音"
 L["BuffPanel.Sound.None"] = "无"
 L["BuffPanel.Detached"] = "独立框体 (分离)"
-L["BuffPanel.Detached.Desc"] =
-    "将此增益从其所属类别中拆分出来，放入可独立定位的框体中。\n可在“布局”页面或通过解锁框体来调整位置。"
-L["BuffPanel.CasterAlways"] = "术士始终可见"
-L["BuffPanel.CasterAlways.Desc"] = "提供此技能的术士始终会看到提示；其他玩家仅在就位确认时可见。"
 L["DisabledReason.NotDetached"] = "该增益未被分离 - 它位于其所属类别的框体内部。"
-L["DisabledReason.CasterAlways"] = '仅在就位确认模式下适用。请先将“显示”切回就位确认。'
 
 -- Detached Icons
 L["DetachedIcons.Reattach"] = "恢复至所属类别"
@@ -667,10 +559,6 @@ L["Options.Appearance"] = "外观"
 L["Options.Override"] = "覆盖"
 L["Options.Override.Inherited"] = "继承自默认值"
 L["Options.Override.Overriding"] = "已覆盖默认值"
-L["Options.Override.Appearance.Desc"] =
-    "为该类别覆盖全局外观默认值。\n关闭时，下方的各项控件将显示继承自“默认值”页面的数值。"
-L["Options.Override.Glow.Desc"] =
-    "为该类别覆盖全局发光设置。\n关闭时，下方的各项控件将显示继承自“默认值”页面的数值。"
 L["Options.Customize"] = "自定义"
 L["Options.ResetPosition"] = "重置位置"
 L["Options.MasqueNote"] = "缩放和边框设置由Masque管理。"
@@ -684,30 +572,19 @@ L["Options.ShowMinimapButton"] = "显示小地图按钮"
 -- Hide when section
 L["Options.HideWhen"] = "隐藏条件"
 L["Options.HideWhen.Alone"] = "单人时"
-L["Options.HideWhen.Alone.Title"] = "单人时隐藏"
-L["Options.HideWhen.Alone.Desc"] = "不在小队或团队中时，隐藏所有增益提示"
 L["Options.HideWhen.Resting"] = "休息时"
-L["Options.HideWhen.Resting.Title"] = "休息时隐藏"
 L["Options.HideWhen.Resting.Desc"] = "在旅店或主城时隐藏增益提示。"
 L["Options.HideWhen.Combat"] = "战斗中"
 L["Options.HideWhen.Expiring"] = "战斗中不提示即将过期"
-L["Options.HideWhen.Expiring.Title"] = "战斗中不提示即将过期的增益"
 L["Options.HideWhen.Expiring.Desc"] =
     "在战斗中不会显示即将过期的增益，仅显示完全缺失的增益"
 L["Options.HideWhen.Vehicle"] = "载具中"
-L["Options.HideWhen.Vehicle.Title"] = "载具中隐藏"
 L["Options.HideWhen.Vehicle.Desc"] =
     "使用任务载具时隐藏所有增益提示。即使禁用，团队和特殊增益仍会显示"
 L["Options.HideWhen.Mounted"] = "乘骑坐骑时"
-L["Options.HideWhen.Mounted.Title"] = "乘骑坐骑时隐藏"
-L["Options.HideWhen.Mounted.Desc"] =
-    "乘骑坐骑时隐藏所有增益提示。优先级高于类别特定的坐骑隐藏设置"
 L["Options.HideWhen.Legacy"] = "旧资料片副本"
-L["Options.HideWhen.Legacy.Title"] = "在旧资料片副本中隐藏"
 L["Options.HideWhen.Legacy.Desc"] = "在激活传承战利品模式的旧资料片副本中隐藏所有增益提示"
 L["Options.HideWhen.Leveling"] = "练级时"
-L["Options.HideWhen.Leveling.Title"] = "练级时隐藏"
-L["Options.HideWhen.Leveling.Desc"] = "未满级时隐藏所有增益提示"
 
 -- ============================================================================
 -- OPTIONS: BUFF TRACKING MODE
@@ -726,7 +603,6 @@ L["Options.BuffTracking.SelfOnly.Desc"] =
 L["Options.BuffTracking.Smart"] = "智能"
 L["Options.BuffTracking.Smart.Desc"] =
     "对你的职业提供的增益追踪整个队伍，对其他职业的增益仅检查自身。"
-L["Options.BuffTracking.Mode"] = "增益追踪模式"
 L["Options.BuffTracking.Mode.Desc"] =
     "控制显示哪些团队和特殊增益，以及是追踪整个队伍还是仅追踪自身。"
 L["Options.BuffTracking.Override.Default"] = "默认（使用上方的模式）"
@@ -737,8 +613,6 @@ L["Options.BuffTracking.Override.Combat"] = "战斗中"
 L["Options.BuffTracking.Override.Combat.Desc"] =
     "在战斗中使用的追踪模式。例如，切换为“仅我的增益”可在脱战时保留其他职业增益提示以便喊话补BUFF，但在开打后自动隐藏。"
 L["Options.BuffTracking.Override.Leveling"] = "练级期间"
-L["Options.BuffTracking.Override.Leveling.Desc"] =
-    "未满级时使用的追踪模式。达到满级后，将自动恢复使用上方选定的模式。"
 
 -- ============================================================================
 -- OPTIONS: PROFILES TAB
@@ -750,7 +624,6 @@ L["Options.Profile"] = "配置文件"
 L["Options.CopyFrom"] = "复制自"
 L["Options.Delete"] = "删除"
 L["Options.PerSpecProfiles"] = "按专精配置文件"
-L["Options.PerSpecProfiles.Desc"] = "切换专精时自动切换配置文件。"
 L["Options.PerSpecProfiles.Enable"] = "启用按专精配置文件"
 
 -- ============================================================================
@@ -759,7 +632,6 @@ L["Options.PerSpecProfiles.Enable"] = "启用按专精配置文件"
 L["Options.ExportSettings"] = "导出设置"
 L["Options.ExportSettings.Desc"] = "复制下方字符串以分享你的设置。"
 L["Options.ImportSettings"] = "导入设置"
-L["Options.ImportSettings.DescPlain"] = "在下方粘贴设置字符串。"
 L["Options.ImportSettings.Overwrite"] = "将覆盖当前激活的配置文件。"
 L["Options.Export"] = "导出"
 L["Options.Import"] = "导入"
@@ -789,7 +661,6 @@ L["Dialog.Close"] = "关闭"
 -- ============================================================================
 L["Options.LockUnlock"] = "锁定 / 解锁"
 L["Options.LockUnlock.Desc"] = "解锁后将显示锚点手柄，以便调整增益框体的位置。"
-L["Options.TestAppearance"] = "测试图标外观"
 L["Options.TestAppearance.Desc"] = "使用模拟数据显示选定的增益以预览外观。"
 L["Options.Test"] = "测试"
 L["Options.StopTest"] = "停止测试"
@@ -804,19 +675,12 @@ L["CustomBuff.Edit"] = "编辑自定义增益"
 L["CustomBuff.EditShort"] = "编辑"
 L["CustomBuff.Add"] = "添加自定义增益"
 L["CustomBuff.AddButton"] = "+ 添加自定义增益"
-L["CustomBuff.Empty"] = "暂无自定义增益。请在下方添加。"
+L["CustomBuff.Empty"] = "暂无自定义增益。"
 L["CustomBuff.RestrictedNote"] =
     "在战斗、首领战和大秘境中隐藏——魔兽API在这些环境下限制了光环读取。动作条发光检测在战斗中依然有效。"
 L["CustomBuff.SpellIDs"] = "法术ID:"
-L["CustomBuff.Lookup"] = "查找"
 L["CustomBuff.AddSpellID"] = "+ 添加法术ID"
-L["CustomBuff.Name"] = "名称:"
 L["CustomBuff.LineBreakHint"] = "（使用 \\n 换行）"
-L["CustomBuff.Appearance"] = "外观"
-L["CustomBuff.BuffTracking"] = "增益追踪"
-L["CustomBuff.Requirements"] = "要求"
-L["CustomBuff.ShowIn"] = "显示位置"
-L["CustomBuff.ClickAction"] = "点击动作"
 
 -- Custom buff mode toggles
 L["CustomBuff.WhenActive"] = "激活时"
@@ -842,7 +706,6 @@ L["Class.Warrior"] = "战士"
 -- Custom buff fields
 L["CustomBuff.Spec"] = "专精:"
 L["CustomBuff.Class"] = "职业:"
-L["CustomBuff.RequireItem.Hint"] = "物品ID - 缺失时隐藏"
 L["CustomBuff.ItemCooldown"] = "冷却："
 L["CustomBuff.ItemCooldown.Any"] = "任意"
 L["CustomBuff.ItemCooldown.OffCooldown"] = "冷却完毕"
@@ -853,9 +716,7 @@ L["CustomBuff.BarGlow.WhenGlowing"] = "发光时检测"
 L["CustomBuff.BarGlow.WhenNotGlowing"] = "不发光时检测"
 L["CustomBuff.BarGlow.Disabled"] = "禁用"
 L["CustomBuff.BarGlow"] = "动作条发光:"
-L["CustomBuff.BarGlow.Title"] = "动作条发光替代检测"
-L["CustomBuff.BarGlow.Desc"] =
-    "在史诗钥石/PvP/战斗中由于增益API受限，使用动作条法术发光作为替代检测方法。若仅追踪增益是否存在，请禁用此项。"
+L["CustomBuff.BarGlow.Desc"] = "在史诗钥石/PvP/战斗中由于增益API受限，使用动作条法术发光作为替代检测方法。"
 
 -- Ready check / level
 L["CustomBuff.ReadyCheckOnly"] = "仅就位确认时"
@@ -865,21 +726,16 @@ L["CustomBuff.Level.Max"] = "仅满级"
 L["CustomBuff.Level.BelowMax"] = "未满级"
 
 -- Click action
-L["CustomBuff.Action.None"] = "无"
 L["CustomBuff.Action.Spell"] = "法术"
 L["CustomBuff.Action.Item"] = "物品"
 L["CustomBuff.Action.Macro"] = "宏"
 L["CustomBuff.Action.OnClick"] = "点击时:"
-L["CustomBuff.Action.Title"] = "点击动作"
-L["CustomBuff.Action.Desc"] =
-    "设置点击此增益图标时的动作。法术会施放法术，物品会使用物品，宏会执行宏。"
 L["CustomBuff.Action.MacroHint"] = "例：/use item:12345\n/use 13"
 
 -- Save/Cancel/Delete
 L["CustomBuff.Save"] = "保存"
 
 -- Custom buff status
-L["CustomBuff.InvalidID"] = "无效ID"
 L["CustomBuff.NotFound"] = "未找到"
 L["CustomBuff.NotFoundRetry"] = "未找到 (重试)"
 L["CustomBuff.Error"] = "错误:"
@@ -888,11 +744,8 @@ L["CustomBuff.Error"] = "错误:"
 -- OPTIONS: DISCORD & KO-FI
 -- ============================================================================
 L["Options.JoinDiscord"] = "加入 Discord"
-L["Options.JoinDiscord.Title"] = "点击获取邀请链接"
 L["Options.JoinDiscord.Desc"] = "有反馈、功能建议或遇到BUG？\n欢迎加入 Discord！"
 L["Options.SupportKofi"] = "在 Ko-fi 上赞助"
-L["Options.SupportKofi.Title"] = "点击获取链接"
-L["Options.SupportKofi.Desc"] = "喜欢使用 BuffReminders 吗？\n欢迎在 Ko-fi 上赞助支持后续开发！"
 
 -- ============================================================================
 -- OPTIONS: CUSTOM ANCHOR FRAMES
@@ -907,8 +760,6 @@ L["Options.ResetToDefaults"] = "重置为默认值"
 -- OPTIONS: MISC
 -- ============================================================================
 L["Options.Off"] = "关闭"
-L["Options.Always"] = "始终"
-L["Options.ReadyCheck"] = "就位确认"
 L["Options.Min"] = "分钟"
 
 -- ============================================================================
@@ -931,26 +782,15 @@ L["Appearance.Zoom"] = "缩放"
 L["Appearance.Border"] = "边框"
 L["Appearance.Spacing"] = "间距"
 L["Appearance.Alpha"] = "透明度"
-L["Appearance.Text"] = "字体大小"
 
 -- Slider tooltip
 L["Component.AdjustValue"] = "调整数值"
-L["Component.AdjustValue.Desc"] = "点击输入或使用鼠标滚轮。"
 L["Component.AdjustValue.ClickHint"] = "点击数字以输入具体数值"
 
 -- Scope tag for globally-stored controls on category pages
-L["Options.GlobalTag"] = "全局"
-L["Options.GlobalTag.Title"] = "全局生效"
-L["Options.GlobalTag.Desc"] =
-    "此设置为整个插件全局保存。\n在此修改将影响所有类别，而不仅仅是当前类别。"
 
 -- Disabled-control explanations
 L["Component.DisabledReason.Title"] = "为何此项被禁用？"
-L["DisabledReason.GrowDirection"] =
-    '增长方向需要该类别处于独立框体中。\n请先在“布局”部分启用“分离为独立框体”。'
-L["DisabledReason.ResetPosition"] =
-    '仅已分离的类别才拥有独立位置。\n请先启用“分离为独立框体”。'
-L["DisabledReason.OverrideSection"] = '请先开启该部分顶部的“覆盖”选项。'
 L["DisabledReason.CombatOverride"] =
     '上方已开启“战斗中隐藏”，战斗中将不显示任何提示，因此该覆盖规则不会生效。\n取消勾选后方可使用战斗追踪覆盖规则。'
 L["DisabledReason.LevelingOverride"] =
@@ -958,7 +798,6 @@ L["DisabledReason.LevelingOverride"] =
 L["DisabledReason.ExpiringInCombat"] =
     '已开启“战斗中隐藏”，战斗中所有提示都将被隐藏。'
 L["DisabledReason.HealthstoneThreshold"] = '请先启用“治疗石不足警告”。'
-L["DisabledReason.UseDefaultThreshold"] = '取消勾选“使用默认阈值”以设置类别专属数值。'
 
 -- Direction labels
 L["Direction.Left"] = "左侧"

@@ -6,7 +6,7 @@ local BR = ns
 -- CUSTOM ANCHORS TAB
 -- ============================================================================
 -- Editor for the user's custom anchor-target list, hosted as a tab on the
--- Layout page. Frames named here become selectable in every Anchor Frame
+-- Frames page. Frames named here become selectable in every Anchor Frame
 -- dropdown.
 
 local L = BR.L
@@ -25,7 +25,6 @@ local function BuildTab(frame, contentWidth, onResize)
     local layout = Components.VerticalLayout(frame, { x = COL_PADDING, y = PAGE_TOP_PADDING })
 
     LayoutSectionNote(layout, frame, L["Options.CustomAnchorFrames.Desc"])
-    LayoutSectionNote(layout, frame, L["Options.CustomAnchorFrames.PickNote"])
 
     local rowWidth = contentWidth - COL_PADDING * 2
 
@@ -47,6 +46,11 @@ local function BuildTab(frame, contentWidth, onResize)
     list:SetSize(rowWidth, 1)
 
     local entries = {}
+
+    local emptyLine = list:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    emptyLine:SetPoint("TOPLEFT", 4, -4)
+    emptyLine:SetText(L["Options.CustomAnchorFrames.Empty"])
+    BR.ApplyNoteColor(emptyLine)
 
     local function Rebuild()
         for _, entry in ipairs(entries) do
@@ -100,6 +104,11 @@ local function BuildTab(frame, contentWidth, onResize)
 
             table.insert(entries, row)
             entryY = entryY + 22
+        end
+
+        emptyLine:SetShown(#names == 0)
+        if #names == 0 then
+            entryY = 22
         end
 
         list:SetHeight(math.max(1, entryY))

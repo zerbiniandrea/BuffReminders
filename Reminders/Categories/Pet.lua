@@ -15,6 +15,7 @@ local IsAuraSpellTrackable = BR.Restrictions.IsAuraSpellTrackable
 local UnitHasBuff = BR.Auras.Has
 local playerClass = GameContext.PLAYER_CLASS
 local ipairs = ipairs
+local IsMissingPetReminder = BR.IsMissingPetReminder
 
 ---@param sacrifice PetSacrifice
 ---@param isAuraRestricted boolean
@@ -57,7 +58,7 @@ local handler = {
         local actions
         if buff.getPetActions then
             actions = buff.getPetActions()
-        elseif buff.groupId == "pets" and BR.PetHelpers then
+        elseif IsMissingPetReminder(buff) and BR.PetHelpers then
             actions = BR.PetHelpers.GetPetActions(playerClass)
         end
         if actions and #actions > 0 then

@@ -27,7 +27,8 @@ local DROPDOWN_W = 180
 -- One fixed-height slot holds every requirement target. Only one target shows at
 -- a time, so the form below the slot never reflows.
 local TARGET_SLOT_H = 44
-local BUTTON_BAR = 40
+local FOOTER_H = BR.Options.Constants.DIALOG_FOOTER_H
+local FOOTER_INSET = BR.Options.Constants.DIALOG_FOOTER_INSET
 
 local TLX_SOURCE = BR.Loadouts.TLX_SOURCE
 local WOW_SOURCE = "wow"
@@ -435,7 +436,7 @@ local function Show(existingKey, refreshPanelCallback)
     end
 
     RecomputeHeight = function()
-        dialog:SetHeight(-dynTopY + (dynFrame.consumedHeight or 0) + SECTION_GAP + READY_H + BUTTON_BAR)
+        dialog:SetHeight(-dynTopY + (dynFrame.consumedHeight or 0) + SECTION_GAP + READY_H + FOOTER_H)
         BR.ApplyPanelScale(dialog)
     end
 
@@ -538,7 +539,7 @@ local function Show(existingKey, refreshPanelCallback)
         end
     end)
     saveBtn:SetSize(90, 22)
-    saveBtn:SetPoint("BOTTOMRIGHT", -CONTENT_LEFT, 14)
+    saveBtn:SetPoint("BOTTOMRIGHT", -CONTENT_LEFT, FOOTER_INSET)
     cancelBtn:SetPoint("RIGHT", saveBtn, "LEFT", -10, 0)
 
     if existingKey then
@@ -550,7 +551,7 @@ local function Show(existingKey, refreshPanelCallback)
             })
         end)
         deleteBtn:SetSize(90, 22)
-        deleteBtn:SetPoint("BOTTOMLEFT", CONTENT_LEFT, 14)
+        deleteBtn:SetPoint("BOTTOMLEFT", CONTENT_LEFT, FOOTER_INSET)
     end
 
     dialog:Show()

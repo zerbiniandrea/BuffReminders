@@ -9,7 +9,6 @@ local L = BR.L
 -- ============================================================================
 
 local defaults = BR.defaults
-local CATEGORIES = BR.CATEGORY_ORDER
 
 local bootstrapFrame = CreateFrame("Frame")
 BR.Client.RegisterEvent(bootstrapFrame, "ADDON_LOADED")
@@ -58,24 +57,6 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
 
     -- The glow registry reads the profile and the custom-buff array, so it must build after both.
     BR.GameContext.RebuildGlowRegistry()
-
-    if not db.categoryVisibility then
-        db.categoryVisibility = {}
-    end
-    for _, category in ipairs(CATEGORIES) do
-        if not db.categoryVisibility[category] then
-            local defaultVis = defaults.categoryVisibility[category]
-            db.categoryVisibility[category] = {
-                openWorld = defaultVis and defaultVis.openWorld ~= false,
-                housing = defaultVis and defaultVis.housing == true,
-                dungeon = defaultVis and defaultVis.dungeon ~= false,
-                scenario = defaultVis and defaultVis.scenario ~= false,
-                raid = defaultVis and defaultVis.raid ~= false,
-                pvp = defaultVis and defaultVis.pvp ~= false,
-                hideInPvPMatch = defaultVis and defaultVis.hideInPvPMatch == true,
-            }
-        end
-    end
 
     local settingsPanel = CreateFrame("Frame")
     settingsPanel.name = "BuffReminders"

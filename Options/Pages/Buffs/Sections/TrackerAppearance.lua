@@ -10,49 +10,36 @@ local BR = ns
 -- The section offers no visibility, no click to cast, and no centered direction:
 -- the client controls visibility, a forbidden button cannot cast, and the
 -- container layout grows in four directions only.
--- An Override checkbox gates the icon keys. While it is off, they inherit the global
--- defaults through BR.GetTrackerSetting. Direction, text and tooltips have no
--- `defaults` counterpart, so they ignore the override.
--- The section owns the height of the tab frame.
+-- Each icon key follows the global defaults through BR.GetTrackerSetting until the scope
+-- stores its own value. Direction, text and tooltips have no `defaults` counterpart.
 
 local L = BR.L
 local Components = BR.Components
 
 local Helpers = BR.Options.Helpers
 local LayoutSectionHeader = Helpers.LayoutSectionHeader
-local LayoutSectionNote = Helpers.LayoutSectionNote
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
--- Keys copied into the scope table when the override turns on.
-local SNAPSHOT_KEYS = { "iconSize", "iconWidth", "iconZoom", "borderSize", "iconAlpha", "spacing" }
-
-local NONE_TRACKED = {
-    externals = L["Externals.NoneTracked"],
-    combatBuffs = L["CombatBuffs.NoneTracked"],
-}
+local CASTER_NAME_OFFSET_MAX = 50
 
 ---The reads and paths of one tracker scope, shared by the builders of its tab.
 ---@param scope AuraTrackerScope
 local function NewModel(scope)
-    local m = { noneTracked = NONE_TRACKED[scope] }
+    local m = {}
+    m.defaults = BR.defaults[scope]
     function m.Setting(key)
         return BR.GetTrackerSetting(scope, key)
     end
-    function m.IsEnabled()
-        return BR.IsTrackerEnabled(scope)
-    end
-    function m.IsOverriding()
-        return BR.GetTrackerSettings(scope).useCustomAppearance == true
-    end
-    function m.InheritedEnabled()
-        return m.IsEnabled() and m.IsOverriding()
-    end
-    function m.IsInheriting()
-        return not m.IsOverriding()
+    ---@param keys string[]
+    ---@param _ string The name of the control
+    ---@param text MarkText
+    ---@return OverrideState
+    function m.Mark(keys, _, text)
+        return Helpers.MarkOverride(scope, keys, text)
     end
     function m.IsCasterNameShown()
-        return m.Setting("showCasterName") == true
+        return m.Setting("showCasterName")
     end
     ---@param key string
     ---@return string
@@ -62,20 +49,20 @@ local function NewModel(scope)
     return m
 end
 
-local function BuildLayout(parent, layout, m)
+---@param columns ColumnGrid
+local function BuildLayout(parent, layout, m, columns)
     LayoutSectionHeader(layout, parent, L["Options.Layout"])
-    LayoutSectionNote(layout, parent, L["Tracker.AppearanceNote"])
 
     local dirHolder = Components.Dropdown(parent, {
         label = L["Direction.Label"],
+        labelWidth = columns:LabelWidth(),
+        width = columns:FieldWidth(),
         options = {
             { label = L["Direction.Right"], value = "RIGHT" },
             { label = L["Direction.Left"], value = "LEFT" },
             { label = L["Direction.Up"], value = "UP" },
             { label = L["Direction.Down"], value = "DOWN" },
         },
-        enabled = m.IsEnabled,
-        disabledReason = m.noneTracked,
         get = function()
             return m.Setting("growDirection")
         end,
@@ -86,50 +73,15 @@ local function BuildLayout(parent, layout, m)
     layout:Add(dirHolder, nil, COMPONENT_GAP)
 end
 
-local function BuildAppearance(parent, layout, m)
+---@param columns ColumnGrid
+local function BuildAppearance(parent, layout, m, columns)
     LayoutSectionHeader(layout, parent, L["Options.Appearance"])
-
-    Helpers.AddOverrideRow(parent, layout, {
-        get = m.IsOverriding,
-        desc = L["Options.Override.Tracker.Desc"],
-        defaultsLink = true,
-        enabled = m.IsEnabled,
-        disabledReason = m.noneTracked,
-        onChange = function(checked)
-            if checked then
-                -- Snapshot the effective values before the flag flips, so the
-                -- display does not jump. The category nil-fill pattern does not
-                -- work here: the tracker keys are always seeded, so a stored
-                -- value is not proof of a deliberate customization.
-                local snapshot = {}
-                for _, key in ipairs(SNAPSHOT_KEYS) do
-                    snapshot[key] = m.Setting(key)
-                end
-                BR.Config.Set(m.Path("iconWidth"), snapshot.iconWidth) -- nil = square
-                BR.Config.SetMulti({
-                    [m.Path("iconSize")] = snapshot.iconSize,
-                    [m.Path("iconZoom")] = snapshot.iconZoom,
-                    [m.Path("borderSize")] = snapshot.borderSize,
-                    [m.Path("iconAlpha")] = snapshot.iconAlpha,
-                    [m.Path("spacing")] = snapshot.spacing,
-                })
-            end
-            BR.Config.Set(m.Path("useCustomAppearance"), checked)
-            Components.RefreshAll()
-        end,
-    })
 
     Helpers.LayoutSubsectionHeader(layout, parent, L["Options.Icons"])
     local gridFrame = CreateFrame("Frame", nil, parent)
     layout:Add(gridFrame, 0)
     local grid = Components.AppearanceGrid(gridFrame, {
-        get = function(key, default)
-            local value = m.Setting(key)
-            if value == nil then
-                return default
-            end
-            return value
-        end,
+        get = m.Setting,
         set = function(key, value)
             BR.Config.Set(m.Path(key), value)
         end,
@@ -141,28 +93,27 @@ local function BuildAppearance(parent, layout, m)
             BR.Config.SetMulti(prefixed)
         end,
         isLinked = function()
-            return m.Setting("iconWidth") == nil
+            return m.Setting("squareIcon") == true
         end,
+        mark = m.Mark,
+        labelWidth = columns:LabelWidth(),
+        column2X = columns:X(2),
+        column2LabelWidth = columns:Line2LabelWidth(),
         onLink = function()
-            BR.Config.Set(m.Path("iconWidth"), nil)
+            BR.Config.Set(m.Path("squareIcon"), true)
             Components.RefreshAll()
         end,
         onUnlink = function()
-            BR.Config.Set(m.Path("iconWidth"), m.Setting("iconSize"))
+            BR.Config.SetMulti({
+                [m.Path("squareIcon")] = false,
+                [m.Path("iconWidth")] = m.Setting("iconSize"),
+            })
             Components.RefreshAll()
-        end,
-        enabled = m.InheritedEnabled,
-        inherited = m.IsInheriting,
-        disabledReason = function()
-            if not m.IsEnabled() then
-                return m.noneTracked
-            end
-            return L["DisabledReason.OverrideSection"]
         end,
         zoomMax = 40,
         spacingMin = 0,
     })
-    gridFrame:SetSize(480, grid.height)
+    gridFrame:SetSize(grid.frame:GetWidth(), grid.height)
     layout:Space(grid.height)
 end
 
@@ -174,85 +125,79 @@ local function BuildOverlays(parent, layout, m)
         L["Tracker.CasterName"],
     })
 
-    local _, _, countdownLast = Helpers.LayoutTextRow(layout, parent, {
+    local _, countdownLast = Helpers.LayoutTextRow(layout, parent, {
         label = L["Tracker.Countdown"],
         labelWidth = labelWidth,
-        enabled = m.IsEnabled,
-        disabledReason = m.noneTracked,
-        size = {
-            min = 8,
-            max = 32,
-            suffix = "px",
-            get = function()
-                return m.Setting("durationSize")
-            end,
-            set = function(value)
-                BR.Config.Set(m.Path("durationSize"), value)
-            end,
+        sizes = {
+            {
+                label = L["Options.TextPositions.Size"],
+                min = 8,
+                max = 32,
+                unit = "px",
+                get = function()
+                    return m.Setting("durationSize")
+                end,
+                set = function(value)
+                    BR.Config.Set(m.Path("durationSize"), value)
+                end,
+            },
         },
     })
 
-    -- "Off" stands for showCasterName = false, so the row needs no checkbox.
     Helpers.LayoutTextRow(layout, parent, {
         label = L["Tracker.CasterName"],
         labelWidth = labelWidth,
-        list = {
-            options = {
-                { label = L["Options.Off"], value = "OFF" },
-                { label = L["Options.SubIconSide.Bottom"], value = "BOTTOM" },
-                { label = L["Options.SubIconSide.Top"], value = "TOP" },
-                { label = L["Options.SubIconSide.Left"], value = "LEFT" },
-                { label = L["Options.SubIconSide.Right"], value = "RIGHT" },
-            },
-            get = function()
-                if not m.IsCasterNameShown() then
-                    return "OFF"
-                end
-                return m.Setting("casterNamePosition")
-            end,
-            set = function(value)
-                if value == "OFF" then
-                    BR.Config.Set(m.Path("showCasterName"), false)
-                else
-                    BR.Config.SetMulti({
-                        [m.Path("showCasterName")] = true,
-                        [m.Path("casterNamePosition")] = value,
-                    })
-                end
+        toggle = {
+            get = m.IsCasterNameShown,
+            set = function(checked)
+                BR.Config.Set(m.Path("showCasterName"), checked)
                 Components.RefreshAll()
             end,
+            kinds = {
+                options = {
+                    { label = L["Options.SubIconSide.Bottom"], value = "BOTTOM" },
+                    { label = L["Options.SubIconSide.Top"], value = "TOP" },
+                    { label = L["Options.SubIconSide.Left"], value = "LEFT" },
+                    { label = L["Options.SubIconSide.Right"], value = "RIGHT" },
+                },
+                get = function()
+                    return m.Setting("casterNamePosition")
+                end,
+                set = function(value)
+                    BR.Config.Set(m.Path("casterNamePosition"), value)
+                end,
+            },
         },
         tooltip = { title = L["Tracker.CasterName"], desc = L["Tracker.CasterName.Desc"] },
-        isOff = function()
-            return not m.IsCasterNameShown()
-        end,
-        enabled = m.IsEnabled,
-        disabledReason = m.noneTracked,
-        size = {
-            min = 6,
-            max = 40,
-            suffix = "px",
-            get = function()
-                return m.Setting("casterNameSize")
-            end,
-            set = function(value)
-                BR.Config.Set(m.Path("casterNameSize"), value)
-            end,
+        sizes = {
+            {
+                label = L["Options.TextPositions.Size"],
+                min = 6,
+                max = 40,
+                unit = "px",
+                get = function()
+                    return m.Setting("casterNameSize")
+                end,
+                set = function(value)
+                    BR.Config.Set(m.Path("casterNameSize"), value)
+                end,
+            },
         },
         offsets = {
-            min = -50,
-            max = 50,
-            getX = function()
-                return m.Setting("casterNameOffsetX")
+            title = L["Tracker.CasterName"],
+            keys = { x = "casterNameOffsetX", y = "casterNameOffsetY" },
+            max = CASTER_NAME_OFFSET_MAX,
+            read = m.Setting,
+            write = function(key, value)
+                BR.Config.Set(m.Path(key), value)
+                Components.RefreshAll()
             end,
-            setX = function(value)
-                BR.Config.Set(m.Path("casterNameOffsetX"), value)
-            end,
-            getY = function()
-                return m.Setting("casterNameOffsetY")
-            end,
-            setY = function(value)
-                BR.Config.Set(m.Path("casterNameOffsetY"), value)
+            reset = function()
+                BR.Config.SetMulti({
+                    [m.Path("casterNameOffsetX")] = m.defaults.casterNameOffsetX,
+                    [m.Path("casterNameOffsetY")] = m.defaults.casterNameOffsetY,
+                })
+                Components.RefreshAll()
             end,
         },
     })
@@ -260,11 +205,8 @@ local function BuildOverlays(parent, layout, m)
     -- The swipe belongs to the countdown, so it shares the countdown row.
     local swipeHolder = Components.Checkbox(parent, {
         label = L["Tracker.ShowSwipe"],
-        tooltip = { title = L["Tracker.ShowSwipe"], desc = L["Tracker.ShowSwipe.Desc"] },
-        enabled = m.IsEnabled,
-        disabledReason = m.noneTracked,
         get = function()
-            return m.Setting("showSwipe") ~= false
+            return m.Setting("showSwipe")
         end,
         onChange = function(checked)
             BR.Config.Set(m.Path("showSwipe"), checked)
@@ -279,10 +221,8 @@ local function BuildInteraction(parent, layout, m)
     local tooltipHolder = Components.Checkbox(parent, {
         label = L["Tracker.ShowTooltips"],
         tooltip = { title = L["Tracker.ShowTooltips"], desc = L["Tracker.ShowTooltips.Desc"] },
-        enabled = m.IsEnabled,
-        disabledReason = m.noneTracked,
         get = function()
-            return m.Setting("showTooltips") == true
+            return m.Setting("showTooltips")
         end,
         onChange = function(checked)
             BR.Config.Set(m.Path("showTooltips"), checked)
@@ -295,15 +235,16 @@ local function Build(ctx, layout)
     local parent = ctx.content
     local m = NewModel(ctx.scope)
 
-    BuildLayout(parent, layout, m)
-    BuildAppearance(parent, layout, m)
+    BuildLayout(parent, layout, m, ctx.columns)
+    BuildAppearance(parent, layout, m, ctx.columns)
     BuildOverlays(parent, layout, m)
     BuildInteraction(parent, layout, m)
+end
 
-    parent:SetHeight(math.abs(layout:GetY()) + (ctx.appearancePadding or 30))
-    if ctx.onAppearanceResize then
-        ctx.onAppearanceResize()
-    end
+---@return ColumnTracks
+local function Columns()
+    return { name = Components.DropdownLabelWidth(L["Direction.Label"]) }
 end
 
 BR.Options.BuffSections.TrackerAppearance = Build
+BR.Options.BuffSections.TrackerAppearanceColumns = Columns

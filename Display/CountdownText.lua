@@ -62,21 +62,20 @@ local function Get(style, roundUp)
     return formatter or nil
 end
 
----Apply the countdown format of the profile, the count position, and the given font size and color to
----the number that a countdown widget draws.
+---Apply the countdown format of the profile, and the timer style of a category, to the number
+---that a countdown widget draws.
 ---@param widget Cooldown
----@param frame BuffFrame
----@param size number Screen pixels
----@param color RGBA
----@param alpha number
-local function Style(widget, frame, size, color, alpha)
+---@param settings table The effective settings of the style category of the frame
+local function Style(widget, settings)
     local defs = BR.profile.defaults
     widget:SetCountdownFormatter(Get(defs.countdownStyle, defs.roundMinutesUp))
+    local p = settings.labels.timer
+    -- Overrides the cooldown-number setting of the client.
+    widget:SetHideCountdownNumbers(not p.shown)
     local text = widget:GetCountdownFontString()
-    BR.DisplayFonts.ApplyPixels(text, size)
-    local zone, offsetX, offsetY = BR.TextPositions.Get("count")
-    BR.TextAnchors.Apply(text, frame, zone, offsetX, offsetY)
-    text:SetTextColor(color[1], color[2], color[3], alpha)
+    BR.DisplayFonts.ApplyPixels(text, p.size)
+    local color = settings.textColor
+    text:SetTextColor(color[1], color[2], color[3], settings.textAlpha)
 end
 
 BR.CountdownText = {

@@ -69,7 +69,7 @@ end
 
 --- True when the category can produce a chat request for the current profile.
 --- The click-to-cast setting of the category does not gate a request: the player
---- asked for one on the Chat Requests page, so the wiring paths that skip a
+--- turned requests on, so the wiring paths that skip a
 --- non-clickable category must still visit this one.
 ---@param category string
 ---@return boolean
@@ -116,18 +116,47 @@ function ChatRequest.DefaultMessage(key, fallbackName)
     return text or fallbackName
 end
 
---- Resolve the message for a buff key: custom (profile) > default message.
+-- The chat server rejects a message with an escape sequence.
+---A message as the addon saves it, or nil when it is empty or the default.
+---@param text string?
+---@param defaultText string?
+---@return string?
+function ChatRequest.CleanMessage(text, defaultText)
+    text = strtrim(((text or ""):gsub("|", "")))
+    if text == "" or text == defaultText then
+        return nil
+    end
+    return text
+end
+
+---The saved message of a buff, or nil while the buff sends its default.
+---@param key string
+---@param fallbackName string? used only when no locale entry exists
+---@return string?
+function ChatRequest.CustomMessage(key, fallbackName)
+    return ChatRequest.CleanMessage(BR.profile.chatRequestMessages[key], ChatRequest.DefaultMessage(key, fallbackName))
+end
+
+---The names of the buffs with a custom message, or nil if none has one.
+---@return string[]?
+function ChatRequest.CustomizedNames()
+    local names
+    for _, cat in ipairs(ChatRequest.Categories()) do
+        for _, def in ipairs(ChatRequest.BuffsIn(cat)) do
+            if ChatRequest.CustomMessage(def.key, def.name) then
+                names = names or {}
+                names[#names + 1] = def.name
+            end
+        end
+    end
+    return names
+end
+
 ---@param key string buff key (matches BR.profile.chatRequestMessages keys)
 ---@param fallbackName string? used only when no custom message and no locale entry exist
 ---@return string?
 function ChatRequest.ResolveMessage(key, fallbackName)
-    local custom = (BR.profile.chatRequestMessages or {})[key]
-    -- The chat server rejects a message with an escape sequence.
-    custom = custom and custom:gsub("|", "")
-    if custom and custom ~= "" then
-        return custom
-    end
-    return ChatRequest.DefaultMessage(key, fallbackName)
+    return ChatRequest.CustomMessage(key, fallbackName) or ChatRequest.DefaultMessage(key, fallbackName)
 end
 
 BR.ChatRequest = ChatRequest

@@ -9,8 +9,8 @@ end
 -- ============================================================================
 -- LOADOUT REMINDERS PAGE
 -- ============================================================================
--- The rule-list editor of the loadout reminders. The styling of the category is on its
--- Categories tab.
+-- The rule-list editor of the loadout reminders. The styling of the category is on the
+-- Categories page.
 
 local L = BR.L
 local Components = BR.Components

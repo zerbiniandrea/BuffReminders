@@ -40,7 +40,6 @@ L["Category.ConsumableNote"] = "(flacons, nourriture, runes, huiles)"
 L["Category.UtilityNote"] = "(corvées et rappels hors buffs)"
 L["Category.PresenceNote"] = "(au moins 1 personne en a besoin)"
 L["Category.SelfNote"] = "(buffs uniquement sur vous)"
-L["Category.PetNote"] = "(rappels d'invocation de familier)"
 L["Category.CustomNote"] = "(suivre n'importe quel buff/surbrillance par ID de sort)"
 L["Category.LoadoutNote"] = "(me prévenir quand mon équipement ou mes talents ne correspondent pas au contenu)"
 L["Category.LoadoutTLXNote"] =
@@ -50,7 +49,7 @@ L["Category.LoadoutTLXNote"] =
 L["Loadout.Add"] = "Ajouter un rappel de configuration"
 L["Loadout.Edit"] = "Modifier le rappel de configuration"
 L["Loadout.AddButton"] = "+ Ajouter un rappel de configuration"
-L["Loadout.Empty"] = "Aucun rappel de configuration. Ajoutez-en un ci-dessous."
+L["Loadout.Empty"] = "Aucun rappel de configuration."
 L["Loadout.Name"] = "Nom"
 L["Loadout.Expect"] = "ATTENDU"
 L["Loadout.Applies"] = "S'APPLIQUE À"
@@ -64,7 +63,7 @@ L["Loadout.NoSetSelected"] = "Sélectionnez d'abord un ensemble d'équipement."
 L["Loadout.NoLoadouts"] = "Aucune configuration de talents enregistrée pour cette spécialisation."
 L["Loadout.NoLoadoutSelected"] = "Sélectionnez d'abord une configuration de talents."
 L["Loadout.TLXTag"] = "|cff9d9d9d(Loadout Ex)|r"
-L["Loadout.InvalidSpell"] = "Cet ID de sort n'existe pas. Utilisez l'ID de sort d'un talent."
+L["Loadout.InvalidSpell"] = "Cet ID de sort n'existe pas."
 L["Loadout.CombatBlocked"] = "Impossible de changer d'équipement ou de talents en combat."
 L["Loadout.EquipFailed"] =
     "Impossible d'équiper l'ensemble. Vérifiez que vous avez sur vous chaque objet de l'ensemble."
@@ -419,19 +418,12 @@ L["Tab.DisplayBehavior"] = "Affichage/Comportement"
 -- Sidebar groups
 L["Sidebar.AddonSettings"] = "Paramètres de l'addon"
 L["Sidebar.Buffs"] = "Buffs"
-L["Sidebar.Appearance"] = "Apparence"
-L["Sidebar.Display"] = "Affichage"
-L["Sidebar.Alerts"] = "Alertes"
 -- Externals (present-based display)
 L["Externals.Title"] = "Buffs externes"
-L["Externals.NoneTracked"] = "Suivez d'abord au moins un buff sur la page Buffs > Buffs externes."
 L["Externals.Sound"] = "Alerte sonore"
-L["Externals.Sound.Tooltip"] =
-    "Chaque buff suivi joue ce son quand il vous atteint. Choisissez Aucun pour le silence.|nPour donner à un buff son propre son, cliquez sur le lien en fin de ligne.|nUn changement pendant un combat de boss s'applique à la fin du combat."
 L["Externals.Sound.Hint"] = "Chaque buff peut remplacer ce réglage depuis sa ligne."
 L["Externals.Sound.Link"] = "Son"
 L["Externals.Sound.Silent"] = "Muet"
-L["Externals.Sound.Change"] = "Cliquez pour le changer."
 L["Externals.Sound.Plays"] = "Le jeu joue %s quand ce buff vous atteint."
 L["Externals.Sound.Silenced"] = "Ce buff ne joue aucun son."
 L["Externals.Sound.SilentByDefault"] =
@@ -452,16 +444,11 @@ L["Externals.Movement"] = "Déplacement"
 L["Externals.Aggro"] = "Transferts de menace"
 L["Externals.Augmentation"] = "Augmentation"
 L["Tracker.Countdown"] = "Compte à rebours"
-L["Tracker.AppearanceNote"] =
-    "Les changements faits en combat s'appliquent dès que vous en sortez. Déverrouillez les cadres pour déplacer la ligne."
 L["Tracker.ShowSwipe"] = "Afficher le balayage de durée"
-L["Tracker.ShowSwipe.Desc"] =
-    "Dessine un balayage sombre sur l'icône. Le balayage découvre l'icône à mesure que le buff s'épuise."
 L["Tracker.ShowTooltips"] = "Afficher les infobulles"
-L["Tracker.ShowTooltips.Desc"] =
-    "Affiche l'infobulle du buff du jeu quand la souris est sur une icône. Les icônes ne prennent jamais les clics, seulement le survol de la souris."
+L["Tracker.ShowTooltips.Desc"] = "Les icônes ne prennent jamais les clics, seulement le survol de la souris."
 L["Tracker.CasterName"] = "Nom du lanceur"
-L["Tracker.CasterName.Desc"] = "Affiche qui a lancé le buff à côté de l'icône, en couleur de classe."
+L["Tracker.CasterName.Desc"] = "Affiche qui a lancé le buff, en couleur de classe."
 L["Externals.Sound.Claimed"] = "%s joue déjà un son pour cet ID de sort."
 -- Externals: the player's own entries
 L["Tracker.Custom"] = "Vos buffs"
@@ -474,7 +461,7 @@ L["Tracker.Custom.Empty"] = "Aucun buff personnel pour l'instant."
 L["Tracker.Custom.SpellIDs"] = "ID de sorts"
 L["Tracker.Custom.RemoveID"] = "Retirer cet ID de sort"
 L["Tracker.Custom.Hint"] =
-    "Utilisez l'ID de l'aura indiqué dans l'infobulle du buff, pas l'ID de la technique. Des virgules regroupent plusieurs ID en une seule icône."
+    "Utilisez l'ID de l'aura, pas l'ID de la technique. Des virgules regroupent plusieurs ID en une seule icône."
 L["Tracker.Custom.Unknown"] = "ID inconnu %d"
 L["Tracker.Custom.AlreadyIn"] = "déjà dans %s"
 L["Tracker.Custom.RowTooltip"] = "ID de sorts : %s"
@@ -488,11 +475,10 @@ L["Tracker.Custom.GrabMore"] = "et %d de plus"
 
 -- Page titles
 L["Page.General"] = "Général"
-L["Page.Defaults"] = "Par défaut"
+L["Page.Addon"] = "Addon"
 L["Page.Visibility"] = "Visibilité"
-L["Page.ChatRequests"] = "Demandes en discussion"
-L["Page.Layout"] = "Disposition"
 L["Page.Categories"] = "Catégories"
+L["ChatRequests.DialogTitle"] = "Demandes en discussion"
 L["Page.Profiles"] = "Profils"
 L["Page.Reminders"] = "Rappels"
 L["Page.CustomAnchors"] = "Ancres perso"
@@ -502,7 +488,6 @@ L["Section.Tracking"] = "Suivi"
 L["Section.TrackingOverrides"] = "Exceptions de suivi"
 L["Section.TrackingOverrides.Desc"] =
     "Restreint le mode de suivi dans une situation. Par défaut garde le mode ci-dessus. Si deux s'appliquent, le plus strict l'emporte."
-L["DisabledReason.PvPDisabled"] = "Cette catégorie est entièrement masquée en JcJ (voir la page Visibilité)."
 
 -- ============================================================================
 -- OPTIONS: SOUND ALERTS
@@ -513,11 +498,7 @@ L["Options.Preview"] = "Aperçu"
 -- ============================================================================
 -- OPTIONS: GLOBAL DEFAULTS
 -- ============================================================================
-L["Options.GlobalDefaults.Note"] =
-    "(Toutes les catégories en héritent, sauf si une apparence personnalisée les remplace)"
 L["Options.Default"] = "Par défaut"
-L["Options.Text"] = "Texte"
-L["Options.AppliesEverywhere"] = "S'applique à toutes les catégories. Une catégorie ne peut pas le remplacer."
 L["Options.Font"] = "Police"
 L["Options.TextOutline"] = "Contour"
 L["Options.TextOutline.None"] = "Aucun"
@@ -529,23 +510,14 @@ L["Options.TextOutline.ThickMono"] = "Épais + monochrome"
 L["Options.SlugOutline"] = "Contour lissé"
 L["Options.SlugOutline.Desc"] =
     "Dessine le contour avec le moteur de texte Slug du client. Les bords sont plus lisses, mais le contour peut paraître un peu plus épais."
-L["Options.SlugOutline.Disabled"] = "S'applique seulement aux styles « Contour » et « Contour épais »."
 
 -- ============================================================================
 -- OPTIONS: GLOW SETTINGS
 -- ============================================================================
-L["Options.GlowReminderIcons.Title"] = "Surbrillance des icônes de rappel"
 L["Options.GlowReminderIcons.CpuWarning"] =
     "La surbrillance est animée à chaque image : elle consomme du CPU tant qu'une icône est affichée. Désactivée par défaut."
-L["Options.GlowKind.Expiring"] = "Expire bientôt"
-L["Options.GlowKind.Missing"] = "Manquant"
 L["Options.ExpiringGlow"] = "Surbrillance d'expiration"
-L["Options.ExpiringGlow.Desc"] = "Met en surbrillance les icônes dont le buff est encore actif mais expire bientôt."
 L["Options.MissingGlow"] = "Surbrillance de manque"
-L["Options.MissingGlow.Desc"] = "Met en surbrillance les icônes dont le buff est totalement absent."
-L["Options.GlowSettings.Expiring"] = "Surbrillance - Expire bientôt"
-L["Options.GlowSettings.Missing"] = "Surbrillance - Manquant"
-L["Options.Glow.Enabled"] = "Activée"
 L["Options.GlowMissingPets"] = "Surbrillance des familiers manquants"
 L["Options.Expiration"] = "Expiration"
 L["Options.Glow"] = "Surbrillance"
@@ -554,30 +526,21 @@ L["Options.UseCustomColor.Desc"] =
     "Si activé, la surbrillance de proc est désaturée puis recolorée.\nElle paraît moins vive que la surbrillance de proc par défaut."
 L["Options.ExpirationReminder"] = "Rappel d'expiration"
 L["Options.ExpirationWarning"] = "Avertir sous"
-L["Options.ExpirationWarning.Note"] =
-    "Les buffs courts avertissent plus tôt, en proportion de leur durée. Survolez pour des exemples."
 L["Options.ExpirationWarning.Desc"] =
     "Les buffs longs avertissent à ce temps. Les buffs courts avertissent à une part de leur durée (voir Avancé). Les buffs de 5 min ou moins s'affichent seulement quand ils manquent. Les buffs personnalisés gardent leur propre temps."
 L["Options.ExpirationAdvanced"] = "Avancé"
 L["Options.ExpirationShare"] = "Part de la durée"
-L["Options.ExpirationShare.Note"] =
-    "Avertit quand il reste environ %d%% du buff, mais jamais plus de %s avant sa fin."
 L["Options.ExpirationShare.Example"] = "Buff de %s : %s."
-L["Options.ExpirationShare.Formula"] =
-    "Temps d'avertissement = min(%d%% x durée, %s), arrondi à la minute inférieure"
-L["Options.ExpirationShare.Off"] = "Les avertissements d'expiration sont désactivés."
 L["Options.ExpirationPreview.Header"] = "Temps d'avertissement selon la durée du buff :"
 L["Options.ExpirationPreview.Line"] = "%s : %s"
 L["Options.ExpirationPreview.OrMore"] = "%s ou plus"
-L["Options.Override.Expiration.Desc"] =
-    "Définit un temps d'avertissement pour cette catégorie. Tant que c'est désactivé, le temps de la page Par défaut s'applique."
 L["Options.PreKeyThreshold"] = "Seuil avant la clé"
 L["Options.PreKeyThreshold.Desc"] =
     "Utilise un seuil d'expiration plus long dans un donjon mythique (M0) avant l'insertion de la clé.\nAide à avoir des buffs frais avant de lancer la clé."
 
 -- Glow params
-L["Options.Glow.Type"] = "Type :"
-L["Options.Glow.Size"] = "Taille :"
+L["Options.Glow.Size"] = "Taille"
+L["Options.GlowColor"] = "Couleur"
 L["Options.Glow.Duration"] = "Durée"
 L["Options.Glow.Frequency"] = "Fréquence"
 L["Options.Glow.Length"] = "Longueur"
@@ -593,7 +556,6 @@ L["Options.Glow.YOffset"] = "Décalage Y"
 -- OPTIONS: CONTENT VISIBILITY
 -- ============================================================================
 L["Options.HidePvPMatchStart"] = "Masquer au début du match JcJ"
-L["Options.HidePvPMatchStart.Title"] = "Masquer au début du match JcJ"
 L["Options.HidePvPMatchStart.Desc"] =
     "Masque cette catégorie dès qu'un match JcJ commence (après la phase de préparation)."
 L["Options.ReadyCheckOnly"] = "Afficher seulement lors d'un appel"
@@ -605,31 +567,21 @@ L["Options.Visibility"] = "Visibilité"
 -- OPTIONS: HEALTHSTONE
 -- ============================================================================
 L["Options.Healthstone.LowStock"] = "Avertir quand il en reste peu"
-L["Options.Healthstone.LowStock.Desc"] =
-    "Affiche un avertissement léger quand votre pierre de soins a peu de charges. Une pierre de soins absente s'affiche toujours. Ce réglage ne change pas cela."
+L["Options.Healthstone.LowStock.Desc"] = "Une pierre de soins absente s'affiche toujours."
 L["Options.Healthstone.Threshold"] = "Avertir à partir de"
-L["Options.Healthstone.Threshold.Desc"] =
-    "Affiche l'avertissement quand votre pierre de soins a ce nombre de charges ou moins.\n\n|cffffcc001 :|r avertir à la dernière charge.\n|cffffcc002 :|r avertir aux deux dernières charges."
+L["Options.Healthstone.Threshold.Desc"] = "Affiche l'avertissement quand votre pierre de soins a ce nombre de charges ou moins."
 L["Options.Repair.Threshold"] = "Avertir sous"
-L["Options.Repair.Threshold.Desc"] =
-    "Affiche le rappel de réparation quand la durabilité d'un objet équipé passe sous ce pourcentage."
 L["Options.RepairHideInCombat"] = "Masquer en combat"
-L["Options.RepairHideInCombat.Desc"] =
-    "Masque le rappel de réparation en combat. Vous ne pouvez pas réparer pendant un combat."
-L["Options.Reagent.Note"] = "Avertir sous cette quantité. 0 désactive."
+L["Options.Reagent.Note"] = "Avertir sous cette quantité."
 L["Options.Reagent.Off"] = "Désactivé"
 L["Options.Reagent.Reset"] = "Valeur par défaut"
 L["Options.Reagent.RestedOnly"] = "Seulement en zone de repos"
-L["Options.Reagent.RestedOnly.Desc"] =
-    "Avertit seulement dans les auberges et les villes, où les marchands vendent des composants.\n\nSi |cffffcc00Masquer au repos|r est activé, l'avertissement n'y apparaît pas."
 L["Options.Reagent.DropWarning"] = "Afficher %d secondes quand une quantité baisse"
-L["Options.Reagent.DropWarning.Desc"] =
-    "Hors auberges et villes, l'avertissement s'affiche %d secondes quand un composant passe sous sa quantité. En combat, il s'affiche à la fin du combat."
+L["Options.Reagent.DropWarning.Desc"] = "Hors auberges et villes. En combat, il s'affiche à la fin du combat."
 L["DisabledReason.ReagentDropWarning"] =
     "Activez Seulement en zone de repos. Sans cela, l'avertissement s'affiche toujours."
 L["Options.Camp.LightFire"] = "Rappeler de poser un feu de camp"
-L["Options.Camp.LightFire.Desc"] =
-    "Sans feu de camp près de vous, le rappel affiche CAMP quand vous portez un kit de feu de camp utilisable et au moins un élément de camp. Cliquez pour poser le meilleur kit, puis cliquez au sol."
+L["Options.Camp.LightFire.Desc"] = "Sans feu de camp près de vous, le rappel affiche CAMP quand vous portez un kit de feu de camp utilisable. Cliquez pour poser le meilleur kit."
 L["Options.Ammo.Threshold"] = "Chasseurs (piles)"
 L["Options.Ammo.Threshold.Desc"] =
     "Un chasseur est averti sous ce nombre de piles (200 chacune) de munitions équipées."
@@ -641,8 +593,6 @@ L["Options.Ammo.Shots.Desc"] =
 -- OPTIONS: SOULSTONE
 -- ============================================================================
 L["Options.Soulstone.HideCooldown"] = "Masquer pendant le temps de recharge (démoniste)"
-L["Options.Soulstone.HideCooldown.Desc"] =
-    "Si activé, les démonistes ne voient pas le rappel de pierre d'âme pendant le temps de recharge du sort. Concerne seulement les démonistes."
 L["Options.Soulstone.PinnedTarget"] = "Toujours lancer sur"
 L["Tooltip.PinNotInGroup"] = "(pas dans le groupe)"
 L["Tooltip.NoneInRange"] = "personne à portée"
@@ -656,11 +606,7 @@ L["Tooltip.ReagentCounts"] = "Composants :"
 -- OPTIONS: FREE CONSUMABLES
 -- ============================================================================
 L["Options.FreeConsumables"] = "Consommables gratuits"
-L["Options.FreeConsumables.Note"] = "(pierres de soins, runes d'augmentation permanentes)"
-L["Options.FreeConsumables.Override"] = "Remplacer les filtres de contenu"
-L["Options.FreeConsumables.Follows"] = "Suit les filtres Afficher dans ci-dessus."
-L["Options.FreeConsumables.Override.Desc"] =
-    "Si coché, les consommables gratuits utilisent leurs propres réglages de visibilité par type de contenu ci-dessous.\n\nSi décoché, ils suivent les mêmes filtres de contenu que les autres consommables."
+L["Options.FreeConsumables.Items"] = "Pierres de soins, runes d'augmentation permanentes."
 
 -- ============================================================================
 -- OPTIONS: ICONS
@@ -672,15 +618,10 @@ L["Options.IconStyle.Desc"] =
 L["Options.IconStyle.Modern"] = "Moderne"
 L["Options.IconStyle.Blizzard"] = "Blizzard"
 L["Options.IconStyle.Forever"] = "Forever"
-L["DisabledReason.IconStyleFrame"] =
-    "Ce style d'icône a son propre cadre. Pour une bordure, réglez Style d'icône sur « %s » (page Par défaut)."
 L["DisabledReason.IconStyleMasque"] =
     "Masque gère le style des icônes. Désactivez le groupe BuffReminders dans Masque pour utiliser ceci."
 L["DisabledReason.IconStyleNoArt"] =
     "Ce client de jeu n'a pas les graphismes de bouton. Les icônes restent en Moderne."
-L["Options.ShowTextToggle"] = "Afficher"
-L["Options.MainText.Desc"] =
-    "Affiche le texte principal sur les icônes : un compte comme 17/20, ou un libellé comme SANS FAMIL. La page Par défaut règle sa position. Le compte à rebours d'expiration reste toujours visible."
 L["Options.ShowMissingCountOnly"] = "Afficher seulement le nombre manquant"
 L["Options.ShowMissingCountOnly.Desc"] =
     "Affiche seulement le nombre de buffs manquants (ex. « 1 ») au lieu du compte complet (ex. « 19/20 »)"
@@ -689,62 +630,33 @@ L["Options.ShowMissingCountOnly.Desc"] =
 -- OPTIONS: TEXT POSITIONS
 -- ============================================================================
 L["Options.TextPositions.Offset"] = "Décalage"
-L["Options.TextPositions.OffsetX.Short"] = "X"
-L["Options.TextPositions.OffsetY.Short"] = "Y"
 L["Options.TextPositions.Size"] = "Taille"
-L["Options.TextPositions.MainText"] = "Texte principal"
-L["Options.TextPositions.MainText.Note"] = "Position du grand texte : comptes, comptes à rebours et libellés."
 L["Options.TextPositions.StackCount"] = "Nombre de cumuls"
-L["Options.TextPositions.StatLabel"] = "Libellé de caractéristique"
-L["Options.TextPositions.Badge"] = "Badge (H / F / C)"
-L["Options.TextSizes.Note"] =
-    "Auto garde le texte à la taille de base. Saisissez une valeur pour dimensionner ce texte séparément, en pourcentage de l'icône."
-L["Options.TextPositions.Vertical.Above"] = "Au-dessus"
-L["Options.TextPositions.Vertical.InsideTop"] = "Haut"
-L["Options.TextPositions.Vertical.InsideMiddle"] = "Centre"
-L["Options.TextPositions.Vertical.InsideBottom"] = "Bas"
-L["Options.TextPositions.Vertical.Below"] = "En dessous"
-L["Options.TextPositions.Align.Left"] = "Gauche"
-L["Options.TextPositions.Align.Center"] = "Centre"
-L["Options.TextPositions.Align.Right"] = "Droite"
+L["Options.TextPositions.Badge"] = "Badge de qualité"
 
 -- ============================================================================
 -- OPTIONS: CLICK TO CAST
 -- ============================================================================
 L["Options.Interaction"] = "Interaction"
 L["Options.TextOverlays"] = "Texte et superpositions"
-L["Options.BuffReminderText"] = "Texte « BUFF ! »"
 L["Options.ItemFilters"] = "Objets"
-L["Options.Direction.Default"] = "Par défaut"
-L["Options.Direction.Desc"] =
-    "Direction dans laquelle les icônes de ce cadre s'ajoutent. Par défaut suit la direction de la page Par défaut."
 L["Options.ClickToCast"] = "Clic pour lancer"
 L["Options.ClickToCast.DescFull"] =
-    "Rend les icônes de buff cliquables pour lancer le sort correspondant (hors combat uniquement). Fonctionne seulement pour les sorts que votre personnage peut lancer."
+    "Rend les icônes de buff cliquables pour lancer le sort correspondant (hors combat uniquement)."
 L["Options.HoverHighlight"] = "Surlignage au survol"
 L["Options.ClickToCast.Custom.Desc"] =
     "Rend les icônes de cette catégorie cliquables pour le menu du clic droit et le surlignage au survol. Un buff personnalisé avec sa propre action de clic reste cliquable même si ceci est désactivé."
-L["Options.HoverHighlight.Desc"] = "Affiche un léger surlignage au survol des icônes de buff cliquables."
 L["Options.RightClickMenu"] = "Clic droit : menu de mise en veille et de paramètres"
 L["Options.RightClickMenu.Desc"] =
     "Faites un clic droit sur une icône de rappel cliquable pour ouvrir un menu. Le menu met en veille le rappel, sa catégorie ou tous les rappels, met fin à toutes les veilles et ouvre les paramètres du rappel. Le menu fonctionne seulement hors combat. Si cette option est désactivée, le clic droit fait la même chose que le clic gauche."
 L["Options.SubIconReveal"] = "Afficher les alternatives"
-L["Options.SubIconReveal.Desc"] =
-    "Certains rappels affichent de petites icônes pour les alternatives. Exemples : les autres consommables de vos sacs, les autres bénédictions, les autres pistages, les éléments de camp, et la version de groupe ou individuelle d'un buff de raid. Avec « Au survol », les icônes s'affichent quand le curseur est sur l'icône de rappel. Cliquez sur une icône pour utiliser cette alternative. Un clic nécessite « Clic pour lancer » activé dans la catégorie du rappel (onglet Catégories). Si « Clic pour lancer » est désactivé, les icônes de consommables montrent vos objets mais ne prennent pas les clics, et les autres alternatives ne s'affichent pas."
 L["Options.SubIconReveal.Hover"] = "Au survol"
 L["Options.SubIconReveal.Always"] = "Toujours"
-L["Options.Snooze.Note"] =
-    "Une mise en veille dure jusqu'au prochain écran de chargement, ou jusqu'à ce que vous quittiez la ville ou l'auberge où elle a commencé. Tapez |cFFFFD100/br snooze|r pour mettre tous les rappels en veille, et de nouveau pour les réafficher."
 L["Options.RequestBuffInChat"] = "Demander les buffs manquants dans la discussion"
 L["Options.RequestBuffInChat.Tooltip"] =
     "Cliquez sur un buff manquant que votre classe ne peut pas lancer pour le demander à votre groupe."
-L["ChatRequests.PageNote"] =
-    "Cliquez sur un buff manquant que votre classe ne peut pas lancer pour le demander dans la discussion."
 L["Options.ChatRequest.Wait"] = "Attendre 5 s entre les demandes"
 L["Options.ChatRequest.Wait.Desc"] = "Empêche les doubles clics de spammer la discussion."
-L["Options.ChatRequest.Cooldown.Hint"] = "Les demandes n'apparaissent pas dans la discussion ? Désactivez ceci."
-L["Options.ChatRequest.ResetAll"] = "Tout réinitialiser"
-L["ChatRequests.Messages"] = "Messages"
 L["ChatRequests.Restore"] = "Restaurer : %s"
 L["DisabledReason.ChatRequestsOff"] = "Désactivé tant que les demandes sont désactivées."
 L["DisabledReason.NoCustomMessages"] = "Aucun message personnalisé."
@@ -754,15 +666,12 @@ L["DisabledReason.NoCustomMessages"] = "Aucun message personnalisé."
 -- OPTIONS: PET
 -- ============================================================================
 L["Options.PetSpecIcon"] = "Afficher l'icône de spécialisation du familier au survol"
-L["Options.PetSpecIcon.Title"] = "Icône de spécialisation au survol"
 L["Options.PetSpecIcon.Desc"] =
     "Remplace l'icône du familier par sa technique de spécialisation (Ruse, Férocité, Ténacité) au survol."
 L["Options.ShowDescriptionTooltips"] = "Afficher les infobulles"
 L["Options.ShowDescriptionTooltips.Desc"] =
     "Quand la souris est sur une icône de rappel, affiche l'infobulle du sort ou de l'objet qu'un clic utilise. Si le clic demande un buff au groupe, l'infobulle montre le buff et la classe qui le fournit. Pas d'infobulles en combat."
 L["Options.TooltipModifier"] = "Touche d'infobulle"
-L["Options.TooltipModifier.Desc"] =
-    "Si vous choisissez une touche, les infobulles de buffs et d'objets s'affichent seulement quand vous la maintenez. Vous pouvez d'abord pointer une icône puis appuyer sur la touche. Activez les infobulles dans la section Interaction de la page Par défaut."
 L["Options.TooltipModifier.None"] = "Aucune"
 L["Options.TooltipModifier.Shift"] = "Maj"
 L["Options.TooltipModifier.Ctrl"] = "Ctrl"
@@ -773,71 +682,43 @@ L["Menu.UnsnoozeAll"] = "Réactiver tous les rappels"
 L["Menu.AllReminders"] = "Tous les rappels"
 L["Menu.Settings"] = "Paramètres..."
 L["Options.PetPassiveCombat"] = "Familier passif seulement en combat"
-L["Options.PetPassiveCombat.Desc"] =
-    "Affiche le rappel de familier passif seulement en combat. Si désactivé, le rappel est toujours affiché."
 L["Options.FelDomination"] = "Utiliser Domination corrompue avant l'invocation"
-L["Options.FelDomination.Title"] = "Domination corrompue"
-L["Options.FelDomination.Desc"] =
-    "Lance automatiquement Domination corrompue avant d'invoquer un démon par clic pour lancer. Si Domination corrompue est en recharge, l'invocation se fait normalement. Nécessite le talent Domination corrompue."
+L["Options.FelDomination.Desc"] = "Si Domination corrompue est en recharge, l'invocation se fait normalement. Nécessite le talent Domination corrompue."
 
 -- ============================================================================
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
 L["Options.PetDisplay"] = "Affichage des familiers"
 L["Options.PetDisplay.ExpandedDesc"] = "Chaque sort d'invocation de familier avec sa propre icône"
-L["Options.PetDisplay.Mode.Desc"] = "Façon d'afficher les rappels de familier manquant."
-L["Options.PetLabels"] = "Libellés de familier"
-L["Options.PetLabels.Classes"] = "Libellés pour"
-L["Options.PetLabels.Classes.Desc"] = "Les libellés s'affichent seulement sur les familiers des classes cochées."
 
 -- ============================================================================
 -- OPTIONS: CONSUMABLE DISPLAY
 -- ============================================================================
-L["Options.ItemTextSize"] = "Taille du texte des objets"
-L["Options.ItemTextSize.Title"] = "Taille du texte des objets"
-L["Options.ItemTextSize.Desc"] =
-    "Taille de police des nombres de cumuls, libellés de caractéristiques et badges. Chacun des trois peut la remplacer ci-dessous."
 L["Options.ConsumableBadgeOnSubIcons"] = "Afficher le badge de qualité sur les alternatives"
-L["Options.ConsumableBadgeOnSubIcons.Title"] = "Badge de qualité sur les alternatives"
 L["Options.ConsumableBadgeOnSubIcons.Desc"] =
     "Affiche la lettre de qualité de la nourriture (ex. « H » pour copieuse, « F » pour éphémère) sur chaque icône d'alternative, pas seulement sur l'icône principale."
 L["Options.ItemDisplay"] = "Affichage des objets"
 L["Options.DisplayMode.IconOnly"] = "Icône seule"
 L["Options.ItemDisplay.IconOnlyDesc"] = "Affiche l'objet que vous avez en plus grand nombre"
 L["Options.DisplayMode.SubIcons"] = "Icônes d'alternatives"
-L["Options.ItemDisplay.SubIconsDesc"] =
-    "Les autres objets s'affichent en petites icônes à côté de l'icône principale. « Afficher les alternatives » sur la page Par défaut règle quand elles s'affichent."
 L["Options.DisplayMode.Expanded"] = "Étendu"
 L["Options.ItemDisplay.ExpandedDesc"] = "Chaque variante d'objet en icône de taille normale"
 L["Options.ItemDisplay.Mode.Desc"] =
     "Façon d'afficher les consommables à plusieurs variantes (ex. différents types de flacons)."
 L["Options.SubIconSide"] = "Côté des alternatives"
-L["Options.SubIconSide.Desc"] = "Choisit le côté de l'icône de rappel où s'affichent les icônes d'alternatives."
 L["Options.SubIconSide.Bottom"] = "Bas"
 L["Options.SubIconSide.Top"] = "Haut"
 L["Options.SubIconSide.Left"] = "Gauche"
 L["Options.SubIconSide.Right"] = "Droite"
-L["Options.ShowWithoutItems"] = "Afficher même si absent des sacs"
-L["Options.ShowWithoutItems.Title"] = "Afficher les consommables sans les objets"
-L["Options.ShowWithoutItems.Desc"] = "Affiche les rappels de consommables pour les objets que vous ne portez pas."
-L["Options.ShowWithoutItemsReadyCheckOnly"] = "Seulement lors d'un appel"
-L["Options.ShowWithoutItemsReadyCheckOnly.Title"] = "Objets absents seulement lors d'un appel"
-L["Options.ShowWithoutItemsReadyCheckOnly.Desc"] =
-    "Affiche les consommables que vous ne portez pas seulement pendant un appel."
 L["Options.DelveFoodOnly"] = "Seulement la nourriture de gouffre en gouffre"
-L["Options.DelveFoodOnly.Desc"] =
-    "Dans un gouffre, masque tous les rappels de consommables sauf la nourriture de gouffre."
 L["Options.HideLegacyConsumables"] = "Masquer les anciens consommables"
-L["Options.HideLegacyConsumables.Title"] = "Masquer les anciens consommables"
 L["Options.HideLegacyConsumables.Desc"] =
     "Masque la nourriture, les flacons et les runes des extensions précédentes. Gardez-les pour les Marcheurs du temps ou les anciens raids."
 L["Options.PreferReusableRunes"] = "Préférer les runes d'augmentation réutilisables"
-L["Options.PreferReusableRunes.Title"] = "Préférer les runes d'augmentation réutilisables"
 L["Options.PreferReusableRunes.Desc"] =
     "Si vous avez une rune d'augmentation réutilisable, affiche seulement celle-ci. Sinon, affiche les autres runes."
 L["Options.PlaceAtPlayer"] = "Poser festins et chaudrons à vos pieds"
-L["Options.PlaceAtPlayer.Desc"] =
-    "Cliquez sur une icône de festin ou de chaudron pour le poser à votre position. Si désactivé, vous devez choisir un point au sol."
+L["Options.PlaceAtPlayer.Desc"] = "Si désactivé, vous devez choisir un point au sol."
 
 -- ============================================================================
 -- OPTIONS: DK RUNEFORGE PREFERENCES
@@ -846,12 +727,12 @@ L["Options.RuneMainHand"] = "Main droite"
 L["Options.RuneOffHand"] = "Main gauche"
 L["Options.RuneTwoHanded"] = "Deux mains"
 L["Options.RuneDualWield"] = "Ambidextrie"
+L["Options.RoguePoisonNote"] =
+    "Choisissez les poisons à appliquer et leur ordre de priorité (haut = la plus haute). Les poisons désactivés ne sont jamais lancés et ne déclenchent pas de rappel."
 
 -- ============================================================================
 -- OPTIONS: ROGUE POISON PREFERENCES
 -- ============================================================================
-L["Options.RoguePoisonNote"] =
-    "Choisissez les poisons à appliquer et leur ordre de priorité (haut = la plus haute). Les poisons désactivés ne sont jamais lancés et ne déclenchent pas de rappel."
 L["Options.PoisonLethal"] = "Mortel"
 L["Options.PoisonNonLethal"] = "Non mortel"
 L["Options.PoisonMainHand"] = "Main droite"
@@ -864,7 +745,6 @@ L["Options.PoisonReset"] = "Valeurs par défaut"
 -- OPTIONS: BUFF SETTINGS GEAR ICONS
 -- ============================================================================
 L["Options.BronzeHideInCombat"] = "Masquer en combat"
-L["Options.BronzeHideInCombat.Desc"] = "Masque le rappel de Bénédiction du bronze en combat."
 L["Options.DruidIgnoreTravelForm"] = "Ignorer en déplacement"
 L["Options.DruidIgnoreTravelForm.Desc"] =
     "Masque le rappel de mauvaise forme en forme de voyage, en forme de monture ou sur une monture."
@@ -876,9 +756,6 @@ L["Options.DelveFoodTimer.Desc"] =
 -- OPTIONS: LAYOUT
 -- ============================================================================
 L["Options.Layout"] = "Disposition"
-L["Options.SplitFrame"] = "Séparer dans un cadre à part"
-L["Options.SplitFrame.Desc"] =
-    "Affiche les buffs de cette catégorie dans un cadre séparé, déplaçable indépendamment"
 
 L["Options.DisplayOrder"] = "Ordre d'empilement"
 
@@ -891,7 +768,6 @@ L["Layout.FrameNotFound"] =
 
 -- Buff panel
 L["BuffPanel.SettingsLink"] = "Paramètres"
-L["BuffRow.SettingsLink.Tooltip"] = "Alerte sonore, mode d'affichage et options de détachement de ce buff."
 L["BuffRow.Extras"] = "Extras"
 L["BuffRow.Option.Poisons"] = "Poisons"
 L["BuffRow.Option.Runeforge"] = "Forge runique"
@@ -899,8 +775,6 @@ L["BuffRow.Option.Reagents"] = "Composants"
 -- Row state glyphs
 L["BuffRow.Glyph.Sound"] = "Alerte sonore"
 L["BuffRow.Glyph.Detached"] = "Icône détachée"
-L["BuffRow.Glyph.Detached.Desc"] =
-    "Cette icône est placée librement à l'écran. Gérez-la dans les paramètres du buff ou sur la page Disposition."
 L["Options.SearchReminders"] = "Rechercher des rappels"
 L["Options.SearchReminders.Desc"] = "Trouvez un rappel par son nom, un nom de sort ou un nom de classe."
 -- %d is the number of matching reminders
@@ -915,16 +789,14 @@ L["BuffPanel.MageFoodContent.Dungeon"] = "Donjons uniquement"
 L["BuffPanel.MageFoodContent.Raid"] = "Raids uniquement"
 L["BuffPanel.ShamanImbue.Hint"] =
     "Choisissez l'imprégnation qu'un clic lance dans chaque groupe de talents. Dans une ligne vide, un clic lance la première imprégnation connue."
-L["BuffPanel.WarlockStone.Hint"] =
-    "Choisissez la pierre de chaque groupe de talents. Dans une ligne vide, l'une ou l'autre pierre compte."
+L["BuffPanel.WarlockStone.Hint"] = "Dans une ligne vide, l'une ou l'autre pierre compte."
 L["BuffPanel.TalentGroup.Primary"] = "Principal"
 L["BuffPanel.TalentGroup.Secondary"] = "Secondaire"
 L["BuffPanel.DriveBy.AllowPvP"] = "Autoriser les cibles JcJ"
 L["BuffPanel.DriveBy.AllowPvP.Desc"] =
     "Buffer un joueur marqué JcJ vous marque aussi. Si désactivé, les joueurs marqués sont ignorés, sauf si vous êtes marqué."
 L["BuffPanel.DriveBy.Greeting"] = "Salutation"
-L["BuffPanel.DriveBy.Greeting.Desc"] =
-    "Chuchote ou fait une émote au joueur après l'arrivée de votre buff, une fois par joueur et par session. Pas en combat.\n\n{name} = nom du joueur, {spell} = buff."
+L["BuffPanel.DriveBy.Greeting.Desc"] = "Après l'arrivée de votre buff, une fois par joueur et par session. Pas en combat."
 L["BuffPanel.DriveBy.Greeting.None"] = "Rien"
 L["BuffPanel.DriveBy.Greeting.Whisper"] = "Chuchotement"
 L["BuffPanel.DriveBy.Greeting.Emote"] = "Émote"
@@ -940,10 +812,7 @@ L["BuffPanel.DriveBy.Emote.Custom"] = "Émote personnalisée..."
 L["DriveBy.WhisperDefault"] = "Je t'ai donné {spell}, amuse-toi bien !"
 L["DriveBy.EmoteDefault"] = "donne {spell} à {name}. Amuse-toi bien !"
 L["BuffPanel.WarlockDemon.Warn"] = "Avertir quand un autre démon est invoqué"
-L["BuffPanel.WarlockDemon.Warn.Desc"] =
-    "Affiche un rappel Mauvais démon si le démon actif n'est pas l'un des démons autorisés pour ce contenu."
-L["BuffPanel.WarlockDemon.Hint"] =
-    "Choisissez les démons autorisés dans chaque contenu. Une ligne vide autorise tous les démons."
+L["BuffPanel.WarlockDemon.Hint"] = "Une ligne vide autorise tous les démons."
 L["BuffPanel.SacrificeDemon.Hint"] =
     "Choisissez le démon à sacrifier dans chaque groupe de talents. Si un autre démon est invoqué, le clic invoque d'abord celui-ci. Une ligne vide utilise votre démon préféré."
 L["BuffPanel.WarlockDemon.World"] = "Monde"
@@ -957,28 +826,21 @@ L["BuffPanel.WarriorStance.Hint"] =
 L["BuffPanel.DruidForm.Hint"] =
     "Choisissez les formes autorisées dans chaque groupe de talents. Une ligne vide n'affiche aucun rappel."
 L["BuffPanel.DruidForm.Caster"] = "Lanceur de sorts (sans forme)"
-L["BuffPanel.PaladinBlessing.Hint"] =
-    "Bénédiction principale par classe. Si un autre paladin la donne, vous donnez celle de secours."
 L["BuffPanel.Blessing.Give"] = "Donner"
 L["BuffPanel.Blessing.IfTaken"] = "Si déjà prise"
 L["BuffPanel.Blessing.InGive"] = "dans Donner"
 L["BuffPanel.Blessing.InBackup"] = "dans Si déjà prise"
 L["BuffPanel.Blessing.NotLearnedShort"] = "non apprise"
 L["BuffPanel.Blessing.Clear"] = "Effacer"
-L["BuffPanel.Blessing.MainTip"] = "Vous donnez ceci à chaque %s."
-L["BuffPanel.Blessing.BackupTip"] = "Utilisée si un autre paladin donne %s."
 L["BuffPanel.Blessing.NotLearned"] = "Non apprise. Vous donnez %s à la place."
 L["BuffPanel.Blessing.NotLearnedNone"] = "Non apprise. Ignorée."
 L["BuffPanel.Blessing.None"] = "Aucune bénédiction"
 L["BuffPanel.Blessing.None.Desc"] = "Cette classe n'a aucun rappel."
 L["BuffPanel.Blessing.AddBackup"] = "Ajouter un secours"
-L["BuffPanel.Blessing.ClickToChange"] = "Cliquez pour changer."
 L["BuffPanel.Blessing.ResetRow"] = "Valeurs par défaut"
-L["BuffPanel.Blessing.SelfOnlyNote"] = "Seule la ligne Paladin s'applique."
 L["DisabledReason.BlessSelfOnly"] = "Désactivé tant que « Me bénir seulement moi-même » est activé."
 L["DisabledReason.BlessingDefaults"] = "Toutes les classes utilisent leurs valeurs par défaut."
 L["BuffPanel.BlessSelfOnly"] = "Me bénir seulement moi-même"
-L["BuffPanel.BlessSelfOnly.Desc"] = "Vérifie et bénit seulement vous-même."
 L["BuffPanel.Tracking.Hint"] =
     "Choisissez les pistages que le rappel peut proposer. Il propose le dernier que vous avez lancé. Un seul pistage peut être actif, et tout pistage actif masque le rappel."
 L["BuffPanel.Tracking.Profession"] = "Métier"
@@ -990,25 +852,18 @@ L["BuffPanel.GroupCast.Desc"] =
 L["BuffPanel.GroupCast.Blessing.Desc"] =
     "Si assez de membres d'une classe n'ont pas la même bénédiction, un clic lance la version supérieure (nécessite un Symbole des rois). Seulement quand vous donnez cette bénédiction à toute la classe."
 L["BuffPanel.GroupCastMin"] = "Version de groupe à partir de"
-L["BuffPanel.GroupCastMin.Suffix"] = " membres"
-L["BuffPanel.GroupCastMin.Desc"] =
-    "Nombre de membres d'un groupe qui doivent manquer le buff ou le renouveler avant qu'un clic lance la version de groupe. Pour une bénédiction supérieure, nombre de membres d'une classe qui doivent la manquer. Une seule valeur pour tous les buffs."
+L["BuffPanel.GroupCastMin.Unit"] = "membres"
+L["BuffPanel.GroupCastMin.Desc"] = "Une seule valeur pour tous les buffs."
 L["DisabledReason.GroupCast"] = "Activez d'abord « Version de groupe auto »."
-L["BuffPanel.PaladinAura.Hint"] =
-    "Aura principale par contenu. Si un autre paladin la donne, vous activez celle de secours. Une ligne vide accepte n'importe quelle aura. Une aura de résistance compte toujours tant qu'elle est active."
+L["BuffPanel.PaladinAura.Hint"] = "Une aura de résistance compte toujours."
 L["BuffPanel.PaladinAura.Run"] = "Activer"
 L["BuffPanel.PaladinAura.InRun"] = "dans Activer"
-L["BuffPanel.PaladinAura.MainTip"] = "Vous activez cette aura en contenu %s."
 L["BuffPanel.PaladinAura.NotLearned"] = "Non apprise. Vous activez %s à la place."
 L["BuffPanel.PaladinAura.None"] = "Aucune aura"
 L["BuffPanel.PaladinAura.None.Desc"] = "N'importe quelle aura compte."
 L["DisabledReason.AuraDefaults"] = "Toutes les lignes de contenu utilisent leurs valeurs par défaut."
 L["BuffPanel.ThornsRequest"] = "Les tanks peuvent demander Épines"
-L["BuffPanel.ThornsRequest.Desc"] =
-    "Si vous tankez et qu'un druide (niveau 6+) est dans votre groupe, s'affiche quand vous n'avez pas Épines. Un clic le demande dans la discussion. Nécessite « Demander les buffs manquants dans la discussion » (page Demandes en discussion)."
 L["BuffPanel.BattleShoutWithoutRage"] = "Afficher même sans rage"
-L["BuffPanel.BattleShoutWithoutRage.Desc"] =
-    "Si désactivé, le rappel s'affiche seulement quand vous avez assez de rage pour lancer Cri de guerre."
 L["BuffPanel.RighteousFuryShow"] = "Afficher"
 L["BuffPanel.RighteousFuryShow.Tank"] = "Quand vous tankez"
 L["BuffPanel.RighteousFuryShow.Always"] = "Toujours"
@@ -1021,21 +876,13 @@ L["BuffPanel.MageArmor.Hint"] =
 L["BuffPanel.Sound"] = "Son"
 L["BuffPanel.Sound.None"] = "Aucun"
 L["BuffPanel.Detached"] = "Cadre propre (détaché)"
-L["BuffPanel.Detached.Desc"] =
-    "Sort ce buff de sa catégorie dans son propre cadre, positionné indépendamment.\nPlacez-le depuis la page Disposition ou en déverrouillant les cadres."
 L["BuffPanel.ShowSharedWithHealthstone"] = "Les pierres de soins utilisent aussi ce réglage."
 L["BuffPanel.Show.ReadyCheck"] = "Seulement lors des appels"
-L["BuffPanel.Show.ReadyCheck.Desc"] = "tout le monde le voit seulement pendant un appel."
 L["BuffPanel.Show.ReadyCheckSolo"] = "Lors des appels, et en solo"
-L["BuffPanel.Show.ReadyCheckSolo.Desc"] =
-    "tout le monde le voit pendant un appel, et un démoniste le voit aussi en solo."
 L["BuffPanel.Show.Caster"] = "Toujours pour les démonistes"
 L["BuffPanel.Show.Caster.Desc"] = "les démonistes le voient partout, les autres pendant un appel."
 L["BuffPanel.Show.Always"] = "Toujours, pour tout le monde"
-L["BuffPanel.Show.Always.Desc"] = "tout le monde le voit partout."
 L["DisabledReason.NotDetached"] = "Ce buff n'est pas détaché - il reste dans le cadre de sa catégorie."
-L["Options.DisplayOrder.Note"] =
-    "Ordre dans le cadre combiné, de haut en bas. Les catégories séparées ne sont pas listées."
 
 -- Detached Icons
 L["DetachedIcons.Reattach"] = "Remettre dans la catégorie"
@@ -1048,15 +895,6 @@ L["Options.Appearance"] = "Apparence"
 L["Options.Override"] = "Remplacer"
 L["Options.Override.Inherited"] = "Hérité de Par défaut"
 L["Options.Override.Overriding"] = "Remplace les valeurs par défaut"
-L["Options.Override.Appearance.Desc"] =
-    "Remplace l'apparence globale par défaut pour cette catégorie.\nTant que c'est désactivé, les contrôles ci-dessous montrent les valeurs héritées de la page Par défaut."
-L["Options.Override.Interaction.Desc"] =
-    "Remplace les réglages d'interaction globaux pour cette catégorie.\nTant que c'est désactivé, les contrôles ci-dessous montrent les valeurs héritées de la page Par défaut."
-L["Options.Override.Glow.Desc"] =
-    "Remplace les réglages de surbrillance globaux pour cette catégorie.\nTant que c'est désactivé, les contrôles ci-dessous montrent les valeurs héritées de la page Par défaut."
-L["Options.Override.Tracker.Desc"] =
-    "Remplace l'apparence globale par défaut pour ces icônes.\nTant que c'est désactivé, les contrôles d'icône ci-dessous montrent les valeurs héritées de la page Par défaut. La direction, le texte et les infobulles restent toujours séparés."
-L["Options.Override.OpenDefaults"] = "Ouvrir"
 L["Options.Customize"] = "Personnaliser"
 L["Options.ResetPosition"] = "Réinitialiser la position"
 L["Options.MasqueNote"] = "Le zoom et la bordure sont gérés par Masque"
@@ -1074,31 +912,20 @@ L["Options.Language.Desc"] = "La langue des textes de l'addon. Auto utilise la l
 -- Hide when section
 L["Options.HideWhen"] = "Masquer quand"
 L["Options.HideWhen.Alone"] = "Seul"
-L["Options.HideWhen.Alone.Title"] = "Masquer en solo"
-L["Options.HideWhen.Alone.Desc"] = "Masque tous les rappels de buffs hors d'un groupe ou d'un raid"
 L["Options.HideWhen.Resting"] = "Au repos"
-L["Options.HideWhen.Resting.Title"] = "Masquer au repos"
 L["Options.HideWhen.Resting.Desc"] = "Masque les rappels de buffs dans les auberges et les capitales"
 L["Options.HideWhen.Combat"] = "En combat"
 L["Options.HideWhen.Expiring"] = "Expiration en combat"
-L["Options.HideWhen.Expiring.Title"] = "Masquer les buffs qui expirent en combat"
 L["Options.HideWhen.Expiring.Desc"] =
     "En combat, masque les buffs qui expirent bientôt et affiche seulement ceux qui manquent totalement"
 L["Options.HideWhen.Vehicle"] = "En véhicule"
-L["Options.HideWhen.Vehicle.Title"] = "Masquer en véhicule"
 L["Options.HideWhen.Vehicle.Desc"] =
     "Masque tous les rappels de buffs dans un véhicule de quête. Si désactivé, les buffs de raid et de présence restent affichés"
 L["Options.HideWhen.Mounted"] = "Sur une monture"
-L["Options.HideWhen.Mounted.Title"] = "Masquer sur une monture"
-L["Options.HideWhen.Mounted.Desc"] =
-    "Masque tous les rappels de buffs sur une monture. Remplace le réglage de masquage des familiers sur monture de chaque catégorie"
 L["Options.HideWhen.Legacy"] = "En instance ancienne"
-L["Options.HideWhen.Legacy.Title"] = "Masquer dans les anciennes instances"
 L["Options.HideWhen.Legacy.Desc"] =
     "Masque tous les rappels de buffs dans les instances trop anciennes (où le butin hérité est activé)"
 L["Options.HideWhen.Leveling"] = "En montée de niveau"
-L["Options.HideWhen.Leveling.Title"] = "Masquer en montée de niveau"
-L["Options.HideWhen.Leveling.Desc"] = "Masque tous les rappels de buffs sous le niveau maximum"
 
 -- ============================================================================
 -- OPTIONS: BUFF TRACKING MODE
@@ -1119,7 +946,6 @@ L["Options.BuffTracking.SelfOnly.Desc"] =
 L["Options.BuffTracking.Smart"] = "Intelligent"
 L["Options.BuffTracking.Smart.Desc"] =
     "Les buffs que votre classe fournit suivent la couverture de tout le groupe. Les buffs des autres classes ne vérifient que vous."
-L["Options.BuffTracking.Mode"] = "Mode de suivi des buffs"
 L["Options.BuffTracking.Mode.Desc"] =
     "Contrôle quels buffs de raid et de présence sont affichés, et s'ils suivent tout le groupe ou seulement vous."
 L["Options.BuffTracking.Override.Default"] = "Par défaut (mode ci-dessus)"
@@ -1129,8 +955,6 @@ L["Options.BuffTracking.Override.OutsideInstances.Desc"] =
 L["Options.BuffTracking.Override.Combat"] = "En combat"
 L["Options.BuffTracking.Override.Combat.Desc"] = "Mode de suivi en combat. Par défaut garde le mode ci-dessus."
 L["Options.BuffTracking.Override.Leveling"] = "En montée de niveau"
-L["Options.BuffTracking.Override.Leveling.Desc"] =
-    "Mode de suivi sous le niveau maximum. Une fois le niveau maximum atteint, le mode choisi ci-dessus est utilisé."
 
 -- ============================================================================
 -- OPTIONS: PROFILES TAB
@@ -1143,7 +967,6 @@ L["Options.Profile"] = "Profil"
 L["Options.CopyFrom"] = "Copier depuis"
 L["Options.Delete"] = "Supprimer"
 L["Options.PerSpecProfiles"] = "Profils par spécialisation"
-L["Options.PerSpecProfiles.Desc"] = "Change automatiquement de profil quand vous changez de spécialisation."
 L["Options.PerSpecProfiles.Enable"] = "Activer les profils par spécialisation"
 
 -- ============================================================================
@@ -1152,7 +975,6 @@ L["Options.PerSpecProfiles.Enable"] = "Activer les profils par spécialisation"
 L["Options.ExportSettings"] = "Exporter les paramètres"
 L["Options.ExportSettings.Desc"] = "Copiez la chaîne ci-dessous pour partager vos paramètres."
 L["Options.ImportSettings"] = "Importer des paramètres"
-L["Options.ImportSettings.DescPlain"] = "Collez une chaîne de paramètres ci-dessous."
 L["Options.ImportSettings.Overwrite"] = "Ceci écrasera le profil actif."
 L["Options.Export"] = "Exporter"
 L["Options.Import"] = "Importer"
@@ -1185,7 +1007,6 @@ L["Dialog.Close"] = "Fermer"
 -- ============================================================================
 L["Options.LockUnlock"] = "Verrouiller / Déverrouiller"
 L["Options.LockUnlock.Desc"] = "Déverrouillez pour afficher les poignées d'ancrage et déplacer les cadres de buffs."
-L["Options.TestAppearance"] = "Tester l'apparence des icônes"
 L["Options.TestAppearance.Desc"] =
     "Affiche les buffs choisis avec de fausses valeurs pour prévisualiser leur apparence."
 L["Options.Test"] = "Test"
@@ -1201,7 +1022,7 @@ L["CustomBuff.Edit"] = "Modifier le buff personnalisé"
 L["CustomBuff.EditShort"] = "Modifier"
 L["CustomBuff.Add"] = "Ajouter un buff personnalisé"
 L["CustomBuff.AddButton"] = "+ Ajouter un buff personnalisé"
-L["CustomBuff.Empty"] = "Aucun buff personnalisé. Ajoutez-en un ci-dessous."
+L["CustomBuff.Empty"] = "Aucun buff personnalisé."
 L["CustomBuff.RestrictedNote"] =
     "WoW bloque la lecture des auras en combat, en combat de boss et en Mythique+. Le suivi par surbrillance fonctionne toujours."
 L["CustomBuff.SpellIDs"] = "ID de sorts"
@@ -1251,7 +1072,7 @@ L["CustomBuff.Section.OnClick"] = "Action au clic"
 
 -- Custom buff dialog header
 L["CustomBuff.NamePlaceholder"] = "Nommez ce rappel"
-L["CustomBuff.NoSpellYet"] = "Aucun sort - ajoutez un ID ci-dessous"
+L["CustomBuff.NoSpellYet"] = "Aucun sort"
 
 -- Custom buff mode toggles
 L["CustomBuff.WhenActive"] = "Quand actif"
@@ -1289,7 +1110,6 @@ L["CustomBuff.ItemGate.Owned"] = "Dans les sacs ou équipé"
 L["CustomBuff.ItemGate.Equipped"] = "Équipé"
 L["CustomBuff.ItemGate.Bags"] = "Dans les sacs"
 L["CustomBuff.ItemGate.Always"] = "Non requis"
-L["CustomBuff.ItemGate.Title"] = "Contrôle d'objet"
 L["CustomBuff.ItemGate.Desc"] =
     "L'icône s'affiche seulement si vous avez au moins un objet de la liste à cet endroit. Un clic sur Objet utilise cet objet."
 L["CustomBuff.ItemGate.Disabled"] = "Ajoutez d'abord un ID d'objet."
@@ -1299,7 +1119,6 @@ L["CustomBuff.BarGlow.WhenGlowing"] = "Détecter quand en surbrillance"
 L["CustomBuff.BarGlow.WhenNotGlowing"] = "Détecter quand pas en surbrillance"
 L["CustomBuff.BarGlow.Disabled"] = "Désactivé"
 L["CustomBuff.BarGlow"] = "Surbrillance de barre"
-L["CustomBuff.BarGlow.Title"] = "Repli sur la surbrillance de la barre d'action"
 L["CustomBuff.BarGlow.Desc"] =
     "Détection de repli par la surbrillance des sorts de la barre d'action en M+/JcJ/combat, quand l'API des buffs est restreinte. Désactivez si vous voulez seulement suivre la présence du buff."
 
@@ -1312,22 +1131,15 @@ L["CustomBuff.Level.BelowMax"] = "Sous le niveau maximum"
 L["CustomBuff.Content"] = "Contenu"
 
 -- Click action
-L["CustomBuff.Action.None"] = "Aucune"
 L["CustomBuff.Action.Spell"] = "Sort"
 L["CustomBuff.Action.Item"] = "Objet"
 L["CustomBuff.Action.Macro"] = "Macro"
 L["CustomBuff.Action.OnClick"] = "Exécute"
-L["CustomBuff.Action.Title"] = "Action au clic"
-L["CustomBuff.Action.Desc"] =
-    "Ce qui se passe quand vous cliquez sur cette icône de buff. Sort lance un sort, Objet utilise un objet, Macro exécute une commande de macro."
 L["CustomBuff.Action.SpellID"] = "ID de sort"
 L["CustomBuff.ItemIDs"] = "ID d'objets"
 L["CustomBuff.Action.MacroText"] = "Macro"
-L["CustomBuff.Action.SpellHint"] =
-    "Peut différer du sort suivi. Suivez le buff, lancez la technique."
+L["CustomBuff.Action.SpellHint"] = "Peut différer du sort suivi."
 L["CustomBuff.Action.ItemHint"] = "Un clic utilise le premier objet de la liste Objets que vous avez."
-L["CustomBuff.Action.NoneHint"] =
-    "Un clic lance le sort suivi si vous le connaissez et que Clic pour lancer est activé."
 
 -- Save/Cancel/Delete
 L["CustomBuff.Save"] = "Enregistrer"
@@ -1342,7 +1154,6 @@ L["CustomBuff.Share.ImportTitle"] = "Importer un buff personnalisé"
 L["CustomBuff.Share.ImportDesc"] =
     "Collez une chaîne de buff personnalisé ci-dessous. L'importation ajoute une nouvelle entrée."
 L["CustomBuff.Share.Invalid"] = "Ce n'est pas une chaîne de buff personnalisé."
-L["CustomBuff.Share.ImportDisabled"] = "Collez d'abord une chaîne de buff personnalisé."
 L["CustomBuff.Share.MacroWarning"] =
     "Un clic sur ce buff exécute la macro ci-dessus. Importez-le seulement depuis une source de confiance."
 L["CustomBuff.Share.Spells"] = "Sorts :"
@@ -1358,22 +1169,18 @@ L["CustomBuff.Error"] = "Erreur :"
 -- OPTIONS: DISCORD
 -- ============================================================================
 L["Options.JoinDiscord"] = "Rejoindre le Discord"
-L["Options.JoinDiscord.Title"] = "Cliquez pour le lien d'invitation"
 L["Options.JoinDiscord.Desc"] = "Des retours, des idées ou des bugs à signaler ?\nRejoignez le Discord !"
 
 -- ============================================================================
 -- OPTIONS: KO-FI
 -- ============================================================================
 L["Options.SupportKofi"] = "Soutenir sur Ko-fi"
-L["Options.SupportKofi.Title"] = "Cliquez pour le lien"
-L["Options.SupportKofi.Desc"] = "BuffReminders vous plaît ?\nPensez à soutenir son développement sur Ko-fi !"
 
 -- ============================================================================
 -- OPTIONS: CUSTOM ANCHOR FRAMES
 -- ============================================================================
 L["Options.CustomAnchorFrames.Desc"] =
     "Ajoute un nom de cadre global (ex. MyAddon_PlayerFrame) à la liste des ancres. Les cadres absents sont ignorés."
-L["Options.CustomAnchorFrames.PickNote"] = "Le bouton Choisir ajoute des cadres à cette liste."
 L["Options.Add"] = "Ajouter"
 L["Options.New"] = "Nouveau"
 L["Options.ResetToDefaults"] = "Valeurs par défaut"
@@ -1382,7 +1189,6 @@ L["Options.ResetToDefaults"] = "Valeurs par défaut"
 -- OPTIONS: MISC
 -- ============================================================================
 L["Options.Off"] = "Désactivé"
-L["Options.Auto"] = "Auto"
 L["Options.Min"] = "min"
 
 -- ============================================================================
@@ -1432,19 +1238,13 @@ L["Appearance.Zoom"] = "Zoom"
 L["Appearance.Border"] = "Bordure"
 L["Appearance.Spacing"] = "Espacement"
 L["Appearance.Alpha"] = "Opacité"
-L["Appearance.CountSize"] = "Taille du compte"
-L["Appearance.MissingSize"] = "Taille du libellé manquant"
-L["Appearance.CaptionSize"] = "Taille de la légende"
-L["Appearance.CaptionSize.Desc"] = "Taille de police du texte BUFF ! et des noms de configuration."
 
 -- Slider tooltip
 L["Component.AdjustValue"] = "Ajuster la valeur"
-L["Component.AdjustValue.Desc"] = "Cliquez pour saisir ou utilisez la molette"
 L["Component.AdjustValue.ClickHint"] = "Cliquez sur le nombre pour saisir une valeur précise"
+L["Component.DisabledReason.Title"] = "Pourquoi est-ce désactivé ?"
 
 -- Disabled-control explanations
-L["Component.DisabledReason.Title"] = "Pourquoi est-ce désactivé ?"
-L["DisabledReason.OverrideSection"] = "Activez d'abord « Remplacer » en haut de cette section."
 L["DisabledReason.CombatOverride"] =
     "Le masquage « En combat » est activé plus haut : rien ne s'affiche en combat et cette exception n'aurait aucun effet.\nDécochez-le pour utiliser une exception de suivi en combat."
 L["DisabledReason.LevelingOverride"] =
@@ -1453,11 +1253,6 @@ L["DisabledReason.ExpiringInCombat"] =
     "Le masquage « En combat » est activé : tout est déjà masqué en combat."
 L["DisabledReason.HealthstoneThreshold"] = "Activez d'abord « Avertir quand il en reste peu »."
 L["DisabledReason.ClickToCast"] = "Activez d'abord « Clic pour lancer »."
-L["DisabledReason.ShowWithoutItems"] = "Activez d'abord « Afficher même si absent des sacs »."
-L["DisabledReason.PetLabelsOff"] = "Choisissez d'abord une position pour « Libellés de familier »."
-L["DisabledReason.OverrideRow"] = "Cochez d'abord « Remplacer » sur cette ligne."
-L["DisabledReason.RaidClickToCast"] =
-    "Nécessite « Clic pour lancer » activé pour les buffs de raid (page Par défaut, ou l'exception Interaction de l'onglet Raid)."
 
 -- Direction labels
 L["Direction.Left"] = "Gauche"

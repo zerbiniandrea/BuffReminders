@@ -5,8 +5,8 @@ local BR = ns
 -- ============================================================================
 -- CUSTOM BUFFS PAGE
 -- ============================================================================
--- The entry-list editor of the custom buffs. The styling of the category is on its
--- Categories tab.
+-- The entry-list editor of the custom buffs. The styling of the category is on the
+-- Categories page.
 
 local L = BR.L
 local Components = BR.Components
@@ -156,6 +156,5 @@ end
 
 BR.Options.Pages.custom = {
     title = L["Category.CustomBuffs"],
-    showMasqueBanner = true,
     Build = Build,
 }

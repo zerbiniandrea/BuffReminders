@@ -165,6 +165,7 @@ local function CreateBuffRow(
         end
         settingsBtn.idleColor = idle
         settingsBtn.hoverColor = hover
+        settingsBtn.warn = warn
         settingsText:SetTextColor(unpack(idle))
         settingsBtn:SetSize(settingsText:GetStringWidth() + 4, 16)
 
@@ -219,7 +220,9 @@ local function CreateBuffRow(
 
     settingsBtn:SetScript("OnEnter", function(self)
         settingsText:SetTextColor(unpack(self.hoverColor or LINK_HOVER))
-        BR.ShowTooltip(self, displayName, L["BuffRow.SettingsLink.Tooltip"], "ANCHOR_RIGHT", true)
+        if self.warn then
+            BR.ShowTooltip(self, displayName, L["BuffRow.Extras.Warn"], "ANCHOR_RIGHT", true)
+        end
     end)
     settingsBtn:SetScript("OnLeave", function(self)
         settingsText:SetTextColor(unpack(self.idleColor or LINK_IDLE))

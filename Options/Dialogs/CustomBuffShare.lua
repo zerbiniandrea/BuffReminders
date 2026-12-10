@@ -25,12 +25,13 @@ local ImportExport = BR.ImportExport
 local GetBuffTexture = BR.Icons.GetBuffTexture
 
 local DIALOG_W = 460
-local MARGIN = 16
+local MARGIN = BR.Options.Constants.DIALOG_MARGIN
 local CONTENT_W = DIALOG_W - MARGIN * 2
 local LAYOUT_TOP = -42
 local TEXT_AREA_H = 64
 local PREVIEW_ICON = 24
-local FOOTER_H = 44
+local FOOTER_H = BR.Options.Constants.DIALOG_FOOTER_H
+local FOOTER_INSET = BR.Options.Constants.DIALOG_FOOTER_INSET
 local BOX_PAD = 8
 local BUTTON_W = 90
 local BUTTON_H = 22
@@ -221,7 +222,7 @@ local function EnsureExportUI()
         shell:Hide()
     end)
     closeBtn:SetSize(BUTTON_W, BUTTON_H)
-    closeBtn:SetPoint("BOTTOMRIGHT", shell, "BOTTOMRIGHT", -MARGIN, 12)
+    closeBtn:SetPoint("BOTTOMRIGHT", shell, "BOTTOMRIGHT", -MARGIN, FOOTER_INSET)
 
     exportUI = { body = body, textArea = textArea, height = -layout:GetY() + FOOTER_H }
     return exportUI
@@ -316,7 +317,7 @@ local function EnsureImportUI()
         end
     end)
     importBtn:SetSize(BUTTON_W, BUTTON_H)
-    importBtn:SetPoint("BOTTOMRIGHT", shell, "BOTTOMRIGHT", -MARGIN, 12)
+    importBtn:SetPoint("BOTTOMRIGHT", shell, "BOTTOMRIGHT", -MARGIN, FOOTER_INSET)
     importBtn:SetDisabledReason(L["CustomBuff.Share.ImportDisabled"])
     ui.importBtn = importBtn
 

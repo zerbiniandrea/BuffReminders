@@ -3,274 +3,520 @@ local _, ns = ...
 local BR = ns
 
 -- ============================================================================
--- CATEGORIES PAGE (tab strip)
+-- CATEGORIES PAGE (pinned header)
 -- ============================================================================
--- Each tab composes its sections through _Template.lua. A tab body builds on its first
--- activation and stays. A tab switch toggles visibility and calls RefreshAll.
+-- The title of a pinned header picks the scope: every category at once, one category, or one aura
+-- tracker. In the same header, a stage of sample icons shows the look of the scope.
+-- A category body composes its sections through _Template.lua. A body builds on its first
+-- activation and stays. A scope switch toggles visibility and calls RefreshAll.
 
 local L = BR.L
 local Components = BR.Components
+local Helpers = BR.Options.Helpers
+
+local GetScopeSetting = BR.Config.GetScopeSetting
 
 local COL_PADDING = BR.Options.Constants.COL_PADDING
 local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 local SCROLLBAR_WIDTH = BR.Options.Constants.SCROLLBAR_WIDTH
 
+---@class ScopeOption : DropdownOption
+---@field ownCount? number The values that the scope stores itself, absent when it stores none
+
 -- The aura tracker scopes are not in CATEGORY_ORDER, because no consumer of that list
 -- applies to a Blizzard-rendered container.
--- Their tab body is a standalone section, not the shared template.
----@type table<string, AuraTrackerScope>
-local TRACKER_TABS = {}
-local TAB_CATEGORIES = {}
-for _, cat in ipairs(BR.AVAILABLE_CATEGORIES) do
-    TAB_CATEGORIES[#TAB_CATEGORIES + 1] = cat
-end
-for _, scope in ipairs(BR.AURA_TRACKER_SCOPE_ORDER) do
-    TRACKER_TABS[scope] = scope
-    TAB_CATEGORIES[#TAB_CATEGORIES + 1] = scope
+-- Their body is a standalone section, not the shared template.
+---@type table<PreviewScope, AuraTrackerScope>
+local TRACKER_SCOPES = {}
+-- The "all" scope edits the values that every category inherits.
+---@type PreviewScope
+local ALL_SCOPE = "all"
+---@type PreviewScope[]
+local SCOPES = { ALL_SCOPE }
+for _, entry in ipairs(Helpers.INHERITING_SCOPES) do
+    SCOPES[#SCOPES + 1] = entry.scope
+    TRACKER_SCOPES[entry.scope] = entry.tracker
 end
 
-local TAB_STRIP_H = 26
-local TAB_GAP = 4
-local ARROW_W = 16
--- Bottom padding the terminal appearance section leaves under the tab body.
+-- The height of the scope title and the status line under it.
+local BAR_H = 40
+-- The gap between the own value dot and the count after it, in a scope menu item.
+local DOT_GAP = 4
+-- The least room between the label and the dot of a scope menu item.
+local OWN_COUNT_GAP = 6
+-- The least room between the status line and the parts right of it.
+local STATUS_GAP = 12
+-- Bottom padding that the last section leaves under the category body.
 local APPEARANCE_PADDING = 16
--- Distance of the tab strip below the content top. PAGE_TOP_PADDING is negative.
+-- Distance of the bar below the content top. PAGE_TOP_PADDING is negative.
 local STRIP_TOP = -PAGE_TOP_PADDING
-
-local ARROW_IDLE = { 0.7, 0.7, 0.7, 1 }
-local ARROW_DISABLED = { 0.4, 0.4, 0.4, 1 }
-
----@param direction number -1 scrolls left, 1 scrolls right
-local function CreateScrollArrow(parent, direction, onStep)
-    local button = CreateFrame("Button", nil, parent)
-    button:SetSize(ARROW_W, 22)
-    local icon = button:CreateTexture(nil, "OVERLAY")
-    icon:SetSize(12, 12)
-    icon:SetPoint("CENTER")
-    icon:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
-    -- The texture points right.
-    if direction < 0 then
-        icon:SetRotation(math.pi)
-    end
-
-    local function UpdateColor(hovered)
-        if not button:IsEnabled() then
-            icon:SetVertexColor(unpack(ARROW_DISABLED))
-        elseif hovered then
-            icon:SetVertexColor(unpack(BR.Colors.Accent))
-        else
-            icon:SetVertexColor(unpack(ARROW_IDLE))
+-- The height of the header without the stage.
+local HEADER_H = STRIP_TOP + BAR_H
+-- The status line sits this far under the scope title.
+local STATUS_TOP_GAP = 2
+local STATUS_H = 14
+---How many settings a scope stores itself. The "all" scope is the source, so it has none.
+---@param scope PreviewScope
+---@return number
+local function CountOwnValues(scope)
+    local entry = Helpers.InheritingScopeOf(scope)
+    local keys = {}
+    -- A table that is not a value itself can hold values, for example the content visibility leaves.
+    local function CollectIn(settings, prefix)
+        for key, value in pairs(settings) do
+            local path = prefix .. tostring(key)
+            if entry.inherits(path) then
+                keys[#keys + 1] = path
+            elseif type(value) == "table" then
+                CollectIn(value, path .. ".")
+            end
         end
     end
+    CollectIn(entry.settings() or {}, "")
+    return #Helpers.OwnSettings(entry, keys)
+end
 
-    button:SetScript("OnEnter", function()
-        UpdateColor(true)
+local KEEP_LINE_H = 34
+-- The second line holds a button, then a gap to the bottom edge.
+local KEEP_OWN_LINE_H = 28
+local KEEP_BAR_MAX_H = KEEP_LINE_H + KEEP_OWN_LINE_H
+
+---A note line that truncates in a long locale. While it is cut off, its tooltip prints the whole line.
+---@param parent Frame
+---@return FontString text
+local function CreateTruncatingNote(parent)
+    local text = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(false)
+    BR.ApplyNoteColor(text)
+    local hover = CreateFrame("Frame", nil, parent)
+    hover:SetAllPoints(text)
+    hover:EnableMouse(true)
+    hover:SetScript("OnEnter", function(self)
+        if text:IsTruncated() then
+            BR.ShowTooltip(self, text:GetText(), nil, "ANCHOR_TOP")
+        end
     end)
-    button:SetScript("OnLeave", function()
-        UpdateColor(false)
+    hover:SetScript("OnLeave", BR.HideTooltip)
+    return text
+end
+
+---The bar at the bottom of the viewport that follows an edit in All categories. It offers to keep
+---the old value of the unit in each scope that followed it. A second line names the scopes that
+---keep their own value of the unit, and offers to make them follow.
+---@param scrollFrame table
+---@param level number
+---@return table bar With :Track(key, oldValue), :Update() and :Dismiss()
+local function CreateKeepBar(scrollFrame, level)
+    local tokens = BR.Theme.keepBar
+    local bar = CreateFrame("Frame", nil, scrollFrame)
+    bar:SetPoint("BOTTOMLEFT", scrollFrame, "BOTTOMLEFT", 0, 0)
+    bar:SetPoint("BOTTOMRIGHT", scrollFrame, "BOTTOMRIGHT", -SCROLLBAR_WIDTH, 0)
+    bar:SetHeight(KEEP_LINE_H)
+    bar:SetFrameLevel(level)
+    -- The bar takes the clicks, so they do not reach the controls under it.
+    bar:EnableMouse(true)
+    bar:Hide()
+
+    local fill = bar:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints(bar)
+    BR.SetThemeColorTexture(fill, tokens.fill)
+    local line = bar:CreateTexture(nil, "BORDER")
+    line:SetHeight(1)
+    line:SetPoint("TOPLEFT")
+    line:SetPoint("TOPRIGHT")
+    BR.SetThemeColorTexture(line, tokens.line)
+
+    local unit ---@type CascadeUnit?
+    -- The values of the unit keys before the edit. Another key reads its current value.
+    local old ---@type table<string, any>
+    local isUnitKey ---@type table<string, true>
+
+    local function readNew(key)
+        return GetScopeSetting(nil, key)
+    end
+
+    local function readOld(key)
+        if isUnitKey[key] then
+            return old[key]
+        end
+        return GetScopeSetting(nil, key)
+    end
+
+    ---@return boolean
+    local function unitChanged()
+        for key in pairs(isUnitKey) do
+            if not Helpers.SameValue(old[key], readNew(key)) then
+                return true
+            end
+        end
+        return false
+    end
+
+    local firstLine = CreateFrame("Frame", nil, bar)
+    firstLine:SetPoint("TOPLEFT")
+    firstLine:SetPoint("TOPRIGHT")
+    firstLine:SetHeight(KEEP_LINE_H)
+
+    local closeButton = BR.CreateButton(bar, "x", function()
+        bar:Dismiss()
+    end, nil, BR.Theme.closeButton)
+    closeButton:SetSize(22, 22)
+    closeButton:SetPoint("RIGHT", firstLine, "RIGHT", -6, 0)
+
+    local keepButton
+    keepButton = BR.CreateButton(bar, "", function()
+        if not unit then
+            return
+        end
+        local entries = {}
+        for _, entry in ipairs(Helpers.InheritingScopes(unit.keys, false)) do
+            entries[#entries + 1] = {
+                label = Helpers.ScopeLabel(entry.scope),
+                onClick = function()
+                    for key, value in pairs(old) do
+                        if entry.inherits(key) then
+                            BR.Config.Set(entry.path(key), type(value) == "table" and CopyTable(value) or value)
+                        end
+                    end
+                end,
+            }
+        end
+        Components.OpenContextMenu(keepButton, entries)
     end)
-    button:SetScript("OnEnable", function(self)
-        UpdateColor(self:IsMouseOver())
+    keepButton:SetPoint("RIGHT", closeButton, "LEFT", -8, 0)
+
+    local message = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    message:SetPoint("LEFT", firstLine, "LEFT", COL_PADDING, 0)
+    message:SetPoint("RIGHT", keepButton, "LEFT", -8, 0)
+    message:SetJustifyH("LEFT")
+    message:SetWordWrap(false)
+
+    local ownLine = CreateFrame("Frame", nil, bar)
+    ownLine:Hide()
+
+    local followButton = BR.CreateButton(ownLine, "", function()
+        if unit then
+            Helpers.FollowUnit(unit.keys)
+            Components.RefreshAll()
+        end
     end)
-    button:SetScript("OnDisable", function()
-        UpdateColor(false)
-    end)
-    button:SetScript("OnClick", function()
-        onStep(direction)
-    end)
-    UpdateColor(false)
-    return button
+
+    local ownMessage = CreateTruncatingNote(ownLine)
+    ownMessage:SetPoint("LEFT", ownLine, "LEFT", COL_PADDING, 0)
+    ownMessage:SetPoint("RIGHT", followButton, "LEFT", -8, 0)
+
+    ---Without a follower, the own line takes the place of the first line.
+    ---@param hasFollowers boolean
+    ---@param hasOwners boolean
+    local function Arrange(hasFollowers, hasOwners)
+        message:SetShown(hasFollowers)
+        keepButton:SetShown(hasFollowers)
+        ownLine:SetShown(hasOwners)
+        ownLine:ClearAllPoints()
+        followButton:ClearAllPoints()
+        if hasFollowers then
+            ownLine:SetPoint("TOPLEFT", firstLine, "BOTTOMLEFT")
+            ownLine:SetPoint("TOPRIGHT", firstLine, "BOTTOMRIGHT")
+            ownLine:SetHeight(22)
+            followButton:SetPoint("TOPRIGHT", keepButton, "BOTTOMRIGHT", 0, -6)
+        else
+            ownLine:SetAllPoints(firstLine)
+            followButton:SetPoint("RIGHT", closeButton, "LEFT", -8, 0)
+        end
+        bar:SetHeight((hasFollowers and hasOwners) and KEEP_BAR_MAX_H or KEEP_LINE_H)
+    end
+
+    -- The bar hides while no scope follows or owns the unit, or while the edit restored the old value.
+    -- A hidden bar drops its snapshot, so the next edit takes a new one.
+    function bar:Update()
+        if not unit then
+            return
+        end
+        local followers = Helpers.InheritingScopes(unit.keys, false)
+        local owners = Helpers.InheritingScopes(unit.keys, true)
+        if (#followers == 0 and #owners == 0) or not unitChanged() then
+            bar:Dismiss()
+            return
+        end
+        if #followers > 0 then
+            local pattern, scopes = Helpers.ScopesText("Keep.Message", followers)
+            message:SetText(pattern:format(unit.label, unit.format(readNew), scopes))
+            keepButton:SetText(L["Keep.Button"]:format(unit.format(readOld)))
+        end
+        if #owners > 0 then
+            ownMessage:SetText(L["Keep.Own.Bar"]:format(unit.label, Helpers.KeepOwnText(owners)))
+            followButton:SetText(#owners == 1 and L["Keep.Follow.One"] or L["Keep.Follow"])
+        end
+        Arrange(#followers > 0, #owners > 0)
+        bar:Show()
+    end
+
+    ---Follow a write to defaults. The first write of a unit takes the snapshot of its old values,
+    ---so a slider drag or a write of several keys keeps the values from before the edit.
+    ---@param key string
+    ---@param oldValue any
+    function bar:Track(key, oldValue)
+        local keyUnit = Helpers.CascadeUnitOf(key)
+        if not keyUnit then
+            return
+        end
+        if keyUnit ~= unit then
+            unit, old, isUnitKey = keyUnit, {}, {}
+            for _, unitKey in ipairs(keyUnit.keys) do
+                old[unitKey] = GetScopeSetting(nil, unitKey)
+                isUnitKey[unitKey] = true
+            end
+            old[key] = BR.Config.AllSettingFromStored(key, oldValue)
+        end
+        bar:Update()
+    end
+
+    function bar:Dismiss()
+        unit = nil
+        bar:Hide()
+    end
+
+    return bar
 end
 
 local function Build(content, scrollFrame)
     local contentWidth = scrollFrame:GetContentWidth()
 
-    local tabLabels = {
-        raid = L["Category.Raid"],
-        presence = L["Category.Presence"],
-        targeted = L["Category.Targeted"],
-        self = L["Category.Self"],
-        pet = L["Category.Pet"],
-        consumable = L["Category.Consumable"],
-        utility = L["Category.Utility"],
-        custom = L["Category.Custom"],
-        loadout = L["Category.Loadout"],
-        externals = L["Externals.Title"],
-        combatBuffs = L["CombatBuffs.Title"],
-    }
-
-    local tabs = {}
-    local tabFrames = {}
-    local activeCat
+    local scopeFrames = {}
+    local activeScope ---@type PreviewScope?
+    local previewHeader ---@type PreviewHeader
 
     local function UpdatePageHeight()
-        local frame = activeCat and tabFrames[activeCat]
+        local frame = activeScope and scopeFrames[activeScope]
         if frame then
-            content:SetHeight(STRIP_TOP + TAB_STRIP_H + frame:GetHeight())
+            content:SetHeight(previewHeader:GetHeight() + frame:GetHeight())
         end
     end
 
-    local function BuildTabContent(cat)
+    ---@param scope PreviewScope
+    local function BuildScopeContent(scope)
         local frame = CreateFrame("Frame", nil, content)
-        frame:SetPoint("TOPLEFT", 0, -(STRIP_TOP + TAB_STRIP_H))
+        frame:SetPoint("TOPLEFT", 0, -previewHeader:GetHeight())
         frame:SetSize(contentWidth, 400)
 
-        -- This section is the whole tab body. Like the last template section, it sizes
-        -- the tab frame and then notifies the page.
-        local scope = TRACKER_TABS[cat]
-        if scope then
-            local layout = Components.VerticalLayout(frame, { x = COL_PADDING, y = PAGE_TOP_PADDING })
-            BR.Options.BuffSections.TrackerAppearance({
-                scope = scope,
-                content = frame,
-                scrollFrame = scrollFrame,
-                contentWidth = contentWidth,
-                appearancePadding = APPEARANCE_PADDING,
-                onAppearanceResize = UpdatePageHeight,
-            }, layout)
+        local tracker = TRACKER_SCOPES[scope]
+        if tracker then
+            local ctx, layout, fitHeight =
+                BR.Options.Pages.BuffTemplate.NewContext(frame, scrollFrame, nil, APPEARANCE_PADDING, UpdatePageHeight)
+            ctx.scope = tracker
+            BR.Options.BuffSections.TrackerAppearance(ctx, layout)
+            fitHeight()
             return frame
         end
 
-        -- The resize hooks let the template size the tab frame and grow the page.
-        BR.Options.Pages.BuffTemplate.Build(frame, scrollFrame, cat, {
+        if scope == ALL_SCOPE then
+            -- The keep bar covers the bottom of the viewport, so the body can scroll its last row above it.
+            local ctx, layout, fitHeight = BR.Options.Pages.BuffTemplate.NewContext(
+                frame,
+                scrollFrame,
+                nil,
+                APPEARANCE_PADDING + KEEP_BAR_MAX_H,
+                UpdatePageHeight
+            )
+            BR.Options.BuffSections.AllCategories(ctx, layout)
+            fitHeight()
+            return frame
+        end
+
+        -- The resize hooks let the template size the frame and grow the page.
+        BR.Options.Pages.BuffTemplate.Build(frame, scrollFrame, scope, {
             appearancePadding = APPEARANCE_PADDING,
             onAppearanceResize = UpdatePageHeight,
         })
         return frame
     end
 
-    local function Activate(cat)
-        if activeCat == cat then
+    local scopeDropdown
+    local UpdateStatus ---@type fun()
+    local keepBar = CreateKeepBar(scrollFrame, scrollFrame:GetPinnedLevel())
+
+    ---@param scope PreviewScope
+    local function Activate(scope)
+        if activeScope == scope then
             return
         end
-        activeCat = cat
-        for c, tab in pairs(tabs) do
-            tab:SetActive(c == cat)
-        end
-        for _, frame in pairs(tabFrames) do
+        activeScope = scope
+        keepBar:Dismiss()
+        for _, frame in pairs(scopeFrames) do
             frame:Hide()
         end
-        if not tabFrames[cat] then
-            tabFrames[cat] = BuildTabContent(cat)
+        if not scopeFrames[scope] then
+            scopeFrames[scope] = BuildScopeContent(scope)
         end
-        tabFrames[cat]:Show()
+        scopeFrames[scope]:Show()
+        scrollFrame:SetVerticalScroll(0)
         Components.RefreshAll()
         UpdatePageHeight()
+        previewHeader:Activate(scope)
+        UpdateStatus()
     end
 
-    -- The strip parents to the scroll viewport, so it stays pinned while the tab body
-    -- scrolls under it. The right edge stops before the scrollbar column, so the mask
-    -- never covers the scrollbar or blocks its clicks.
-    local strip = CreateFrame("Frame", nil, scrollFrame)
-    strip:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
-    strip:SetPoint("TOPRIGHT", scrollFrame, "TOPRIGHT", -SCROLLBAR_WIDTH, 0)
-    strip:SetHeight(STRIP_TOP + TAB_STRIP_H)
-    strip:SetFrameLevel(content:GetFrameLevel() + 10)
+    -- Dividers part All categories, the categories, and the aura trackers.
+    ---@return (ScopeOption|"divider")[]
+    local function ScopeOptions()
+        local options = {} ---@type (ScopeOption|"divider")[]
+        local wasTracker = false
+        for i, scope in ipairs(SCOPES) do
+            local isTracker = TRACKER_SCOPES[scope] ~= nil
+            -- The first scope is All categories.
+            if i == 2 or isTracker ~= wasTracker then
+                options[#options + 1] = "divider"
+            end
+            wasTracker = isTracker
+            local count = scope ~= ALL_SCOPE and CountOwnValues(scope) or 0
+            options[#options + 1] = {
+                label = Helpers.ScopeLabel(scope),
+                value = scope,
+                ownCount = count > 0 and count or nil,
+            }
+        end
+        return options
+    end
 
-    local mask = strip:CreateTexture(nil, "BACKGROUND")
-    mask:SetAllPoints(strip)
-    -- An opaque mask in the panel body color hides the content under the strip.
+    -- The bar parents to the scroll viewport, so it stays pinned while the body scrolls
+    -- under it. The right edge stops before the scrollbar column.
+    local bar = CreateFrame("Frame", nil, scrollFrame)
+    bar:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
+    bar:SetPoint("TOPRIGHT", scrollFrame, "TOPRIGHT", -SCROLLBAR_WIDTH, 0)
+    bar:SetHeight(HEADER_H)
+    bar:SetFrameLevel(scrollFrame:GetPinnedLevel())
+
+    local mask = bar:CreateTexture(nil, "BACKGROUND")
+    mask:SetAllPoints(bar)
+    -- An opaque mask in the panel body color hides the content under the bar.
     BR.SetThemeColorTexture(mask, BR.Theme.stripMask)
 
-    -- Translated labels can make the row wider than the strip. Then the row
-    -- scrolls inside a ScrollFrame, which clips both the drawing and the clicks.
-    local scroller = CreateFrame("ScrollFrame", nil, strip)
-    local row = CreateFrame("Frame", nil, scroller)
-    scroller:SetScrollChild(row)
+    local ruleLeft, ruleRight = BR.CreateRule(bar, "BORDER", BR.Theme.categoriesHeader.rule)
+    ruleLeft:SetPoint("BOTTOMLEFT")
+    ruleLeft:SetPoint("BOTTOMRIGHT", bar, "BOTTOM")
+    ruleRight:SetPoint("BOTTOMLEFT", bar, "BOTTOM")
+    ruleRight:SetPoint("BOTTOMRIGHT")
 
-    local tabLefts, tabRights = {}, {}
-    local rowWidth, tabHeight = 0, 0
-    for _, cat in ipairs(TAB_CATEGORIES) do
-        local tab = Components.Tab(row, {
-            name = cat,
-            label = tabLabels[cat],
-            width = 40,
-        })
-        if rowWidth > 0 then
-            rowWidth = rowWidth + TAB_GAP
-        end
-        tab:SetPoint("TOPLEFT", row, "TOPLEFT", rowWidth, 0)
-        tabLefts[cat] = rowWidth
-        rowWidth = rowWidth + tab:GetWidth()
-        tabRights[cat] = rowWidth
-        tabHeight = tab:GetHeight()
-        tabs[cat] = tab
-    end
-    row:SetSize(rowWidth, tabHeight)
-
-    local stripWidth = contentWidth - COL_PADDING * 2
-    local overflow = rowWidth > stripWidth
-    local inset = overflow and ARROW_W or 0
-    local viewWidth = stripWidth - inset * 2
-    local maxScroll = math.max(0, rowWidth - viewWidth)
-    scroller:SetPoint("TOPLEFT", strip, "TOPLEFT", COL_PADDING + inset, -STRIP_TOP)
-    scroller:SetSize(viewWidth, tabHeight)
-    Components.TabBaseline(strip, scroller, viewWidth)
-
-    local leftArrow, rightArrow
-
-    local function ScrollTo(offset)
-        offset = math.min(math.max(offset, 0), maxScroll)
-        scroller:SetHorizontalScroll(offset)
-        if overflow then
-            leftArrow:SetEnabled(offset > 0)
-            rightArrow:SetEnabled(offset < maxScroll)
-        end
-    end
-
-    local function ScrollIntoView(cat)
-        local offset = scroller:GetHorizontalScroll()
-        if tabLefts[cat] < offset then
-            ScrollTo(tabLefts[cat])
-        elseif tabRights[cat] > offset + viewWidth then
-            ScrollTo(tabRights[cat] - viewWidth)
-        end
-    end
-
-    -- One step brings the next clipped tab fully into view.
-    local function Step(direction)
-        local offset = scroller:GetHorizontalScroll()
-        if direction < 0 then
-            for i = #TAB_CATEGORIES, 1, -1 do
-                local left = tabLefts[TAB_CATEGORIES[i]]
-                if left < offset - 0.5 then
-                    return ScrollTo(left)
-                end
+    local markTokens = BR.Theme.overrideMark
+    local countWidth = Components.MeasureSharedLabelWidth({ "00" }, "GameFontHighlightSmall", 0)
+    scopeDropdown = Components.TitleDropdown(bar, {
+        options = ScopeOptions(),
+        width = 200,
+        itemTailWidth = OWN_COUNT_GAP + markTokens.dotSize + DOT_GAP + countWidth,
+        itemInit = function(item, _, opt)
+            local countText = item.ownCountText
+            if not countText then
+                countText = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                countText:SetPoint("RIGHT", -8, 0)
+                BR.ApplyNoteColor(countText)
+                local dot = Components.Dot(item, markTokens.dotSize, markTokens.dot)
+                dot:SetPoint("RIGHT", countText, "LEFT", -DOT_GAP, 0)
+                item.ownCountText, item.ownCountDot = countText, dot
             end
+            local count = (opt --[[@as ScopeOption]]).ownCount
+            countText:SetText(count and tostring(count) or "")
+            countText:SetShown(count ~= nil)
+            item.ownCountDot:SetShown(count ~= nil)
+        end,
+        get = function()
+            return activeScope
+        end,
+        onChange = Activate,
+    })
+    scopeDropdown:SetPoint("TOPLEFT", bar, "TOPLEFT", COL_PADDING, -STRIP_TOP)
+
+    -- The parts right of the title center on its row.
+    local titleRowY = -(STRIP_TOP + BAR_H / 2)
+
+    local status = CreateFrame("Frame", nil, bar)
+    local statusDot = Components.Dot(status, markTokens.dotSize, markTokens.dot)
+    statusDot:SetPoint("LEFT", 0, 0)
+    local statusText = CreateTruncatingNote(status)
+    statusText:SetPoint("RIGHT")
+
+    -- The RIGHT anchor sets the vertical center, so its y must sit STATUS_H / 2 under the top anchor.
+    local statusRightY = BAR_H / 2 - scopeDropdown:GetHeight() - STATUS_TOP_GAP - STATUS_H / 2
+
+    ---The status line ends before the first shown part right of it.
+    ---@param endPart Frame
+    local function PlaceStatusEnd(endPart)
+        status:ClearAllPoints()
+        status:SetPoint("TOPLEFT", scopeDropdown, "BOTTOMLEFT", 0, -STATUS_TOP_GAP)
+        status:SetPoint("RIGHT", endPart, "LEFT", -STATUS_GAP, statusRightY)
+    end
+
+    UpdateStatus = function()
+        local scope = activeScope
+        if not scope then
+            return
+        end
+        local count = 0
+        if scope == ALL_SCOPE then
+            statusText:SetText(L["Scope.Status.All"])
         else
-            for _, cat in ipairs(TAB_CATEGORIES) do
-                local right = tabRights[cat]
-                if right > offset + viewWidth + 0.5 then
-                    return ScrollTo(right - viewWidth)
-                end
+            count = CountOwnValues(scope)
+            if count == 0 then
+                statusText:SetText(L["Scope.Status.Follows"])
+            else
+                statusText:SetText(count == 1 and L["Scope.Status.Own.One"] or L["Scope.Status.Own"]:format(count))
             end
         end
+        statusDot:SetShown(count > 0)
+        statusText:SetPoint("LEFT", count > 0 and markTokens.dotSize + 5 or 0, 0)
     end
 
-    for cat, tab in pairs(tabs) do
-        tab:SetScript("OnClick", function()
-            Activate(cat)
-            ScrollIntoView(cat)
-        end)
-    end
+    previewHeader = BR.Options.PreviewHeader.Create({
+        bar = bar,
+        scrollFrame = scrollFrame,
+        restHeight = HEADER_H,
+        rowY = titleRowY,
+        onResize = function(height)
+            for _, frame in pairs(scopeFrames) do
+                frame:SetPoint("TOPLEFT", 0, -height)
+            end
+            UpdatePageHeight()
+        end,
+        onPartsChange = PlaceStatusEnd,
+    })
 
-    if overflow then
-        leftArrow = CreateScrollArrow(strip, -1, Step)
-        leftArrow:SetPoint("RIGHT", scroller, "LEFT", 0, 0)
-        rightArrow = CreateScrollArrow(strip, 1, Step)
-        rightArrow:SetPoint("LEFT", scroller, "RIGHT", 0, 0)
-        scroller:EnableMouseWheel(true)
-        scroller:SetScript("OnMouseWheel", function(_, delta)
-            Step(-delta)
-        end)
-        ScrollTo(0)
+    -- The counts follow every write and every profile switch.
+    local function RefreshScopeCounts()
+        scopeDropdown.dropdown:SetOptions(ScopeOptions())
+        scopeDropdown:SetValue(activeScope)
+        UpdateStatus()
     end
+    BR.CallbackRegistry:RegisterCallback("SettingChanged", RefreshScopeCounts)
+    BR.CallbackRegistry:RegisterCallback("ProfileChanged", RefreshScopeCounts)
 
-    Activate("raid")
+    scrollFrame:HookScript("OnHide", function()
+        keepBar:Dismiss()
+    end)
+
+    BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path, _, oldValue)
+        local key = activeScope == ALL_SCOPE and scrollFrame:IsVisible() and path:match("^defaults%.(.+)$")
+        if key then
+            keepBar:Track(key, oldValue)
+            return
+        end
+        -- A write to a scope changes the followers of the unit.
+        if keepBar:IsShown() then
+            local scope = path:match("^categorySettings%.([^.]+)%.") or TRACKER_SCOPES[path:match("^([^.]+)%.")]
+            if Helpers.InheritingScopeOf(scope) then
+                keepBar:Update()
+            end
+        end
+    end)
+    BR.CallbackRegistry:RegisterCallback("ProfileChanged", function()
+        keepBar:Dismiss()
+    end)
+
+    Activate(ALL_SCOPE)
+    -- The counts find the units through the controls of All categories, which Activate builds.
+    RefreshScopeCounts()
 end
 
 BR.Options.Pages.categories = {
     title = L["Page.Categories"],
-    showMasqueBanner = true,
     Build = Build,
 }

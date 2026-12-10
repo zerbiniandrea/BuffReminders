@@ -231,11 +231,10 @@ end
 ---@field visible boolean
 ---@field visibleNoReadyCheck boolean
 ---@field freeVisible boolean
----@field freeContentVisible boolean
 ---@field delveFoodOnly? boolean
 
 ---@type ConsumableRefresh
-local refresh = { visible = false, visibleNoReadyCheck = false, freeVisible = false, freeContentVisible = false }
+local refresh = { visible = false, visibleNoReadyCheck = false, freeVisible = false }
 
 ---@type CategoryHandler
 local handler = {
@@ -244,25 +243,24 @@ local handler = {
     prepare = function(ctx)
         local db = ctx.db
         refresh.visible = IsCategoryVisibleForContent("consumable")
-        -- Delve food ignores the consumable ready-check-only filter (still respects content gates)
         local visibleNoReadyCheck = IsCategoryVisibleForContent("consumable", true)
         refresh.visibleNoReadyCheck = visibleNoReadyCheck
-        refresh.delveFoodOnly = db.defaults and db.defaults.delveFoodOnly and GameContext.IsInDelve()
-        local freeMode = db.defaults and db.defaults.freeConsumableMode or "override"
-        refresh.freeVisible = freeMode == "override" and IsFreeConsumableVisible(db) or false
-        -- In follow mode, healthstones use consumable category content gates (without ready check)
-        refresh.freeContentVisible = freeMode == "follow" and visibleNoReadyCheck or false
+        refresh.delveFoodOnly = db.defaults.delveFoodOnly and GameContext.IsInDelve()
+        if db.defaults.freeConsumableMode == "override" then
+            refresh.freeVisible = IsFreeConsumableVisible(db)
+        else
+            refresh.freeVisible = visibleNoReadyCheck
+        end
     end,
     ---@param buff ConsumableBuff
     gate = function(buff)
-        local catVisible = buff.ignoresReadyCheckFilter and refresh.visibleNoReadyCheck or refresh.visible
-        if
-            not (
-                catVisible
-                or (refresh.freeVisible and IsFreeConsumable(buff))
-                or (buff.freeConsumable and refresh.freeContentVisible)
-            )
-        then
+        local visible
+        if IsFreeConsumable(buff) then
+            visible = refresh.freeVisible
+        else
+            visible = buff.ignoresReadyCheckFilter and refresh.visibleNoReadyCheck or refresh.visible
+        end
+        if not visible then
             return false
         end
         return (not buff.casterClass or HasCasterForBuff(buff.casterClass))

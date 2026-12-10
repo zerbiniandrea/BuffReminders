@@ -16,10 +16,6 @@ local PANEL_ZOOM = BR.PANEL_ZOOM
 
 local ToggleTestMode = BR.Display.ToggleTestMode
 
-local IsMasqueActive = BR.Masque and BR.Masque.IsActive or function()
-    return false
-end
-
 local C = BR.Options.Constants
 local PANEL_WIDTH = C.PANEL_WIDTH
 local PANEL_HEIGHT = C.PANEL_HEIGHT
@@ -295,96 +291,30 @@ end
 
 local SEARCH_PAGE_ID = "allBuffs"
 local SEARCH_WIDTH = 200
-local SEARCH_HEIGHT = 20
-local SEARCH_GLYPH_SIZE = 12
-local SEARCH_CLEAR_SIZE = 16
--- Left text inset of the search box: the glyph, plus the gap to the text.
-local SEARCH_TEXT_LEFT = 22
-local SEARCH_GLYPH_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\search.tga"
-local SEARCH_CLEAR_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\clear.tga"
 
-local function PaintGlyph(tex, color)
-    tex:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
-end
-
----@return table holder
----@return table editBox
----@return fun(text: string, matches: integer, searching: boolean) update Syncs the placeholder, clear button and count
+---@return SearchBox holder
+---@return fun(matches: integer, searching: boolean) update Syncs the box and the match count
 local function CreateSearchBar(parent)
-    local tokens = Theme.search
-    local holder = Components.TextInput(parent, { labelWidth = 0, width = SEARCH_WIDTH })
-    holder:SetHeight(SEARCH_HEIGHT)
-    local editBox = holder.editBox
-    local box = editBox:GetParent()
-    box:SetHeight(SEARCH_HEIGHT)
-
-    local glyph = box:CreateTexture(nil, "OVERLAY")
-    glyph:SetTexture(SEARCH_GLYPH_TEXTURE)
-    glyph:SetSize(SEARCH_GLYPH_SIZE, SEARCH_GLYPH_SIZE)
-    glyph:SetPoint("LEFT", editBox, "LEFT", (SEARCH_TEXT_LEFT - SEARCH_GLYPH_SIZE) / 2 - 1, 0)
-
-    -- The text inset and the placeholder share one left edge, so the text does not move on the first key.
-    local placeholder = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    placeholder:SetPoint("LEFT", editBox, "LEFT", SEARCH_TEXT_LEFT, 0)
-    SetTextColor(placeholder, Theme.editBox.defaultText)
-    placeholder:SetText(L["Options.SearchReminders"])
-
-    local clear = CreateFrame("Button", nil, box)
-    clear:SetSize(SEARCH_CLEAR_SIZE, SEARCH_CLEAR_SIZE)
-    clear:SetPoint("RIGHT", box, "RIGHT", -3, 0)
-    clear:SetFrameLevel(editBox:GetFrameLevel() + 2)
-    local clearTex = clear:CreateTexture(nil, "ARTWORK")
-    clearTex:SetTexture(SEARCH_CLEAR_TEXTURE)
-    clearTex:SetSize(8, 8)
-    clearTex:SetPoint("CENTER")
-    PaintGlyph(clearTex, tokens.clear)
-    clear:SetScript("OnEnter", function()
-        PaintGlyph(clearTex, tokens.clearHover)
-    end)
-    clear:SetScript("OnLeave", function()
-        PaintGlyph(clearTex, tokens.clear)
-    end)
-    clear:SetScript("OnClick", function()
-        editBox:SetText("")
-        editBox:SetFocus()
-    end)
-    clear:Hide()
-
-    local count = box:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    BR.ApplyNoteColor(count)
-    count:SetPoint("RIGHT", clear, "LEFT", -2, 0)
-
-    local function PaintSearchGlyph()
-        local active = editBox:HasFocus() or editBox:GetText() ~= ""
-        PaintGlyph(glyph, active and tokens.glyphActive or tokens.glyph)
-    end
-    editBox:HookScript("OnEditFocusGained", PaintSearchGlyph)
-    editBox:HookScript("OnEditFocusLost", PaintSearchGlyph)
-    editBox:HookScript("OnEscapePressed", function(self)
+    local holder = Components.SearchBox(parent, {
+        width = SEARCH_WIDTH,
+        placeholder = L["Options.SearchReminders"],
+        tooltip = { title = L["Options.SearchReminders"], desc = L["Options.SearchReminders.Desc"] },
+    })
+    holder.editBox:HookScript("OnEscapePressed", function(self)
         self:SetText("")
     end)
-    editBox:HookScript("OnEnter", function(self)
-        BR.ShowTooltip(self, L["Options.SearchReminders"], L["Options.SearchReminders.Desc"], "ANCHOR_BOTTOM")
-    end)
-    editBox:HookScript("OnLeave", function()
-        BR.HideTooltip()
-    end)
 
-    local function Update(text, matches, searching)
-        local hasText = text ~= ""
-        placeholder:SetShown(not hasText)
-        clear:SetShown(hasText)
+    local count = holder.box:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    BR.ApplyNoteColor(count)
+    count:SetPoint("RIGHT", holder.clear, "LEFT", -2, 0)
+
+    local function Update(matches, searching)
         count:SetShown(searching)
         count:SetFormattedText(L["Options.SearchCount"], matches)
-        local right = 4
-        if hasText then
-            right = right + SEARCH_CLEAR_SIZE + (searching and count:GetStringWidth() + 4 or 0)
-        end
-        editBox:SetTextInsets(SEARCH_TEXT_LEFT, right, 0, 0)
-        PaintSearchGlyph()
+        holder:SetRightInset(searching and count:GetStringWidth() + 4 or 0)
     end
-    Update("", 0, false)
-    return holder, editBox, Update
+    Update(0, false)
+    return holder, Update
 end
 
 local function CreateOptionsPanel()
@@ -445,7 +375,7 @@ local function CreateOptionsPanel()
     end)
     discordHit:SetScript("OnEnter", function()
         discordLink:SetText("|cff99aaff" .. L["Options.JoinDiscord"] .. "|r")
-        BR.ShowTooltip(discordHit, L["Options.JoinDiscord.Title"], L["Options.JoinDiscord.Desc"], "ANCHOR_BOTTOM")
+        BR.ShowTooltip(discordHit, L["Options.JoinDiscord"], L["Options.JoinDiscord.Desc"], "ANCHOR_BOTTOM")
     end)
     discordHit:SetScript("OnLeave", function()
         discordLink:SetText("|cff7289da" .. L["Options.JoinDiscord"] .. "|r")
@@ -467,15 +397,13 @@ local function CreateOptionsPanel()
     end)
     kofiHit:SetScript("OnEnter", function()
         kofiLink:SetText("|cffff8a88" .. L["Options.SupportKofi"] .. "|r")
-        BR.ShowTooltip(kofiHit, L["Options.SupportKofi.Title"], L["Options.SupportKofi.Desc"], "ANCHOR_BOTTOM")
     end)
     kofiHit:SetScript("OnLeave", function()
         kofiLink:SetText("|cffff5e5b" .. L["Options.SupportKofi"] .. "|r")
-        BR.HideTooltip()
     end)
 
     -- ====================================================================
-    -- TOP BAR: scale stepper + close button
+    -- TOP BAR: zoom control + close button
     -- ====================================================================
     local MIN_PCT, MAX_PCT = PANEL_ZOOM.MIN, PANEL_ZOOM.MAX
 
@@ -550,7 +478,8 @@ local function CreateOptionsPanel()
 
     UpdateScaleText()
 
-    local searchHolder, searchEdit, UpdateSearchBar = CreateSearchBar(panel)
+    local searchHolder, UpdateSearchBar = CreateSearchBar(panel)
+    local searchEdit = searchHolder.editBox
     searchHolder:SetPoint("RIGHT", scaleHolder, "LEFT", -16, 0)
 
     BR.CallbackRegistry:RegisterCallback("PixelGridChanged", function()
@@ -602,9 +531,6 @@ local function CreateOptionsPanel()
     local pageContainers = {} -- pageId -> scrollFrame
     local pageBuilt = {} -- pageId -> bool
     local activePageId = nil
-
-    local masqueBanner
-    local UpdateBannerLayout
 
     local function CreatePageContainer(pageId)
         local scrollFrame, content = Components.ScrollableContainer(contentArea, {
@@ -659,10 +585,6 @@ local function CreateOptionsPanel()
         for id, btn in pairs(sidebarButtons) do
             btn:SetActive(id == pageId)
         end
-        if masqueBanner then
-            masqueBanner:Refresh()
-            UpdateBannerLayout()
-        end
         -- The first activation runs while the panel builds, before the OnShow session starts.
         if panel:IsShown() then
             BR.Options.WhatsNew.VisitPage(pageId)
@@ -710,38 +632,6 @@ local function CreateOptionsPanel()
         end
     end
 
-    -- ====================================================================
-    -- BANNERS (Masque, Anchor unlock)
-    -- ====================================================================
-    masqueBanner = Components.Banner(panel, {
-        text = L["Options.MasqueNote"],
-        icon = "QuestNormal",
-        color = "orange",
-        visible = function()
-            if not IsMasqueActive() then
-                return false
-            end
-            local page = activePageId and BR.Options.Pages[activePageId]
-            return page and page.showMasqueBanner == true
-        end,
-    })
-
-    local BANNER_GAP = 6
-
-    UpdateBannerLayout = function()
-        contentArea:ClearAllPoints()
-        contentArea:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -COL_PADDING + 4, PANEL_BOTTOM_MARGIN)
-        if masqueBanner:IsShown() then
-            masqueBanner:ClearAllPoints()
-            masqueBanner:SetPoint("TOPLEFT", headerSep, "BOTTOMLEFT", SIDEBAR_WIDTH + 6, -BANNER_GAP)
-            masqueBanner:SetPoint("RIGHT", panel, "RIGHT", -COL_PADDING + 4, 0)
-            masqueBanner:FitHeight()
-            contentArea:SetPoint("TOPLEFT", masqueBanner, "BOTTOMLEFT", 0, -BANNER_GAP)
-        else
-            contentArea:SetPoint("TOPLEFT", headerSep, "BOTTOMLEFT", SIDEBAR_WIDTH + 6, 0)
-        end
-    end
-
     panel:SetScript("OnShow", function()
         BR.Options.WhatsNew.BeginSession()
         -- A caller can switch the page right after the show, so the visit waits for the page that stays.
@@ -752,10 +642,6 @@ local function CreateOptionsPanel()
             end
         end)
         Components.RefreshAll()
-        if masqueBanner then
-            masqueBanner:Refresh()
-        end
-        UpdateBannerLayout()
     end)
     -- After SetScript, which drops the hooks of an earlier script. The label hook runs after the
     -- scale hook, because the zoom limit reads the fitted scale.
@@ -772,10 +658,9 @@ local function CreateOptionsPanel()
 
     local testToggle = CreateFooterToggle(sidebar, {
         accent = BR.Colors.Accent,
-        tooltip = { title = L["Options.TestAppearance"], desc = L["Options.TestAppearance.Desc"] },
+        tooltip = { title = L["Options.Test"], desc = L["Options.TestAppearance.Desc"] },
         onClick = function(self)
             ToggleTestMode()
-            self:Refresh()
         end,
     })
     testToggle:SetWidth(FOOTER_WIDTH)
@@ -787,6 +672,9 @@ local function CreateOptionsPanel()
     end
     testToggle:Refresh()
     table.insert(BR.RefreshableComponents, testToggle)
+    BR.CallbackRegistry:RegisterCallback("TestModeChanged", function()
+        testToggle:Refresh()
+    end)
     panel.testToggle = testToggle
 
     local lockToggle = CreateFooterToggle(sidebar, {
@@ -835,7 +723,7 @@ local function CreateOptionsPanel()
         if pageBuilt[SEARCH_PAGE_ID] then
             matches, searching = BR.Options.Pages[SEARCH_PAGE_ID].Search(text)
         end
-        UpdateSearchBar(text, matches, searching)
+        UpdateSearchBar(matches, searching)
     end)
     panel:HookScript("OnHide", function()
         searchEdit:SetText("")

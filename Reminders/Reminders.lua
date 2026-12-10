@@ -34,6 +34,7 @@ local BR = ns
 
 local tinsert = table.insert
 local GetTime = GetTime
+local OverlayTextOf = BR.OverlayTextOf
 
 local TargetMemory = BR.TargetMemory
 local GameContext = BR.GameContext
@@ -464,7 +465,7 @@ local function EmitEntry(entry, buff)
     end
     if state == "glow" then
         if BuffGates.GlowShows(buff) then
-            SetEntryText(entry, buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText)
+            SetEntryText(entry, OverlayTextOf(buff))
         end
     elseif state == "missing" then
         local ready, readyIn
@@ -475,7 +476,7 @@ local function EmitEntry(entry, buff)
             end
         end
         if ready ~= false then
-            local text = out.text or (buff.overlayTextFn and buff.overlayTextFn() or buff.overlayText)
+            local text = out.text or OverlayTextOf(buff)
             SetEntryText(entry, text)
             if lead then
                 NoteTimedChange(out.remaining, lead, out.nextSlack)

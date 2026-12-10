@@ -6,7 +6,7 @@ local BR = ns
 -- VISIBILITY PAGE
 -- ============================================================================
 -- The global hide rules and the buff tracking mode, which decides the auras that count
--- as missing. The content visibility of each category is on its Categories tab.
+-- as missing. The content visibility of each category is on the Categories page.
 -- The Hide When list shows the showOnlyInGroup key as a "When alone" entry. A checked
 -- key still means "show only in a group", that is, hide when alone.
 
@@ -29,8 +29,6 @@ local HIDE_WHEN_ROWS = {
     {
         key = "showOnlyInGroup",
         labelKey = "Options.HideWhen.Alone",
-        tooltipTitle = "Options.HideWhen.Alone.Title",
-        tooltipDesc = "Options.HideWhen.Alone.Desc",
     },
     {
         key = "hideInCombat",
@@ -42,7 +40,6 @@ local HIDE_WHEN_ROWS = {
     {
         key = "hideExpiringInCombat",
         labelKey = "Options.HideWhen.Expiring",
-        tooltipTitle = "Options.HideWhen.Expiring.Title",
         tooltipDesc = BR.ByClient({
             retail = "Options.HideWhen.Expiring.Desc",
             forever = "Options.HideWhen.Expiring.Desc.Forever",
@@ -55,39 +52,30 @@ local HIDE_WHEN_ROWS = {
     {
         key = "hideWhileMounted",
         labelKey = "Options.HideWhen.Mounted",
-        tooltipTitle = "Options.HideWhen.Mounted.Title",
-        tooltipDesc = "Options.HideWhen.Mounted.Desc",
     },
     {
         key = "hideOnTaxi",
         labelKey = "Options.HideWhen.Taxi",
-        tooltipTitle = "Options.HideWhen.Taxi.Title",
-        tooltipDesc = "Options.HideWhen.Taxi.Desc",
     },
     {
         key = "hideAllInVehicle",
         labelKey = "Options.HideWhen.Vehicle",
-        tooltipTitle = "Options.HideWhen.Vehicle.Title",
         tooltipDesc = "Options.HideWhen.Vehicle.Desc",
     },
     {
         key = "hideWhileResting",
         labelKey = "Options.HideWhen.Resting",
-        tooltipTitle = "Options.HideWhen.Resting.Title",
         tooltipDesc = "Options.HideWhen.Resting.Desc",
     },
     {
         key = "hideInLegacyInstances",
         shown = BR.BuffData.instanceContent.legacyLoot,
         labelKey = "Options.HideWhen.Legacy",
-        tooltipTitle = "Options.HideWhen.Legacy.Title",
         tooltipDesc = "Options.HideWhen.Legacy.Desc",
     },
     {
         key = "hideWhileLeveling",
         labelKey = "Options.HideWhen.Leveling",
-        tooltipTitle = "Options.HideWhen.Leveling.Title",
-        tooltipDesc = "Options.HideWhen.Leveling.Desc",
         extraOnChange = function()
             Components.RefreshAll()
         end,
@@ -114,8 +102,8 @@ local function BuildHideWhenSection(content, layout)
                 enabled = row.enabled,
                 disabledReason = row.disabledReason and L[row.disabledReason] or nil,
             }
-            if row.tooltipTitle then
-                cfg.tooltip = { title = L[row.tooltipTitle], desc = L[row.tooltipDesc] }
+            if row.tooltipDesc then
+                cfg.tooltip = { title = cfg.label, desc = L[row.tooltipDesc] }
             end
             local holder = Components.Checkbox(content, cfg)
             layout:Add(holder, nil, COMPONENT_GAP)
@@ -123,12 +111,30 @@ local function BuildHideWhenSection(content, layout)
     end
 end
 
-local function BuildTrackingSection(content, layout)
+local FIELD_W = 220
+
+---@param contentWidth number
+---@return ColumnGrid
+local function Columns(contentWidth)
+    return BR.Options.Helpers.PageColumns(contentWidth, {
+        name = Components.MeasureSharedLabelWidth({
+            L["Options.BuffTracking"],
+            L["Options.BuffTracking.Override.OutsideInstances"],
+            L["Options.BuffTracking.Override.Combat"],
+            L["Options.BuffTracking.Override.Leveling"],
+        }),
+        field = FIELD_W,
+    })
+end
+
+---@param columns ColumnGrid
+local function BuildTrackingSection(content, layout, columns)
     LayoutSectionHeader(layout, content, L["Section.Tracking"])
 
     local trackingModeHolder = Components.Dropdown(content, {
         label = L["Options.BuffTracking"],
-        width = 200,
+        labelWidth = columns:LabelWidth(),
+        width = columns:FieldWidth(),
         options = {
             {
                 value = "all",
@@ -163,7 +169,7 @@ local function BuildTrackingSection(content, layout)
             return BR.Config.Get("buffTrackingMode")
         end,
         tooltip = {
-            title = L["Options.BuffTracking.Mode"],
+            title = L["Options.BuffTracking"],
             desc = L["Options.BuffTracking.Mode.Desc"],
         },
         onChange = function(val)
@@ -197,21 +203,16 @@ local function OverrideOptions()
     }
 end
 
-local function BuildTrackingOverridesSection(content, layout)
+---@param columns ColumnGrid
+local function BuildTrackingOverridesSection(content, layout, columns)
     LayoutSectionHeader(layout, content, L["Section.TrackingOverrides"])
     LayoutSectionNote(layout, content, L["Section.TrackingOverrides.Desc"])
-
-    local overrideLW = Components.MeasureSharedLabelWidth({
-        L["Options.BuffTracking.Override.OutsideInstances"],
-        L["Options.BuffTracking.Override.Combat"],
-        L["Options.BuffTracking.Override.Leveling"],
-    })
 
     local function OverrideDropdown(cfg)
         local holder = Components.Dropdown(content, {
             label = cfg.label,
-            labelWidth = overrideLW,
-            width = 220,
+            labelWidth = columns:LabelWidth(),
+            width = columns:FieldWidth(),
             options = OverrideOptions(),
             tooltip = cfg.tooltip,
             get = function()
@@ -252,10 +253,6 @@ local function BuildTrackingOverridesSection(content, layout)
     OverrideDropdown({
         label = L["Options.BuffTracking.Override.Leveling"],
         path = "levelingMode",
-        tooltip = {
-            title = L["Options.BuffTracking.Override.Leveling"],
-            desc = L["Options.BuffTracking.Override.Leveling.Desc"],
-        },
         -- The same applies while leveling: the display already hides.
         enabled = function()
             return BR.profile.hideWhileLeveling ~= true
@@ -264,12 +261,15 @@ local function BuildTrackingOverridesSection(content, layout)
     })
 end
 
-local function Build(content)
+---@param content Frame
+---@param scrollFrame table
+local function Build(content, scrollFrame)
+    local columns = Columns(scrollFrame:GetContentWidth())
     local layout = Components.VerticalLayout(content, { x = COL_PADDING, y = PAGE_TOP_PADDING })
 
     BuildHideWhenSection(content, layout)
-    BuildTrackingSection(content, layout)
-    BuildTrackingOverridesSection(content, layout)
+    BuildTrackingSection(content, layout, columns)
+    BuildTrackingOverridesSection(content, layout, columns)
 
     content:SetHeight(math.abs(layout:GetY()) + 20)
 end

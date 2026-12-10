@@ -4,8 +4,9 @@ local BR = ns
 
 -- ============================================================================
 -- SUB-ICON ROWS
--- The small secure buttons around a reminder icon: consumable items and choice
--- rows. Each button anchors to UIParent, never to the buff frame, because an anchor
+-- The small icons around a reminder icon: the secure buttons of consumable items and
+-- choice rows, and the item labels that the plain sub-icons of test mode and the preview share.
+-- Each secure button anchors to UIParent, never to the buff frame, because an anchor
 -- protects the buff frame hierarchy. Call CreateButton, Activate and Park only out of combat.
 -- ============================================================================
 
@@ -100,15 +101,15 @@ end
 ---@field _br_choice? boolean
 ---@field _br_ranks? number[]
 ---@field _br_spell? number
----@field _br_count? number
----@field _br_permanent? boolean
----@field _br_qualityAtlas? string
----@field _br_qualityIcon? Texture
----@field _br_badge? string
----@field _br_badgeLabel? FontString
+---@field _br_item? BagItem The consumable item that the button uses, absent in a pet row
+---@field subQualityIcon? Texture
+---@field subBadgeLabel? FontString
 ---@field _br_needs_sync? boolean
 ---@field _br_font_size? number
 ---@field _br_badge_font_size? number
+---@field _br_stack_shown? boolean Stack count setting the count text was last written with
+---@field _br_quality_shown? boolean Quality icon setting the quality art was last drawn with
+---@field _br_badge_shown? boolean Badge setting the quality letter was last drawn with
 ---@field _br_font_outline? string
 ---@field _br_cooldown? Cooldown
 
@@ -169,9 +170,96 @@ function SubIcons.ApplyStyle(btn, blizzardArt)
     btn.icon:SetTexCoord(inset, 1 - inset, inset, 1 - inset)
     BR.IconStyle.SetArt(btn, blizzardArt)
     btn._br_blizzardArt = blizzardArt
-    btn._br_textInset = max(1, floor(btn:GetWidth() * (btn._br_textInsetRatio or 0) + 0.5))
+    btn._br_textInset = SubIcons.TextInset(btn)
     btn.count:ClearAllPoints()
     btn.count:SetPoint("BOTTOMRIGHT", -btn._br_textInset, btn._br_textInset)
+end
+
+---Stack count text for a bag item. A permanent item shows none.
+---@param item BagItem?
+---@return string
+function SubIcons.FormatStackCount(item)
+    if not item or item.permanent then
+        return ""
+    end
+    return tostring(item.count)
+end
+
+---Place the quality icon of an item in the bottom-left corner of its owner, partly outside it.
+---@param icon Texture
+---@param owner Frame
+---@param size number Side of the icon art
+---@param minSize number Smallest side of the quality icon
+---@param inset number Distance of the corner of the art from the corner of the owner
+function SubIcons.PlaceQualityIcon(icon, owner, size, minSize, inset)
+    local offset = inset - floor(size * 0.125)
+    local side = max(minSize, floor(size * 0.45))
+    icon:ClearAllPoints()
+    icon:SetPoint("BOTTOMLEFT", owner, "BOTTOMLEFT", offset, offset)
+    icon:SetSize(side, side)
+end
+
+---Draw the item labels of a sub-icon as the labels of its category set them: the stack count,
+---the crafted quality icon, and the quality letter.
+---@param btn SubIconButton|BuffFrame
+---@param countText FontString
+---@param item? BagItem nil draws no label
+---@param size number Side of the sub-icon
+---@param inset number Distance of the quality letter from the corner
+---@param labels table<IconLabel, LabelStyle>
+---@param showBadge boolean The sub-icons show the quality letter
+---@param showQuality boolean The sub-icons show the crafted quality icon
+function SubIcons.ApplyItemLabels(btn, countText, item, size, inset, labels, showBadge, showQuality)
+    local stack, badge = labels.stackCount, labels.badge
+    countText:SetText(stack.shown and SubIcons.FormatStackCount(item) or "")
+    countText:Show()
+    if stack.shown and stack.size then
+        BR.DisplayFonts.ApplyPixels(countText, stack.size)
+    end
+    -- The holder sits at +10 to draw above borders and glows.
+    local qualityAtlas = item and showQuality and item.qualityAtlas
+    local qualityIcon = btn.subQualityIcon
+    if qualityAtlas then
+        if not qualityIcon then
+            local holder = CreateFrame("Frame", nil, btn)
+            holder:SetAllPoints()
+            holder:SetFrameLevel(btn:GetFrameLevel() + 10)
+            qualityIcon = holder:CreateTexture(nil, "OVERLAY", nil, 7)
+            btn.subQualityIcon = qualityIcon
+        end
+        SubIcons.PlaceQualityIcon(qualityIcon, btn, size, 10, 0)
+        qualityIcon:SetAtlas(qualityAtlas)
+        qualityIcon:Show()
+    elseif qualityIcon then
+        qualityIcon:Hide()
+    end
+    local letter = item and item.badge
+    local color = letter and showBadge and BR.ConsumableData.badgeColors[letter]
+    local badgeLabel = btn.subBadgeLabel
+    if color then
+        if not badgeLabel then
+            ---@diagnostic disable-next-line: redundant-parameter
+            badgeLabel = btn:CreateFontString(nil, "OVERLAY", nil, 7)
+            btn.subBadgeLabel = badgeLabel
+        end
+        badgeLabel:ClearAllPoints()
+        badgeLabel:SetPoint("TOPLEFT", btn, "TOPLEFT", inset, -inset)
+        if badge.size then
+            BR.DisplayFonts.ApplyPixels(badgeLabel, badge.size)
+        end
+        badgeLabel:SetTextColor(color[1], color[2], color[3], color[4])
+        badgeLabel:SetText(letter)
+        badgeLabel:Show()
+    elseif badgeLabel then
+        badgeLabel:Hide()
+    end
+end
+
+---The distance of the texts of a button from its edge, so that frame art leaves them clear.
+---@param btn SubIconButton|BuffFrame
+---@return number
+function SubIcons.TextInset(btn)
+    return max(1, floor(btn:GetWidth() * (btn._br_textInsetRatio or 0) + 0.5))
 end
 
 ---Match the alpha of a button to its host icon. A button is a child of UIParent, so

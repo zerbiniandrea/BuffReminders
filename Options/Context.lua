@@ -9,6 +9,7 @@ BR.Options.Pages = BR.Options.Pages or {}
 BR.Options.Helpers = BR.Options.Helpers or {}
 BR.Options.BuffSections = {}
 BR.Options.BuffRow = {}
+BR.Options.PreviewHeader = {}
 
 -- ============================================================================
 -- SHARED CONSTANTS
@@ -31,8 +32,10 @@ BR.Options.Constants = {
     COMPONENT_GAP = 6,
     SECTION_GAP = 8,
     BEFORE_HEADER_GAP = 16, -- between the last item of a section and the next section header
+    AFTER_HEADER_GAP = 8, -- between the accent line of a section header and its first row
     DROPDOWN_EXTRA = 8, -- extra clearance after a dropdown, except the last row of a group
     DEPENDENT_INDENT = 16, -- x indent of a control under the checkbox that gates it
+    CONTENT_INDENT = 10, -- how far content nests under each section header
     PAGE_TOP_PADDING = -16, -- start y of the top VerticalLayout of a page
 
     -- A dialog declares its own width. These metrics cover the chrome that Helpers.CreateDialog draws.
@@ -41,6 +44,8 @@ BR.Options.Constants = {
     DIALOG_ICON_SIZE = 18,
     DIALOG_MIN_HEIGHT = 80, -- height of a dialog before its body sizes it
     DIALOG_LEVEL = 200,
+    DIALOG_FOOTER_H = 44, -- height of the strip under the body that holds the buttons
+    DIALOG_FOOTER_INSET = 12, -- y offset of a footer button from the bottom edge
 }
 
 -- ============================================================================
@@ -72,37 +77,27 @@ end
 -- ============================================================================
 -- A page ID must match the key that the page registers on BR.Options.Pages.
 -- Each group answers one user question:
---   Buffs & Reminders: WHAT do I track?
---   Appearance:        HOW does it look?
---   Display:           WHEN and WHERE does it show?
---   Alerts:            HOW am I told?
---   Addon Settings:    the addon itself
+--   Buffs:             WHAT do I track?
+--   Look & Behavior:   HOW does a reminder look and act?
+--   Where & When:      WHEN and WHERE do reminders show?
+--   Addon Settings:    WHAT does the addon itself do?
 BR.Options.Groups = {
     {
-        id = "buffs",
         titleKey = "Sidebar.Buffs",
         -- The aura trackers go last, because they show buffs that are present, not missing buffs.
         pages = { "allBuffs", "custom", "loadout", "externals", "combatBuffs" },
     },
     {
-        id = "appearance",
-        titleKey = "Sidebar.Appearance",
-        pages = { "defaults", "categories" },
+        titleKey = "Sidebar.LookBehavior",
+        pages = { "general", "categories" },
     },
     {
-        id = "display",
-        titleKey = "Sidebar.Display",
+        titleKey = "Sidebar.WhereWhen",
         pages = { "visibility", "layout" },
     },
     {
-        id = "alerts",
-        titleKey = "Sidebar.Alerts",
-        pages = { "chatRequests" },
-    },
-    {
-        id = "addonSettings",
         titleKey = "Sidebar.AddonSettings",
-        pages = { "general", "profiles" },
+        pages = { "addon", "profiles" },
     },
 }
 
@@ -125,16 +120,83 @@ local TITLE_COLOR_CODE = BR.TITLE_COLOR_CODE
 --   * It adds BEFORE_HEADER_GAP before every header but the first. The start y of the
 --     VerticalLayout supplies the space above the first one.
 --   * It resets layout x to COL_PADDING, so the accent line spans the full content width.
---   * It sets layout x to COL_PADDING + CONTENT_INDENT after the header, so later content
---     nests under the accent line. A caller can override this with layout:SetX.
-local BORDER_R, BORDER_G, BORDER_B = unpack(BR.Colors.Border)
+--   * It starts the rows at COL_PADDING + CONTENT_INDENT after the header, so later content
+--     nests under the accent line. A marked layout adds the mark gutter there. A caller can
+--     override this with layout:SetX.
 local SEP_OFFSET = 4
 local SEP_HEIGHT = 1
-local AFTER_HEADER_GAP = 8 -- between the accent line and the first content row
+local AFTER_HEADER_GAP = BR.Options.Constants.AFTER_HEADER_GAP
 local BEFORE_HEADER_GAP = BR.Options.Constants.BEFORE_HEADER_GAP
-local CONTENT_INDENT = 10 -- how far content nests under each section header
+local CONTENT_INDENT = BR.Options.Constants.CONTENT_INDENT
 
-function Helpers.LayoutSectionHeader(layout, parent, text)
+---The count of the own units of a section, at the right end of its title line. A click makes every
+---own unit of the section follow All categories.
+---@param container table
+---@param collect fun(): SectionMark[] The marks of the section now
+---@param titleH number
+local function AddOwnCount(container, collect, titleH)
+    ---The scope of the section, the own units of its marks, and the marks.
+    ---@return InheritingScope?, OwnSetting[], ScopeMark[]
+    local function Own()
+        local states, keys = {}, {}
+        for i, mark in ipairs(collect()) do
+            local state = mark.state --[[@as ScopeMark]]
+            states[i] = state
+            for _, key in ipairs(state.keys) do
+                keys[#keys + 1] = key
+            end
+        end
+        local entry = states[1] and states[1].scope
+        return entry, entry and Helpers.OwnSettings(entry, keys) or {}, states
+    end
+    local count = Components.FollowCount(container, {
+        count = function()
+            local _, settings = Own()
+            return #settings
+        end,
+        label = function(n)
+            return n == 1 and L["Scope.Status.Own.One"] or L["Scope.Status.Own"]:format(n)
+        end,
+        follow = function()
+            local entry = Own() --[[@as InheritingScope]]
+            return L["Override.Section.Follow"]:format(entry.widerName)
+        end,
+        desc = function()
+            local entry, settings = Own()
+            entry = entry --[[@as InheritingScope]]
+            local lines = {}
+            for _, setting in ipairs(settings) do
+                local values = {}
+                for i, unit in ipairs(setting.units) do
+                    values[i] = unit.format(entry.read)
+                end
+                lines[#lines + 1] =
+                    L["Override.Section.Value"]:format(setting.name, table.concat(values, L["Keep.Own.Separator"]))
+            end
+            return table.concat(lines, "\n")
+        end,
+        onClick = function()
+            local entry, _, states = Own()
+            local scope = entry --[[@as InheritingScope]]
+            for _, state in ipairs(states) do
+                if #Helpers.OwnUnits(scope, state.keys) > 0 then
+                    state.reset()
+                end
+            end
+        end,
+    })
+    count:SetPoint("RIGHT", container, "TOPRIGHT", 0, -titleH / 2)
+end
+
+---@class SectionHeaderOpts
+---@field warningTooltip? TooltipText A caveat for every row of the section, as an icon after the title
+
+---@param layout table
+---@param parent table
+---@param text string
+---@param opts? SectionHeaderOpts
+---@return FontString header
+function Helpers.LayoutSectionHeader(layout, parent, text, opts)
     layout:SetX(COL_PADDING)
 
     layout._sectionCount = layout._sectionCount or 0
@@ -149,6 +211,9 @@ function Helpers.LayoutSectionHeader(layout, parent, text)
     header:SetPoint("TOPLEFT", 0, 0)
     header:SetWordWrap(false)
     header:SetText(TITLE_COLOR_CODE .. text .. "|r")
+    if opts and opts.warningTooltip then
+        Components.TipIcon(container, header, opts.warningTooltip, "warning")
+    end
 
     local headerH = ceil(header:GetStringHeight())
     if headerH < 14 then
@@ -171,9 +236,44 @@ function Helpers.LayoutSectionHeader(layout, parent, text)
 
     layout:Add(container, headerH + SEP_OFFSET + SEP_HEIGHT, AFTER_HEADER_GAP)
 
-    layout:SetX(COL_PADDING + CONTENT_INDENT)
+    layout:StartRows(COL_PADDING + CONTENT_INDENT)
+    local collect = layout:SectionMarks()
+    if collect then
+        AddOwnCount(container, collect, headerH)
+    end
 
     return header
+end
+
+---The growth directions of a frame, as dropdown options.
+---@return DropdownOption[]
+function Helpers.DirectionOptions()
+    return {
+        { label = L["Direction.Left"], value = "LEFT" },
+        { label = L["Direction.Center"], value = "CENTER" },
+        { label = L["Direction.Right"], value = "RIGHT" },
+        { label = L["Direction.Up"], value = "UP" },
+        { label = L["Direction.Down"], value = "DOWN" },
+    }
+end
+
+-- A band groups the sections above one question, for example how the icons look. Its
+-- label sits above the first section header of the band, which then adds no gap.
+function Helpers.LayoutBandHeader(layout, parent, text)
+    layout:SetX(COL_PADDING)
+    if (layout._sectionCount or 0) > 0 then
+        layout:Space(BEFORE_HEADER_GAP + SECTION_GAP)
+    end
+    layout._sectionCount = 0
+    local label = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    BR.ApplyNoteColor(label)
+    label:SetText(text:upper())
+    local h = ceil(label:GetStringHeight())
+    if h < 12 then
+        h = 12
+    end
+    layout:AddText(label, h, COMPONENT_GAP)
+    return label
 end
 
 -- Compact header with no accent line, at the current layout x. It adds the space above
@@ -238,35 +338,488 @@ function Helpers.LayoutSectionNote(layout, parent, text)
     return note
 end
 
-local RESET_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\reset.tga"
-
----The reset glyph: a white circular arrow, tinted by PaintParts.
----@param frame table
----@return table[] parts
-function Helpers.AddResetGlyph(frame)
-    local tex = frame:CreateTexture(nil, "ARTWORK")
-    tex:SetTexture(RESET_TEXTURE)
-    tex:SetAllPoints()
-    tex._br_tint = true
-    return { tex }
+---The override state of keys that form one unit in one scope: own while the scope stores any
+---of them, and a reset removes them all.
+---@param getSettings fun(): table? The stored table of the scope
+---@param pathOf fun(key: string): string
+---@param keys string[] Dotted keys reach into nested tables, for example a content visibility leaf
+---@return OverrideState
+local function ScopeOverride(getSettings, pathOf, keys)
+    local ValueAt = BR.Config.ValueAt
+    return {
+        isOwn = function()
+            local settings = getSettings()
+            for _, key in ipairs(keys) do
+                if ValueAt(settings, key) ~= nil then
+                    return true
+                end
+            end
+            return false
+        end,
+        reset = function()
+            local settings = getSettings()
+            if not settings then
+                return
+            end
+            for _, key in ipairs(keys) do
+                -- A write of nil creates the tables on its path, so an absent value stays untouched.
+                if ValueAt(settings, key) ~= nil then
+                    BR.Config.Set(pathOf(key), nil)
+                    BR.Config.PruneEmptyTables(settings, key)
+                end
+            end
+        end,
+    }
 end
 
----@param parts table[] Lines or textures
+-- ============================================================================
+-- CASCADE SCOPES
+-- ============================================================================
+-- The scopes that inherit the values of All categories, for the controls of that scope.
+
+local SCOPE_LABEL_KEYS = {
+    all = "Scope.AllCategories",
+    raid = "Category.Raid",
+    presence = "Category.Presence",
+    targeted = "Category.Targeted",
+    self = "Category.Self",
+    pet = "Category.Pet",
+    consumable = "Category.Consumable",
+    utility = "Category.Utility",
+    custom = "Category.Custom",
+    loadout = "Category.Loadout",
+    externals = "Externals.Title",
+    combatBuffs = "CombatBuffs.Title",
+}
+
+-- The content visibility keys with a control on this client. A category can store others, for
+-- example from an import of the other client, and they count as no own value.
+local CONTROLLED_VISIBILITY_KEYS = { [BR.Config.VisibilityKey("hideInPvPMatch")] = true }
+for _, leaf in ipairs(Components.CONTENT_BAR_LEAVES) do
+    CONTROLLED_VISIBILITY_KEYS[BR.Config.VisibilityKey(leaf.key, leaf.diffKey)] = true
+end
+
+---@param scope PreviewScope
+---@return string
+function Helpers.ScopeLabel(scope)
+    return L[SCOPE_LABEL_KEYS[scope]]
+end
+
+---@class InheritingScope
+---@field scope CategoryName|AuraTrackerScope
+---@field tracker? AuraTrackerScope Absent for a category
+---@field settings fun(): table? The stored table of the scope
+---@field read fun(key: string): any The value that the scope uses, own or inherited
+---@field wider fun(key: string): any The value that the scope inherits
+---@field widerName string Names the scope that wider reads
+---@field path fun(key: string): string
+---@field inherits fun(key: string): boolean
+
+---The column grid of a settings page, over the width of its rows.
+---@param contentWidth number
+---@param tracks ColumnTracks
+---@return ColumnGrid
+function Helpers.PageColumns(contentWidth, tracks)
+    return Components.ColumnGrid({ width = contentWidth - COL_PADDING * 2 - CONTENT_INDENT, tracks = tracks })
+end
+
+---In the order of the scope bar.
+---@type InheritingScope[]
+Helpers.INHERITING_SCOPES = {}
+for _, category in ipairs(BR.AVAILABLE_CATEGORIES) do
+    Helpers.INHERITING_SCOPES[#Helpers.INHERITING_SCOPES + 1] = {
+        scope = category,
+        settings = function()
+            return BR.profile.categorySettings[category]
+        end,
+        read = function(key)
+            return BR.Config.GetScopeSetting(category, key)
+        end,
+        wider = function(key)
+            return BR.Config.GetScopeSetting(nil, key)
+        end,
+        widerName = L["Scope.AllCategories"],
+        path = function(key)
+            return "categorySettings." .. category .. "." .. key
+        end,
+        inherits = function(key)
+            if BR.Config.ParseVisibilityKey(key) and not CONTROLLED_VISIBILITY_KEYS[key] then
+                return false
+            end
+            return BR.Config.IsInheritedKey(category, key)
+        end,
+    }
+end
+for _, tracker in ipairs(BR.AURA_TRACKER_SCOPE_ORDER) do
+    Helpers.INHERITING_SCOPES[#Helpers.INHERITING_SCOPES + 1] = {
+        scope = tracker,
+        tracker = tracker,
+        settings = function()
+            return BR.GetTrackerSettings(tracker)
+        end,
+        read = function(key)
+            return BR.GetTrackerSetting(tracker, key)
+        end,
+        wider = BR.GetTrackerInheritedSetting,
+        widerName = L["Scope.AllCategories"],
+        path = function(key)
+            return tracker .. "." .. key
+        end,
+        inherits = BR.IsTrackerInheritedKey,
+    }
+end
+
+---@type table<CategoryName|AuraTrackerScope, InheritingScope>
+local scopeByName = {}
+for _, entry in ipairs(Helpers.INHERITING_SCOPES) do
+    scopeByName[entry.scope] = entry
+end
+
+---@param scope CategoryName|AuraTrackerScope
+---@return InheritingScope
+function Helpers.InheritingScopeOf(scope)
+    return scopeByName[scope]
+end
+
+---The reset tooltip of a mark.
+---@class MarkText
+---@field format CascadeFormat The value of the unit as its control shows it
+---@field listOwn? boolean True for a control that does not show every value of its unit: the tooltip also prints the own values
+---@field wider? CascadeRead The value of a key of the unit after a reset. Default: the value that the scope inherits
+---@field widerName? string Names the scope that wider reads. Required with wider
+---@field list? boolean True for a format that prints one value per line
+---@field equal? CascadeEqual Default: each key of the unit equals the wider value
+
+---@class ScopeMark : OverrideState
+---@field scope InheritingScope
+---@field keys string[]
+
+---The mark of a control in a scope that inherits: the override state of the keys of its unit.
+---@param scope CategoryName|AuraTrackerScope
+---@param keys string[]
+---@param text? MarkText Without it, the state has no tooltip text
+---@return ScopeMark
+function Helpers.MarkOverride(scope, keys, text)
+    local entry = scopeByName[scope]
+    local state = ScopeOverride(entry.settings, entry.path, keys) --[[@as ScopeMark]]
+    state.scope, state.keys = entry, keys
+    if not text then
+        return state
+    end
+    local format = text.format
+    local wider = text.wider or entry.wider
+    local widerName = text.widerName or entry.widerName
+    local follow = text.list and L["Override.Mark.FollowList"] or L["Override.Mark.Follow"]
+    local unitKeys = {}
+    for _, key in ipairs(keys) do
+        unitKeys[key] = true
+    end
+    -- A reset clears only the keys of the unit, so every other key keeps the value of the scope.
+    local function afterReset(key)
+        if unitKeys[key] then
+            return wider(key)
+        end
+        return entry.read(key)
+    end
+    state.follows = function()
+        return follow:format(widerName, format(afterReset))
+    end
+    local equal = text.equal
+        or function(read, widerRead)
+            for _, key in ipairs(keys) do
+                if not Helpers.SameValue(read(key), widerRead(key)) then
+                    return false
+                end
+            end
+            return true
+        end
+    state.settle = function()
+        if equal(entry.read, wider) then
+            state.reset()
+        end
+    end
+    if text.listOwn then
+        state.values = function()
+            local own = format(entry.read, function(key)
+                local stored = entry.settings()
+                return stored ~= nil and BR.Config.ValueAt(stored, key) ~= nil
+            end)
+            return own ~= "" and own or nil
+        end
+    end
+    return state
+end
+
+---The override state of the keys of the unit that the scope inherits, or nil if it inherits none.
+---@param entry InheritingScope
+---@param keys string[]
+---@return OverrideState?
+local function UnitOverride(entry, keys)
+    local inherited = {}
+    for _, key in ipairs(keys) do
+        if entry.inherits(key) then
+            inherited[#inherited + 1] = key
+        end
+    end
+    if #inherited == 0 then
+        return nil
+    end
+    return ScopeOverride(entry.settings, entry.path, inherited)
+end
+
+---The scopes that inherit a key of the unit, split by whether they store their own value of it.
+---@param keys string[]
+---@param own boolean True for the scopes with an own value, false for the scopes that follow
+---@return InheritingScope[]
+function Helpers.InheritingScopes(keys, own)
+    local result = {}
+    for _, entry in ipairs(Helpers.INHERITING_SCOPES) do
+        local override = UnitOverride(entry, keys)
+        if override and override.isOwn() == own then
+            result[#result + 1] = entry
+        end
+    end
+    return result
+end
+
+---The text that names a set of scopes, and its argument: the name of a single scope, or the count.
+---@param base string A locale key with the variants ".One" (a scope name) and ".Trackers"
+---@param entries InheritingScope[]
+---@return string pattern, string|number scopes
+function Helpers.ScopesText(base, entries)
+    if #entries == 1 then
+        return L[base .. ".One"], Helpers.ScopeLabel(entries[1].scope)
+    end
+    for _, entry in ipairs(entries) do
+        if entry.tracker then
+            return L[base .. ".Trackers"], #entries
+        end
+    end
+    return L[base], #entries
+end
+
+---@param key string
+---@return CascadeFormat
+function Helpers.ToggleFormat(key)
+    return function(read)
+        return read(key) and L["Options.On"] or L["Options.Off"]
+    end
+end
+
+---@class CascadeUnit
+---@field keys string[]
+---@field label string
+---@field format CascadeFormat
+---@field setting? string Names the setting of a control with no name: the setting of its row. Absent for a control that is its own setting
+
+---@type table<string, CascadeUnit>
+local unitByKey = {}
+
+---The unit of a key that a control of All categories edits, or nil before that control exists.
+---@param key string
+---@return CascadeUnit?
+function Helpers.CascadeUnitOf(key)
+    return unitByKey[key]
+end
+
+---True for two setting values that are equal, tables such as colors by their contents.
+---@param a any
+---@param b any
+---@return boolean
+function Helpers.SameValue(a, b)
+    return a == b or (type(a) == "table" and type(b) == "table" and tCompare(a, b))
+end
+
+---The names of the scopes as one list, for example "Raid, Pet and Loadout".
+---@param entries InheritingScope[]
+---@return string
+local function JoinScopeNames(entries)
+    local names = {}
+    for i, entry in ipairs(entries) do
+        names[i] = Helpers.ScopeLabel(entry.scope)
+    end
+    local count = #names
+    if count == 1 then
+        return names[1]
+    end
+    return L["Keep.Own.And"]:format(table.concat(names, L["Keep.Own.Separator"], 1, count - 1), names[count])
+end
+
+---The sentence that names the scopes that keep their own value of a unit, or nil for no scope.
+---@param owners InheritingScope[] The scopes that store their own value of the unit
+---@return string?
+function Helpers.KeepOwnText(owners)
+    if #owners == 0 then
+        return nil
+    end
+    local pattern = #owners == 1 and L["Keep.Own.One"] or L["Keep.Own"]
+    return pattern:format(JoinScopeNames(owners))
+end
+
+---Registers the keys that a control of All categories edits as one unit. The keep bar finds the unit by any of its keys.
+---@param keys string[]
+---@param label string Names the unit in the text that follows an edit
+---@param format CascadeFormat The value of the unit as the control shows it
+---@param setting? string The name of the row, for a control with no name
+function Helpers.CascadeUnit(keys, label, format, setting)
+    local unit = { keys = keys, label = label, format = format, setting = setting }
+    for _, key in ipairs(keys) do
+        unitByKey[key] = unit
+    end
+end
+
+---@class SectionScope
+---@field category? CategoryName nil is All categories
+---@field path fun(key: string): string The saved path of the key in the scope
+---@field read fun(key: string): any The value that the scope uses, own or inherited
+---@field settings fun(): table? The table that stores the own values of the scope
+---@field write fun(key: string, value: any) Stores the value, then refreshes the panel
+---@field mark fun(keys: string[], name: string, text: MarkText, setting?: string): OverrideState? The mark of a control. In All categories, it registers the cascade unit and returns nil
+
+---The reads, writes and marks of a section body in a category or in All categories.
+---@param category? CategoryName nil is All categories
+---@return SectionScope
+function Helpers.SectionScope(category)
+    local path, read, settings
+    if category then
+        local entry = Helpers.InheritingScopeOf(category)
+        path, read, settings = entry.path, entry.read, entry.settings
+    else
+        path = function(key)
+            return "defaults." .. key
+        end
+        read = function(key)
+            return BR.Config.GetScopeSetting(nil, key)
+        end
+        settings = function()
+            return BR.profile.defaults
+        end
+    end
+    ---@type SectionScope
+    return {
+        category = category,
+        path = path,
+        read = read,
+        settings = settings,
+        write = function(key, value)
+            BR.Config.Set(path(key), value)
+            Components.RefreshAll()
+        end,
+        mark = function(keys, name, text, setting)
+            if category then
+                return Helpers.MarkOverride(category, keys, text)
+            end
+            Helpers.CascadeUnit(keys, name, text.format, setting)
+        end,
+    }
+end
+
+---The units among the keys that the scope stores itself: the units that one dot marks. A key outside
+---every cascade unit follows no value of All categories, so it counts as no own value.
+---@param entry InheritingScope
+---@param keys string[]
+---@return CascadeUnit[]
+function Helpers.OwnUnits(entry, keys)
+    local settings = entry.settings()
+    local units, seen = {}, {}
+    if not settings then
+        return units
+    end
+    for _, key in ipairs(keys) do
+        if entry.inherits(key) and BR.Config.ValueAt(settings, key) ~= nil then
+            local unit = unitByKey[key]
+            if unit and not seen[unit] then
+                seen[unit] = true
+                units[#units + 1] = unit
+            end
+        end
+    end
+    return units
+end
+
+---A setting that stores own values, with its own units.
+---@class OwnSetting
+---@field name string
+---@field units CascadeUnit[]
+
+---The settings among the keys that the scope stores itself, in the order of the units. A setting is
+---what one name labels. Every count of own values counts them.
+---@param entry InheritingScope
+---@param keys string[]
+---@return OwnSetting[]
+function Helpers.OwnSettings(entry, keys)
+    local settings, byId = {}, {}
+    for _, unit in ipairs(Helpers.OwnUnits(entry, keys)) do
+        local id = unit.setting or unit
+        local setting = byId[id]
+        if not setting then
+            setting = { name = unit.setting or unit.label, units = {} }
+            byId[id] = setting
+            settings[#settings + 1] = setting
+        end
+        setting.units[#setting.units + 1] = unit
+    end
+    return settings
+end
+
+---Remove the own values of the keys in every scope that stores them, so that each scope follows
+---All categories again.
+---@param keys string[]
+function Helpers.FollowUnit(keys)
+    for _, entry in ipairs(Helpers.InheritingScopes(keys, true)) do
+        local override = UnitOverride(entry, keys) --[[@as OverrideState]]
+        override.reset()
+    end
+end
+
+---@param parts table[] Color textures or lines
 ---@param color RGBA
 function Helpers.PaintParts(parts, color)
     for _, part in ipairs(parts) do
-        -- A file texture takes a tint. A color texture or a line takes the color itself.
-        if part._br_tint then
-            part:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
-        else
-            BR.SetThemeColorTexture(part, color)
-        end
+        BR.SetThemeColorTexture(part, color)
     end
 end
 
 -- ============================================================================
 -- SHARED ROWS
 -- ============================================================================
+
+---@class IconStyleChoice
+---@field options DropdownOption[]
+---@field get fun(): IconStyle
+---@field onChange fun(value: IconStyle)
+---@field enabled fun(): boolean
+---@field disabledReason fun(): string
+
+---The icon style choice: its options and its gate, the same on every page that offers it.
+---@type IconStyleChoice
+Helpers.IconStyleChoice = {
+    options = {
+        { label = L["Options.IconStyle.Modern"], value = "modern" },
+        {
+            -- One stored value. The label names the art that the client draws.
+            label = BR.ByClient({ retail = L["Options.IconStyle.Blizzard"], forever = L["Options.IconStyle.Forever"] }),
+            value = "blizzard",
+        },
+    },
+    get = function()
+        return BR.profile.defaults.iconStyle
+    end,
+    -- The style gates other controls, for example the border of Custom Appearance.
+    onChange = function(value)
+        BR.Config.Set("defaults.iconStyle", value)
+        BR.Components.RefreshAll()
+    end,
+    enabled = function()
+        return BR.Display.IconStyleLock() == nil
+    end,
+    disabledReason = function()
+        if BR.Display.IconStyleLock() == "noArt" then
+            return L["DisabledReason.IconStyleNoArt"]
+        end
+        return L["DisabledReason.IconStyleMasque"]
+    end,
+}
 
 ---@return string
 function Helpers.IconStyleBorderReason()
@@ -277,7 +830,7 @@ end
 ---The wording is generic, so every override in the panel reads the same way.
 ---@param parent table
 ---@param layout table
----@param opts table Fields: get (fun(): boolean), desc (string tooltip text), onChange (fun(checked: boolean)), enabled? (fun(): boolean), disabledReason? (string), defaultsLink? (boolean: the values come from the Defaults page)
+---@param opts table Fields: get (fun(): boolean), desc (string tooltip text), onChange (fun(checked: boolean)), enabled? (fun(): boolean), disabledReason? (string)
 ---@return table holder
 function Helpers.AddOverrideRow(parent, layout, opts)
     local holder = Components.Checkbox(parent, {
@@ -292,32 +845,6 @@ function Helpers.AddOverrideRow(parent, layout, opts)
     local stateText = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     stateText:SetPoint("LEFT", holder.infoIcon or holder.label, "RIGHT", 10, 0)
 
-    -- Shown while inheriting: the values come from the Defaults page, so it is
-    -- one click away.
-    local linkSeparator, defaultsLink
-    if opts.defaultsLink then
-        linkSeparator = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        linkSeparator:SetPoint("LEFT", stateText, "RIGHT", 6, 0)
-        linkSeparator:SetText("-")
-        linkSeparator:SetTextColor(0.55, 0.55, 0.55)
-        defaultsLink = CreateFrame("Button", nil, parent)
-        defaultsLink:SetPoint("LEFT", linkSeparator, "RIGHT", 6, 0)
-        local linkText = defaultsLink:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        linkText:SetPoint("LEFT")
-        linkText:SetText(L["Options.Override.OpenDefaults"])
-        linkText:SetTextColor(0.55, 0.7, 0.95)
-        defaultsLink:SetSize(linkText:GetStringWidth() + 2, 16)
-        defaultsLink:SetScript("OnEnter", function()
-            linkText:SetTextColor(0.75, 0.85, 1)
-        end)
-        defaultsLink:SetScript("OnLeave", function()
-            linkText:SetTextColor(0.55, 0.7, 0.95)
-        end)
-        defaultsLink:SetScript("OnClick", function()
-            BR.Options.ActivatePage("defaults")
-        end)
-    end
-
     local function refreshState()
         if opts.get() then
             stateText:SetText(L["Options.Override.Overriding"])
@@ -325,10 +852,6 @@ function Helpers.AddOverrideRow(parent, layout, opts)
         else
             stateText:SetText(L["Options.Override.Inherited"])
             stateText:SetTextColor(0.55, 0.55, 0.55)
-        end
-        if defaultsLink then
-            defaultsLink:SetShown(not opts.get())
-            linkSeparator:SetShown(not opts.get())
         end
     end
     refreshState()
@@ -340,104 +863,181 @@ function Helpers.AddOverrideRow(parent, layout, opts)
 end
 
 -- ============================================================================
--- GLOW ROWS
+-- GLOW
 -- ============================================================================
--- One row per glow kind: the enable checkbox, a muted summary of the style it
--- uses, and a Customize button. The summary and the button sit at fixed
--- columns, so they line up across rows whatever the label widths.
 
-local GLOW_COL_GAP = 8
--- The summary color dot and its gap.
-local GLOW_SWATCH_ROOM = 13
-
----@class GlowRowOpts
----@field label string
----@field tooltip? TooltipText
----@field warningTooltip? TooltipText
----@field labelWidth number Shared by every row, from Helpers.GlowColumns
----@field summaryWidth number Shared by every row, from Helpers.GlowColumns
----@field get fun(): boolean
----@field set fun(checked: boolean)
----@field read fun(key: string, default: any): any Effective value of a glow key
----@field kind GlowKind
----@field enabled? fun(): boolean
----@field disabledReason? string|fun(): string
----@field onCustomize fun()
-
----Column widths for a set of glow rows.
----@param labels string[]
----@param hasWarningIcon boolean True when the rows show the trailing warning icon
----@return number labelWidth, number summaryWidth
-function Helpers.GlowColumns(labels, hasWarningIcon)
-    local labelWidth = Components.MeasureSharedLabelWidth(labels, "GameFontHighlightSmall", 0)
-    if hasWarningIcon then
-        -- The checkbox draws its warning icon 4 px after the label, 14 px wide.
-        labelWidth = labelWidth + 4 + 14
-    end
-    local names = {}
-    for _, glowType in ipairs(BR.Glow.Types) do
-        names[#names + 1] = glowType.name
-    end
-    return labelWidth, Components.MeasureSharedLabelWidth(names, "GameFontDisableSmall", 0) + GLOW_SWATCH_ROOM
+---Whether the icons of a category warn that a buff runs out.
+---@param category CategoryName
+---@return boolean
+function Helpers.HasExpiration(category)
+    return BR.PreviewSamples.ExpiringBuff(category) ~= nil
 end
 
----One glow row, added to the layout.
----@param layout table
----@param parent table
----@param opts GlowRowOpts
----@return table holder
-function Helpers.LayoutGlowRow(layout, parent, opts)
-    local holder = Components.Checkbox(parent, {
-        label = opts.label,
-        tooltip = opts.tooltip,
-        warningTooltip = opts.warningTooltip,
-        get = opts.get,
-        enabled = opts.enabled,
-        disabledReason = opts.disabledReason,
-        onChange = function(checked)
-            opts.set(checked)
-            Components.RefreshAll()
-        end,
-    })
-
-    local summaryX = holder.labelOffset + opts.labelWidth + GLOW_COL_GAP
-    local summary = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    summary:SetPoint("LEFT", holder, "LEFT", summaryX, 0)
-    local swatch = parent:CreateTexture(nil, "OVERLAY")
-    swatch:SetSize(8, 8)
-    swatch:SetPoint("LEFT", summary, "RIGHT", 5, 0)
-
-    -- Customize stays available while the row is off, so the style can be set first.
-    local customizeBtn = BR.CreateButton(parent, L["Options.Customize"], opts.onCustomize)
-    customizeBtn:SetPoint("LEFT", holder, "LEFT", summaryX + opts.summaryWidth + GLOW_COL_GAP, 0)
-    customizeBtn:SetFrameLevel(holder:GetFrameLevel() + 5)
-    if opts.enabled then
-        customizeBtn:BindEnabled(opts.enabled)
-        customizeBtn:SetDisabledReason(opts.disabledReason)
-    end
-
-    local prefix = opts.kind == "missing" and "missingGlow" or "glow"
-    -- The Glow dialog shows these types for an unset key.
-    local typeFallback = opts.kind == "missing" and BR.Glow.Type.Pixel or BR.Glow.Type.AutoCast
-    local function refresh()
-        local typeIndex = opts.read(prefix .. "Type", typeFallback)
-        local glowType = BR.Glow.Types[typeIndex] or BR.Glow.Types[typeFallback]
-        summary:SetText(glowType and glowType.name or "")
-        -- Proc draws its own art unless the custom color option is on.
-        local color = opts.read(prefix .. "Color", nil)
-        local procOwnArt = typeIndex == BR.Glow.Type.Proc and not opts.read(prefix .. "ProcUseCustomColor", false)
-        if color and not procOwnArt then
-            swatch:SetColorTexture(color[1], color[2], color[3], 1)
-            swatch:Show()
-        else
-            swatch:Hide()
+---Whether All categories shows a control: every category of the client uses it, or all but one.
+---@param uses fun(category: CategoryName): boolean
+---@return boolean shown
+---@return CategoryName? lacking The one category that does not use the control, which its tooltip names
+function Helpers.InEveryCategory(uses)
+    local lacking
+    for _, category in ipairs(BR.AVAILABLE_CATEGORIES) do
+        if not uses(category) then
+            if lacking then
+                return false, nil
+            end
+            lacking = category
         end
     end
-    refresh()
-    table.insert(BR.RefreshableComponents, { Refresh = refresh })
+    return true, lacking
+end
 
-    layout:Add(holder, nil, COMPONENT_GAP)
-    return holder
+-- ============================================================================
+-- SUMMARIES
+-- ============================================================================
+
+---Parts of a printed value, joined in one line.
+---@param parts string[]
+---@return string
+function Helpers.JoinParts(parts)
+    local text = parts[1] or ""
+    for i = 2, #parts do
+        text = L["Options.SummaryJoin"]:format(text, parts[i])
+    end
+    return text
+end
+
+-- ============================================================================
+-- OFFSET LINK
+-- ============================================================================
+
+local OFFSET_NAME = L["Options.TextPositions.Offset"]
+
+---@class OffsetKeys
+---@field x string
+---@field y string
+
+---The X and Y offsets of a text, which a row opens in the drawer.
+---@class OffsetLinkConfig
+---@field title string The drawer title: the name of the row
+---@field keys OffsetKeys
+---@field max number Each field takes -max to max
+---@field read fun(key: string): number
+---@field write fun(key: string, value: number) Stores the value, then refreshes the panel
+---@field reset fun()
+---@field canReset? fun(): boolean Default: while an offset is not 0
+---@field unit? OverrideState The mark of the offset unit, for the link and the fields. Absent where the scope inherits no key
+
+---The state of the row that holds the link.
+---@class OffsetLinkGate
+---@field enabled? fun(): boolean
+---@field shown? fun(): boolean
+---@field disabledReason? string|fun(): string
+
+---@param n number
+---@return string
+local function Signed(n)
+    return n == 0 and "0" or ("%+d"):format(n)
+end
+
+---The offsets as the link and the mark tooltip print them.
+---@param keys OffsetKeys
+---@return CascadeFormat
+function Helpers.OffsetFormat(keys)
+    return function(read)
+        return Helpers.JoinParts({ Signed(read(keys.x)), Signed(read(keys.y)) })
+    end
+end
+
+---The width of the link at its widest values, for the tail demand of a page grid.
+---@param max number
+---@return number
+function Helpers.OffsetLinkWidth(max)
+    return Components.TextLinkWidth(Helpers.OffsetFormat({ x = "x", y = "y" })(function()
+        return -max
+    end))
+end
+
+---@param config OffsetLinkConfig
+---@return boolean
+local function HasOffset(config)
+    return config.read(config.keys.x) ~= 0 or config.read(config.keys.y) ~= 0
+end
+
+---@param config OffsetLinkConfig
+---@param anchor table
+local function OpenOffsetDrawer(config, anchor)
+    local Drawer = BR.Options.Dialogs.Drawer
+    local fields = {
+        {
+            key = config.keys.x,
+            name = L["Options.TextPositions.OffsetX"],
+            desc = L["Options.TextPositions.OffsetX.Desc"],
+        },
+        {
+            key = config.keys.y,
+            name = L["Options.TextPositions.OffsetY"],
+            desc = L["Options.TextPositions.OffsetY.Desc"],
+        },
+    }
+    Drawer.Open(config.title, nil, anchor, function(layout, body)
+        layout:SetX(Components.MARK_GUTTER)
+        local labelWidth =
+            Components.MeasureSharedLabelWidth({ fields[1].name, fields[2].name }, "GameFontHighlightSmall", 0)
+        for _, spec in ipairs(fields) do
+            local key = spec.key
+            local field = Components.NumberField(body, {
+                label = spec.name,
+                labelWidth = labelWidth,
+                min = -config.max,
+                max = config.max,
+                unit = "px",
+                tooltip = { title = spec.name, desc = spec.desc },
+                get = function()
+                    return config.read(key)
+                end,
+                onChange = function(value)
+                    config.write(key, value)
+                end,
+                override = config.unit,
+            })
+            Drawer.Track(field)
+            layout:Add(field, nil, COMPONENT_GAP)
+        end
+        local reset = BR.CreateButton(body, L["Options.Labels.ResetOffset"], config.reset)
+        reset:BindEnabled(config.canReset or function()
+            return HasOffset(config)
+        end)
+        Drawer.Track(reset)
+        layout:Add(reset, nil, COMPONENT_GAP)
+    end)
+end
+
+---The link that opens the offsets of a text in the drawer. The caller places it.
+---@param parent table
+---@param config OffsetLinkConfig
+---@param gate? OffsetLinkGate
+---@return TextLink
+function Helpers.OffsetLink(parent, config, gate)
+    gate = gate or {}
+    local format = Helpers.OffsetFormat(config.keys)
+    return Components.TextLink(parent, {
+        text = function()
+            if HasOffset(config) then
+                return format(config.read)
+            end
+            return OFFSET_NAME
+        end,
+        isSet = function()
+            return HasOffset(config)
+        end,
+        onClick = function(anchor)
+            OpenOffsetDrawer(config, anchor)
+        end,
+        enabled = gate.enabled,
+        shown = gate.shown,
+        disabledReason = gate.disabledReason,
+        name = OFFSET_NAME,
+        override = config.unit,
+    })
 end
 
 -- ============================================================================
@@ -446,174 +1046,220 @@ end
 -- Rows of one element type share their label width, so their controls line up.
 
 local TEXT_ROW_HEIGHT = 26
-local TEXT_ROW_ZONE_V_W = 92
-local TEXT_ROW_ZONE_A_W = 66
 local TEXT_ROW_LIST_W = 92
 local TEXT_ROW_GAP = 14
 local TEXT_ROW_INNER_GAP = 4
 
----@class TextRowStepper
+---@class TextRowField
+---@field label string
 ---@field min number
 ---@field max number
 ---@field step? number
+---@field unit? string
 ---@field get fun(): number
 ---@field set fun(value: number)
----@field format? fun(value: number): string
-
----@class TextRowOffsets
----@field min number
----@field max number
----@field getX fun(): number
----@field setX fun(value: number)
----@field getY fun(): number
----@field setY fun(value: number)
-
----@class TextRowZone
----@field get fun(): string
----@field set fun(zone: string)
----@field off? TextOffToggle
 
 ---@class TextRowList
 ---@field options table[]
 ---@field get fun(): string
 ---@field set fun(value: string)
 
----@class TextRowOpts
+---The checkbox at the start of a row. Unticked, it hides every other control of the row.
+---@class TextRowToggle
+---@field get fun(): boolean
+---@field set fun(checked: boolean)
+---@field kinds? TextRowList The kinds of "on", in a dropdown beside the checkbox
+
+---@class TextRowBase: MarkConfig
 ---@field label string
 ---@field labelWidth number Shared by the rows of one element type
----@field zone? TextRowZone
----@field list? TextRowList
----@field isOff? fun(): boolean True hides Size, X and Y
----@field size? TextRowStepper
----@field offsets? TextRowOffsets
 ---@field enabled? fun(): boolean
 ---@field disabledReason? string|fun(): string
 ---@field tooltip? TooltipText
 
----One text row, added to the layout.
+---A number field of a text row.
+---@param frame table
+---@param labelWidth number
+---@param spec TextRowField
+---@param opts TextRowBase
+---@return table holder
+local function NewTextField(frame, labelWidth, spec, opts)
+    return Components.NumberField(frame, {
+        label = spec.label,
+        labelWidth = labelWidth,
+        min = spec.min,
+        max = spec.max,
+        step = spec.step or 1,
+        unit = spec.unit,
+        get = spec.get,
+        onChange = spec.set,
+        enabled = opts.enabled,
+        disabledReason = opts.disabledReason,
+    })
+end
+
+---@param label string
+---@return number
+local function FieldLabelWidth(label)
+    return Components.MeasureSharedLabelWidth({ label }, "GameFontHighlightSmall", 0) + TEXT_ROW_INNER_GAP
+end
+
+---The checkbox at the start of a row, at its left edge, and the dropdown of `toggle.kinds` in the list column.
+---@param row table
+---@param opts TextRowBase
+---@param toggle TextRowToggle
+---@param tooltip? TooltipText
+---@return table check
+---@return table? dropdown
+local function NewRowHead(row, opts, toggle, tooltip)
+    local check = Components.Checkbox(row, {
+        label = opts.label,
+        labelWidth = opts.labelWidth,
+        holderWidth = opts.labelWidth + TEXT_ROW_GAP + 10,
+        tooltip = tooltip,
+        get = toggle.get,
+        onChange = toggle.set,
+        enabled = opts.enabled,
+        disabledReason = opts.disabledReason,
+    })
+    check:SetPoint("LEFT", row, "LEFT", 0, 0)
+
+    local listX = check.labelOffset + opts.labelWidth + TEXT_ROW_GAP
+    local kinds = toggle.kinds
+    local dropdown
+    if kinds then
+        dropdown = Components.Dropdown(row, {
+            label = "",
+            labelWidth = 0,
+            width = TEXT_ROW_LIST_W,
+            options = kinds.options,
+            get = kinds.get,
+            onChange = kinds.set,
+            enabled = opts.enabled,
+            disabledReason = opts.disabledReason,
+        })
+        dropdown:SetPoint("LEFT", row, "LEFT", listX, 0)
+    end
+    return check, dropdown
+end
+
+---@class TextRowOpts: TextRowBase
+---@field toggle? TextRowToggle
+---@field sizes? TextRowField[]
+---@field offsets? OffsetLinkConfig
+
+---One text row with every control on its line, added to the layout. A row with marks is one
+---cascade unit: one dot covers all its controls.
 ---@param layout table
 ---@param parent table
 ---@param opts TextRowOpts
 ---@return table row
----@return table position The position control, or the label when the row has none
 ---@return table last The rightmost control, for a caller that appends one
 function Helpers.LayoutTextRow(layout, parent, opts)
     local row = CreateFrame("Frame", nil, parent)
     row:SetSize(parent:GetWidth(), TEXT_ROW_HEIGHT)
 
-    local position
-    if opts.zone then
-        position = Components.ZonePicker(row, {
-            label = opts.label,
-            labelWidth = opts.labelWidth,
-            verticalWidth = TEXT_ROW_ZONE_V_W,
-            alignWidth = TEXT_ROW_ZONE_A_W,
-            get = opts.zone.get,
-            onChange = opts.zone.set,
-            off = opts.zone.off,
-            enabled = opts.enabled,
-            disabledReason = opts.disabledReason,
-        })
-    elseif opts.list then
-        position = Components.Dropdown(row, {
-            label = opts.label,
-            labelWidth = opts.labelWidth,
-            width = TEXT_ROW_LIST_W,
-            options = opts.list.options,
-            get = opts.list.get,
-            onChange = opts.list.set,
-            tooltip = opts.tooltip,
-            enabled = opts.enabled,
-            disabledReason = opts.disabledReason,
-        })
+    local toggle = opts.toggle
+    local tooltip = opts.tooltip
+    local check, dropdown, position
+    if toggle then
+        check, dropdown = NewRowHead(row, opts, toggle, tooltip)
+        position = check
     else
         position = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         position:SetWidth(opts.labelWidth)
         position:SetJustifyH("LEFT")
         position:SetText(opts.label)
-    end
-    position:SetPoint("LEFT", row, "LEFT", 0, 0)
-    -- The dropdown carries its own label tooltip. Other rows get one over the label.
-    if opts.tooltip and not opts.list then
-        local labelHover = CreateFrame("Frame", nil, row)
-        labelHover:SetPoint("LEFT", row, "LEFT", 0, 0)
-        labelHover:SetSize(opts.labelWidth, TEXT_ROW_HEIGHT)
-        labelHover:EnableMouse(true)
-        BR.SetupTooltip(labelHover, opts.tooltip.title, opts.tooltip.desc, "ANCHOR_TOP")
+        -- A checkbox carries its own tooltip. A plain label gets one over it.
+        position:SetPoint("LEFT", row, "LEFT", 0, 0)
+        if tooltip then
+            Components.LabelTooltip(row, position, tooltip)
+        end
     end
 
     local controls = {}
     local last = position
-    local offsetLabel
-    local function stepper(label, spec, gap)
-        local holder = Components.NumericStepper(row, {
-            label = label,
-            labelWidth = Components.MeasureSharedLabelWidth({ label }, "GameFontHighlightSmall", 0)
-                + TEXT_ROW_INNER_GAP,
-            min = spec.min,
-            max = spec.max,
-            step = spec.step or 1,
-            formatValue = spec.format,
-            suffix = spec.suffix,
-            get = spec.get,
-            onChange = spec.set,
-            enabled = opts.enabled,
-            disabledReason = opts.disabledReason,
-        })
-        holder:SetPoint("LEFT", last, "RIGHT", gap, 0)
-        controls[#controls + 1] = holder
-        last = holder
+    ---@param control table
+    ---@param gap number
+    local function Append(control, gap)
+        control:SetPoint("LEFT", last, "RIGHT", gap, 0)
+        controls[#controls + 1] = control
+        last = control
     end
-    -- A row without a position control starts its steppers in the position
-    -- column, so its label keeps the same width as the others.
-    local firstGap = (opts.zone or opts.list) and TEXT_ROW_GAP or 5
-    if opts.size then
-        stepper(L["Options.TextPositions.Size"], opts.size, firstGap)
+    local function LineField(spec, gap)
+        Append(NewTextField(row, FieldLabelWidth(spec.label), spec, opts), gap)
+    end
+    local firstGap = 5
+    if dropdown then
+        controls[#controls + 1] = dropdown
+        last = dropdown
         firstGap = TEXT_ROW_GAP
     end
-    if opts.offsets then
-        local o = opts.offsets --[[@as TextRowOffsets]]
-        -- One "Offset" label for the pair, so each stepper only names its axis.
-        offsetLabel = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        offsetLabel:SetPoint("LEFT", last, "RIGHT", firstGap, 0)
-        offsetLabel:SetText(L["Options.TextPositions.Offset"])
-        controls[#controls + 1] = offsetLabel
-        last = offsetLabel
-        stepper(L["Options.TextPositions.OffsetX.Short"], { min = o.min, max = o.max, get = o.getX, set = o.setX }, 6)
-        stepper(L["Options.TextPositions.OffsetY.Short"], { min = o.min, max = o.max, get = o.getY, set = o.setY }, 8)
+    for _, size in ipairs(opts.sizes or {}) do
+        LineField(size, firstGap)
+        firstGap = TEXT_ROW_GAP
     end
 
-    if opts.isOff or opts.enabled then
+    local offsets = opts.offsets
+    if offsets then
+        local link = Helpers.OffsetLink(row, offsets, {
+            enabled = opts.enabled,
+            shown = toggle and toggle.get,
+            disabledReason = opts.disabledReason,
+        })
+        link:SetPoint("LEFT", last, "RIGHT", TEXT_ROW_GAP, 0)
+        last = link
+    end
+
+    if toggle or opts.enabled then
         function row:Refresh()
-            local shown = not (opts.isOff and opts.isOff())
+            local shown = not toggle or toggle.get()
             for _, control in ipairs(controls) do
                 control:SetShown(shown)
             end
-            if offsetLabel then
-                local color = (not opts.enabled or opts.enabled()) and 1 or 0.5
-                offsetLabel:SetTextColor(color, color, color)
+            -- A checkbox head dims itself.
+            if not toggle then
+                local color = (not opts.enabled or opts.enabled()) and Theme.text or Theme.textDisabled
+                BR.SetThemeTextColor(position, color)
             end
         end
         row:Refresh()
         table.insert(BR.RefreshableComponents, row)
     end
+    Components.AttachMark(row, opts)
 
     layout:Add(row, TEXT_ROW_HEIGHT, COMPONENT_GAP)
-    return row, position, last
+    return row, last
 end
 
 ---@class IconDisplayModeDropdownOpts
----@field label string Also the tooltip title
----@field tooltipDesc string
+---@field tooltipDesc? string
 ---@field setting string Path of the IconDisplayMode setting under BR.Config
 ---@field descs table<IconDisplayMode, string>
----@field onChange fun(mode: IconDisplayMode)
+---@field columns ColumnGrid
 
 local DISPLAY_MODE_LABELS = {
-    { value = "icon_only", key = "Options.DisplayMode.IconOnly" },
     { value = "sub_icons", key = "Options.DisplayMode.SubIcons" },
+    { value = "icon_only", key = "Options.DisplayMode.IconOnly" },
     { value = "expanded", key = "Options.DisplayMode.Expanded" },
 }
+
+local DISPLAY_MODE_FIELD_W = 130
+
+local DISPLAY_MODE_LABEL = L["Options.DisplayMode"]
+
+---The track demands of Helpers.IconDisplayModeDropdown.
+---@return ColumnTracks
+function Helpers.IconDisplayModeColumns()
+    local names = {}
+    for i, mode in ipairs(DISPLAY_MODE_LABELS) do
+        names[i] = L[mode.key]
+    end
+    return {
+        name = Components.DropdownLabelWidth(DISPLAY_MODE_LABEL),
+        field = Components.DropdownWidth(names, DISPLAY_MODE_FIELD_W),
+    }
+end
 
 ---A dropdown of the icon display modes.
 ---@param parent table
@@ -625,16 +1271,17 @@ function Helpers.IconDisplayModeDropdown(parent, opts)
         options[i] = { value = mode.value, label = L[mode.key], desc = opts.descs[mode.value] }
     end
     return Components.Dropdown(parent, {
-        label = opts.label,
-        fitOptions = true,
+        label = DISPLAY_MODE_LABEL,
+        labelWidth = opts.columns:LabelWidth(),
+        width = opts.columns:FieldWidth(),
         get = function()
             return BR.Config.Get(opts.setting)
         end,
         options = options,
-        tooltip = { title = opts.label, desc = opts.tooltipDesc },
+        tooltip = opts.tooltipDesc and { title = DISPLAY_MODE_LABEL, desc = opts.tooltipDesc },
         onChange = function(val)
             BR.Config.Set(opts.setting, val)
-            opts.onChange(val)
+            Components.RefreshAll()
         end,
     })
 end
@@ -857,20 +1504,6 @@ function Helpers.SetCategorySetting(category, key, value)
     BR.Config.Set("categorySettings." .. category .. "." .. key, value)
 end
 
----Build a closure suitable for a component `get =` callback.
-function Helpers.MakeCategoryGetter(category, key, default)
-    return function()
-        return Helpers.GetCategorySetting(category, key, default)
-    end
-end
-
----Build a closure suitable for a component `onChange =` callback.
-function Helpers.MakeCategorySetter(category, key)
-    return function(value)
-        BR.Config.Set("categorySettings." .. category .. "." .. key, value)
-    end
-end
-
 -- ============================================================================
 -- ROOT-PROFILE & DEFAULTS GETTERS / SETTERS
 -- ============================================================================
@@ -889,22 +1522,9 @@ function Helpers.MakeProfileSetter(key)
     end
 end
 
----Read a defaults-namespaced key (BR.profile.defaults[key]) with a fallback.
-function Helpers.GetDefaultSetting(key, default)
-    local d = BR.profile and BR.profile.defaults
-    if not d then
-        return default
-    end
-    local v = d[key]
-    if v == nil then
-        return default
-    end
-    return v
-end
-
-function Helpers.MakeDefaultsGetter(key, default)
+function Helpers.MakeDefaultsGetter(key)
     return function()
-        return Helpers.GetDefaultSetting(key, default)
+        return BR.profile.defaults[key]
     end
 end
 
@@ -912,6 +1532,15 @@ function Helpers.MakeDefaultsSetter(key)
     return function(value)
         BR.Config.Set("defaults." .. key, value)
     end
+end
+
+---@param minutes number
+---@return string
+function Helpers.FormatMinutes(minutes)
+    if minutes == 0 then
+        return L["Options.Off"]
+    end
+    return string.format("%.1f", minutes):gsub("%.0$", "") .. " " .. L["Options.Min"]
 end
 
 -- ============================================================================
@@ -1040,14 +1669,6 @@ function Helpers.CreateDialog(config)
     end
 
     return controller
-end
-
-function Helpers.LayoutSeparator(layout, parent)
-    local sep = parent:CreateTexture(nil, "ARTWORK")
-    sep:SetHeight(1)
-    BR.SetThemeColorTexture(sep, { BORDER_R, BORDER_G, BORDER_B, 0.6 })
-    layout:Add(sep, 1, COMPONENT_GAP)
-    sep:SetWidth((parent.GetWidth and parent:GetWidth() or 600) - 40)
 end
 
 -- ============================================================================

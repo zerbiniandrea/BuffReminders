@@ -39,7 +39,6 @@ L["Category.ConsumableNote"] = "(영약, 음식, 증강 룬, 기름)"
 L["Category.UtilityNote"] = "(기타 잡다한 버프 이외 알림들)"
 L["Category.PresenceNote"] = "(최소 1명 필요)"
 L["Category.SelfNote"] = "(자신에게만 거는 버프)"
-L["Category.PetNote"] = "(소환수 소환 알림)"
 L["Category.CustomNote"] = "(주문 ID로 버프/반짝임 추적)"
 L["Category.LoadoutNote"] = "(장비나 특성이 현재 콘텐츠와 맞지 않을 때 알림)"
 L["Category.LoadoutTLXNote"] = "Talent Loadout Ex 감지됨 - 특성 구성 피커에 이 애드온의 특성 구성이 표시됩니다."
@@ -48,7 +47,7 @@ L["Category.LoadoutTLXNote"] = "Talent Loadout Ex 감지됨 - 특성 구성 피�
 L["Loadout.Add"] = "구성 알림 추가"
 L["Loadout.Edit"] = "구성 알림 편집"
 L["Loadout.AddButton"] = "+ 구성 알림 추가"
-L["Loadout.Empty"] = "구성 알림이 없습니다. 아래 메뉴로 하나 추가하세요."
+L["Loadout.Empty"] = "구성 알림이 없습니다."
 L["Loadout.Name"] = "이름"
 L["Loadout.Expect"] = "요구 조건"
 L["Loadout.Applies"] = "적용 대상"
@@ -56,12 +55,12 @@ L["Loadout.Content"] = "콘텐트"
 L["Loadout.Requirement"] = "필요 조건"
 L["Loadout.EquipmentSet"] = "장비 구성"
 L["Loadout.TalentSpell"] = "특성 주문 ID"
-L["Loadout.NoSets"] = "장비 구성이 없습니다. 캐릭터 정보 (장비 관리) 창에서 먼저 하나를 만드세요."
+L["Loadout.NoSets"] = "장비 구성이 없습니다. 장비 관리 창에서 먼저 하나를 만드세요."
 L["Loadout.NoSetSelected"] = "먼저 장비 구성을 선택하세요."
 L["Loadout.NoLoadouts"] = "이 전문화에는 저장된 특성 구성이 없습니다."
 L["Loadout.NoLoadoutSelected"] = "먼저 특성 구성을 선택하세요."
 L["Loadout.TLXTag"] = "|cff9d9d9d(구성 예)|r"
-L["Loadout.InvalidSpell"] = "해당 주문 ID는 존재하지 않습니다. 특성의 주문 ID를 사용하세요."
+L["Loadout.InvalidSpell"] = "해당 주문 ID는 존재하지 않습니다."
 L["Loadout.CombatBlocked"] = "전투 중에는 장비나 특성을 바꿀 수 없습니다."
 L["Loadout.EquipFailed"] = "장비 세트를 착용할 수 없습니다. 세트에 있는 아이템이 전부 가방에 있는지 확인하세요."
 L["Loadout.OpenTalentsFailed"] = "특성 창을 열 수 없습니다. 이 리마인더를 고치려면 직접 열어야 합니다."
@@ -325,19 +324,14 @@ L["Tab.DisplayBehavior"] = "표시/동작"
 -- Sidebar groups
 L["Sidebar.AddonSettings"] = "애드온 설정"
 L["Sidebar.Buffs"] = "버프"
-L["Sidebar.Appearance"] = "외형"
-L["Sidebar.Display"] = "디스플레이"
-L["Sidebar.Alerts"] = "알림"
 -- Externals (present-based display)
 L["Externals.Title"] = "외부 버프"
-L["Externals.NoneTracked"] = "먼저 버프 > 외부 버프 페이지에서 최소 하나의 버프를 추적하도록 설정하세요."
 L["Externals.Sound"] = "소리 알림"
 L["Externals.Sound.Tooltip"] =
-    "추적 중인 버프가 걸렸을 때 이 소리가 재생됩니다. 소리를 끄려면 없음을 선택하세요.|n특정 버프에 소리를 따로 설정하려면 해당 버프 항목 끝의 링크를 클릭하세요.|n보스 전투 중 변경한 사항은 전투가 끝난 후 적용됩니다."
+    "추적 중인 버프가 걸렸을 때 이 소리가 재생됩니다. 보스 전투 중 변경한 사항은 전투가 끝난 후 적용됩니다."
 L["Externals.Sound.Hint"] = "각 버프 항목에서 이 설정을 덮어쓸 수 있습니다."
 L["Externals.Sound.Link"] = "소리"
 L["Externals.Sound.Silent"] = "소리 끄기"
-L["Externals.Sound.Change"] = "클릭으로 변경"
 L["Externals.Sound.Plays"] = "이 버프에 걸리면 %s|1이;가; 재생됩니다."
 L["Externals.Sound.Silenced"] = "이 버프엔 소리를 재생하지 않습니다."
 L["Externals.Sound.SilentByDefault"] = "이 버프는 너무 자주 걸려서 공용 소리가 끄기로 설정되어 있습니다. 소리를 추가하면 이 설정이 무시됩니다."
@@ -357,17 +351,11 @@ L["Externals.Movement"] = "이동기"
 L["Externals.Aggro"] = "위협 수준 이전"
 L["Externals.Augmentation"] = "증강"
 L["Tracker.Countdown"] = "초읽기"
-L["Tracker.AppearanceNote"] =
-    "전투 중 변경한 사항은 전투 종료 후 즉시 적용됩니다. 프레임 잠금을 해제하면 버프 줄을 이동할 수 있습니다."
 L["Tracker.ShowSwipe"] = "쿨타임 회전 표시"
-L["Tracker.ShowSwipe.Desc"] =
-    "아이콘을 덮는 어두운 회전 애니메이션을 그립니다. 회전은 버프 남은 시간에 맞춰서 사라집니다."
 L["Tracker.ShowTooltips"] = "툴팁 표시"
-L["Tracker.ShowTooltips.Desc"] =
-    "아이콘에 마우스를 올리면 게임 내 버프 툴팁을 표시합니다. 아이콘은 마우스 이동에만 반응하며 클릭은 동작하지 않습니다."
+L["Tracker.ShowTooltips.Desc"] = "아이콘은 마우스 이동에만 반응하며 클릭은 동작하지 않습니다."
 L["Tracker.CasterName"] = "시전자 이름"
-L["Tracker.CasterName.Desc"] =
-    "아이콘 옆에 버프 시전자를 직업 색상을 입혀서 표시합니다."
+L["Tracker.CasterName.Desc"] = "버프 시전자를 직업 색상을 입혀서 표시합니다."
 L["Externals.Sound.Claimed"] = "%s|1이;가; 이 주문 ID의 소리를 이미 사용 중입니다."
 -- Externals: the player's own entries
 L["Tracker.Custom"] = "나만의 버프"
@@ -380,7 +368,7 @@ L["Tracker.Custom.Empty"] = "등록된 나만의 버프가 없습니다."
 L["Tracker.Custom.SpellIDs"] = "주문 ID"
 L["Tracker.Custom.RemoveID"] = "이 주문 ID 제거"
 L["Tracker.Custom.Hint"] =
-    "어빌리티 ID가 아닌 버프 툴팁의 오라 ID를 사용하세요. 콤마로 구분해서 여러 ID를 입력하면 하나의 아이콘으로 묶입니다."
+    "어빌리티 ID가 아닌 오라 ID를 사용하세요. 콤마로 구분해서 여러 ID를 입력하면 하나의 아이콘으로 묶입니다."
 L["Tracker.Custom.Unknown"] = "알 수 없는 ID %d"
 L["Tracker.Custom.AlreadyIn"] = "이미 %s에 있음"
 L["Tracker.Custom.RowTooltip"] = "주문 ID: %s"
@@ -394,11 +382,10 @@ L["Tracker.Custom.GrabMore"] = "및 %d개 더 있음"
 
 -- Page titles
 L["Page.General"] = "일반"
-L["Page.Defaults"] = "기본값"
+L["Page.Addon"] = "애드온"
 L["Page.Visibility"] = "표시 설정"
-L["Page.ChatRequests"] = "채팅 요청"
-L["Page.Layout"] = "레이아웃"
 L["Page.Categories"] = "카테고리"
+L["ChatRequests.DialogTitle"] = "채팅 요청"
 L["Page.Profiles"] = "프로필"
 L["Page.Reminders"] = "리마인더"
 L["Page.CustomAnchors"] = "사용자 지정 앵커"
@@ -408,7 +395,6 @@ L["Section.Tracking"] = "추적"
 L["Section.TrackingOverrides"] = "추적 무시"
 L["Section.TrackingOverrides.Desc"] =
     "지정된 상황일 때 추적 모드의 범위를 좁힙니다. 위의 모드를 사용하려면 상황 설정을 기본값으로 두세요. 여러가지 상황(렙업 중 전투중 같은)을 한번에 적용할 경우 가장 제한이 심한 사항이 우선합니다."
-L["DisabledReason.PvPDisabled"] = "이 카테고리는 PvP에서 완전히 숨겨집니다. (표시 설정 페이지 참고)"
 
 -- ============================================================================
 -- OPTIONS: SOUND ALERTS
@@ -419,10 +405,7 @@ L["Options.Preview"] = "미리보기"
 -- ============================================================================
 -- OPTIONS: GLOBAL DEFAULTS
 -- ============================================================================
-L["Options.GlobalDefaults.Note"] = "(사용자 지정 외형으로 덮어쓰지 않는 한 모든 카테고리에 적용됨)"
 L["Options.Default"] = "기본값"
-L["Options.Text"] = "텍스트"
-L["Options.AppliesEverywhere"] = "모든 카테고리에 적용합니다. 어느 하나의 카테고리만 설정을 바꿀 수 없습니다."
 L["Options.Font"] = "글꼴"
 L["Options.TextOutline"] = "외곽선"
 L["Options.TextOutline.None"] = "없음"
@@ -434,40 +417,28 @@ L["Options.TextOutline.ThickMono"] = "두꺼움 + 모노크롬"
 L["Options.SlugOutline"] = "부드러운 외곽선"
 L["Options.SlugOutline.Desc"] =
     "클라이언트의 Slug 텍스트 렌더러를 사용해 외곽선을 그립니다. 가장자리는 더 부드럽게 그려지지만 외곽선은 약간 더 두껍게 보일 수 있습니다."
-L["Options.SlugOutline.Disabled"] = '"외곽선"과 "두꺼운 외곽선" 스타일에만 적용됩니다.'
 
 -- ============================================================================
 -- OPTIONS: GLOW SETTINGS
 -- ============================================================================
-L["Options.GlowReminderIcons.Title"] = "알림 아이콘 반짝임"
 L["Options.GlowReminderIcons.CpuWarning"] =
     "화면의 각 아이콘에 매 프레임 반짝임 효과를 주며 CPU를 보다 많이 사용합니다. 아이콘이 오래 떠있을 경우(전투 도중 버프를 걸지 않았을 때 처럼) 자원 소비도 그만큼 지속됩니다. 이러한 이유로 기본값은 비활성화입니다."
-L["Options.GlowKind.Expiring"] = "만료 임박"
-L["Options.GlowKind.Missing"] = "누락"
 L["Options.ExpiringGlow"] = "만료 임박 반짝임"
-L["Options.ExpiringGlow.Desc"] = "곧 사라질 버프 아이콘에 반짝임 효과를 줍니다."
 L["Options.MissingGlow"] = "버프 누락 반짝임"
-L["Options.MissingGlow.Desc"] = "버프가 없을 때 아이콘에 반짝임 효과를 줍니다."
-L["Options.GlowSettings.Expiring"] = "반짝임 설정 - 만료 임박"
-L["Options.GlowSettings.Missing"] = "반짝임 설정 - 누락"
-L["Options.Glow.Enabled"] = "활성화"
 L["Options.GlowMissingPets"] = "소환수 없음 반짝임"
 L["Options.Expiration"] = "만료 임박"
 L["Options.Glow"] = "반짝임"
 L["Options.UseCustomColor"] = "사용자 지정 색상 사용"
-L["Options.UseCustomColor.Desc"] =
-    "활성화하면 발동 반짝임의 채도가 내려가고 색상이 변경됩니다.\n기본 발동 반짝임보다 덜 선명하게 보일 수 있습니다."
+L["Options.UseCustomColor.Desc"] = "발동 반짝임의 색상이 변경됩니다. 기본 발동 반짝임보다 덜 선명하게 보일 수 있습니다."
 L["Options.ExpirationReminder"] = "만료 임박 알림"
 L["Options.ExpirationWarning"] = "이보다 낮으면 경고"
-L["Options.Override.Expiration.Desc"] =
-    "이 카테고리의 경고 시간을 설정합니다. 꺼놓았을 땐 기본값 페이지에 적용된 시간을 사용합니다."
 L["Options.PreKeyThreshold"] = "쐐기 전 기준값"
 L["Options.PreKeyThreshold.Desc"] =
     "신화 던전(M0)에서 쐐기돌을 넣기 전에는 더 긴 만료 임박 기준값을 사용합니다.\n쐐기를 시작하기 전 버프 작업할 때 도움이 됩니다."
 
 -- Glow params
-L["Options.Glow.Type"] = "유형:"
-L["Options.Glow.Size"] = "크기:"
+L["Options.Glow.Size"] = "크기"
+L["Options.GlowColor"] = "색상"
 L["Options.Glow.Duration"] = "지속시간"
 L["Options.Glow.Frequency"] = "빈도"
 L["Options.Glow.Length"] = "길이"
@@ -483,7 +454,6 @@ L["Options.Glow.YOffset"] = "Y 조정"
 -- OPTIONS: CONTENT VISIBILITY
 -- ============================================================================
 L["Options.HidePvPMatchStart"] = "PvP 경기 시작 시 숨기기"
-L["Options.HidePvPMatchStart.Title"] = "PvP 경기 시작 시 숨기기"
 L["Options.HidePvPMatchStart.Desc"] = "PvP 경기가 시작되면 (준비 단계 종료 후) 이 카테고리를 숨깁니다."
 L["Options.ReadyCheckOnly"] = "전투 준비 시에만 표시"
 L["Options.ReadyCheckOnly.Desc"] = "전투 준비 후 15초 동안만 이 카테고리의 버프를 표시합니다."
@@ -493,24 +463,16 @@ L["Options.Visibility"] = "표시 설정"
 -- OPTIONS: HEALTHSTONE
 -- ============================================================================
 L["Options.Healthstone.LowStock"] = "부족 시 경고"
-L["Options.Healthstone.LowStock.Desc"] =
-    "생명석이 있지만 부족할 때 경고를 표시합니다. 생명석이 없는 경우(0개)는 이 설정과 관계없이 항상 추적됩니다."
+L["Options.Healthstone.LowStock.Desc"] = "생명석이 없는 경우(0개)는 항상 추적됩니다."
 L["Options.Healthstone.Threshold"] = "경고 기준 수량"
-L["Options.Healthstone.Threshold.Desc"] =
-    "생명석이 이 수량 이하일 때 부족 경고를 표시합니다.\n\n|cffffcc001:|r 정확히 1개일 때 경고.\n|cffffcc002:|r 1개나 2개일 때 경고합니다."
+L["Options.Healthstone.Threshold.Desc"] = "생명석이 이 수량 이하일 때 경고를 표시합니다."
 L["Options.Repair.Threshold"] = "경고 내구도 기준"
-L["Options.Repair.Threshold.Desc"] =
-    "착용한 아이템 중에 내구도가 이 백분율보다 내려간 것이 있으면 수리 리마인더를 표시합니다."
 L["Options.RepairHideInCombat"] = "전투 중 숨김"
-L["Options.RepairHideInCombat.Desc"] =
-    "전투 중에는 수리 리마인더를 숨깁니다. 전투 중에는 상인에게 갈 수 없기 때문에 비전투 때만 작동되도록 하는 것입니다."
 
 -- ============================================================================
 -- OPTIONS: SOULSTONE
 -- ============================================================================
 L["Options.Soulstone.HideCooldown"] = "쿨타임일 때 숨기기 (흑마법사)"
-L["Options.Soulstone.HideCooldown.Desc"] =
-    "활성화하면 주문이 쿨타임일 때 흑마법사에게 영혼석 알림을 표시하지 않습니다. 흑마법사에게만 적용됩니다."
 L["Options.Soulstone.PinnedTarget"] = "고정 대상:"
 L["Tooltip.PinNotInGroup"] = "(그룹에 없음)"
 
@@ -518,19 +480,12 @@ L["Tooltip.PinNotInGroup"] = "(그룹에 없음)"
 -- OPTIONS: FREE CONSUMABLES
 -- ============================================================================
 L["Options.FreeConsumables"] = "무료 소모품"
-L["Options.FreeConsumables.Note"] = "(생명석, 영구 증강 룬)"
-L["Options.FreeConsumables.Override"] = "콘텐츠 필터 적용"
-L["Options.FreeConsumables.Follows"] = "위의 필터를 거친 표시 설정을 따릅니다."
-L["Options.FreeConsumables.Override.Desc"] =
-    "체크 시, 무료 소모품은 아래의 콘텐츠 유형 설정을 사용합니다.\n\n체크 해제 시, 다른 소모품과 동일한 콘텐츠 필터를 따릅니다."
+L["Options.FreeConsumables.Items"] = "생명석, 영구 증강 룬."
 
 -- ============================================================================
 -- OPTIONS: ICONS
 -- ============================================================================
 L["Options.Icons"] = "아이콘"
-L["Options.ShowTextToggle"] = "표시"
-L["Options.MainText.Desc"] =
-    "아이콘에 주 텍스트를 표시합니다: 17/20과 같은 버프 수나 소환수 없음 같은 라벨입니다. 기본값 페이지가 위치를 설정합니다. 만료 임박 초읽기는 항상 표시됩니다."
 L["Options.ShowMissingCountOnly"] = "누락 개수만 표시"
 L["Options.ShowMissingCountOnly.Desc"] =
     '전체 숫자(예: "19/20") 대신 누락된 버프 수(예: "1")만 표시합니다.'
@@ -538,52 +493,20 @@ L["Options.ShowMissingCountOnly.Desc"] =
 -- ============================================================================
 -- OPTIONS: TEXT POSITIONS
 -- ============================================================================
-L["Options.TextPositions.Zone"] = "위치"
 L["Options.TextPositions.Offset"] = "위치 조정"
-L["Options.TextPositions.OffsetX.Short"] = "X"
-L["Options.TextPositions.OffsetY.Short"] = "Y"
 L["Options.TextPositions.Size"] = "크기"
-L["Options.TextPositions.MainText"] = "주 텍스트"
-L["Options.TextPositions.MainText.Note"] =
-    "아이콘의 큰 텍스트 위치 - 17/20 같은 그룹 카운트, 초읽기, 영약 없음 같은 라벨이 해당됩니다."
 L["Options.TextPositions.StackCount"] = "중첩 수"
-L["Options.TextPositions.StatLabel"] = "능력치 라벨"
-L["Options.TextPositions.Badge"] = "표시 (든 / 덧)"
-L["Options.TextSizes.Note"] =
-    "자동으로 텍스트를 기본 크기로 유지합니다. 텍스트 크기는 아이콘 크기 비율값으로 설정합니다."
-L["Options.TextPositions.Vertical.Above"] = "위쪽"
-L["Options.TextPositions.Vertical.InsideTop"] = "상단"
-L["Options.TextPositions.Vertical.InsideMiddle"] = "중앙"
-L["Options.TextPositions.Vertical.InsideBottom"] = "하단"
-L["Options.TextPositions.Vertical.Below"] = "아래쪽"
-L["Options.TextPositions.Align.Left"] = "왼쪽"
-L["Options.TextPositions.Align.Center"] = "중앙"
-L["Options.TextPositions.Align.Right"] = "오른쪽"
 
 -- ============================================================================
 -- OPTIONS: CLICK TO CAST
 -- ============================================================================
 L["Options.Interaction"] = "상호 작용"
 L["Options.TextOverlays"] = "텍스트 & 오버레이"
-L["Options.BuffReminderText"] = '"버프!" 텍스트'
 L["Options.ItemFilters"] = "아이템"
-L["Options.Direction.Default"] = "기본값"
-L["Options.Direction.Desc"] =
-    "이 프레임의 아이콘이 확장할 방향입니다. 기본값 페이지에 설정된 방향을 기본적으로 따릅니다."
 L["Options.ClickToCast"] = "클릭으로 시전"
-L["Options.ClickToCast.DescFull"] =
-    "버프 아이콘을 클릭해 해당 주문을 시전할 수 있습니다.(비전투 시에만) 내 캐릭터가 시전 가능한 주문에만 작동합니다."
+L["Options.ClickToCast.DescFull"] = "버프 아이콘을 클릭해 해당 주문을 시전할 수 있습니다.(비전투 시에만)"
 L["Options.HoverHighlight"] = "마우스오버 강조"
-L["Options.HoverHighlight.Desc"] = "클릭 가능한 버프 아이콘에 마우스를 올리면 희미한 강조 효과가 표시됩니다."
 L["Options.RequestBuffInChat"] = "없는 버프를 채팅으로 요청"
-L["Options.RequestBuffInChat.Desc"] =
-    "내 직업이 걸 수 없는 누락된 버프를 클릭하면 채팅으로 요청합니다. 채널(인스턴스/공격대/파티/일반)을 자동으로 감지합니다. 버프당 30초의 쿨타임이 있습니다."
-L["Options.ChatRequest.Cooldown"] = "채팅 요청 쿨타임"
-L["Options.ChatRequest.Cooldown.Desc"] =
-    "의도치 않은 채팅 도배를 방지하기 위해 5초간 대기합니다.\n채팅 요청이 가끔 나오지 않을 경우 이 옵션을 끄세요."
-L["Options.ChatRequest.Cooldown.Hint"] = "채팅 요청이 나오지 않고 있나요? 이 옵션을 끄세요."
-L["Options.ChatRequest.ResetAll"] = "모두 초기화"
-L["ChatRequests.PerBuffMessages"] = "버프별 메시지"
 -- Chat request messages
 -- EU/US translators: leave untranslated so chat messages stay in English.
 -- Asian translators: translate these so chat messages match your locale.
@@ -603,35 +526,21 @@ L["ChatRequest.mageFood"] = "법사 물빵 깔아주세요"
 -- OPTIONS: PET
 -- ============================================================================
 L["Options.PetSpecIcon"] = "마우스를 올렸을 때 사냥꾼 소환수 특성 아이콘 표시"
-L["Options.PetSpecIcon.Title"] = "마우스를 올리면 소환수 특성 아이콘으로"
 L["Options.PetSpecIcon.Desc"] =
     "마우스를 올리면 소환수 아이콘이 특성 능력(교활, 야성, 끈기)으로 바뀝니다."
-L["Options.ShowItemTooltips"] = "아이템 툴팁 표시"
-L["Options.ShowItemTooltips.Desc"] = "소모품 아이콘에 마우스를 올리면 아이템 툴팁이 표시됩니다."
 L["Options.PetPassiveCombat"] = "전투 중에만 수동적 소환수 알림"
-L["Options.PetPassiveCombat.Desc"] =
-    "전투 중에만 수동적 소환수 알림을 표시합니다. 비활성화 시 항상 표시됩니다."
 L["Options.FelDomination"] = "소환 전 지옥 지배 사용"
-L["Options.FelDomination.Title"] = "지옥 지배"
-L["Options.FelDomination.Desc"] =
-    "클릭 시전으로 악마를 소환하기 전에 자동으로 지옥 지배를 시전합니다. 지옥 지배가 쿨타임일 땐 소환은 일반 방식대로 진행됩니다. 지옥 지배 특성이 필요합니다."
+L["Options.FelDomination.Desc"] = "지옥 지배가 쿨타임일 땐 소환은 일반 방식대로 진행됩니다. 지옥 지배 특성이 필요합니다."
 
 -- ============================================================================
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
 L["Options.PetDisplay"] = "소환수 표시"
 L["Options.PetDisplay.ExpandedDesc"] = "각 소환수 주문을 개별 아이콘으로 표시"
-L["Options.PetDisplay.Mode.Desc"] = "소환수 없음 알림의 표시 방식을 설정합니다."
-L["Options.PetLabels"] = "소환수 라벨"
-L["Options.PetLabels.Classes"] = "라벨 표시:"
-L["Options.PetLabels.Classes.Desc"] = "소환수 라벨은 체크된 직업의 소환수에만 표시됩니다."
-L["Options.PetLabels.Desc"] = "각 아이콘 아래에 소환수 이름과 특성을 표시합니다."
 
 -- ============================================================================
 -- OPTIONS: CONSUMABLE DISPLAY
 -- ============================================================================
-L["Options.ConsumableTextScale"] = "기본 크기"
-L["Options.ConsumableTextScale.Title"] = "기본 텍스트 크기"
 L["Options.ItemDisplay"] = "아이템 표시"
 L["Options.DisplayMode.IconOnly"] = "아이콘만 표시"
 L["Options.ItemDisplay.IconOnlyDesc"] = "수량이 가장 많은 아이템 표시"
@@ -643,22 +552,11 @@ L["Options.SubIconSide.Bottom"] = "아래"
 L["Options.SubIconSide.Top"] = "위"
 L["Options.SubIconSide.Left"] = "왼쪽"
 L["Options.SubIconSide.Right"] = "오른쪽"
-L["Options.ShowWithoutItems"] = "소지품에 없을 때도 표시"
-L["Options.ShowWithoutItems.Title"] = "가지고 있지 않은 소모품 표시"
-L["Options.ShowWithoutItems.Desc"] =
-    "활성화하면 소지품에 아이템이 없어도 소모품 알림이 표시됩니다. 비활성화하면 실제 보유한 소모품만 표시됩니다."
-L["Options.ShowWithoutItemsReadyCheckOnly"] = "전투 준비 시에만"
-L["Options.ShowWithoutItemsReadyCheckOnly.Title"] = "전투 준비 시 없는 아이템 표시"
-L["Options.ShowWithoutItemsReadyCheckOnly.Desc"] =
-    "활성화하면 가방에 없는 소모품은 전투 준비 시에만 표시됩니다. 풀링 전 보충을 위한 빠른 알림으로 유용합니다."
 L["Options.DelveFoodOnly"] = "구렁에선 구렁 음식만 표시"
-L["Options.DelveFoodOnly.Desc"] = "구렁에선 구렁 음식을 제외한 모든 소모품 알림을 숨깁니다."
 L["Options.HideLegacyConsumables"] = "구 확장팩 소모품 숨기기"
-L["Options.HideLegacyConsumables.Title"] = "구 확장팩 소모품 숨기기"
 L["Options.HideLegacyConsumables.Desc"] =
     "활성화하면 구 확장팩의 음식, 영약, 증강 룬이 액션 버튼에서 제외됩니다. 시간여행, 구 레이드 파밍, 부캐 육성에 예전 소모품을 쓰고 있다면 비활성화하세요."
 L["Options.PreferReusableRunes"] = "무한 증강 룬 우선"
-L["Options.PreferReusableRunes.Title"] = "무한 증강 룬 우선"
 L["Options.PreferReusableRunes.Desc"] =
     "무한 증강 룬이 있을 경우 그것만 표시합니다. 없을 경우엔 다른 룬을 표시합니다."
 
@@ -685,8 +583,6 @@ L["Options.PoisonReset"] = "기본값으로 초기화"
 -- OPTIONS: BUFF SETTINGS GEAR ICONS
 -- ============================================================================
 L["Options.BronzeHideInCombat"] = "전투 중 숨기기"
-L["Options.BronzeHideInCombat.Desc"] =
-    "전투 중에 청동용군단의 축복 알림을 숨깁니다. 이 버프는 덜 중요하기 때문에 전투 중에 다시 걸고 싶지 않을 수 있습니다."
 L["Options.DruidIgnoreTravelForm"] = "날쌘 동물 변신일땐 무시"
 L["Options.DruidIgnoreTravelForm.Desc"] =
     "날쌘 동물 변신(지상, 수중, 비행, 탈것 변신)이나 탈것 탑승중엔 잘못된 변신 알림을 숨겨서 날쌘 동물 변신을 의도했을 때 알림이 귀찮게 하지 않습니다."
@@ -698,8 +594,6 @@ L["Options.DelveFoodTimer.Desc"] =
 -- OPTIONS: LAYOUT
 -- ============================================================================
 L["Options.Layout"] = "레이아웃"
-L["Options.SplitFrame"] = "개별 프레임으로 분리"
-L["Options.SplitFrame.Desc"] = "이 카테고리의 버프를 독립적으로 이동 가능한 별도의 프레임에 표시합니다."
 
 L["Options.DisplayOrder"] = "쌓이는 순서"
 
@@ -712,15 +606,12 @@ L["Layout.FrameNotFound"] =
 
 -- Buff panel
 L["BuffPanel.SettingsLink"] = "설정"
-L["BuffRow.SettingsLink.Tooltip"] = "이 버프에 대한 소리 알림, 표시 모드 및 분리 옵션입니다."
 L["BuffRow.Extras"] = "추가 설정"
 L["BuffRow.Option.Poisons"] = "독"
 L["BuffRow.Option.Runeforge"] = "룬벼리기"
 -- Row state glyphs
 L["BuffRow.Glyph.Sound"] = "소리 알림"
 L["BuffRow.Glyph.Detached"] = "분리된 아이콘"
-L["BuffRow.Glyph.Detached.Desc"] =
-    "이 아이콘은 화면에 자유롭게 배치됩니다. 버프 설정 또는 레이아웃 페이지에서 관리하세요."
 -- %s is the option name
 L["BuffPanel.EditOption"] = "%s 수정"
 L["BuffPanel.Show"] = "표시"
@@ -729,8 +620,7 @@ L["BuffPanel.MageFoodContent.All"] = "모든 인스턴스"
 L["BuffPanel.MageFoodContent.Dungeon"] = "던전만"
 L["BuffPanel.MageFoodContent.Raid"] = "공격대만"
 L["BuffPanel.WarlockDemon.Warn"] = "다른 악마가 나왔을 때 경고"
-L["BuffPanel.WarlockDemon.Warn.Desc"] = "뽑은 악마가 이 콘텐트에 허용되지 않았다면 잘못된 악마 리마인더를 표시합니다."
-L["BuffPanel.WarlockDemon.Hint"] = "악마를 클릭하면 허용 처리됩니다. 허용은 여러개를 할 수 있습니다. 줄을 비우면 모든 악마가 허용됩니다."
+L["BuffPanel.WarlockDemon.Hint"] = "줄을 비우면 모든 악마가 허용됩니다."
 L["BuffPanel.WarlockDemon.World"] = "야외"
 L["BuffPanel.WarlockDemon.Dungeon"] = "던전"
 L["BuffPanel.WarlockDemon.Dungeon.Desc"] = "시나리오와 구렁도 해당됩니다."
@@ -740,15 +630,7 @@ L["BuffPanel.WarlockDemon.Felguard"] = "악마 전문화만 특성을 찍었을 
 L["BuffPanel.Sound"] = "소리"
 L["BuffPanel.Sound.None"] = "없음"
 L["BuffPanel.Detached"] = "자체 프레임 (분리됨)"
-L["BuffPanel.Detached.Desc"] =
-    "이 버프를 카테고리에서 분리해서 독립적으로 배치 가능한 자체 프레임으로 만듭니다.\n레이아웃 페이지 또는 프레임 잠금을 해제해서 배치하세요."
-L["BuffPanel.CasterAlways"] = "흑마법사일땐 항상 표시"
-L["BuffPanel.CasterAlways.Desc"] =
-    "흑마법사(제공자)는 항상 리마인더를 볼 수 있으며, 다른 사람은 전투 준비 검사때만 볼 수 있습니다."
 L["DisabledReason.NotDetached"] = "이 버프는 분리되지 않았습니다 - 카테고리 프레임 안에 있습니다."
-L["DisabledReason.CasterAlways"] = '전투 준비 검사 모드에서만 적용됩니다. 먼저 "표시"를 전투 준비 검사로 전환하세요.'
-L["Options.DisplayOrder.Note"] =
-    "조합된 프레임 내에서 카테고리들이 위에서 아래로 쌓이는 순서를 설정합니다. 분리한 카테고리는 별도의 프레임에 있으므로 여기엔 나오지 않습니다."
 
 -- Detached Icons
 L["DetachedIcons.Reattach"] = "카테고리로 돌아가기"
@@ -761,13 +643,6 @@ L["Options.Appearance"] = "외형"
 L["Options.Override"] = "개별 설정"
 L["Options.Override.Inherited"] = "기본값 상속받음"
 L["Options.Override.Overriding"] = "기본값 무시"
-L["Options.Override.Appearance.Desc"] =
-    "이 카테고리에 대한 전역 외형 기본값을 다시 설정합니다.\n비활성화 시 아래의 설정들은 기본값 페이지에서 상속된 값을 표시합니다."
-L["Options.Override.Glow.Desc"] =
-    "이 카테고리에 대한 전역 반짝임 설정을 다시 설정합니다.\n비활성화 시, 아래 설정들은 기본값 페이지에서 상속된 값을 표시합니다."
-L["Options.Override.Tracker.Desc"] =
-    "이 아이콘들에 대한 전역 외형 기본값을 다시 설정합니다.\n비활성화 시, 아래 아이콘 설정값은 기본값 페이지의 상속값으로 표시됩니다. 방향, 텍스트와 툴팁 설정은 항상 별개입니다."
-L["Options.Override.OpenDefaults"] = "열기"
 L["Options.Customize"] = "사용자 지정"
 L["Options.ResetPosition"] = "위치 초기화"
 L["Options.MasqueNote"] = "확대 및 테두리 설정은 Masque에서 관리합니다."
@@ -784,31 +659,20 @@ L["Options.Language.Desc"] = "애드온 텍스트 언어입니다. 자동은 게
 -- Hide when section
 L["Options.HideWhen"] = "숨김 조건:"
 L["Options.HideWhen.Alone"] = "1인"
-L["Options.HideWhen.Alone.Title"] = "혼자일 때 숨김"
-L["Options.HideWhen.Alone.Desc"] = "파티나 공격대 그룹에 없을 때 모든 버프 알림을 숨깁니다"
 L["Options.HideWhen.Resting"] = "휴식 중"
-L["Options.HideWhen.Resting.Title"] = "휴식 중 숨김"
 L["Options.HideWhen.Resting.Desc"] = "여관이나 대도시에 있을 때 버프 알림을 숨깁니다."
 L["Options.HideWhen.Combat"] = "전투 중"
 L["Options.HideWhen.Expiring"] = "전투 중에는 만료 임박 버프만"
-L["Options.HideWhen.Expiring.Title"] = "전투 중 만료 임박 버프 숨기기"
 L["Options.HideWhen.Expiring.Desc"] =
     "전투 중에는 곧 만료될 버프를 숨기고 완전히 사라진 버프만 표시합니다."
 L["Options.HideWhen.Vehicle"] = "차량 이용 중"
-L["Options.HideWhen.Vehicle.Title"] = "차량 이용 중에 숨기기"
 L["Options.HideWhen.Vehicle.Desc"] =
     "퀘스트 차량을 이용 중일 때 모든 버프 알림을 숨깁니다. 비활성화 시에도 공격대 및 특수 버프는 표시됩니다."
 L["Options.HideWhen.Mounted"] = "탈것 탔을 때"
-L["Options.HideWhen.Mounted.Title"] = "탈것 타는 중에 숨기기"
-L["Options.HideWhen.Mounted.Desc"] =
-    "탈것을 탔을 때 모든 버프 알림을 숨깁니다. 카테고리별 소환수 탈것 숨기기 설정보다 우선 적용됩니다."
 L["Options.HideWhen.Legacy"] = "구 인스턴스"
-L["Options.HideWhen.Legacy.Title"] = "구 인스턴스에서 숨기기"
 L["Options.HideWhen.Legacy.Desc"] =
     "구 인스턴스(유산 전리품이 활성화된 곳)에서 모든 버프 알림을 숨깁니다."
 L["Options.HideWhen.Leveling"] = "레벨링"
-L["Options.HideWhen.Leveling.Title"] = "레벨링 중에 숨기기"
-L["Options.HideWhen.Leveling.Desc"] = "만렙이 안됐을 때 모든 버프 알림을 숨깁니다."
 
 -- ============================================================================
 -- OPTIONS: BUFF TRACKING MODE
@@ -827,7 +691,6 @@ L["Options.BuffTracking.SelfOnly.Desc"] =
 L["Options.BuffTracking.Smart"] = "스마트"
 L["Options.BuffTracking.Smart.Desc"] =
     "내 직업이 걸 수 있는 버프가 그룹에 몇이나 걸려있는지 추적합니다. 다른 직업 버프는 나한테 있는지만 확인합니다."
-L["Options.BuffTracking.Mode"] = "버프 추적 모드"
 L["Options.BuffTracking.Mode.Desc"] =
     "표시할 공격대 및 특수 버프를 설정하고 그룹 전체 또는 자신만 추적할지 설정합니다."
 L["Options.BuffTracking.Override.Default"] = "기본값 (위의 모드 사용)"
@@ -838,8 +701,6 @@ L["Options.BuffTracking.Override.Combat"] = "전투 중"
 L["Options.BuffTracking.Override.Combat.Desc"] =
     "전투 중에 사용하는 추적 모드입니다. 예를 들면 '내 버프만'으로 범위를 좁히면 전투 중이 아닐땐 다른 직업의 버프 리마인더가 표시되지만 전투가 시작되면 사라집니다."
 L["Options.BuffTracking.Override.Leveling"] = "레벨링"
-L["Options.BuffTracking.Override.Leveling.Desc"] =
-    "만렙이 아닐 때 사용하는 추적 모드입니다. 만렙이 되면 위에 선택한 모드가 사용됩니다."
 
 -- ============================================================================
 -- OPTIONS: PROFILES TAB
@@ -852,7 +713,6 @@ L["Options.Profile"] = "프로필"
 L["Options.CopyFrom"] = "다음에서 복사"
 L["Options.Delete"] = "삭제"
 L["Options.PerSpecProfiles"] = "전문화별 프로필"
-L["Options.PerSpecProfiles.Desc"] = "전문화 변경 시 자동으로 프로필을 전환합니다."
 L["Options.PerSpecProfiles.Enable"] = "전문화별 프로필 활성화"
 
 -- ============================================================================
@@ -861,7 +721,6 @@ L["Options.PerSpecProfiles.Enable"] = "전문화별 프로필 활성화"
 L["Options.ExportSettings"] = "설정 내보내기"
 L["Options.ExportSettings.Desc"] = "아래 문자열을 복사해서 설정을 공유하세요."
 L["Options.ImportSettings"] = "설정 가져오기"
-L["Options.ImportSettings.DescPlain"] = "아래에 설정 문자열을 붙여넣으세요."
 L["Options.ImportSettings.Overwrite"] = "활성 프로필을 덮어씁니다."
 L["Options.Export"] = "내보내기"
 L["Options.Import"] = "가져오기"
@@ -892,7 +751,6 @@ L["Dialog.Close"] = "닫기"
 -- ============================================================================
 L["Options.LockUnlock"] = "잠금 / 해제"
 L["Options.LockUnlock.Desc"] = "잠금을 해제하면 버프 프레임 위치를 조정할 수 있는 앵커 핸들이 표시됩니다."
-L["Options.TestAppearance"] = "아이콘 외형 테스트"
 L["Options.TestAppearance.Desc"] =
     "가짜 값으로 선택한 버프를 표시해서 외형을 미리 볼 수 있습니다."
 L["Options.Test"] = "테스트"
@@ -908,7 +766,7 @@ L["CustomBuff.Edit"] = "사용자 지정 버프 편집"
 L["CustomBuff.EditShort"] = "편집"
 L["CustomBuff.Add"] = "사용자 지정 버프 추가"
 L["CustomBuff.AddButton"] = "+ 사용자 지정 버프 추가"
-L["CustomBuff.Empty"] = "사용자 지정 버프가 없습니다. 아래에서 하나 추가하세요."
+L["CustomBuff.Empty"] = "사용자 지정 버프가 없습니다."
 L["CustomBuff.RestrictedNote"] =
     "전투 중, 보스전과 신화+에선 표시되지 않습니다 - WoW가 이 때 오라를 읽지 못하게 막습니다. 액션 바 반짝임 감지는 전투 중에도 작동합니다."
 L["CustomBuff.SpellIDs"] = "주문 ID:"
@@ -928,7 +786,7 @@ L["CustomBuff.Section.OnClick"] = "클릭 동작"
 
 -- Custom buff dialog header
 L["CustomBuff.NamePlaceholder"] = "이 알림 이름 설정"
-L["CustomBuff.NoSpellYet"] = "주문 없음 - 아래에서 ID 추가"
+L["CustomBuff.NoSpellYet"] = "주문 없음"
 
 -- Custom buff mode toggles
 L["CustomBuff.WhenActive"] = "있을 때"
@@ -956,7 +814,6 @@ L["Class.Warrior"] = "전사"
 -- Custom buff fields
 L["CustomBuff.Spec"] = "전문화:"
 L["CustomBuff.Class"] = "직업:"
-L["CustomBuff.RequireItem.Hint"] = "아이템 ID - 없으면 숨김"
 L["CustomBuff.ItemCooldown"] = "쿨타임:"
 L["CustomBuff.ItemCooldown.Any"] = "모두"
 L["CustomBuff.ItemCooldown.OffCooldown"] = "쿨타임 아님"
@@ -967,9 +824,7 @@ L["CustomBuff.BarGlow.WhenGlowing"] = "반짝일 때 감지"
 L["CustomBuff.BarGlow.WhenNotGlowing"] = "반짝이지 않을 때 감지"
 L["CustomBuff.BarGlow.Disabled"] = "비활성화"
 L["CustomBuff.BarGlow"] = "액션 바 반짝임:"
-L["CustomBuff.BarGlow.Title"] = "액션 바 반짝임을 대신 사용"
-L["CustomBuff.BarGlow.Desc"] =
-    "버프 API가 제한되는 신화+/PvP/전투 중에는 대신 액션 바 주문 반짝임을 사용해서 감지합니다. 버프 유무만 추적하고 싶다면 비활성화하세요."
+L["CustomBuff.BarGlow.Desc"] = "버프 API가 제한되는 신화+/PvP/전투 중에는 대신 액션 바 주문 반짝임을 사용해서 감지합니다."
 
 -- Ready check / level
 L["CustomBuff.ReadyCheckOnly"] = "전투 준비 시에만"
@@ -979,18 +834,14 @@ L["CustomBuff.Level.Max"] = "만렙만"
 L["CustomBuff.Level.BelowMax"] = "만렙이 아닐 때"
 
 -- Click action
-L["CustomBuff.Action.None"] = "없음"
 L["CustomBuff.Action.Spell"] = "주문"
 L["CustomBuff.Action.Item"] = "아이템"
 L["CustomBuff.Action.Macro"] = "매크로"
 L["CustomBuff.Action.OnClick"] = "클릭 시:"
-L["CustomBuff.Action.Title"] = "클릭 동작"
-L["CustomBuff.Action.Desc"] =
-    "이 버프 아이콘을 클릭했을 때의 동작을 설정합니다. 주문은 주문 시전, 아이템은 아이템 사용, 매크로는 매크로를 실행합니다."
 L["CustomBuff.Action.MacroHint"] = "예: /사용 item:12345\n/사용 13"
 L["CustomBuff.Action.SpellID"] = "주문 ID"
 L["CustomBuff.Action.MacroText"] = "매크로"
-L["CustomBuff.Action.SpellHint"] = "추적한 주문과 다를 수 있습니다. 추적한 것이 버프고 시전은 어빌리티로 하는 경우입니다."
+L["CustomBuff.Action.SpellHint"] = "추적한 주문과 다를 수 있습니다."
 
 -- Save/Cancel/Delete
 L["CustomBuff.Save"] = "저장"
@@ -1004,7 +855,6 @@ L["CustomBuff.Share.Import"] = "가져오기"
 L["CustomBuff.Share.ImportTitle"] = "사용자 지정 버프 가져오기"
 L["CustomBuff.Share.ImportDesc"] = "아래에 사용자 지정 버프 문자열을 붙여넣으세요. 가져온 것들은 새 항목으로 추가됩니다."
 L["CustomBuff.Share.Invalid"] = "사용자 지정 버프 문자열이 아닙니다."
-L["CustomBuff.Share.ImportDisabled"] = "먼저 사용자 지정 버프 문자열을 붙여넣으세요."
 L["CustomBuff.Share.MacroWarning"] = "이 버프를 클릭하면 위 매크로가 실행됩니다. 신뢰할 수 있는 출처의 설정만 가져오세요."
 L["CustomBuff.Share.Spells"] = "주문:"
 L["CustomBuff.Share.Runs"] = "클릭 실행:"
@@ -1018,23 +868,18 @@ L["CustomBuff.Error"] = "오류:"
 -- OPTIONS: DISCORD
 -- ============================================================================
 L["Options.JoinDiscord"] = "Discord 들어가기"
-L["Options.JoinDiscord.Title"] = "클릭하면 초대 링크 표시"
 L["Options.JoinDiscord.Desc"] = "피드백, 기능 요청, 버그 신고를 하려면?\nDiscord로 오세요!"
 
 -- ============================================================================
 -- OPTIONS: KO-FI
 -- ============================================================================
 L["Options.SupportKofi"] = "Ko-fi에서 후원하기"
-L["Options.SupportKofi.Title"] = "링크를 클릭"
-L["Options.SupportKofi.Desc"] = "BuffReminders를 잘 쓰고 계시나요?\nKo-fi에서 개발 작업을 후원해 주세요!"
 
 -- ============================================================================
 -- OPTIONS: CUSTOM ANCHOR FRAMES
 -- ============================================================================
 L["Options.CustomAnchorFrames.Desc"] =
     "앵커 드롭다운에 전역 프레임 이름을 추가합니다. (예: MyAddon_PlayerFrame)\n게임 내에 존재하지 않는 프레임은 자동으로 건너뜁니다."
-L["Options.CustomAnchorFrames.PickNote"] =
-    "선택 버튼을 누르면 이 목록에 프레임을 추가합니다."
 L["Options.Add"] = "추가"
 L["Options.New"] = "새로 제작"
 L["Options.ResetToDefaults"] = "기본값으로 초기화"
@@ -1043,9 +888,6 @@ L["Options.ResetToDefaults"] = "기본값으로 초기화"
 -- OPTIONS: MISC
 -- ============================================================================
 L["Options.Off"] = "끄기"
-L["Options.Auto"] = "자동"
-L["Options.Always"] = "항상"
-L["Options.ReadyCheck"] = "전투 준비"
 L["Options.Min"] = "분"
 
 -- ============================================================================
@@ -1087,16 +929,13 @@ L["Appearance.Zoom"] = "확대"
 L["Appearance.Border"] = "테두리"
 L["Appearance.Spacing"] = "간격"
 L["Appearance.Alpha"] = "불투명도"
-L["Appearance.Text"] = "텍스트 크기"
 
 -- Slider tooltip
 L["Component.AdjustValue"] = "값 조정"
-L["Component.AdjustValue.Desc"] = "클릭해서 입력하거나 마우스 휠을 사용하세요."
 L["Component.AdjustValue.ClickHint"] = "숫자를 클릭하면 직접 값을 입력할 수 있습니다."
 
 -- Disabled-control explanations
 L["Component.DisabledReason.Title"] = "왜 비활성화가 됐나요?"
-L["DisabledReason.OverrideSection"] = '먼저 이 섹션 상단의 "개별 설정"을 켜세요.'
 L["DisabledReason.CombatOverride"] =
     '위에서 "전투 중" 숨김이 활성화되어 있어, 전투 중에는 아무것도 표시되지 않으므로 개별 설정 효과가 없습니다.\n체크를 해제해야 전투 추적에 개별 설정을 사용합니다.'
 L["DisabledReason.LevelingOverride"] =
@@ -1105,9 +944,6 @@ L["DisabledReason.ExpiringInCombat"] =
     '"전투 중" 숨김이 활성화되있어서 전투 중에는 이미 모든 것이 숨겨집니다.'
 L["DisabledReason.HealthstoneThreshold"] = '먼저 "수량 부족 시 경고"를 활성화하세요.'
 L["DisabledReason.ClickToCast"] = '먼저 "클릭으로 시전"을 켜세요.'
-L["DisabledReason.ShowWithoutItems"] = '먼저 "소지품에 없을 때도 표시"를 켜세요.'
-L["DisabledReason.PetLabelsOff"] = '먼저 "소환수 라벨" 위치를 선택하세요.'
-L["DisabledReason.OverrideRow"] = '먼저 이 줄에서 "개별 설정"에 체크하세요.'
 
 -- Direction labels
 L["Direction.Left"] = "왼쪽"

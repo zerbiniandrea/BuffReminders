@@ -80,6 +80,7 @@ read_globals = {
     "GetTrackingTexture",
     "GetPetActionInfo",
     "GetCursorPosition",
+    "debugstack",
     "GetPhysicalScreenSize",
     "GetScreenWidth",
     "GetScreenHeight",
@@ -170,6 +171,7 @@ read_globals = {
     "tinsert",
     "wipe",
     "CopyTable",
+    "tCompare",
 
     -- WoW Enums
     "Enum",

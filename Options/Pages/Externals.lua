@@ -15,6 +15,7 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local BuffPanel = BR.Options.Dialogs.BuffPanel
+local Drawer = BR.Options.Dialogs.Drawer
 
 local COL_PADDING = BR.Options.Constants.COL_PADDING
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
@@ -304,7 +305,7 @@ local function CreateSoundControls(row, GetEntry, withLink)
         return BR.Sounds.Label(BR.GetExternalEntrySound(entry))
     end
 
-    ---Why this row sounds the way it does, and what to do about it.
+    ---Why this row sounds the way it does.
     local function Describe()
         local entry = GetEntry()
         if not entry then
@@ -316,7 +317,7 @@ local function CreateSoundControls(row, GetEntry, withLink)
         end
         local playing = PlayingLabel()
         if playing then
-            return format(L["Externals.Sound.Plays"], playing) .. "|n" .. L["Externals.Sound.Change"]
+            return format(L["Externals.Sound.Plays"], playing)
         end
         if BR.IsExternalSoundOverridden(entry.key) then
             return L["Externals.Sound.Silenced"]
@@ -692,7 +693,7 @@ end
 ---@param anchor table Widget the card opens beside
 ---@param OnPick fun(spellID: number)
 local function OpenBuffPicker(scope, anchor, OnPick)
-    BuffPanel.OpenDrawer(L["Tracker.Custom.GrabTitle"], nil, anchor, function(layout, body, width)
+    Drawer.Open(L["Tracker.Custom.GrabTitle"], nil, anchor, function(layout, body, width)
         local buffs = CollectNewPlayerBuffs(scope)
 
         if not buffs[1] then
@@ -740,7 +741,7 @@ local function OpenBuffPicker(scope, anchor, OnPick)
             label:SetText(buff.name)
 
             row:SetScript("OnClick", function()
-                BuffPanel.HideDrawer()
+                Drawer.Hide()
                 OnPick(buff.spellID)
             end)
 
@@ -942,84 +943,80 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
         OpenEntryDrawer(scope, key, anchor, OnChanged, blank)
     end
 
-    BuffPanel.OpenDrawer(
-        BR.GetTrackerLabel(def),
-        C_Spell.GetSpellTexture(def.spellIDs[1]),
-        anchor,
-        function(layout, body, width)
-            local caption = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            caption:SetText(L["Tracker.Custom.SpellIDs"])
-            layout:AddText(caption, LINK_HEIGHT, ENTRY_ROW_GAP)
+    Drawer.Open(BR.GetTrackerLabel(def), C_Spell.GetSpellTexture(def.spellIDs[1]), anchor, function(layout, body, width)
+        local caption = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        caption:SetText(L["Tracker.Custom.SpellIDs"])
+        layout:AddText(caption, LINK_HEIGHT, ENTRY_ROW_GAP)
 
-            -- The last ID is what makes the entry an entry, so it keeps no remove
-            -- button. Delete removes the whole entry instead.
-            local removable = #def.spellIDs > 1
-            for index, spellID in ipairs(def.spellIDs) do
-                local row = CreateEntryIDRow(scope, body, width, spellID, key, removable and function()
-                    table.remove(def.spellIDs, index)
-                    BuffPanel.HideDrawer()
-                    Reopen(false)
-                end or nil)
-                layout:Add(row, EDITOR_ROW_HEIGHT, ENTRY_ROW_GAP)
-            end
+        -- The last ID is what makes the entry an entry, so it keeps no remove
+        -- button. Delete removes the whole entry instead.
+        local removable = #def.spellIDs > 1
+        for index, spellID in ipairs(def.spellIDs) do
+            local row = CreateEntryIDRow(scope, body, width, spellID, key, removable and function()
+                table.remove(def.spellIDs, index)
+                Drawer.Hide()
+                Reopen(false)
+            end or nil)
+            layout:Add(row, EDITOR_ROW_HEIGHT, ENTRY_ROW_GAP)
+        end
 
-            if withBlankRow then
-                local row = CreateEntryIDInput(body, width, function(spellID, reopen)
-                    def.spellIDs[#def.spellIDs + 1] = spellID
-                    if not reopen then
-                        -- Focus left the field without Enter. The ID is saved, and
-                        -- the card catches up the next time it opens.
-                        OnChanged()
-                        return
-                    end
-                    BuffPanel.HideDrawer()
-                    Reopen(true)
-                end)
-                layout:Add(row, EDITOR_ROW_HEIGHT, ENTRY_ROW_GAP)
-            else
-                local addBtn = CreateButton(body, L["CustomBuff.AddSpellID"], function()
-                    BuffPanel.HideDrawer()
-                    OpenEntryDrawer(scope, key, anchor, OnChanged, true)
-                end)
-                addBtn:SetSize(ENTRY_ID_WIDTH + 60, EDITOR_ROW_HEIGHT)
-                layout:Add(addBtn, EDITOR_ROW_HEIGHT, COMPONENT_GAP)
-            end
-
-            local nameHolder = Components.TextInput(body, {
-                label = L["Tracker.Custom.Name"],
-                labelWidth = BuffPanel.LABEL_WIDTH,
-                width = BuffPanel.FIELD_WIDTH,
-                value = def.name or "",
-                onChange = function(text)
-                    local name = strtrim(text or "") ---@type string?
-                    name = name ~= "" and name or nil
-                    if def.name == name then
-                        return
-                    end
-                    def.name = name
+        if withBlankRow then
+            local row = CreateEntryIDInput(body, width, function(spellID, reopen)
+                def.spellIDs[#def.spellIDs + 1] = spellID
+                if not reopen then
+                    -- Focus left the field without Enter. The ID is saved, and
+                    -- the card catches up the next time it opens.
                     OnChanged()
-                end,
-            })
-            layout:Add(nameHolder, 20, COMPONENT_GAP)
-
-            if BR.AURA_TRACKER_SCOPES[scope].sounds then
-                BuffPanel.AddSoundRow(
-                    layout,
-                    BuildSoundModel(function()
-                        return { key = key, spellIDs = def.spellIDs, name = def.name, custom = true }
-                    end)
-                )
-            end
-
-            local deleteBtn = CreateButton(body, L["Tracker.Custom.Delete"], function()
-                BuffPanel.HideDrawer()
-                DeleteEntry(scope, key, OnChanged)
+                    return
+                end
+                Drawer.Hide()
+                Reopen(true)
             end)
-            deleteBtn:SetSize(width, DRAWER_BUTTON_HEIGHT)
-            layout:Add(deleteBtn, DRAWER_BUTTON_HEIGHT, 0)
-        end,
-        ENTRY_CARD_WIDTH
-    )
+            layout:Add(row, EDITOR_ROW_HEIGHT, ENTRY_ROW_GAP)
+        else
+            local addBtn = CreateButton(body, L["CustomBuff.AddSpellID"], function()
+                Drawer.Hide()
+                OpenEntryDrawer(scope, key, anchor, OnChanged, true)
+            end)
+            addBtn:SetSize(ENTRY_ID_WIDTH + 60, EDITOR_ROW_HEIGHT)
+            layout:Add(addBtn, EDITOR_ROW_HEIGHT, COMPONENT_GAP)
+        end
+
+        local nameHolder = Components.TextInput(body, {
+            label = L["Tracker.Custom.Name"],
+            labelWidth = Drawer.LABEL_WIDTH,
+            width = Drawer.FIELD_WIDTH,
+            value = def.name or "",
+            onChange = function(text)
+                local name = strtrim(text or "") ---@type string?
+                name = name ~= "" and name or nil
+                if def.name == name then
+                    return
+                end
+                def.name = name
+                OnChanged()
+            end,
+        })
+        layout:Add(nameHolder, 20, COMPONENT_GAP)
+
+        if BR.AURA_TRACKER_SCOPES[scope].sounds then
+            BuffPanel.AddSoundRow(
+                layout,
+                body,
+                width,
+                BuildSoundModel(function()
+                    return { key = key, spellIDs = def.spellIDs, name = def.name, custom = true }
+                end)
+            )
+        end
+
+        local deleteBtn = CreateButton(body, L["Tracker.Custom.Delete"], function()
+            Drawer.Hide()
+            DeleteEntry(scope, key, OnChanged)
+        end)
+        deleteBtn:SetSize(width, DRAWER_BUTTON_HEIGHT)
+        layout:Add(deleteBtn, DRAWER_BUTTON_HEIGHT, 0)
+    end, ENTRY_CARD_WIDTH)
 end
 
 ---The player's own entries: the add field, the shortcut list and the rows. Every

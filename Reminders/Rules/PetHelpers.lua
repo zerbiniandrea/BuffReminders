@@ -18,16 +18,12 @@ local UnitName = UnitName
 -- TYPE DEFINITIONS
 -- ============================================================================
 
----@class PetAction
----@field key string
+---@class PetAction: PetLabel
 ---@field spellID number
 ---@field spellName string Localized spell name for the SecureActionButton cast
 ---@field icon number
----@field label string
 ---@field sortOrder number
----@field petFamily? string Hunter only: the pet specialization, for example "Ferocity"
 ---@field petSpecIcon? number Hunter only: the icon of the spec ability
----@field petSpiritBeast? boolean
 
 ---@class PetActionList : PetAction[]
 ---@field genericIndex? number Index of the main action, the pet that one icon summons
@@ -47,42 +43,15 @@ local PET_SPEC_ICONS = {
 }
 
 local SUMMON_DEMON_FLYOUT = PET_SPELLS.demonFlyout
-local SUMMON_FELHUNTER = 691
+local SUMMON_FELHUNTER = BR.WarlockDemons.felhunter.spellID
 local SUMMON_FELGUARD = PET_SPELLS.felguard
 local UNBREAKABLE_BOND = PET_SPELLS.unbreakableBond
 
----@class WarlockDemonChoice
----@field spellID number
----@field key string Saved-variable key in the warlockDemons rows
----@field label string
-
----@type table<string, WarlockDemonChoice>
-local WARLOCK_DEMONS = {
-    imp = { spellID = 688, key = "imp", label = L["Label.Imp"] },
-    voidwalker = { spellID = 697, key = "voidwalker", label = L["Label.Voidwalker"] },
-    felhunter = { spellID = 691, key = "felhunter", label = L["Label.Felhunter"] },
-    succubus = { spellID = 712, key = "succubus", label = L["Label.Succubus"] },
-    incubus = { spellID = 713, key = "incubus", label = L["Label.Incubus"] },
-    sayaad = { spellID = 366222, key = "sayaad", label = L["Label.Sayaad"] },
-}
-
--- Warlock summon spell ID -> short pet name (fallback: full spell name)
-local WARLOCK_PET_NAMES = { [30146] = L["Label.Felguard"] }
-for _, demon in pairs(WARLOCK_DEMONS) do
-    WARLOCK_PET_NAMES[demon.spellID] = demon.label
+---@type table<number, WarlockDemon>
+local DEMON_BY_SPELL = {}
+for _, demon in pairs(BR.WarlockDemons) do
+    DEMON_BY_SPELL[demon.spellID] = demon
 end
-
--- Warlock summon spell ID -> creature family IDs that UnitCreatureFamily reports for
--- the pet. A cosmetic reskin, for example Wrathguard or Incubus, reports its own family.
-local WARLOCK_DEMON_FAMILIES = {
-    [688] = { [23] = true, [100] = true }, -- Imp
-    [697] = { [16] = true, [101] = true }, -- Voidwalker
-    [691] = { [15] = true, [103] = true }, -- Felhunter
-    [712] = { [17] = true }, -- Succubus
-    [713] = { [302] = true }, -- Incubus
-    [366222] = { [17] = true, [102] = true, [302] = true }, -- Sayaad
-    [30146] = { [29] = true, [104] = true }, -- Felguard
-}
 
 -- Resolve Spirit Beast family name from Blizzard's creature family data (localized)
 local GetCreatureFamilyInfo = C_CreatureInfo and C_CreatureInfo.GetCreatureFamilyInfo
@@ -164,12 +133,13 @@ end
 local function AddDemonAction(actions, spellID)
     local info = C_Spell.GetSpellInfo(spellID)
     if info then
+        local demon = DEMON_BY_SPELL[spellID]
         actions[#actions + 1] = {
             key = "pet_action_" .. spellID,
             spellID = spellID,
             spellName = info.name,
             icon = info.iconID,
-            label = WARLOCK_PET_NAMES[spellID] or info.name,
+            label = demon and demon.label or info.name,
             sortOrder = #actions + 1,
         }
     end
@@ -215,37 +185,16 @@ local function IndexOfSpell(actions, spellID)
     return nil
 end
 
----@param keys string[]
----@return WarlockDemonChoice[]
-local function DemonList(keys)
-    local list = {}
-    for _, key in ipairs(keys) do
-        list[#list + 1] = WARLOCK_DEMONS[key]
-    end
-    return list
-end
-
--- Demons that the content rows can allow, in grid order.
-local WARLOCK_DEMON_CHOICES = DemonList(PET_SPELLS.demonChoices)
--- The click summons the first demon in this order that the row allows and the player knows.
-local WARLOCK_DEMON_PREFERENCE = DemonList(PET_SPELLS.demonPreference)
-
 ---@return string
 local function GetWarlockDemonRow()
     return BR.Visibility.GetContentRow()
 end
 
 ---@param row string
----@param key string
+---@param key WarlockDemonKey
 ---@return boolean
 local function IsWarlockDemonAllowed(row, key)
     return BR.Visibility.IsContentChoiceAllowed("warlockDemons", row, key)
-end
-
----@type table<number, string>
-local DEMON_KEY_BY_SPELL = {}
-for key, demon in pairs(WARLOCK_DEMONS) do
-    DEMON_KEY_BY_SPELL[demon.spellID] = key
 end
 
 ---Summon spell ID for the current content row: the remembered demon if the row allows
@@ -256,12 +205,12 @@ local function GetPreferredDemonSpell(actions)
     local row = GetWarlockDemonRow()
     local remembered = BR.PetMemory.GetRemembered()
     if remembered then
-        local key = DEMON_KEY_BY_SPELL[remembered]
-        if key and IsWarlockDemonAllowed(row, key) and IndexOfSpell(actions, remembered) then
+        local demon = DEMON_BY_SPELL[remembered]
+        if demon and IsWarlockDemonAllowed(row, demon.key) and IndexOfSpell(actions, remembered) then
             return remembered
         end
     end
-    for _, demon in ipairs(WARLOCK_DEMON_PREFERENCE) do
+    for _, demon in ipairs(PET_SPELLS.demonPreference) do
         if IsWarlockDemonAllowed(row, demon.key) and IndexOfSpell(actions, demon.spellID) then
             return demon.spellID
         end
@@ -340,7 +289,7 @@ end
 ---@param row string
 ---@return boolean
 local function RowAllowsAnyDemon(row)
-    for _, demon in ipairs(WARLOCK_DEMON_CHOICES) do
+    for _, demon in ipairs(PET_SPELLS.demonChoices) do
         if IsWarlockDemonAllowed(row, demon.key) then
             return true
         end
@@ -368,8 +317,8 @@ local function FillChoices(class, actions)
     end
     for i, action in ipairs(actions) do
         if i ~= main and action.spellID ~= REVIVE_PET then
-            local key = row and DEMON_KEY_BY_SPELL[action.spellID]
-            if not row or (key and IsWarlockDemonAllowed(row, key)) then
+            local demon = row and DEMON_BY_SPELL[action.spellID]
+            if not row or (demon and IsWarlockDemonAllowed(row, demon.key)) then
                 choices[#choices + 1] = action
             end
         end
@@ -424,8 +373,8 @@ local function CurrentPetSpell(class, actions)
             return false
         end
         for _, action in ipairs(actions) do
-            local families = WARLOCK_DEMON_FAMILIES[action.spellID]
-            if families and families[familyID] then
+            local demon = DEMON_BY_SPELL[action.spellID]
+            if demon and demon.families[familyID] then
                 return true, action.spellID
             end
         end
@@ -479,8 +428,8 @@ end
 ---@return boolean
 local function IsAllowedWarlockFamily(familyID)
     local desired = GetDesiredWarlockDemon()
-    local desiredFamilies = desired and WARLOCK_DEMON_FAMILIES[desired.spellID]
-    if not desired or not desiredFamilies or desiredFamilies[familyID] then
+    local desiredDemon = desired and DEMON_BY_SPELL[desired.spellID]
+    if not desired or not desiredDemon or desiredDemon.families[familyID] then
         return true
     end
     if desired.spellID == SUMMON_FELGUARD then
@@ -488,9 +437,9 @@ local function IsAllowedWarlockFamily(familyID)
     end
     local row = GetWarlockDemonRow()
     local anyAllowed = false
-    for _, demon in ipairs(WARLOCK_DEMON_CHOICES) do
+    for _, demon in ipairs(PET_SPELLS.demonChoices) do
         if IsWarlockDemonAllowed(row, demon.key) then
-            if WARLOCK_DEMON_FAMILIES[demon.spellID][familyID] then
+            if demon.families[familyID] then
                 return true
             end
             anyAllowed = true
@@ -543,8 +492,6 @@ BR.PetHelpers = {
     GetPetActions = GetPetActions,
     ObservePet = ObservePet,
     IsPetOnPassive = IsPetOnPassive,
-    WARLOCK_DEMON_FAMILIES = WARLOCK_DEMON_FAMILIES,
-    WARLOCK_DEMON_CHOICES = WARLOCK_DEMON_CHOICES,
     IsAllowedWarlockFamily = IsAllowedWarlockFamily,
     GetDesiredWarlockDemon = GetDesiredWarlockDemon,
     IsWrongDemonPet = IsWrongDemonPet,

@@ -6,6 +6,8 @@ local BR = ns
 -- free consumable in the current content, and which row of a per-content grid applies.
 
 local GameContext = BR.GameContext
+local GetCategoryVisibility = BR.Config.GetCategoryVisibility
+local GetCategorySetting = BR.Config.GetCategorySetting
 local GetCurrentContentType = GameContext.GetContentType
 local GetCurrentDifficultyKey = GameContext.GetDifficultyKey
 
@@ -69,34 +71,28 @@ local function IsCategoryVisibleForContent(category, skipReadyCheck)
     if GameContext.IsInVehicle() and category ~= "raid" and category ~= "presence" then
         return false
     end
-    local db = BR.profile
-    if not db.categoryVisibility then
-        return true
-    end
-    local visibility = db.categoryVisibility[category]
-    if not visibility then
-        return true
-    end
     local contentType = GetCurrentContentType()
-    if visibility[contentType] == false then
+    if not GetCategoryVisibility(category, contentType) then
         return false
     end
     local diffKey = GetCurrentDifficultyKey()
-    if diffKey then
-        local diffDbKey = CONTENT_DIFF_DB_KEYS[contentType]
-        local diffTable = diffDbKey and visibility[diffDbKey]
-        if diffTable and diffTable[diffKey] == false then
-            return false
-        end
-    end
-    if contentType == "pvp" and not GameContext.IsPvPPrepPhase() and visibility.hideInPvPMatch then
+    local diffDbKey = CONTENT_DIFF_DB_KEYS[contentType]
+    if diffKey and diffDbKey and not GetCategoryVisibility(category, diffDbKey, diffKey) then
         return false
     end
-    if not skipReadyCheck then
-        local catSettings = db.categorySettings and db.categorySettings[category]
-        if catSettings and catSettings.showOnlyOnReadyCheck and not GameContext.IsInReadyCheck() then
-            return false
-        end
+    if
+        contentType == "pvp"
+        and not GameContext.IsPvPPrepPhase()
+        and GetCategoryVisibility(category, "hideInPvPMatch")
+    then
+        return false
+    end
+    if
+        not skipReadyCheck
+        and GetCategorySetting(category, "showOnlyOnReadyCheck")
+        and not GameContext.IsInReadyCheck()
+    then
+        return false
     end
     return true
 end
@@ -207,10 +203,7 @@ local function IsFreeConsumableVisible(db)
     if GameContext.IsInVehicle() then
         return false
     end
-    local vis = db.defaults and db.defaults.freeConsumableVisibility
-    if not vis then
-        return true
-    end
+    local vis = db.defaults.freeConsumableVisibility
     local contentType = GetCurrentContentType()
     if vis[contentType] == false then
         return false
@@ -224,11 +217,12 @@ local function IsFreeConsumableVisible(db)
         end
     end
     -- The PvP match toggle of the consumable category applies.
-    if contentType == "pvp" and not GameContext.IsPvPPrepPhase() then
-        local catVis = db.categoryVisibility and db.categoryVisibility.consumable
-        if catVis and catVis.hideInPvPMatch then
-            return false
-        end
+    if
+        contentType == "pvp"
+        and not GameContext.IsPvPPrepPhase()
+        and GetCategoryVisibility("consumable", "hideInPvPMatch")
+    then
+        return false
     end
     return true
 end

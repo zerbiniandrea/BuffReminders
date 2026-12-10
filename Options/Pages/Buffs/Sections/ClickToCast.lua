@@ -5,8 +5,7 @@ local BR = ns
 -- ============================================================================
 -- BUFF PAGE SECTION: Interaction
 -- ============================================================================
--- What the mouse does. One override covers click to cast, the hover highlight and
--- the tooltips. While it is off, the controls show the values of the Defaults page.
+-- What the mouse does. Each value follows the All categories scope until the category stores its own.
 
 local L = BR.L
 local Components = BR.Components
@@ -17,16 +16,10 @@ local LayoutSectionHeader = Helpers.LayoutSectionHeader
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local DEPENDENT_INDENT = BR.Options.Constants.DEPENDENT_INDENT
 
-local INTERACTION_KEYS = { "clickable", "clickableHighlight", "showDescriptionTooltips" }
-
 local function Build(ctx, layout)
     local category = ctx.category
     local parent = ctx.content
     local prefix = "categorySettings." .. category .. "."
-
-    local function isOverriding()
-        return Helpers.GetCategorySetting(category, "useCustomInteraction", false) == true
-    end
 
     local function getEffective(key)
         return BR.Config.GetCategorySetting(category, key)
@@ -36,33 +29,18 @@ local function Build(ctx, layout)
         return getEffective("clickable") == true
     end
 
-    LayoutSectionHeader(layout, parent, L["Options.Interaction"])
+    ---@param key string
+    ---@return OverrideState
+    local function ToggleOverride(key)
+        return Helpers.MarkOverride(category, { key }, { format = Helpers.ToggleFormat(key) })
+    end
 
-    Helpers.AddOverrideRow(parent, layout, {
-        get = isOverriding,
-        desc = L["Options.Override.Interaction.Desc"],
-        defaultsLink = true,
-        onChange = function(checked)
-            local changes = { [prefix .. "useCustomInteraction"] = checked }
-            if checked then
-                -- Snapshot the effective values, so the override does not change the display.
-                local profileDefaults = BR.profile.defaults
-                for _, key in ipairs(INTERACTION_KEYS) do
-                    if Helpers.GetCategorySetting(category, key) == nil then
-                        changes[prefix .. key] = profileDefaults[key]
-                    end
-                end
-            end
-            BR.Config.SetMulti(changes)
-            Components.RefreshAll()
-        end,
-    })
+    LayoutSectionHeader(layout, parent, L["Options.Interaction"])
 
     local clickableHolder = Components.Checkbox(parent, {
         label = L["Options.ClickToCast"],
+        override = ToggleOverride("clickable"),
         get = isClickable,
-        enabled = isOverriding,
-        disabledReason = L["DisabledReason.OverrideSection"],
         tooltip = {
             title = L["Options.ClickToCast"],
             desc = category == "custom" and L["Options.ClickToCast.Custom.Desc"] or L["Options.ClickToCast.DescFull"],
@@ -78,19 +56,12 @@ local function Build(ctx, layout)
     layout:SetX(baseX + DEPENDENT_INDENT)
     local highlightHolder = Components.Checkbox(parent, {
         label = L["Options.HoverHighlight"],
+        override = ToggleOverride("clickableHighlight"),
         get = function()
             return getEffective("clickableHighlight") ~= false
         end,
-        enabled = function()
-            return isOverriding() and isClickable()
-        end,
-        disabledReason = function()
-            return isOverriding() and L["DisabledReason.ClickToCast"] or L["DisabledReason.OverrideSection"]
-        end,
-        tooltip = {
-            title = L["Options.HoverHighlight"],
-            desc = L["Options.HoverHighlight.Desc"],
-        },
+        enabled = isClickable,
+        disabledReason = L["DisabledReason.ClickToCast"],
         onChange = function(checked)
             BR.Config.Set(prefix .. "clickableHighlight", checked)
         end,
@@ -107,7 +78,7 @@ local function Build(ctx, layout)
             enabled = isClickable,
             disabledReason = L["DisabledReason.ClickToCast"],
             tooltip = {
-                title = L["Options.PetSpecIcon.Title"],
+                title = L["Options.PetSpecIcon"],
                 desc = L["Options.PetSpecIcon.Desc"],
             },
             onChange = function(checked)
@@ -122,11 +93,10 @@ local function Build(ctx, layout)
     -- Thus click to cast does not gate it.
     local tooltipsHolder = Components.Checkbox(parent, {
         label = L["Options.ShowDescriptionTooltips"],
+        override = ToggleOverride("showDescriptionTooltips"),
         get = function()
             return getEffective("showDescriptionTooltips") == true
         end,
-        enabled = isOverriding,
-        disabledReason = L["DisabledReason.OverrideSection"],
         tooltip = {
             title = L["Options.ShowDescriptionTooltips"],
             desc = L["Options.ShowDescriptionTooltips.Desc"],
