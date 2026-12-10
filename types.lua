@@ -15,6 +15,13 @@
 ---@field GetDualSpecProfile? fun(self: BRAceDB, spec?: number): string?
 ---@field SetDualSpecProfile? fun(self: BRAceDB, profileName: string, spec?: number)
 
+---The pet that the caption of a pet icon names.
+---@class PetLabel
+---@field key string
+---@field label string
+---@field petFamily? string Hunter only: the pet specialization, for example "Ferocity"
+---@field petSpiritBeast? boolean
+
 -- Cooldown text addons skip a cooldown with this flag.
 ---@class Cooldown
 ---@field noCooldownCount? boolean
@@ -28,7 +35,8 @@
 -- SHARED ALIASES
 -- ============================================================================
 
----@alias TooltipText {title: string, desc?: (string|fun(): string), atlas?: string}
+---A desc function that gives nil shows no tooltip.
+---@alias TooltipText {title: string, desc?: (string|fun(): string?), atlas?: string}
 ---@alias SpellID number|number[]
 ---@alias RGBA [number, number, number, number?] Red, green, blue and an optional alpha, 0 to 1
 ---@alias SpellSink fun(spellID: number)
@@ -61,6 +69,8 @@
 -- When a ready-check reminder shows. readyCheckSolo: also while solo. casterOnly: also for a player of the caster
 -- class.
 ---@alias ReadyCheckMode "readyCheck"|"readyCheckSolo"|"casterOnly"|"always"
+-- When a consumable shows while the bags hold none of its items.
+---@alias MissingItemsMode "always"|"readyCheck"|"never"
 ---@alias CombatVisibility "hideInCombat"|"onlyInCombat"
 -- When the expiring state of a buff shows. never: only the missing state shows, for example for a permanent enchant
 -- or a short buff. inCombat: also under the combat hide, for a buff that gets recast in combat. nil: the expiration
@@ -260,7 +270,7 @@
 ---@field infoTooltip? TooltipText
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
 ---@field glowMode? GlowMode
----@field consumableCategory? string Key of the item list in BR.ConsumableData.items that the bag scan reads. nil: no
+---@field consumableCategory? ConsumableCategory Key of the item list in BR.ConsumableData.items that the bag scan reads. nil: no
 ---bag items
 ---@field stackSlots? table<number, ConsumableStackSlot[]> Aura spell ID to the slots that the aura takes. Set: the
 ---items of the category stack, and the reminder shows while the bags hold an item whose slots no active aura takes
@@ -504,8 +514,8 @@
 ---@field stableSlots? boolean Each Call Pet spell summons the pet of its stable slot
 ---@field demonFlyout? number Flyout that holds the demon summons
 ---@field demonSummons? number[] Demon summon spells, for a client without the flyout
----@field demonChoices string[] Demon keys of the warlockDemons grid, in grid order
----@field demonPreference string[] Demon keys in the order that the summon click prefers
+---@field demonChoices WarlockDemon[] Demons of the warlockDemons grid, in grid order
+---@field demonPreference WarlockDemon[] Demons in the order that the summon click prefers
 ---@field felguard? number
 ---@field unbreakableBond? number
 ---@field felDomination number
@@ -528,13 +538,13 @@
 ---@class ConsumableData
 ---@field items table<string, table<number, ConsumableItemInfo|boolean>>
 ---@field unrememberedFlasks table<number, boolean> Flasks that never become the remembered flask choice
----@field previewTextures ConsumablePreviewTextures Sample icons for the item display preview in the options
+---@field badgeColors table<string, RGBA> The color of each quality letter of an item
+---@field previewItems ConsumablePreviewItems Sample bag items of the previews in the options, in click order
 ---@field features ConsumableFeatures
 
----@class ConsumablePreviewTextures
----@field flask number[]
----@field food number[]
----@field oil number
+---@alias ConsumableCategory "flask"|"food"|"weapon"|"rune"|"elixir"
+
+---@alias ConsumablePreviewItems table<ConsumableCategory, BagItem[]>
 
 ---@class ConsumableFeatures Consumable options that apply only to the item data of the client
 ---@field itemLabels boolean

@@ -10,7 +10,6 @@ local L = BR.L
 -- restricts.
 -- ============================================================================
 
-local floor, max = math.floor, math.max
 local wipe = wipe
 
 local playerClass = BR.GameContext.PLAYER_CLASS
@@ -106,12 +105,7 @@ end
 local TARGET_TIP = BR.Theme.targetTooltip
 local CHOICE_SPELL_FMT = L["Tooltip.ChoiceSpell"]
 
----@param c RGBA
----@return string
-local function ColorEscape(c)
-    return string.format("|cff%02x%02x%02x", floor(c[1] * 255 + 0.5), floor(c[2] * 255 + 0.5), floor(c[3] * 255 + 0.5))
-end
-local SPELL_ESCAPE = ColorEscape(TARGET_TIP.spell)
+local SPELL_ESCAPE = BR.ColorCode(TARGET_TIP.spell)
 
 local lastTargetTooltip
 local nativeOwner
@@ -481,12 +475,12 @@ local function RowRevealMode()
     return defaults and defaults.subIconReveal == "always" and "always" or "hover"
 end
 
----A choice only casts, so a choice row needs click-to-cast.
 ---@param frame BuffFrame The buff frame
 ---@return boolean
 local function HasRow(frame)
+    local category = frame.buffCategory
     return frame._br_rowItems ~= nil
-        or (ClickActions.RowOf(frame.buffDef) ~= nil and IsCategoryClickable(frame.buffCategory))
+        or (ClickActions.RowOf(frame.buffDef) ~= nil and category ~= nil and BR.Config.CanOpenRow(category))
 end
 
 ---Wire an action onto a secure button. UpdateActionButtons resolves every frame on
@@ -727,33 +721,16 @@ local function ShowNextPick(overlay, frame)
     return true
 end
 
----Hide the pet name lines while a row is open, because the row draws over them.
----@param frame BuffFrame The buff frame
----@param covered boolean
-local function SetPetLabelsCovered(frame, covered)
-    local alpha = covered and 0 or 1
-    if frame._br_pet_name_text then
-        frame._br_pet_name_text:SetAlpha(alpha)
-    end
-    if frame._br_pet_family_text then
-        frame._br_pet_family_text:SetAlpha(alpha)
-    end
-    if frame._br_pet_extra_text then
-        frame._br_pet_extra_text:SetAlpha(alpha)
-    end
-end
+local SetRowCover = BR.TextAnchors.SetRowCover
 
 ---@param frame BuffFrame The buff frame
 local function FinishCloseRow(frame)
-    if frame.buffText then
-        frame.buffText:SetAlpha(1)
-    end
-    SetPetLabelsCovered(frame, false)
+    SetRowCover(frame, false)
     BR.SecureButtons.ScheduleSecureSync("rowClose")
 end
 
----Close the row. The secure sync does not run in combat, so the "BUFF!" text
----comes back here.
+---Close the row. The secure sync does not run in combat, so the covered texts
+---come back here.
 ---@param frame BuffFrame The buff frame
 ---@param instant? boolean Skip the fade-out
 local function CloseRow(frame, instant)
@@ -806,7 +783,7 @@ local function EndHoverSoon(frame)
             end
         end
         ClickActions.ReleasePick(frame.key)
-        -- An "always" row never closes, and a close shows the "BUFF!" text for one frame.
+        -- An "always" row never closes, and a close shows the covered texts for one frame.
         if RowRevealMode() == "hover" then
             CloseRow(frame)
         end
@@ -1113,18 +1090,6 @@ end
 -- CONSUMABLE ACTION BUTTONS
 -- ============================================================================
 
-local BADGE_COLORS = {
-    [L["Badge.Hearty"]] = { r = 0.4, g = 0.7, b = 1 },
-    [L["Badge.Fleeting"]] = { r = 0.4, g = 0.7, b = 1 },
-    [L["Badge.Cauldron"]] = { r = 0.4, g = 0.7, b = 1 },
-}
-
----@param item TextItem?
----@return number fontSize Screen pixels
-local function ComputeConsumableFontSize(item)
-    return BR.TextPositions.GetSizePixels(item)
-end
-
 ---@param owner table An item row button
 local function ShowItemRowTooltip(owner)
     local frame = owner._br_buff_frame
@@ -1163,16 +1128,6 @@ local function CreateActionButton()
     end)
 
     return btn
-end
-
----Stack count text for a bag item. A permanent item shows none.
----@param item table?
----@return string
-local function FormatStackCount(item)
-    if not item or item.permanent then
-        return ""
-    end
-    return tostring(item.count)
 end
 
 ---Cooldown of a bag item, or nil when it has none. C_Item.GetItemCooldown throws
@@ -1221,7 +1176,7 @@ local function SetItemRow(frame, actionItems, startIndex, kind)
     end
     frame._br_rowItems = nil
     openRows[frame] = nil
-    SetPetLabelsCovered(frame, false)
+    SetRowCover(frame, false)
     if not frame.actionButtons then
         return
     end
@@ -1266,17 +1221,15 @@ local function FillItemRow(frame)
             ---@cast item PetAction
             ApplyAction(btn, PetAction(item.spellName))
             btn._br_petSpellID = item.spellID
+            btn._br_item = nil
         else
             ApplyAction(btn, ConsumableItemAction(item, frame))
             btn._br_petSpellID = nil
+            btn._br_item = item
         end
 
         btn:EnableMouse(clickable)
         btn.highlight:SetShown(showHighlight)
-        btn._br_count = item.count
-        btn._br_permanent = item.permanent
-        btn._br_qualityAtlas = item.qualityAtlas
-        btn._br_badge = item.badge
         btn._br_needs_sync = true
     end
     frame._br_rowCount = count
@@ -1297,7 +1250,7 @@ local function ShowItemRow(frame, shown)
     for i, btn in ipairs(frame.actionButtons) do
         btn._br_visible = i <= count
     end
-    SetPetLabelsCovered(frame, count > 0)
+    SetRowCover(frame, count > 0)
 end
 
 ---A click-through hover area over an icon whose item row has no overlay to open it.
@@ -1464,10 +1417,7 @@ local function UpdateChoiceRow(frame, active, shown)
             buttons[i]._br_visible = false
         end
     end
-    -- The row covers the "BUFF!" text below the icon.
-    if frame.buffText then
-        frame.buffText:SetAlpha(count > 0 and 0 or 1)
-    end
+    SetRowCover(frame, count > 0)
 end
 
 -- An open row closes on combat start.
@@ -1544,6 +1494,7 @@ local function HideAllSecureFrames()
                 SubIcons.Park(btn)
             end
         end
+        SetRowCover(frame, false)
         if frame.extraFrames then
             for _, extra in ipairs(frame.extraFrames) do
                 if extra.clickOverlay then
@@ -1674,7 +1625,6 @@ local function SyncSecureButtons(entry)
     entry.ending = "ran"
     local rectMissing = false
     local outlineFlag = BR.DisplayFonts.GetOutline()
-    local ApplyFont = BR.DisplayFonts.ApplyPixels
     for frame in pairs(secureHostFrames) do
         local overlay = frame.clickOverlay
         local hostVisible = frame:IsVisible()
@@ -1731,13 +1681,12 @@ local function SyncSecureButtons(entry)
                     local hostInset = frame._br_borderInset or 0
                     left, bottom = left + hostInset, bottom + hostInset
                     width, height = width - 2 * hostInset, height - 2 * hostInset
-                    local effectiveCat = GetEffectiveCategory(frame)
-                    local catSettings = GetCategorySettings(effectiveCat)
-                    local baseIconSize = (catSettings.iconSize or 64) - 2 * (frame._br_artBorder or 0)
+                    local catSettings = GetCategorySettings(frame.buffCategory or "main")
+                    local baseIconSize = catSettings.iconSize - 2 * (frame._br_artBorder or 0)
                     local size, btnSpacing = SubIcons.Metrics(baseIconSize)
                     size = Pixels.Snap(size, frame)
                     btnSpacing = Pixels.Snap(btnSpacing, frame)
-                    local subIconSide = (BR.profile.defaults or {}).subIconSide or "BOTTOM"
+                    local subIconSide = BR.profile.defaults.subIconSide
                     local visibleCount = 0
                     for _, btn in ipairs(frame.actionButtons) do
                         if btn._br_visible then
@@ -1745,9 +1694,12 @@ local function SyncSecureButtons(entry)
                         end
                     end
                     if visibleCount > 0 then
-                        local stackFontSize = ComputeConsumableFontSize("stackCount")
-                        local badgeFontSize = ComputeConsumableFontSize("badge")
-                        local showSubIconBadge = BR.Config.Get("defaults.consumableBadgeOnSubIcons") == true
+                        local stackFontSize = catSettings.labels.stackCount.size
+                        local badgeFontSize = catSettings.labels.badge.size
+                        local showStack = catSettings.labels.stackCount.shown
+                        local showQuality = catSettings.showQualityIcon
+                        local showBadge = catSettings.labels.badge.shown
+                            and BR.profile.defaults.consumableBadgeOnSubIcons == true
                         local blizzardArt = BR.IconStyle.UsesBlizzardArt()
                         -- The buttons already inherit the UIParent alpha.
                         local uiAlpha = UIParent:GetEffectiveAlpha()
@@ -1776,6 +1728,9 @@ local function SyncSecureButtons(entry)
                                     or btn._br_size ~= size
                                     or btn._br_font_size ~= stackFontSize
                                     or btn._br_badge_font_size ~= badgeFontSize
+                                    or btn._br_stack_shown ~= showStack
+                                    or btn._br_quality_shown ~= showQuality
+                                    or btn._br_badge_shown ~= showBadge
                                     or btn._br_font_outline ~= outlineFlag
                                     or btn._br_blizzardArt ~= blizzardArt
                                 if needsUpdate then
@@ -1790,56 +1745,27 @@ local function SyncSecureButtons(entry)
                                     btn._br_x = btnX
                                     btn._br_y = btnY
                                     btn._br_size = size
-                                    btn.count:SetText(
-                                        (btn._br_count and not btn._br_permanent) and tostring(btn._br_count) or ""
+                                    SubIcons.ApplyItemLabels(
+                                        btn,
+                                        btn.count,
+                                        btn._br_item,
+                                        size,
+                                        btn._br_textInset,
+                                        catSettings.labels,
+                                        showBadge,
+                                        showQuality
                                     )
-                                    ApplyFont(btn.count, stackFontSize)
-                                    -- The holder sits at +10 to draw above borders and glows.
-                                    if btn._br_qualityAtlas then
-                                        if not btn._br_qualityIcon then
-                                            local qHolder = CreateFrame("Frame", nil, btn)
-                                            qHolder:SetAllPoints()
-                                            qHolder:SetFrameLevel(btn:GetFrameLevel() + 10)
-                                            btn._br_qualityIcon = qHolder:CreateTexture(nil, "OVERLAY", nil, 7)
-                                        end
-                                        local qOffset = -floor(size * 0.125)
-                                        local qSize = max(10, floor(size * 0.45))
-                                        btn._br_qualityIcon:ClearAllPoints()
-                                        btn._br_qualityIcon:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", qOffset, qOffset)
-                                        btn._br_qualityIcon:SetSize(qSize, qSize)
-                                        btn._br_qualityIcon:SetAtlas(btn._br_qualityAtlas)
-                                        btn._br_qualityIcon:Show()
-                                    elseif btn._br_qualityIcon then
-                                        btn._br_qualityIcon:Hide()
-                                    end
-                                    local bc = showSubIconBadge and btn._br_badge and BADGE_COLORS[btn._br_badge]
-                                    if bc then
-                                        if not btn._br_badgeLabel then
-                                            btn._br_badgeLabel = btn:CreateFontString(nil, "OVERLAY", nil, 7)
-                                        end
-                                        btn._br_badgeLabel:ClearAllPoints()
-                                        btn._br_badgeLabel:SetPoint(
-                                            "TOPLEFT",
-                                            btn,
-                                            "TOPLEFT",
-                                            btn._br_textInset,
-                                            -btn._br_textInset
-                                        )
-                                        ApplyFont(btn._br_badgeLabel, badgeFontSize)
-                                        btn._br_badgeLabel:SetTextColor(bc.r, bc.g, bc.b, 1)
-                                        btn._br_badgeLabel:SetText(btn._br_badge)
-                                        btn._br_badgeLabel:Show()
-                                    elseif btn._br_badgeLabel then
-                                        btn._br_badgeLabel:Hide()
-                                    end
                                     btn._br_font_size = stackFontSize
                                     btn._br_badge_font_size = badgeFontSize
+                                    btn._br_stack_shown = showStack
+                                    btn._br_quality_shown = showQuality
+                                    btn._br_badge_shown = showBadge
                                     btn._br_font_outline = outlineFlag
                                     btn._br_needs_sync = false
                                 end
                                 do
                                     local cdStart, cdDuration
-                                    if btn._br_permanent then
+                                    if btn._br_item and btn._br_item.permanent then
                                         cdStart, cdDuration = GetItemCooldown(btn.itemID)
                                     end
                                     if cdStart and cdDuration then
@@ -2525,7 +2451,7 @@ local function UpdateAllActionButtons()
 end
 
 -- The registry maps a path to one refresh event, and some of these paths already have one.
-local CLICK_SETTING_KEYS = { clickable = true, clickableHighlight = true, useCustomInteraction = true }
+local CLICK_SETTING_KEYS = { clickable = true, clickableHighlight = true }
 local CHAT_SETTING_ROOTS = { requestBuffInChat = true, chatRequestMessages = true }
 local RequestRewire = NewNextFrameRunner(UpdateAllActionButtons)
 
@@ -2566,10 +2492,7 @@ BR.SecureButtons = {
     ScheduleSecureSync = ScheduleSecureSync,
     GetSyncLog = GetSyncLog,
     GetSyncLatch = GetSyncLatch,
-    ComputeConsumableFontSize = ComputeConsumableFontSize,
-    FormatStackCount = FormatStackCount,
     GetItemCooldown = GetItemCooldown,
-    BADGE_COLORS = BADGE_COLORS,
     ReapplyPetSpecIconIfHovered = ReapplyPetSpecIconIfHovered,
     RefreshHoverTip = RefreshHoverTip,
 }

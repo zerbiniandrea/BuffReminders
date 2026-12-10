@@ -75,13 +75,15 @@ local POISON_COLUMNS = {
     { key = "offHand", label = L["Options.PoisonOffHand"] },
 }
 
+local DEMONS = BR.WarlockDemons
+
 ---@type PetSpells
 local PET_SPELLS = {
     callPet = { 883 },
     demonSummons = { 688, 697, 712, 713, 691 }, -- Imp, Voidwalker, Succubus, Incubus, Felhunter
-    demonChoices = { "imp", "voidwalker", "succubus", "incubus", "felhunter" },
+    demonChoices = { DEMONS.imp, DEMONS.voidwalker, DEMONS.succubus, DEMONS.incubus, DEMONS.felhunter },
     -- Voidwalker first for solo play. Felhunter is learned at level 30, Imp at level 1.
-    demonPreference = { "voidwalker", "felhunter", "imp", "succubus", "incubus" },
+    demonPreference = { DEMONS.voidwalker, DEMONS.felhunter, DEMONS.imp, DEMONS.succubus, DEMONS.incubus },
     felDomination = 18708,
 }
 

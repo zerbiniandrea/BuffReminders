@@ -248,10 +248,20 @@ local UNREMEMBERED_FLASKS = {
 BR.ConsumableData = {
     items = ITEMS,
     unrememberedFlasks = UNREMEMBERED_FLASKS,
-    previewTextures = {
-        flask = { 134842, 134877, 134821 }, -- Titans, Distilled Wisdom, Supreme Power
-        food = { 132804, 134020 }, -- Nightfin Soup, Smoked Desert Dumplings
-        oil = 134727, -- Brilliant Wizard Oil
+    badgeColors = {},
+    previewItems = {
+        flask = {
+            { itemID = 13510, count = 2, icon = 134842 }, -- Flask of the Titans
+            { itemID = 13511, count = 1, icon = 134877 }, -- Flask of Distilled Wisdom
+            { itemID = 13512, count = 3, icon = 134821 }, -- Flask of Supreme Power
+        },
+        food = {
+            { itemID = 13931, count = 6, icon = 132804 }, -- Nightfin Soup
+            { itemID = 20452, count = 4, icon = 134020 }, -- Smoked Desert Dumplings
+        },
+        weapon = {
+            { itemID = 20749, count = 2, icon = 134727 }, -- Brilliant Wizard Oil
+        },
     },
     -- Forever items have no crafted quality, stat labels, Delve food or legacy tier.
     features = { itemLabels = false, delveFood = false, legacyItems = false },

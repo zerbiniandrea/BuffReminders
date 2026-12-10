@@ -71,15 +71,17 @@ local INSTANCE_CONTENT = {
     keystones = true,
 }
 
+local DEMONS = BR.WarlockDemons
+
 ---@type PetSpells
 local PET_SPELLS = {
     callPet = { 883, 83242, 83243, 83244, 83245 },
     stableSlots = true,
     demonFlyout = 10,
-    demonChoices = { "imp", "voidwalker", "felhunter", "sayaad" },
+    demonChoices = { DEMONS.imp, DEMONS.voidwalker, DEMONS.felhunter, DEMONS.sayaad },
     -- Felhunter first for its interrupt.
-    demonPreference = { "felhunter", "imp", "voidwalker", "sayaad" },
-    felguard = 30146,
+    demonPreference = { DEMONS.felhunter, DEMONS.imp, DEMONS.voidwalker, DEMONS.sayaad },
+    felguard = DEMONS.felguard.spellID,
     unbreakableBond = 1223323,
     felDomination = 333889,
 }

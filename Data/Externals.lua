@@ -66,12 +66,11 @@ end
 
 local tconcat = table.concat
 
--- Appearance keys that follow the global `defaults` table while the
--- useCustomAppearance of the scope is off. durationSize and growDirection are
--- absent on purpose: `defaults` has no countdown text, and its growDirection
--- allows CENTER, which the flow layout has no value for.
+-- Appearance keys that follow the global `defaults` table where the scope stores no value.
+-- durationSize is absent on purpose: `defaults` has no countdown text.
 local INHERITED_KEYS = {
     iconSize = true,
+    squareIcon = true,
     iconWidth = true,
     iconZoom = true,
     borderSize = true,
@@ -79,20 +78,34 @@ local INHERITED_KEYS = {
     spacing = true,
 }
 
+---True when a scope value of the key falls back to the global default.
+---@param key string
+---@return boolean
+function BR.IsTrackerInheritedKey(key)
+    return INHERITED_KEYS[key] == true
+end
+
 ---Effective value for one setting of a scope, with inheritance from the global
 ---defaults. The tracker counterpart of BR.Config.GetCategorySetting.
 ---@param scope AuraTrackerScope
 ---@param key string
 ---@return any
 function BR.GetTrackerSetting(scope, key)
-    local settings = BR.GetTrackerSettings(scope)
-    if not INHERITED_KEYS[key] or settings.useCustomAppearance then
-        return settings[key]
+    local value = BR.GetTrackerSettings(scope)[key]
+    if value ~= nil or not INHERITED_KEYS[key] then
+        return value
     end
-    local defaults = BR.profile and BR.profile.defaults or BR.defaults.defaults
+    return BR.GetTrackerInheritedSetting(key)
+end
+
+---The value of an inherited key for a scope that stores none.
+---@param key string
+---@return any
+function BR.GetTrackerInheritedSetting(key)
+    local defaults = BR.profile.defaults
     if key == "spacing" then
         -- A negative gap overlaps reminder icons. A tracker container gets no overlap.
-        return math.max(0, defaults.spacing or 0)
+        return math.max(0, defaults.spacing)
     end
     return defaults[key]
 end

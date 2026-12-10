@@ -47,6 +47,7 @@ end
 ---@class VerticalLayoutConfig
 ---@field x? number Start position
 ---@field y? number Start position
+---@field marked? boolean Each :StartRows hangs the mark gutter left of the rows
 
 ---@class RowConfig
 ---@field holderWidth? number
@@ -62,10 +63,52 @@ end
 ---@field tooltip? TooltipText
 
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
+local GetCursorPosition = GetCursorPosition
 
 local L = BR.L
 local Components = BR.Components
 local RefreshableComponents = BR.RefreshableComponents
+
+local activeHolder ---@type Frame?
+
+---A number as every number control prints it, with its unit after a space.
+---@param value number|string
+---@param unit? string
+---@return string
+local function UnitText(value, unit)
+    if unit then
+        return value .. " " .. unit
+    end
+    return tostring(value)
+end
+Components.UnitText = UnitText
+
+---The holder whose input writes a setting now. nil outside a write.
+---@return Frame?
+function Components.ActiveHolder()
+    return activeHolder
+end
+
+---@param err any
+---@return string
+local function WithTraceback(err)
+    return tostring(err) .. "\n" .. debugstack(2)
+end
+
+---@param holder Frame
+---@param write fun(...)
+local function WriteFrom(holder, write, ...)
+    local previous = activeHolder
+    activeHolder = holder
+    local args, n = { ... }, select("#", ...)
+    local ok, err = xpcall(function()
+        write(unpack(args, 1, n))
+    end, WithTraceback)
+    activeHolder = previous
+    if not ok then
+        error(err, 0)
+    end
+end
 
 -- ============================================================================
 -- TEXT MEASUREMENT
@@ -112,6 +155,25 @@ local function MeasureWrappedHeight(text, fontObject, width)
     return ceil(_measureFS:GetStringHeight())
 end
 
+-- The column left of a control that holds its own-value dot.
+local MARK_GUTTER = 12
+Components.MARK_GUTTER = MARK_GUTTER
+
+-- The least room between two tracks: 12 px of air, then the mark gutter of the next line.
+local COLUMN_MIN_GAP = 12 + MARK_GUTTER
+Components.COLUMN_MIN_GAP = COLUMN_MIN_GAP
+
+-- The room between a label column and its control. A control with a label width of 0 has none, so it
+-- starts at the left of its holder.
+local LABEL_GAP = 5
+Components.LABEL_GAP = LABEL_GAP
+
+---@param labelWidth number
+---@return number
+local function LabelGap(labelWidth)
+    return labelWidth > 0 and LABEL_GAP or 0
+end
+
 ---Pass the result as labelWidth to each widget of the group, so their columns align.
 ---@param labels string[]
 ---@param fontObject? string|table
@@ -138,7 +200,7 @@ local function ResolveLabelWidth(explicit, label, minWidth, emptyWidth)
         return explicit
     end
     if label then
-        return max(minWidth, MeasureTextWidth(label, "GameFontHighlightSmall") + 4)
+        return Components.MeasureSharedLabelWidth({ label }, "GameFontHighlightSmall", minWidth)
     end
     return emptyWidth
 end
@@ -226,14 +288,26 @@ local function ShowOwnTooltip(owner, title, desc, anchor)
     tip:Show()
 end
 
+---@param text? string|fun(): string?
+---@return string?
+local function ResolveText(text)
+    if type(text) == "function" then
+        return text()
+    end
+    return text
+end
+
 ---@param owner table
 ---@param title string
----@param desc? string|fun(): string A function runs at each show
+---@param desc? string|fun(): string? A function runs at each show. A function that gives nil shows no tooltip
 ---@param anchor? string
 ---@param titled? boolean GameTooltip shows the title in the title color and the description in the text color
 local function ShowTooltip(owner, title, desc, anchor, titled)
     if type(desc) == "function" then
         desc = desc()
+        if desc == nil then
+            return
+        end
     end
     if Theme.ownTooltip and IsOnOptionsSurface(owner) then
         ShowOwnTooltip(owner, title, desc, anchor)
@@ -278,6 +352,17 @@ function BR.HideOptionsTooltip()
 end
 BR.SetupTooltip = SetupTooltip
 
+---Show the tooltip on hover over a label, which takes no mouse itself.
+---@param parent table
+---@param label table FontString
+---@param tooltip TooltipText
+function Components.LabelTooltip(parent, label, tooltip)
+    local hover = CreateFrame("Frame", nil, parent)
+    hover:SetAllPoints(label)
+    hover:EnableMouse(true)
+    SetupTooltip(hover, tooltip.title, tooltip.desc, "ANCHOR_TOP")
+end
+
 ---@param reason string|fun(): string
 ---@return string
 local function ResolveDisabledReason(reason)
@@ -287,18 +372,41 @@ local function ResolveDisabledReason(reason)
     return reason
 end
 
+---The title of the disabled reason: the name of the control, or a generic title for a control with no name.
+---@param name? string
+---@return string
+local function ReasonTitle(name)
+    if name and name ~= "" then
+        return name
+    end
+    return L["Component.DisabledReason.Title"]
+end
+
+---The name of a control: its tooltip title, else its name, else its label.
+---@param config { tooltip?: (TooltipText|fun(): TooltipText), label?: string, name?: string }
+---@return string?
+local function ControlName(config)
+    local tooltip = config.tooltip
+    if type(tooltip) == "function" then
+        tooltip = tooltip()
+    end
+    return tooltip and tooltip.title or config.name or config.label
+end
+
 ---Shows the reason on hover while the control is disabled.
 ---@param holder table
 ---@param isEnabledFn fun(): boolean The same predicate that drives the enabled state of the control
 ---@param reason string|fun(): string Why the control is disabled and where to change that
-local function AttachDisabledReason(holder, isEnabledFn, reason)
+---@param name? string The name of the control
+local function AttachDisabledReason(holder, isEnabledFn, reason, name)
+    local title = ReasonTitle(name)
     -- The tooltip anchors to the holder, so it stays still while the cursor crosses the parts.
     local reasonShown = false
     local function showReason()
         if isEnabledFn() then
             return
         end
-        ShowTooltip(holder, L["Component.DisabledReason.Title"], ResolveDisabledReason(reason), "ANCHOR_TOP")
+        ShowTooltip(holder, title, ResolveDisabledReason(reason), "ANCHOR_TOP")
         reasonShown = true
     end
     -- The control can turn enabled while the reason shows, so the hide does not ask isEnabledFn.
@@ -334,9 +442,30 @@ local function AttachDisabledReason(holder, isEnabledFn, reason)
     hookParts(holder)
 end
 
+---Shows a tooltip while the cursor is over the holder or one of the parts that take the mouse.
+---@param holder table
+---@param parts table[]
+---@param show fun()
+local function HookHoverTooltip(holder, parts, show)
+    holder:EnableMouse(true)
+    holder:HookScript("OnEnter", show)
+    holder:HookScript("OnLeave", HideTooltip)
+    for _, part in ipairs(parts) do
+        part:HookScript("OnEnter", show)
+        part:HookScript("OnLeave", HideTooltip)
+    end
+end
+
 -- ============================================================================
 -- BUTTON
 -- ============================================================================
+
+---The width of a BR.CreateButton with this text.
+---@param text string
+---@return number
+function Components.ButtonWidth(text)
+    return max(MeasureTextWidth(text, "GameFontHighlightSmall") + 16, 60)
+end
 
 ---@param parent Frame
 ---@param text string
@@ -354,8 +483,7 @@ function BR.CreateButton(parent, text, onClick, tooltip, styles)
     btnText:SetText(text)
     btn.text = btnText
 
-    local textWidth = btnText:GetStringWidth()
-    btn:SetSize(max(textWidth + 16, 60), 22)
+    btn:SetSize(Components.ButtonWidth(text), 22)
 
     local isEnabled = true
     local isPressed = false
@@ -371,12 +499,7 @@ function BR.CreateButton(parent, text, onClick, tooltip, styles)
         isHovered = true
         UpdateVisual()
         if not isEnabled and btn._disabledReason then
-            ShowTooltip(
-                btn,
-                L["Component.DisabledReason.Title"],
-                ResolveDisabledReason(btn._disabledReason),
-                "ANCHOR_TOP"
-            )
+            ShowTooltip(btn, ReasonTitle(text), ResolveDisabledReason(btn._disabledReason), "ANCHOR_TOP")
         elseif tooltip then
             ShowTooltip(btn, tooltip.title, tooltip.desc, "ANCHOR_TOP")
         end
@@ -464,6 +587,316 @@ function BR.CreateButton(parent, text, onClick, tooltip, styles)
     return btn
 end
 
+-- ============================================================================
+-- ARROW BUTTON
+-- ============================================================================
+
+local CHEVRON_TEXTURE = "Interface\\ChatFrame\\ChatFrameExpandArrow"
+---@alias ArrowDirection "left"|"right"|"up"|"down"
+-- The chevron texture points right.
+---@type table<ArrowDirection, number>
+local CHEVRON_ROTATION = { left = math.pi, right = 0, up = math.rad(90), down = math.rad(-90) }
+local ARROW_GLYPH_SIZE = 10
+
+---@class ArrowButtonConfig : ComponentConfig
+---@field direction ArrowDirection
+---@field onClick fun()
+---@field width? number Default 22
+---@field height? number Default 22
+
+---@class ReasonButton : Button
+---@field SetDisabledReason fun(self: ReasonButton, reason: string|fun(): string)
+
+---@class ArrowButton : ReasonButton
+
+---Wire the hover paint, the tooltip and the disabled reason of a button that paints in UpdateVisual.
+---@param btn ReasonButton
+---@param config ComponentConfig
+---@param UpdateVisual fun()
+---@param tooltip? TooltipText
+local function WireButtonHover(btn, config, UpdateVisual, tooltip)
+    local disabledReason ---@type (string|fun(): string)?
+    -- A disabled Button fires no OnEnter without motion scripts while disabled.
+    ---@param reason string|fun(): string Why the button is disabled and where to change that
+    function btn:SetDisabledReason(reason)
+        disabledReason = reason
+        btn:SetMotionScriptsWhileDisabled(true)
+    end
+    if config.disabledReason then
+        btn:SetDisabledReason(config.disabledReason)
+    end
+
+    local function showTooltip()
+        if disabledReason and not btn:IsEnabled() then
+            ShowTooltip(btn, ReasonTitle(ControlName(config)), ResolveDisabledReason(disabledReason), "ANCHOR_TOP")
+        elseif tooltip then
+            ShowTooltip(btn, tooltip.title, tooltip.desc, "ANCHOR_TOP")
+        end
+    end
+    btn:SetScript("OnEnter", function()
+        UpdateVisual()
+        showTooltip()
+    end)
+    btn:SetScript("OnLeave", function()
+        UpdateVisual()
+        HideTooltip()
+    end)
+    btn:SetScript("OnEnable", UpdateVisual)
+    btn:SetScript("OnDisable", UpdateVisual)
+    -- A button can hide under the cursor and show away from it, and then OnLeave does not fire.
+    btn:HookScript("OnShow", UpdateVisual)
+end
+
+---A button with the chevron of the dropdown, for a step through a list or an order.
+---@param parent table
+---@param config ArrowButtonConfig
+---@return ArrowButton
+function Components.ArrowButton(parent, config)
+    local btn = CreateFrame("Button", nil, parent) --[[@as ArrowButton]]
+    btn:SetSize(config.width or 22, config.height or 22)
+    local surface = CreateSurface(btn)
+    local glyph = btn:CreateTexture(nil, "OVERLAY")
+    glyph:SetSize(ARROW_GLYPH_SIZE, ARROW_GLYPH_SIZE)
+    glyph:SetPoint("CENTER")
+    glyph:SetTexture(CHEVRON_TEXTURE)
+    glyph:SetRotation(CHEVRON_ROTATION[config.direction])
+
+    local function UpdateVisual()
+        local styles = Theme.arrowButton
+        local style = styles.normal
+        if not btn:IsEnabled() then
+            style = styles.disabled
+        elseif btn:IsMouseOver() then
+            style = styles.hover
+        end
+        PaintSurface(surface, style)
+        local c = style.text --[[@as RGBA]]
+        glyph:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+    end
+
+    WireButtonHover(btn, config, UpdateVisual)
+    local onClick = config.onClick
+    btn:SetScript("OnClick", function()
+        onClick()
+    end)
+    UpdateVisual()
+    return btn
+end
+
+-- ============================================================================
+-- TWEEN
+-- ============================================================================
+
+local TWEEN_DURATION = 0.13
+local tweenByDriver = setmetatable({}, { __mode = "k" }) ---@type table<Frame, PanelTween>
+
+---@class PanelTween
+---@field Stop fun(self: PanelTween, finish?: boolean) With finish, runs the last step and onDone
+
+---Run the one motion of the panel: onStep gets the eased progress, 0 to 1, on each frame.
+---A new tween on the same driver stops the old one. The tween pauses while the driver hides.
+---@param driver Frame Its OnUpdate script belongs to the tween
+---@param onStep fun(e: number)
+---@param onDone? fun()
+---@return PanelTween
+function Components.Tween(driver, onStep, onDone)
+    local old = tweenByDriver[driver]
+    if old then
+        old:Stop()
+    end
+    local tween ---@type PanelTween
+    -- An onStep can start a new tween on the driver, and that tween keeps the driver.
+    local function Finish()
+        if tweenByDriver[driver] ~= tween then
+            return
+        end
+        tweenByDriver[driver] = nil
+        driver:SetScript("OnUpdate", nil)
+        if onDone then
+            onDone()
+        end
+    end
+
+    tween = {
+        Stop = function(self, finish)
+            if tweenByDriver[driver] ~= self then
+                return
+            end
+            if finish then
+                onStep(1)
+                Finish()
+            else
+                tweenByDriver[driver] = nil
+                driver:SetScript("OnUpdate", nil)
+            end
+        end,
+    }
+    tweenByDriver[driver] = tween
+    local elapsed = 0
+
+    driver:SetScript("OnUpdate", function(_, dt)
+        elapsed = elapsed + dt
+        local t = min(elapsed / TWEEN_DURATION, 1)
+        onStep(1 - (1 - t) * (1 - t))
+        if t >= 1 then
+            Finish()
+        end
+    end)
+    return tween
+end
+
+-- ============================================================================
+-- DISCLOSURE
+-- ============================================================================
+
+local DISCLOSURE_GAP = 4
+
+---@param textWidth number
+---@return number
+local function ChevronLabelWidth(textWidth)
+    return ARROW_GLYPH_SIZE + DISCLOSURE_GAP + ceil(textWidth)
+end
+
+---@alias ChevronSide "before"|"after"
+
+---A chevron and a label on a button with no surface, painted from the disclosure tokens.
+---@param btn Button
+---@param side ChevronSide The side of the label where the chevron sits
+---@param isSet? fun(): boolean True while the button shows the set color
+---@return Texture glyph
+---@return fun(label: string) setLabel Sets the label and fits the button to it
+---@return fun() paint
+local function BuildChevronLabel(btn, side, isSet)
+    local glyph = btn:CreateTexture(nil, "OVERLAY")
+    glyph:SetSize(ARROW_GLYPH_SIZE, ARROW_GLYPH_SIZE)
+    glyph:SetTexture(CHEVRON_TEXTURE)
+    local text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    if side == "before" then
+        glyph:SetPoint("LEFT", 0, 0)
+        text:SetPoint("LEFT", glyph, "RIGHT", DISCLOSURE_GAP, 0)
+    else
+        text:SetPoint("LEFT", 0, 0)
+        glyph:SetPoint("LEFT", text, "RIGHT", DISCLOSURE_GAP, 0)
+    end
+
+    local function SetLabel(label)
+        text:SetText(label)
+        btn:SetWidth(ChevronLabelWidth(text:GetStringWidth()))
+    end
+
+    local function Paint()
+        local tokens = Theme.disclosure
+        local c = tokens.idle
+        if not btn:IsEnabled() then
+            c = Theme.textDisabled
+        elseif btn:IsMouseOver() then
+            c = tokens.hover
+        elseif isSet and isSet() then
+            c = tokens.set
+        end
+        SetTextColor(text, c)
+        glyph:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+    end
+
+    return glyph, SetLabel, Paint
+end
+
+---@class DisclosureConfig : ComponentConfig
+---@field label string
+---@field get fun(): boolean True while the part shows
+---@field onToggle fun(open: boolean) The chevron turns at once, unless a motion of the part drives SetProgress
+
+---@class Disclosure : ReasonButton
+---@field SetProgress fun(self: Disclosure, e: number) Turns the chevron, 0 closed to 1 open, for the motion of the part
+---@field Refresh fun(self: Disclosure)
+
+---A chevron before a label, with no surface, that shows or hides a part of the panel.
+---@param parent table
+---@param config DisclosureConfig
+---@return Disclosure
+function Components.Disclosure(parent, config)
+    local btn = CreateFrame("Button", nil, parent) --[[@as Disclosure]]
+    btn:SetHeight(22)
+    local glyph, setLabel, UpdateVisual = BuildChevronLabel(btn, "before")
+    setLabel(config.label)
+
+    local isOpen = false
+
+    function btn:SetProgress(e)
+        glyph:SetRotation(CHEVRON_ROTATION.right + (CHEVRON_ROTATION.down - CHEVRON_ROTATION.right) * e)
+    end
+
+    local function SetOpen(open)
+        isOpen = open
+        btn:SetProgress(open and 1 or 0)
+    end
+
+    function btn:Refresh()
+        SetOpen(config.get())
+    end
+    btn:Refresh()
+    tinsert(RefreshableComponents, btn)
+
+    WireButtonHover(btn, config, UpdateVisual)
+    local onToggle = config.onToggle
+    btn:SetScript("OnClick", function()
+        SetOpen(not isOpen)
+        onToggle(isOpen)
+    end)
+    UpdateVisual()
+    return btn
+end
+
+---@class TextLinkConfig : ComponentConfig, MarkConfig
+---@field text fun(): string Read at build and on Refresh()
+---@field isSet? fun(): boolean True while the settings behind the link hold a value. The link then shows the set color
+---@field onClick fun(link: table)
+---@field enabled? fun(): boolean
+---@field shown? fun(): boolean Read at build and on Refresh()
+---@field tooltip? TooltipText
+
+---@class TextLink : ReasonButton
+---@field Refresh fun(self: TextLink)
+
+---The width of a Components.TextLink with this text.
+---@param text string
+---@return number
+function Components.TextLinkWidth(text)
+    return ChevronLabelWidth(MeasureTextWidth(text, "GameFontHighlightSmall"))
+end
+
+---A text with a right chevron after it, with no surface, that opens settings elsewhere.
+---@param parent table
+---@param config TextLinkConfig
+---@return TextLink
+function Components.TextLink(parent, config)
+    local btn = CreateFrame("Button", nil, parent) --[[@as TextLink]]
+    btn:SetHeight(20)
+    local glyph, setLabel, UpdateVisual = BuildChevronLabel(btn, "after", config.isSet)
+    glyph:SetRotation(CHEVRON_ROTATION.right)
+
+    function btn:Refresh()
+        setLabel(config.text())
+        if config.enabled then
+            btn:SetEnabled(config.enabled())
+        end
+        if config.shown then
+            btn:SetShown(config.shown())
+        end
+        UpdateVisual()
+    end
+    btn:Refresh()
+    tinsert(RefreshableComponents, btn)
+
+    WireButtonHover(btn, config, UpdateVisual, config.tooltip)
+    local onClick = config.onClick
+    btn:SetScript("OnClick", function()
+        onClick(btn)
+    end)
+    Components.AttachMark(btn, config)
+    return btn
+end
+
 local CLOSE_SIZE = 22
 local CLOSE_INSET = -5
 
@@ -519,9 +952,7 @@ end
 
 ---@class ComponentConfig
 ---@field disabledReason? string|fun(): string Shown on hover while the control is disabled: why, and where to change it
----@field inherited? fun(): boolean True while the value follows the Defaults page: a disabled control keeps the value
----readable
----@class SliderConfig : ComponentConfig
+---@class SliderConfig : ComponentConfig, MarkConfig
 ---@field label string
 ---@field min number
 ---@field max number
@@ -529,25 +960,304 @@ end
 ---@field value? number Deprecated, use get
 ---@field get? fun(): number Read at build and on Refresh()
 ---@field enabled? fun(): boolean Read on Refresh()
----@field suffix? string For example "px" or "%"
----@field formatValue? fun(val: number): string Overrides suffix
+---@field unit? string Shown after the number, for example "px"
+---@field formatValue? fun(val: number): string Overrides unit
 ---@field onChange fun(val: number)
 ---@field tooltip? TooltipText
 ---@field labelWidth? number
 ---@field sliderWidth? number
+---@field width? number The most width of the holder. The track shrinks to fit it, down to SLIDER_MIN_TRACK
 
----@class DirectionButtonsConfig : ComponentConfig
----@field label? string
----@field selected? string Deprecated, use get
----@field get? fun(): string Read at build and on Refresh()
----@field enabled? fun(): boolean Read on Refresh()
----@field onChange fun(dir: string)
----@field width? number Dropdown width
----@field labelWidth? number
+---@class OverrideState
+---@field isOwn fun(): boolean True while the scope stores its own value
+---@field reset fun() Removes the own value, so that the scope follows a wider one again
+---@field values? fun(): string? The own values of the unit in the words of its control, for the reset tooltip
+---@field follows? fun(): string What a reset gives, in a sentence for the reset tooltip
+---@field settle? fun() Removes the own value while each value of the unit equals the value of the wider scope
+
+---The value of a unit as its control shows it. With `own`, only the parts whose keys `own` accepts,
+---or "" when it accepts none.
+---@alias CascadeFormat fun(read: CascadeRead, own?: CascadeOwn): string
+
+---The value of a key in the scope.
+---@alias CascadeRead fun(key: string): any
+
+---True for a key that the scope stores.
+---@alias CascadeOwn fun(key: string): boolean
+
+---True while the unit in the scope shows the value of the wider scope.
+---@alias CascadeEqual fun(read: CascadeRead, wider: CascadeRead): boolean
+
+---@class MarkConfig
+---@field override? OverrideState The control edits a value that its scope can inherit
+---@field name? string The name of the control, where its label shows more than the name. Default: the label
+
+local SWATCH_FORMAT = "|TInterface\\Buttons\\WHITE8X8:10:10:0:0:8:8:0:8:0:8:%d:%d:%d|t"
+
+---A color as an inline swatch, for a line of text. An alpha below 1 follows as a percent.
+---@param color number[] RGB
+---@param alpha? number
+---@return string
+function Components.FormatColor(color, alpha)
+    local r, g, b = floor(color[1] * 255 + 0.5), floor(color[2] * 255 + 0.5), floor(color[3] * 255 + 0.5)
+    local text = SWATCH_FORMAT:format(r, g, b)
+    if alpha and alpha < 1 then
+        text = text .. " " .. floor(alpha * 100 + 0.5) .. "%"
+    end
+    return text
+end
+
+local RESET_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\reset.tga"
+local DOT_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\dot.tga"
+local RESET_SIZE = 12
+
+---A round dot in a theme color. The caller places it.
+---@param parent table
+---@param size number
+---@param color number[] A color token of BR.Theme
+---@param layer? DrawLayer Default: ARTWORK
+---@return table texture
+function Components.Dot(parent, size, color, layer)
+    local dot = parent:CreateTexture(nil, layer or "ARTWORK")
+    dot:SetSize(size, size)
+    dot:SetTexture(DOT_TEXTURE)
+    dot:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
+    return dot
+end
+
+---@class ResetButtonLook
+---@field dot? { size: number, color: number[] } Shown at rest in place of the glyph, which then shows only on hover
+---@field hover? number[] The glyph color on hover. Default: Theme.cell.resetHover
+
+---A button with the reset glyph: a circular arrow that lights up on hover.
+---@param parent table
+---@param size number
+---@param title string Tooltip title
+---@param desc? string|fun(): string Tooltip text. A function runs at each show
+---@param onClick fun()
+---@param onLeave? fun() Runs after the button restores its idle look
+---@param look? ResetButtonLook
+---@return table button
+function Components.ResetButton(parent, size, title, desc, onClick, onLeave, look)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(size, size)
+    local glyph = button:CreateTexture(nil, "ARTWORK")
+    glyph:SetTexture(RESET_TEXTURE)
+    glyph:SetAllPoints()
+    local hover = look and look.hover or Theme.cell.resetHover
+    local dotLook = look and look.dot
+    local dot
+    if dotLook then
+        dot = Components.Dot(button, dotLook.size, dotLook.color)
+        dot:SetPoint("CENTER")
+    end
+    local function paint(c)
+        glyph:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+    end
+    local function rest()
+        if dot then
+            dot:Show()
+            glyph:Hide()
+        else
+            paint(Theme.cell.reset)
+        end
+    end
+    rest()
+    button:SetScript("OnEnter", function(self)
+        if dot then
+            dot:Hide()
+            glyph:Show()
+        end
+        paint(hover)
+        ShowTooltip(self, title, desc, "ANCHOR_TOP")
+    end)
+    button:SetScript("OnLeave", function()
+        rest()
+        HideTooltip()
+        if onLeave then
+            onLeave()
+        end
+    end)
+    if dot then
+        button:SetScript("OnShow", rest)
+    end
+    button:SetScript("OnClick", function()
+        HideTooltip()
+        if dot then
+            rest()
+        end
+        onClick()
+    end)
+    return button
+end
+
+local markedHolders = {} ---@type table<table, true>
+
+---@param holder table
+local function PaintMark(holder)
+    holder._br_mark:SetShown(holder._br_override.isOwn())
+end
+
+---A control mark in a section of a marked VerticalLayout.
+---@class SectionMark
+---@field state OverrideState
+---@field holder table
+
+---Mark a control that edits a cascading value in a scope that inherits: a dot in the gutter left of
+---the control while the scope stores its own value. On hover the dot turns into the reset glyph, and
+---a click resets the value. The caller reserves the gutter, for example with a marked VerticalLayout.
+---@param holder table A component holder, with its name vertically centered
+---@param config MarkConfig
+---@param anchor? table The frame whose left edge the gutter precedes. Default: holder
+function Components.AttachMark(holder, config, anchor)
+    local state = config.override
+    if not state then
+        return
+    end
+    holder._br_override = state
+
+    local follows, values = state.follows, state.values
+    local function desc()
+        local lines = {}
+        if follows then
+            lines[#lines + 1] = follows()
+        end
+        local own = values and values()
+        if own then
+            lines[#lines + 1] = L["Override.Mark.OwnValues"]:format(own)
+        end
+        return table.concat(lines, "\n\n")
+    end
+    local style = Theme.overrideMark
+    local mark = Components.ResetButton(holder, RESET_SIZE, L["Override.Mark"], desc, function()
+        WriteFrom(holder, state.reset)
+        Components.RefreshAll()
+    end, nil, { dot = { size = style.dotSize, color = style.dot }, hover = style.glyph })
+    -- Above the sibling holders of a row, whose mouse area can cover the gutter.
+    mark:SetFrameLevel(holder:GetFrameLevel() + 5)
+    mark:SetPoint("CENTER", anchor or holder, "LEFT", -MARK_GUTTER / 2, 0)
+    holder._br_mark = mark
+
+    local refresh = holder.Refresh
+    function holder:Refresh()
+        if refresh then
+            refresh(self)
+        end
+        PaintMark(self)
+    end
+    markedHolders[holder] = true
+    PaintMark(holder)
+end
+
+local followCounts = {} ---@type table<table, true>
+
+---@class FollowCountConfig
+---@field count fun(): number The own units. The control hides at 0
+---@field label fun(count: number): string The text at rest
+---@field follow fun(): string The text on hover, which names what a click does
+---@field desc fun(): string The tooltip text
+---@field onClick fun() Writes the settings. The control then refreshes every component
+
+---A count of own values, after a dot. On hover the dot turns into the reset glyph and the text names
+---the click. The caller anchors its right edge.
+---@param parent table
+---@param config FollowCountConfig
+---@return table button With :Refresh()
+function Components.FollowCount(parent, config)
+    local style = Theme.overrideMark
+    local button = CreateFrame("Button", nil, parent)
+    local text = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    text:SetPoint("RIGHT")
+    text:SetWordWrap(false)
+    BR.ApplyNoteColor(text)
+    local glyph = button:CreateTexture(nil, "ARTWORK")
+    glyph:SetTexture(RESET_TEXTURE)
+    glyph:SetSize(RESET_SIZE, RESET_SIZE)
+    glyph:SetVertexColor(style.glyph[1], style.glyph[2], style.glyph[3], style.glyph[4] or 1)
+    glyph:SetPoint("LEFT")
+    local dot = Components.Dot(button, style.dotSize, style.dot)
+    dot:SetPoint("CENTER", glyph)
+
+    local hovered = false
+    local function Paint()
+        local count = config.count()
+        button:SetShown(count > 0)
+        if count == 0 then
+            return
+        end
+        text:SetText(hovered and config.follow() or config.label(count))
+        glyph:SetShown(hovered)
+        dot:SetShown(not hovered)
+        button:SetSize(RESET_SIZE + 4 + ceil(text:GetStringWidth()), max(RESET_SIZE, ceil(text:GetStringHeight())))
+    end
+    button:SetScript("OnEnter", function(self)
+        hovered = true
+        Paint()
+        ShowTooltip(self, config.follow(), config.desc, "ANCHOR_TOP")
+    end)
+    button:SetScript("OnLeave", function()
+        hovered = false
+        Paint()
+        HideTooltip()
+    end)
+    -- The button hides under the cursor after a click, and then OnLeave does not fire.
+    button:SetScript("OnShow", function()
+        if hovered and not button:IsMouseOver() then
+            hovered = false
+            Paint()
+        end
+    end)
+    button:SetScript("OnClick", function()
+        HideTooltip()
+        hovered = false
+        WriteFrom(button, config.onClick)
+        Components.RefreshAll()
+    end)
+
+    button.Refresh = Paint
+    tinsert(RefreshableComponents, button)
+    followCounts[button] = true
+    Paint()
+    return button
+end
+
+local settling = false
+
+---After an edit through a marked control, a unit that equals the wider scope follows it again.
+local function SettleEditedUnit()
+    local frame = activeHolder --[[@as table?]]
+    while frame and not frame._br_override do
+        frame = frame:GetParent()
+    end
+    local settle = frame and frame._br_override.settle
+    if not settle or settling then
+        return
+    end
+    settling = true
+    local ok, err = xpcall(settle, WithTraceback)
+    settling = false
+    if not ok then
+        error(err, 0)
+    end
+end
+
+-- A value can become own or inherited through a write in another control.
+BR.CallbackRegistry:RegisterCallback("SettingChanged", function()
+    SettleEditedUnit()
+    for holder in pairs(markedHolders) do
+        PaintMark(holder)
+    end
+    -- A hidden scope refreshes its counts when it shows, through RefreshAll.
+    for count in pairs(followCounts) do
+        if count:GetParent():IsVisible() then
+            count:Refresh()
+        end
+    end
+end)
 
 local panelEditBoxes = nil ---@type table[]?
 
----Adds container:SetBoxEnabled(enabled) and container:SetBoxTextColor(color).
+---Adds container:SetBoxEnabled(enabled), container:IsBoxEnabled() and container:SetBoxTextColor(color).
 ---@param container table
 ---@param editBox table
 local function DecorateEditBox(container, editBox)
@@ -602,6 +1312,9 @@ local function DecorateEditBox(container, editBox)
         isEnabled = enabled
         Paint()
     end
+    function container:IsBoxEnabled()
+        return isEnabled
+    end
     function container:SetBoxTextColor(color)
         textColor = color
         Paint()
@@ -615,10 +1328,19 @@ end
 local function StyleEditBox(editBox)
     local container = CreateFrame("Frame", nil, editBox:GetParent())
     editBox:SetParent(container)
+    -- The edit box exists before its container, so SetParent leaves the two on one frame level.
+    -- At a tie, the client does not define which frame takes the click or draws on top.
+    editBox:SetFrameLevel(container:GetFrameLevel() + 1)
     editBox:ClearAllPoints()
     editBox:SetPoint("TOPLEFT", 4, -2)
     editBox:SetPoint("BOTTOMRIGHT", -4, 2)
     DecorateEditBox(container, editBox)
+    -- The hover hooks turn the mouse of the container on, so it takes the clicks on the margin.
+    container:SetScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" and container:IsBoxEnabled() then
+            editBox:SetFocus()
+        end
+    end)
     editBox:HookScript("OnEscapePressed", function(self)
         self:ClearFocus()
     end)
@@ -659,19 +1381,36 @@ local function DecorateSlider(trackBg, trackFill, thumbTex)
     end
 end
 
+local SLIDER_MIN_TRACK = 60
+
+---The width of a slider value box.
+---@param textWidth number The widest value text
+---@return number
+local function SliderValueWidth(textWidth)
+    return max(40, textWidth + 8)
+end
+
+---The width of a Components.Slider holder.
+---@param labelWidth number
+---@param sliderWidth number
+---@param valueWidth number
+---@return number
+local function SliderHolderWidth(labelWidth, sliderWidth, valueWidth)
+    return labelWidth + sliderWidth + valueWidth + 12
+end
+
 ---@param parent table
 ---@param config SliderConfig
 ---@return table holder With .slider, .valueText, .SetValue(v), .GetValue()
 function Components.Slider(parent, config)
-    local sliderWidth = config.sliderWidth or 100
     local step = config.step or 1
-    local suffix = config.suffix or ""
+    local unit = config.unit
     local formatValue = config.formatValue
     local function displayText(val)
         if formatValue then
             return formatValue(val)
         end
-        return floor(val) .. suffix
+        return UnitText(floor(val), unit)
     end
     local TRACK_HEIGHT = 4
     local THUMB_WIDTH = 8
@@ -682,10 +1421,15 @@ function Components.Slider(parent, config)
     -- At a larger font, a 4-digit value or a "%" suffix overflows the minimum width.
     local minValW = MeasureTextWidth(displayText(config.min or 0), "GameFontHighlightSmall")
     local maxValW = MeasureTextWidth(displayText(config.max or 0), "GameFontHighlightSmall")
-    local valueWidth = max(40, max(minValW, maxValW) + 8)
+    local valueWidth = SliderValueWidth(max(minValW, maxValW))
+    local sliderWidth = config.sliderWidth or 100
+    if config.width then
+        sliderWidth =
+            min(sliderWidth, max(SLIDER_MIN_TRACK, config.width - SliderHolderWidth(labelWidth, 0, valueWidth)))
+    end
 
     local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(labelWidth + sliderWidth + valueWidth + 12, 20)
+    holder:SetSize(SliderHolderWidth(labelWidth, sliderWidth, valueWidth), 20)
 
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("LEFT", 0, 0)
@@ -789,25 +1533,40 @@ function Components.Slider(parent, config)
         UpdateVisual()
     end)
 
+    -- The track position freezes at the press, so that a layout shift during a drag keeps the value.
+    local dragLeft, dragScale = 0, 1
+    local function BeginDrag()
+        dragScale = sliderFrame:GetEffectiveScale()
+        dragLeft = sliderFrame:GetLeft() * dragScale
+        isDragging = true
+        activeHolder = holder
+    end
+
+    local function EndDrag()
+        isDragging = false
+        if activeHolder == holder then
+            activeHolder = nil
+        end
+        UpdateVisual()
+    end
+
+    local function CursorValue()
+        local mouseX = GetCursorPosition()
+        return PositionToValue((mouseX - dragLeft) / dragScale - THUMB_WIDTH / 2)
+    end
+
     thumb:SetScript("OnMouseDown", function()
         if isEnabled then
-            isDragging = true
+            BeginDrag()
             UpdateVisual()
         end
     end)
 
-    thumb:SetScript("OnMouseUp", function()
-        isDragging = false
-        UpdateVisual()
-    end)
+    thumb:SetScript("OnMouseUp", EndDrag)
 
     sliderFrame:SetScript("OnUpdate", function()
         if isDragging and isEnabled then
-            local mouseX = GetCursorPosition()
-            local scale = sliderFrame:GetEffectiveScale()
-            local frameLeft = sliderFrame:GetLeft() * scale
-            local localX = (mouseX - frameLeft) / scale - THUMB_WIDTH / 2
-            local newVal = PositionToValue(localX)
+            local newVal = CursorValue()
             if newVal ~= currentValue then
                 currentValue = newVal
                 valueText:SetText(displayText(currentValue))
@@ -820,23 +1579,17 @@ function Components.Slider(parent, config)
     sliderFrame:EnableMouse(true)
     sliderFrame:SetScript("OnMouseDown", function(_, button)
         if button == "LeftButton" and isEnabled then
-            local mouseX = GetCursorPosition()
-            local scale = sliderFrame:GetEffectiveScale()
-            local frameLeft = sliderFrame:GetLeft() * scale
-            local localX = (mouseX - frameLeft) / scale - THUMB_WIDTH / 2
-            local newVal = PositionToValue(localX)
-            currentValue = newVal
+            BeginDrag()
+            currentValue = CursorValue()
             valueText:SetText(displayText(currentValue))
-            isDragging = true
             UpdateVisual()
             config.onChange(floor(currentValue))
         end
     end)
 
-    sliderFrame:SetScript("OnMouseUp", function()
-        isDragging = false
-        UpdateVisual()
-    end)
+    sliderFrame:SetScript("OnMouseUp", EndDrag)
+    -- A hide during a drag sends no mouse up.
+    sliderFrame:HookScript("OnHide", EndDrag)
 
     local editBox = CreateFrame("EditBox", nil, holder)
     editBox:SetFontObject("GameFontHighlightSmall")
@@ -853,7 +1606,7 @@ function Components.Slider(parent, config)
             currentValue = num
             valueText:SetText(displayText(currentValue))
             UpdateVisual()
-            config.onChange(floor(currentValue))
+            WriteFrom(holder, config.onChange, floor(currentValue))
         end
         editContainer:Hide()
         valueBtn:Show()
@@ -883,25 +1636,14 @@ function Components.Slider(parent, config)
     SetupTooltip(valueBtn, L["Component.AdjustValue"], L["Component.AdjustValue.ClickHint"], "ANCHOR_TOP")
 
     local clickHint = L["Component.AdjustValue.ClickHint"]
-    if config.tooltip then
-        local title = config.tooltip.title
-        local desc = config.tooltip.desc
-        holder:EnableMouse(true)
-        local function showTip()
-            local text = type(desc) == "function" and desc() or desc
+    local tooltip = config.tooltip
+    if tooltip then
+        local title = tooltip.title
+        local desc = tooltip.desc
+        HookHoverTooltip(holder, { thumb, sliderFrame, valueBtn }, function()
+            local text = ResolveText(desc)
             ShowTooltip(holder, title, text and (text .. "\n\n" .. clickHint) or clickHint, "ANCHOR_TOP")
-        end
-        local function hideTip()
-            HideTooltip()
-        end
-        holder:HookScript("OnEnter", showTip)
-        holder:HookScript("OnLeave", hideTip)
-        thumb:HookScript("OnEnter", showTip)
-        thumb:HookScript("OnLeave", hideTip)
-        sliderFrame:HookScript("OnEnter", showTip)
-        sliderFrame:HookScript("OnLeave", hideTip)
-        valueBtn:HookScript("OnEnter", showTip)
-        valueBtn:HookScript("OnLeave", hideTip)
+        end)
     else
         local function showHint()
             ShowTooltip(holder, L["Component.AdjustValue"], clickHint, "ANCHOR_TOP")
@@ -927,9 +1669,7 @@ function Components.Slider(parent, config)
     function holder:SetEnabled(enabled)
         isEnabled = enabled
         SetLabelEnabled(label, enabled)
-        -- An inherited value is real and applies, so it stays readable.
-        local readable = enabled or (config.inherited and config.inherited())
-        valueColor = readable and Theme.text or Theme.textDisabled
+        valueColor = enabled and Theme.text or Theme.textDisabled
         UpdateVisual()
     end
 
@@ -949,8 +1689,10 @@ function Components.Slider(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason, ControlName(config))
     end
+
+    Components.AttachMark(holder, config)
 
     return holder
 end
@@ -1062,16 +1804,53 @@ local function FitRowLabel(label, config, space)
     end
 end
 
----@class CheckboxConfig : ComponentConfig, RowConfig
+local TIP_ICON_SIZE = 14
+local TIP_ICON_GAP = 4
+
+---@alias TipIconKind "info"|"warning"
+
+---An icon after a text that shows a tooltip on hover.
+---@param parent table
+---@param text FontString The icon sits after it
+---@param tooltip TooltipText
+---@param kind TipIconKind
+---@return Texture icon
+function Components.TipIcon(parent, text, tooltip, kind)
+    local icon = parent:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(TIP_ICON_SIZE, TIP_ICON_SIZE)
+    if kind == "warning" then
+        icon:SetAtlas("services-icon-warning")
+        icon:SetPoint("LEFT", text, "RIGHT", TIP_ICON_GAP, 0)
+    else
+        -- Unlike the QuestNormal glyph, a custom atlas sits above the text row without the -1 offset.
+        local customAtlas = tooltip.atlas
+        icon:SetAtlas(customAtlas or "QuestNormal")
+        icon:SetPoint("LEFT", text, "RIGHT", TIP_ICON_GAP, customAtlas and -1 or 0)
+    end
+
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(TIP_ICON_SIZE, TIP_ICON_SIZE)
+    button:SetPoint("CENTER", icon, "CENTER", 0, 0)
+    SetupTooltip(button, tooltip.title, tooltip.desc)
+    return icon
+end
+
+local CHECKBOX_W = 16
+local CHECKBOX_ICON_SPACING = 4
+local CHECKBOX_LABEL_LEAD = CHECKBOX_ICON_SPACING + 1
+---The x where the label of a checkbox with no icons starts.
+Components.CHECKBOX_LABEL_X = CHECKBOX_W + CHECKBOX_LABEL_LEAD
+
+---@class CheckboxConfig : ComponentConfig, RowConfig, MarkConfig
 ---@field label string
 ---@field checked? boolean Deprecated, use get
 ---@field get? fun(): boolean Read at build and on Refresh()
 ---@field enabled? fun(): boolean Read on Refresh()
+---@field shown? fun(): boolean Read at build and on Refresh()
 ---@field tooltip? TooltipText
 ---@field onChange fun(checked: boolean)
 ---@field icons? number[] Texture IDs between the checkbox and the label
 ---@field infoTooltip? TooltipText Adds an info icon after the label
----@field warningTooltip? TooltipText Adds a warning icon after the label
 ---@field onRightClick? fun()
 ---@field labelFont? string Font object name
 
@@ -1081,17 +1860,15 @@ end
 function Components.Checkbox(parent, config)
     local initialChecked = config.get and config.get() or config.checked or false
 
-    local CHECKBOX_W = 16
     local ICON_SIZE = 16
-    local ICON_SPACING = 4
-    local LABEL_LEAD = ICON_SPACING + 1
-    local INFO_ICON_W = 14
-    local INFO_ICON_GAP = 4
     local labelFont = config.labelFont or "GameFontHighlightSmall"
 
     local holder, holderWidth = CreateRow(parent, config)
 
-    local cb = CreateCheckboxCore(holder, initialChecked, config.onChange)
+    local onChange = config.onChange
+    local cb = CreateCheckboxCore(holder, initialChecked, onChange and function(checked)
+        WriteFrom(holder, onChange, checked)
+    end)
     cb:SetPoint("LEFT", 0, 0)
     holder.checkbox = cb
 
@@ -1101,63 +1878,37 @@ function Components.Checkbox(parent, config)
         local CreateBuffIcon = BR.CreateBuffIcon
         for _, textureID in ipairs(config.icons) do
             local icon = CreateBuffIcon(holder, ICON_SIZE, textureID)
-            icon:SetPoint("LEFT", lastAnchor, "RIGHT", ICON_SPACING, 0)
+            icon:SetPoint("LEFT", lastAnchor, "RIGHT", CHECKBOX_ICON_SPACING, 0)
             lastAnchor = icon
             iconCount = iconCount + 1
         end
     end
 
     local label = holder:CreateFontString(nil, "OVERLAY", labelFont)
-    label:SetPoint("LEFT", lastAnchor, "RIGHT", LABEL_LEAD, 0)
+    label:SetPoint("LEFT", lastAnchor, "RIGHT", CHECKBOX_LABEL_LEAD, 0)
     label:SetWordWrap(false)
-    local labelLeftX = CHECKBOX_W + iconCount * (ICON_SPACING + ICON_SIZE) + LABEL_LEAD
+    local labelLeftX = Components.CHECKBOX_LABEL_X + iconCount * (CHECKBOX_ICON_SPACING + ICON_SIZE)
     holder.labelOffset = labelLeftX
     -- The label start moves with the icon count. A sub-row aligns under the first icon.
-    holder.iconOffset = CHECKBOX_W + ICON_SPACING
-    local hasInfoIcon = config.infoTooltip or config.warningTooltip
-    local trailing = hasInfoIcon and (INFO_ICON_GAP + INFO_ICON_W) or 0
+    holder.iconOffset = CHECKBOX_W + CHECKBOX_ICON_SPACING
+    local trailing = config.infoTooltip and (TIP_ICON_GAP + TIP_ICON_SIZE) or 0
     FitRowLabel(label, config, holderWidth - labelLeftX - trailing)
     label:SetText(config.label)
     holder.label = label
     SetTextColor(label, Theme.text)
     cb.label = label
 
-    if config.tooltip then
-        local title = config.tooltip.title
-        local desc = config.tooltip.desc
-        holder:EnableMouse(true)
-        local function showTip()
+    local tooltip = config.tooltip
+    if tooltip then
+        local title = tooltip.title
+        local desc = tooltip.desc
+        HookHoverTooltip(holder, { cb }, function()
             ShowTooltip(holder, title, desc, "ANCHOR_TOP")
-        end
-        local function hideTip()
-            HideTooltip()
-        end
-        holder:HookScript("OnEnter", showTip)
-        holder:HookScript("OnLeave", hideTip)
-        cb:HookScript("OnEnter", showTip)
-        cb:HookScript("OnLeave", hideTip)
+        end)
     end
 
-    local tooltipData = config.infoTooltip or config.warningTooltip
-    if tooltipData then
-        local infoIcon = holder:CreateTexture(nil, "ARTWORK")
-        infoIcon:SetSize(14, 14)
-        if config.warningTooltip then
-            infoIcon:SetAtlas("services-icon-warning")
-            infoIcon:SetPoint("LEFT", label, "RIGHT", 4, 0)
-        else
-            -- Unlike the QuestNormal glyph, a custom atlas sits above the text row without the -1 offset.
-            local customAtlas = tooltipData.atlas
-            infoIcon:SetAtlas(customAtlas or "QuestNormal")
-            infoIcon:SetPoint("LEFT", label, "RIGHT", 4, customAtlas and -1 or 0)
-        end
-
-        local infoBtn = CreateFrame("Button", nil, holder)
-        infoBtn:SetSize(14, 14)
-        infoBtn:SetPoint("CENTER", infoIcon, "CENTER", 0, 0)
-
-        SetupTooltip(infoBtn, tooltipData.title, tooltipData.desc)
-        holder.infoIcon = infoIcon
+    if config.infoTooltip then
+        holder.infoIcon = Components.TipIcon(holder, label, config.infoTooltip, "info")
     end
 
     if config.onRightClick then
@@ -1191,15 +1942,23 @@ function Components.Checkbox(parent, config)
         if config.enabled then
             holder:SetEnabled(config.enabled())
         end
+        if config.shown then
+            holder:SetShown(config.shown())
+        end
     end
 
-    if config.get or config.enabled then
+    if config.shown then
+        holder:SetShown(config.shown())
+    end
+    if config.get or config.enabled or config.shown then
         tinsert(RefreshableComponents, holder)
     end
 
     if config.disabledReason and config.enabled then
-        AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason, ControlName(config))
     end
+
+    Components.AttachMark(holder, config)
 
     return holder
 end
@@ -1298,7 +2057,7 @@ function Components.Toggle(parent, config)
     end
 
     local TRACK_W = 32
-    local LABEL_GAP = 6
+    local TRACK_LABEL_GAP = 6
 
     local holder, holderWidth = CreateRow(parent, config)
 
@@ -1315,9 +2074,9 @@ function Components.Toggle(parent, config)
     knobSheen:SetHeight(1)
 
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    label:SetPoint("LEFT", track, "RIGHT", LABEL_GAP, 0)
+    label:SetPoint("LEFT", track, "RIGHT", TRACK_LABEL_GAP, 0)
     label:SetWordWrap(false)
-    FitRowLabel(label, config, holderWidth - TRACK_W - LABEL_GAP)
+    FitRowLabel(label, config, holderWidth - TRACK_W - TRACK_LABEL_GAP)
     label:SetText(config.label)
     holder.label = label
     SetTextColor(label, Theme.text)
@@ -1355,7 +2114,7 @@ function Components.Toggle(parent, config)
         checked = not checked
         UpdateVisual()
         if config.onChange then
-            config.onChange(checked)
+            WriteFrom(holder, config.onChange, checked)
         end
     end)
 
@@ -1372,17 +2131,9 @@ function Components.Toggle(parent, config)
     if config.tooltip then
         local title = config.tooltip.title
         local desc = config.tooltip.desc
-        holder:EnableMouse(true)
-        local function showTip()
+        HookHoverTooltip(holder, { track }, function()
             ShowTooltip(holder, title, desc, "ANCHOR_TOP")
-        end
-        local function hideTip()
-            HideTooltip()
-        end
-        holder:HookScript("OnEnter", showTip)
-        holder:HookScript("OnLeave", hideTip)
-        track:HookScript("OnEnter", showTip)
-        track:HookScript("OnLeave", hideTip)
+        end)
     end
 
     function holder:SetChecked(value)
@@ -1417,7 +2168,7 @@ function Components.Toggle(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason, ControlName(config))
     end
 
     UpdateVisual()
@@ -1425,10 +2176,31 @@ function Components.Toggle(parent, config)
     return holder
 end
 
----Moves the arrow onto a cap frame at the right, which takes no mouse input.
----@return fun(state: "normal"|"hover"|"open"|"disabled") paint
-local function DecorateDropdownField(button, arrow, buttonText)
+-- Insets of the label in a dropdown field. The right one leaves room for the arrow.
+local DROPDOWN_FIELD = { textLeft = 8, textRight = 20 }
+local TITLE_FIELD = { height = 22, arrowGap = 6, arrowSize = 12 }
+
+---@alias DropdownFieldPaint fun(enabled: boolean, open: boolean, hovered: boolean)
+---Builds the button of a dropdown. The fit function, if any, sizes the button after each text change.
+---@alias DropdownFieldFactory fun(parent: table): table, FontString, DropdownFieldPaint, (fun())?
+
+---A button in the dropdown look: a label, and an arrow on a cap at the right that takes no mouse input.
+---@param parent table
+---@param width number
+---@return table button
+---@return FontString text
+---@return DropdownFieldPaint paint
+local function CreateDropdownField(parent, width)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(width, 22)
     local surface = CreateSurface(button)
+
+    local text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    text:SetPoint("LEFT", DROPDOWN_FIELD.textLeft, 0)
+    text:SetPoint("RIGHT", -DROPDOWN_FIELD.textRight, 0)
+    text:SetWordWrap(false)
+    text:SetJustifyH("LEFT")
+
     local cap = CreateFrame("Frame", nil, button)
     cap:SetPoint("TOPRIGHT", -1, -1)
     cap:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -1443,24 +2215,240 @@ local function DecorateDropdownField(button, arrow, buttonText)
     divider:SetPoint("TOPLEFT", 0, 0)
     divider:SetPoint("BOTTOMLEFT", 0, 0)
     divider:SetWidth(1)
-    arrow:SetParent(cap)
-    arrow:ClearAllPoints()
+    local arrow = cap:CreateTexture(nil, "OVERLAY")
+    arrow:SetSize(12, 12)
     arrow:SetPoint("CENTER", 0, 0)
+    arrow:SetTexture(CHEVRON_TEXTURE)
+    arrow:SetRotation(CHEVRON_ROTATION.down)
 
-    return function(state)
-        local style = Theme.dropdown[state] --[[@as ThemeStyle]]
-        PaintSurface(surface, style)
-        SetColorTexture(divider, style.divider)
-        PaintGradient(capFill, "VERTICAL", style.capBottom, style.capTop)
-        SetColorTexture(capLine, style.capLine)
-        local c = style.arrow --[[@as RGBA ]]
-        arrow:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
-        SetTextColor(buttonText, style.text)
+    return button,
+        text,
+        function(enabled, open, hovered)
+            local state = "normal"
+            if not enabled then
+                state = "disabled"
+            elseif open then
+                state = "open"
+            elseif hovered then
+                state = "hover"
+            end
+            local style = Theme.dropdown[state] --[[@as ThemeStyle]]
+            PaintSurface(surface, style)
+            SetColorTexture(divider, style.divider)
+            PaintGradient(capFill, "VERTICAL", style.capBottom, style.capTop)
+            SetColorTexture(capLine, style.capLine)
+            local c = style.arrow --[[@as RGBA ]]
+            arrow:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+            SetTextColor(text, style.text)
+        end
+end
+
+---A button in the title look: the value in the title font and a chevron after it, with no surface.
+---The button follows the width of its text.
+---@param parent table
+---@return table button
+---@return FontString text
+---@return DropdownFieldPaint paint
+---@return fun() fit Sizes the button to its text, after each text change
+local function CreateTitleField(parent)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetHeight(TITLE_FIELD.height)
+
+    local text = button:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    text:SetPoint("LEFT", 0, 0)
+    text:SetWordWrap(false)
+
+    local arrow = button:CreateTexture(nil, "OVERLAY")
+    arrow:SetSize(TITLE_FIELD.arrowSize, TITLE_FIELD.arrowSize)
+    arrow:SetPoint("LEFT", text, "RIGHT", TITLE_FIELD.arrowGap, 0)
+    arrow:SetTexture(CHEVRON_TEXTURE)
+    arrow:SetRotation(CHEVRON_ROTATION.down)
+
+    return button,
+        text,
+        function(enabled, open, hovered)
+            local tokens = Theme.dropdownTitle
+            local textColor, arrowColor = tokens.text, tokens.arrow
+            if not enabled then
+                textColor, arrowColor = Theme.textDisabled, Theme.textDisabled
+            elseif open or hovered then
+                textColor, arrowColor = tokens.hover, tokens.hover
+            end
+            SetTextColor(text, textColor)
+            arrow:SetVertexColor(arrowColor[1], arrowColor[2], arrowColor[3], arrowColor[4] or 1)
+        end,
+        function()
+            button:SetWidth(ceil(text:GetStringWidth()) + TITLE_FIELD.arrowGap + TITLE_FIELD.arrowSize)
+        end
+end
+
+---The thumb texture stays the drag handle, so its proportional height and hit area hold.
+---@param scrollBar table
+---@param thumb? table
+---@return fun()? endDrag Clears the drag paint, for a drag that ends without a mouse up on the bar
+local function DecorateScrollbar(scrollBar, thumb)
+    local colors = Theme.scrollbar
+    local track = scrollBar:CreateTexture(nil, "BACKGROUND")
+    track:SetPoint("TOPLEFT", colors.trackInset, 0)
+    track:SetPoint("BOTTOMRIGHT", -colors.trackInset, 0)
+    PaintGradient(track, "HORIZONTAL", colors.trackLeft, colors.trackRight)
+    local frame = CreateFrame("Frame", nil, scrollBar)
+    frame:SetAllPoints(track)
+    frame:EnableMouse(false)
+    PaintRing(CreateRing(frame, "BACKGROUND", 0, 0, true), colors.trackEdge)
+    if not thumb then
+        return nil
+    end
+
+    thumb:SetSize(6, 40)
+    local sheen = scrollBar:CreateTexture(nil, "OVERLAY", nil, 7)
+    sheen:SetPoint("TOPLEFT", thumb, "TOPLEFT", 0, 0)
+    sheen:SetPoint("TOPRIGHT", thumb, "TOPRIGHT", 0, 0)
+    sheen:SetHeight(1)
+    SetColorTexture(sheen, colors.sheen)
+
+    local isHovered, isDragging = false, false
+    local dragColors = colors.drag
+    local function Paint()
+        local state = colors.normal
+        if isDragging and dragColors then
+            state = dragColors
+        elseif isHovered then
+            state = colors.hover
+        end
+        PaintGradient(thumb, "HORIZONTAL", state.left, state.right)
+    end
+    scrollBar:HookScript("OnEnter", function()
+        isHovered = true
+        Paint()
+    end)
+    scrollBar:HookScript("OnLeave", function()
+        isHovered = false
+        Paint()
+    end)
+    scrollBar:HookScript("OnMouseDown", function()
+        isDragging = true
+        Paint()
+    end)
+    local function EndDrag()
+        isDragging = false
+        Paint()
+    end
+    scrollBar:HookScript("OnMouseUp", EndDrag)
+    Paint()
+    return EndDrag
+end
+
+local function ApplyModernScrollbarStyle(scrollBar)
+    if not scrollBar then
+        return
+    end
+
+    local trackBg = scrollBar.trackBg or scrollBar.Track
+    if trackBg then
+        trackBg:SetAlpha(0)
+    end
+
+    for _, region in pairs({ scrollBar:GetRegions() }) do
+        if region:GetObjectType() == "Texture" then
+            local name = region:GetName() or ""
+            if name:find("Track") or name:find("Border") or name:find("BG") then
+                region:SetAlpha(0)
+            end
+        end
+    end
+
+    -- SetupProportionalScrollbar owns the thumb height.
+    DecorateScrollbar(scrollBar, scrollBar.ThumbTexture or scrollBar.thumbTexture)
+
+    local scrollUp = scrollBar.ScrollUpButton or scrollBar.scrollUp or _G[scrollBar:GetName() .. "ScrollUpButton"]
+    local scrollDown = scrollBar.ScrollDownButton
+        or scrollBar.scrollDown
+        or _G[scrollBar:GetName() .. "ScrollDownButton"]
+    if scrollUp then
+        scrollUp:SetAlpha(0)
+        scrollUp:SetSize(1, 1)
+        scrollUp:EnableMouse(false)
+    end
+    if scrollDown then
+        scrollDown:SetAlpha(0)
+        scrollDown:SetSize(1, 1)
+        scrollDown:EnableMouse(false)
     end
 end
 
-local MENU_ITEM = { height = 22, padding = 4, checkSize = 14, checkLeft = 6, labelRight = 8 }
+local SCROLLBAR_MIN_THUMB = 24
+local SCROLLBAR_MAX_THUMB_RATIO = 0.28
+
+---The thumb height that shows the visible fraction of the content.
+---@param trackH number
+---@param viewH number
+---@param contentH number
+---@return number
+local function ProportionalThumbHeight(trackH, viewH, contentH)
+    local cap = floor(trackH * SCROLLBAR_MAX_THUMB_RATIO)
+    local thumbH = min(floor(trackH * viewH / contentH), cap)
+    return max(thumbH, min(SCROLLBAR_MIN_THUMB, trackH))
+end
+
+local function SetupProportionalScrollbar(scrollFrame, scrollBar)
+    local thumb = scrollBar.ThumbTexture or scrollBar.thumbTexture
+    local function Update()
+        local viewH = scrollFrame:GetHeight() or 0
+        local range = scrollFrame:GetVerticalScrollRange() or 0
+        if range <= 1 or viewH <= 0 then
+            scrollBar:Hide()
+            return
+        end
+        scrollBar:Show()
+        if thumb then
+            thumb:SetHeight(ProportionalThumbHeight(scrollBar:GetHeight() or viewH, viewH, viewH + range))
+        end
+    end
+    scrollFrame:HookScript("OnScrollRangeChanged", Update)
+    scrollFrame:HookScript("OnSizeChanged", Update)
+    scrollFrame:HookScript("OnShow", Update)
+    Update()
+end
+
+-- The width at the right edge of a scroll frame that its scrollbar covers.
+local SCROLLBAR_EXTENT = 18
+-- The width of the template scrollbar, which the own bar of a menu copies.
+local SCROLLBAR_WIDTH = 16
+
+local MENU_ITEM = {
+    height = 22,
+    padding = 4,
+    checkSize = 14,
+    checkLeft = 6,
+    labelRight = 8,
+    dividerHeight = 9,
+    dividerInset = 10,
+    searchGap = 4,
+}
 MENU_ITEM.labelLeft = MENU_ITEM.checkLeft + MENU_ITEM.checkSize + 4
+
+---Place the line of a divider row in a menu.
+---@param pool Texture[] The lines of the menu, reused across renders
+---@param index number
+---@param parent Frame
+---@param y number The top of the divider row
+---@return number y The top of the next row
+local function PlaceMenuDivider(pool, index, parent, y)
+    local line = pool[index]
+    if not line then
+        line = parent:CreateTexture(nil, "ARTWORK")
+        line:SetHeight(1)
+        SetColorTexture(line, Theme.menuItem.divider)
+        pool[index] = line
+    end
+    local lineY = y - floor(MENU_ITEM.dividerHeight / 2)
+    line:ClearAllPoints()
+    line:SetPoint("TOPLEFT", MENU_ITEM.dividerInset, lineY)
+    line:SetPoint("TOPRIGHT", -MENU_ITEM.dividerInset, lineY)
+    line:Show()
+    return y - MENU_ITEM.dividerHeight
+end
 
 ---@class MenuItem : Button
 ---@field bg Texture
@@ -1472,12 +2460,21 @@ MENU_ITEM.labelLeft = MENU_ITEM.checkLeft + MENU_ITEM.checkSize + 4
 ---@field value? any
 ---@field onClick? fun() The action of a context menu row
 ---@field PaintIdle fun(self: MenuItem) Clear the hover paint and color the label with idleColor
+---@field PaintHover fun(self: MenuItem)
 
 ---@param self MenuItem
 local function PaintMenuItemIdle(self)
     self.bg:SetColorTexture(0, 0, 0, 0)
     self.bar:Hide()
     SetTextColor(self.label, self.idleColor)
+end
+
+---@param self MenuItem
+local function PaintMenuItemHover(self)
+    local colors = Theme.menuItem
+    PaintGradient(self.bg, "HORIZONTAL", colors.hoverLeft, colors.hoverRight)
+    self.bar:Show()
+    SetTextColor(self.label, colors.textHover)
 end
 
 ---Create a row of a popup list. The row paints its hover state, and shows a tooltip if item.opt has a desc.
@@ -1514,14 +2511,13 @@ local function CreateMenuItem(parent)
     item.label = label
     item.idleColor = colors.text
     item.PaintIdle = PaintMenuItemIdle
+    item.PaintHover = PaintMenuItemHover
 
     item:SetScript("OnEnter", function()
         if not item:IsEnabled() then
             return
         end
-        PaintGradient(item.bg, "HORIZONTAL", colors.hoverLeft, colors.hoverRight)
-        item.bar:Show()
-        SetTextColor(item.label, colors.textHover)
+        item:PaintHover()
         if item.opt and item.opt.desc then
             ShowTooltip(item, item.opt.label, item.opt.desc, "ANCHOR_RIGHT")
         end
@@ -1554,91 +2550,153 @@ local function CloseOnOutsideClick(frame, isInside, onClose)
     end)
 end
 
--- Insets of the selected label in the dropdown field. The right one leaves room for the arrow.
-local DROPDOWN_FIELD = { textLeft = 8, textRight = 20 }
+---The label of the option with the value, or nil if no option has it.
+---@param options DropdownEntry[]
+---@param value any
+---@return string?
+function Components.OptionLabel(options, value)
+    for _, opt in ipairs(options) do
+        if type(opt) == "table" and opt.value == value then
+            return opt.label
+        end
+    end
+    return nil
+end
 
 ---@param parent table
----@param width number
----@param options table[] {label, value} entries
+---@param width number The least width of the menu
+---@param createField DropdownFieldFactory
+---@param options DropdownEntry[]
 ---@param initialValue any
 ---@param onChange fun(value: any, label: string)
----@param maxItems? number Visible items before the menu scrolls, nil for no limit
----@param itemInit? fun(item: table, label: FontString, opt: table) Runs at each render of a menu item
+---@param menuConfig DropdownMenuConfig
 ---@return table dropdown With .button, .menu, .SetValue(), .GetValue(), .SetEnabled()
-local function CreateDropdownCore(parent, width, options, initialValue, onChange, maxItems, itemInit)
-    local BUTTON_HEIGHT = 22
-
+local function CreateDropdownCore(parent, width, createField, options, initialValue, onChange, menuConfig)
     local currentValue = initialValue
     local currentLabel = ""
-    for _, opt in ipairs(options) do
-        if opt.value == currentValue then
-            currentLabel = opt.label
-            break
-        end
-    end
-
-    local longestItemW = 0
-    for _, opt in ipairs(options) do
-        local w = MeasureTextWidth(opt.label or "", "GameFontHighlightSmall")
-        if w > longestItemW then
-            longestItemW = w
-        end
-    end
-    local menuWidth = max(width, longestItemW + MENU_ITEM.labelLeft + MENU_ITEM.labelRight + 2)
+    local maxItems, itemInit = menuConfig.maxItems, menuConfig.itemInit
+    local tailWidth = menuConfig.itemTailWidth or 0
 
     local isEnabled = true
     local isOpen = false
     local isHovered = false
 
     -- ==================== BUTTON ====================
-    local button = CreateFrame("Button", nil, parent)
-    button:SetSize(width, BUTTON_HEIGHT)
+    local button, buttonText, paintField, fitField = createField(parent)
 
-    local buttonText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    buttonText:SetPoint("LEFT", DROPDOWN_FIELD.textLeft, 0)
-    buttonText:SetPoint("RIGHT", -DROPDOWN_FIELD.textRight, 0)
-    buttonText:SetWordWrap(false)
-    buttonText:SetJustifyH("LEFT")
-    buttonText:SetText(currentLabel)
+    local function ShowLabel(label)
+        currentLabel = label
+        buttonText:SetText(label)
+        if fitField then
+            fitField()
+        end
+    end
 
-    local arrow = button:CreateTexture(nil, "OVERLAY")
-    arrow:SetSize(12, 12)
-    arrow:SetPoint("RIGHT", -6, 0)
-    arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
-    arrow:SetRotation(math.rad(-90))
-
-    local paintField = DecorateDropdownField(button, arrow, buttonText)
+    ShowLabel(Components.OptionLabel(options, currentValue) or "")
 
     -- ==================== MENU ====================
     -- The menu shares the dropdown parent, so it scrolls with the container.
     -- With maxItems, the scroll frame exists even when the options fit, because :SetOptions can add more.
     local hasScroll = maxItems ~= nil
-    local visibleCount = hasScroll and min(#options, maxItems) or #options
-    local menuHeight = visibleCount * MENU_ITEM.height + MENU_ITEM.padding * 2
+    local menuWidth = width
+    local contentHeight, visibleHeight = 0, 0
+    local optionCount = 0
     local menu = CreateFrame("Frame", nil, parent)
-    menu:SetSize(menuWidth, menuHeight)
+    menu:SetSize(menuWidth, 1)
     PaintSurface(CreateSurface(menu), Theme.menu)
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
     menu:EnableMouse(true)
     menu:Hide()
 
-    local scrollFrame, scrollChild
+    local scrollFrame, scrollChild, scrollBar, thumb
+    local scrollOffset = 0
+    local dragStartY, dragStartOffset = 0, 0
+
+    -- The only writer of the scroll offset. It also places the thumb.
+    local function SetScrollOffset(offset)
+        local range = max(0, contentHeight - visibleHeight)
+        -- A drag gives a fractional offset, and rows at a subpixel y blur their text.
+        scrollOffset = floor(max(0, min(range, offset)) + 0.5)
+        scrollFrame:SetVerticalScroll(scrollOffset)
+        if range <= 0 then
+            scrollBar:Hide()
+            return
+        end
+        local thumbH = ProportionalThumbHeight(visibleHeight, visibleHeight, contentHeight)
+        thumb:SetHeight(thumbH)
+        thumb:SetPoint("TOP", scrollBar, "TOP", 0, -floor((visibleHeight - thumbH) * scrollOffset / range + 0.5))
+        scrollBar:Show()
+    end
+
+    local function OnMenuWheel(_, delta)
+        SetScrollOffset(scrollOffset - delta * MENU_ITEM.height * 3)
+    end
+
+    local function CursorY()
+        local _, y = GetCursorPosition()
+        return y / scrollBar:GetEffectiveScale()
+    end
+
+    local endDragPaint ---@type fun()?
+    local function StopDrag()
+        scrollBar:SetScript("OnUpdate", nil)
+        if endDragPaint then
+            endDragPaint()
+        end
+    end
+
+    local function FollowDrag()
+        -- A release outside the game window sends no mouse up.
+        if not IsMouseButtonDown("LeftButton") then
+            StopDrag()
+            return
+        end
+        local travel = visibleHeight - thumb:GetHeight()
+        if travel > 0 then
+            local range = contentHeight - visibleHeight
+            SetScrollOffset(dragStartOffset + (dragStartY - CursorY()) * range / travel)
+        end
+    end
+
     if hasScroll then
         scrollFrame = CreateFrame("ScrollFrame", nil, menu)
         scrollFrame:SetPoint("TOPLEFT", 1, -MENU_ITEM.padding)
         scrollFrame:SetPoint("BOTTOMRIGHT", -1, MENU_ITEM.padding)
 
         scrollChild = CreateFrame("Frame", nil, scrollFrame)
-        scrollChild:SetSize(menuWidth - 2, #options * MENU_ITEM.height)
+        scrollChild:SetSize(menuWidth - 2, 1)
         scrollFrame:SetScrollChild(scrollChild)
 
         scrollFrame:EnableMouseWheel(true)
-        scrollFrame:SetScript("OnMouseWheel", function(_, delta)
-            local current = scrollFrame:GetVerticalScroll()
-            local maxScroll = max(0, #options * MENU_ITEM.height - visibleCount * MENU_ITEM.height)
-            local newScroll = max(0, min(maxScroll, current - delta * MENU_ITEM.height * 3))
-            scrollFrame:SetVerticalScroll(newScroll)
+        scrollFrame:SetScript("OnMouseWheel", OnMenuWheel)
+
+        scrollBar = CreateFrame("Frame", nil, menu)
+        scrollBar:SetWidth(SCROLLBAR_WIDTH)
+        scrollBar:SetPoint("TOPLEFT", scrollFrame, "TOPRIGHT", -SCROLLBAR_EXTENT, 0)
+        scrollBar:SetPoint("BOTTOMLEFT", scrollFrame, "BOTTOMRIGHT", -SCROLLBAR_EXTENT, 0)
+        scrollBar:EnableMouse(true)
+        scrollBar:EnableMouseWheel(true)
+        scrollBar:SetScript("OnMouseWheel", OnMenuWheel)
+        scrollBar:Hide()
+        thumb = scrollBar:CreateTexture(nil, "ARTWORK")
+        scrollBar:SetScript("OnMouseDown", function(_, mouseButton)
+            if mouseButton ~= "LeftButton" then
+                return
+            end
+            local y = CursorY()
+            if y > thumb:GetTop() then
+                SetScrollOffset(scrollOffset - visibleHeight)
+            elseif y < thumb:GetBottom() then
+                SetScrollOffset(scrollOffset + visibleHeight)
+            else
+                dragStartY, dragStartOffset = y, scrollOffset
+                scrollBar:SetScript("OnUpdate", FollowDrag)
+            end
         end)
+        scrollBar:SetScript("OnMouseUp", StopDrag)
+        -- A hide during a drag sends no mouse up.
+        scrollBar:SetScript("OnHide", StopDrag)
+        endDragPaint = DecorateScrollbar(scrollBar, thumb)
     end
 
     local function PositionMenu()
@@ -1646,111 +2704,273 @@ local function CreateDropdownCore(parent, width, options, initialValue, onChange
         menu:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, 0)
     end
 
+    -- ==================== SEARCH STATE ====================
+    local searchBox ---@type SearchBox?
+    local noMatch ---@type FontString?
+    -- The height that the search box and its gap take above the list, 0 while the box hides.
+    local searchHeight = 0
+    -- The lowercased query, matched as plain text.
+    local query = ""
+    -- The row that Enter picks while a query is set.
+    local target ---@type MenuItem?
+    -- The offset of the chosen row from the top of the list, nil while the list does not show it.
+    local chosenTop ---@type number?
+
     -- ==================== VISUAL STATE ====================
     local function UpdateButtonVisual()
-        local state = "normal"
-        if not isEnabled then
-            state = "disabled"
-        elseif isOpen then
-            state = "open"
-        elseif isHovered then
-            state = "hover"
-        end
-        paintField(state)
+        paintField(isEnabled, isOpen, isHovered)
     end
 
     local function CloseMenu()
         isOpen = false
         menu:Hide()
+        query, target = "", nil
+        if searchBox then
+            searchBox.editBox:ClearFocus()
+            searchBox.editBox:SetText("")
+        end
         UpdateButtonVisual()
     end
 
-    local function OpenMenu()
-        isOpen = true
-        PositionMenu()
-        -- Dialogs share the FULLSCREEN_DIALOG strata of the menu, so the frame level decides the draw order.
-        -- Each open reads the button level, which can change when the dropdown moves.
-        menu:SetFrameLevel((button:GetFrameLevel() or 0) + 50)
-        menu:Show()
-        if scrollFrame then
-            scrollFrame:SetVerticalScroll(0)
+    local function ScrollToChosen()
+        local top = 0
+        if chosenTop then
+            top = floor(chosenTop - (visibleHeight - MENU_ITEM.height) / 2)
         end
-        UpdateButtonVisual()
+        SetScrollOffset(top)
     end
 
     CloseOnOutsideClick(menu, function()
         return menu:IsMouseOver() or button:IsMouseOver()
     end, CloseMenu)
+    BR.CloseOnEscape(menu, CloseMenu)
+    -- A hide of the parent hides the menu too, and the next show of the parent must not bring it back.
+    menu:HookScript("OnHide", function()
+        if isOpen then
+            CloseMenu()
+        end
+    end)
 
     -- ==================== MENU ITEMS ====================
     local itemParent = scrollChild or menu
     local items = {}
+    local dividers = {}
 
-    -- Items are pooled across :SetOptions calls, so each item reads its option through item.opt.
+    ---@param item MenuItem
+    local function TakeTarget(item)
+        if query ~= "" and target ~= item then
+            if target then
+                target:PaintIdle()
+            end
+            target = item
+        end
+    end
+
+    -- Items are pooled across renders, so each item reads its option through item.opt.
+    -- The menu size follows the full list, so a query never moves the menu edges.
     local function renderItems()
         -- The menu widens to the longest label. The button keeps its width.
         local longest = 0
+        local itemTotal, dividerTotal = 0, 0
         for _, opt in ipairs(options) do
-            local w = MeasureTextWidth(opt.label or "", "GameFontHighlightSmall")
-            if w > longest then
-                longest = w
+            if type(opt) == "table" then
+                itemTotal = itemTotal + 1
+                longest = max(longest, MeasureTextWidth(opt.label or "", "GameFontHighlightSmall"))
+            else
+                dividerTotal = dividerTotal + 1
             end
         end
-        menuWidth = max(width, longest + MENU_ITEM.labelLeft + MENU_ITEM.labelRight + 2)
+        optionCount = itemTotal
+        local fullHeight = itemTotal * MENU_ITEM.height + dividerTotal * MENU_ITEM.dividerHeight
+        visibleHeight = hasScroll and min(fullHeight, maxItems * MENU_ITEM.height) or fullHeight
+        -- The rows of a full list that scrolls stop at the scrollbar, also while a query fits them.
+        local barRoom = fullHeight > visibleHeight and SCROLLBAR_EXTENT or 0
+        menuWidth = max(width, longest + MENU_ITEM.labelLeft + MENU_ITEM.labelRight + tailWidth + 2 + barRoom)
+        local rowWidth = menuWidth - 2 - barRoom
+        menu:SetSize(menuWidth, visibleHeight + searchHeight + MENU_ITEM.padding * 2)
 
-        visibleCount = hasScroll and min(#options, maxItems) or #options
-        menu:SetSize(menuWidth, visibleCount * MENU_ITEM.height + MENU_ITEM.padding * 2)
-        if scrollChild then
-            scrollChild:SetSize(menuWidth - 2, #options * MENU_ITEM.height)
+        local filtering = query ~= ""
+        target, chosenTop = nil, nil
+        local y = hasScroll and 0 or -MENU_ITEM.padding
+        local itemCount, dividerCount = 0, 0
+        for _, opt in ipairs(options) do
+            if type(opt) == "table" then
+                if not filtering or (opt.label or ""):lower():find(query, 1, true) then
+                    itemCount = itemCount + 1
+                    local item = items[itemCount]
+                    if not item then
+                        item = CreateMenuItem(itemParent)
+                        item.label:SetPoint("RIGHT", -(MENU_ITEM.labelRight + tailWidth), 0)
+                        item:SetScript("OnClick", function()
+                            currentValue = item.opt.value
+                            ShowLabel(item.opt.label)
+                            for _, it in ipairs(items) do
+                                if it:IsShown() then
+                                    it.check:SetShown(it.value == currentValue)
+                                end
+                            end
+                            CloseMenu()
+                            onChange(currentValue, currentLabel)
+                        end)
+                        -- The hovered row is the target, and the target keeps its paint when the mouse leaves.
+                        item:HookScript("OnEnter", function()
+                            TakeTarget(item)
+                        end)
+                        item:HookScript("OnLeave", function()
+                            if query ~= "" and target == item then
+                                item:PaintHover()
+                            end
+                        end)
+
+                        if scrollFrame then
+                            item:EnableMouseWheel(true)
+                            item:SetScript("OnMouseWheel", OnMenuWheel)
+                        end
+
+                        items[itemCount] = item
+                    end
+
+                    item:ClearAllPoints()
+                    item:SetWidth(rowWidth)
+                    item:SetPoint("TOPLEFT", 0, y)
+                    item.opt = opt
+                    item.value = opt.value
+                    item.label:SetText(opt.label)
+                    item:PaintIdle()
+                    item.check:SetShown(opt.value == currentValue)
+                    if itemInit then
+                        itemInit(item, item.label, opt)
+                    end
+                    if opt.value == currentValue then
+                        chosenTop = -y
+                    end
+                    if filtering and not target then
+                        target = item
+                        item:PaintHover()
+                    end
+                    item:Show()
+                    y = y - MENU_ITEM.height
+                end
+            elseif not filtering then
+                dividerCount = dividerCount + 1
+                y = PlaceMenuDivider(dividers, dividerCount, itemParent, y)
+            end
         end
-
-        for i = #options + 1, #items do
+        for i = itemCount + 1, #items do
             items[i]:Hide()
         end
-
-        for i, opt in ipairs(options) do
-            local item = items[i]
-            if not item then
-                item = CreateMenuItem(itemParent)
-                item:SetScript("OnClick", function()
-                    currentValue = item.opt.value
-                    currentLabel = item.opt.label
-                    buttonText:SetText(currentLabel)
-                    for _, it in ipairs(items) do
-                        if it:IsShown() then
-                            it.check:SetShown(it.value == currentValue)
-                        end
-                    end
-                    CloseMenu()
-                    onChange(currentValue, currentLabel)
-                end)
-
-                if scrollFrame then
-                    item:EnableMouseWheel(true)
-                    item:SetScript("OnMouseWheel", function(_, delta)
-                        local current = scrollFrame:GetVerticalScroll()
-                        local maxScroll = max(0, #options * MENU_ITEM.height - visibleCount * MENU_ITEM.height)
-                        local newScroll = max(0, min(maxScroll, current - delta * MENU_ITEM.height * 3))
-                        scrollFrame:SetVerticalScroll(newScroll)
-                    end)
-                end
-
-                items[i] = item
-            end
-
-            item:ClearAllPoints()
-            item:SetWidth(menuWidth - 2)
-            item:SetPoint("TOPLEFT", 0, -(hasScroll and 0 or MENU_ITEM.padding) - (i - 1) * MENU_ITEM.height)
-            item.opt = opt
-            item.value = opt.value
-            item.label:SetText(opt.label)
-            item:PaintIdle()
-            item.check:SetShown(opt.value == currentValue)
-            if itemInit then
-                itemInit(item, item.label, opt)
-            end
-            item:Show()
+        for i = dividerCount + 1, #dividers do
+            dividers[i]:Hide()
         end
+
+        contentHeight = hasScroll and -y or fullHeight
+        if scrollChild then
+            scrollChild:SetSize(rowWidth, max(contentHeight, 1))
+        end
+        if noMatch then
+            noMatch:SetShown(filtering and itemCount == 0)
+        end
+    end
+
+    -- A render repaints every row idle, so the row under a resting cursor takes back its hover and the target.
+    local function PlaceList()
+        -- The scroll frame takes a new child height only on the next frame without this.
+        scrollFrame:UpdateScrollChildRect()
+        if query == "" then
+            ScrollToChosen()
+        else
+            SetScrollOffset(0)
+        end
+        -- IsMouseOver ignores the scroll clip, so a row scrolled out of view can test true.
+        if not menu:IsShown() or not scrollFrame:IsMouseOver() then
+            return
+        end
+        for _, item in ipairs(items) do
+            if item:IsShown() and item:IsMouseOver() then
+                TakeTarget(item)
+                item:PaintHover()
+                return
+            end
+        end
+    end
+
+    local function BuildSearchBox()
+        local box = Components.SearchBox(menu, {
+            width = menuWidth - MENU_ITEM.padding * 2,
+            placeholder = L["Component.Dropdown.Search"],
+        })
+        box:ClearAllPoints()
+        box:SetPoint("TOPLEFT", MENU_ITEM.padding, -MENU_ITEM.padding)
+        box:SetPoint("TOPRIGHT", -MENU_ITEM.padding, -MENU_ITEM.padding)
+        local editBox = box.editBox
+        editBox:HookScript("OnTextChanged", function(self)
+            if not isOpen then
+                return
+            end
+            -- XXX: the client fires OnTextChanged again with the same text after a render, so a render must not follow it.
+            local text = self:GetText():lower()
+            if text == query then
+                return
+            end
+            query = text
+            renderItems()
+            PlaceList()
+        end)
+        editBox:SetScript("OnEnterPressed", function()
+            if target then
+                target:Click()
+            elseif query == "" then
+                CloseMenu()
+            end
+        end)
+        editBox:HookScript("OnEscapePressed", CloseMenu)
+        editBox:EnableMouseWheel(true)
+        editBox:SetScript("OnMouseWheel", OnMenuWheel)
+
+        local line = menu:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        BR.ApplyNoteColor(line)
+        local _, fontSize = line:GetFont()
+        local lineTop = floor((MENU_ITEM.height - (fontSize or 10)) / 2)
+        line:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", MENU_ITEM.labelLeft - 1, -lineTop)
+        line:SetPoint("TOPRIGHT", scrollFrame, "TOPRIGHT", -MENU_ITEM.labelRight, -lineTop)
+        line:SetJustifyH("LEFT")
+        line:SetText(L["Component.Dropdown.NoMatch"])
+        line:Hide()
+        searchBox, noMatch = box, line
+    end
+
+    local function OpenMenu()
+        isOpen = true
+        query, target = "", nil
+        local showSearch = hasScroll and optionCount > maxItems
+        if showSearch and not searchBox then
+            BuildSearchBox()
+        end
+        local box = searchBox
+        searchHeight = 0
+        if box then
+            box:SetShown(showSearch)
+            if showSearch then
+                searchHeight = box:GetHeight() + MENU_ITEM.searchGap
+            end
+        end
+        if scrollFrame then
+            scrollFrame:SetPoint("TOPLEFT", 1, -(MENU_ITEM.padding + searchHeight))
+        end
+        renderItems()
+        PositionMenu()
+        -- Dialogs share the FULLSCREEN_DIALOG strata of the menu, so the frame level decides the draw order.
+        -- Each open reads the button level, which can change when the dropdown moves.
+        menu:SetFrameLevel((button:GetFrameLevel() or 0) + 50)
+        if scrollBar then
+            -- Above the rows, so that the bar takes the mouse.
+            scrollBar:SetFrameLevel(scrollChild:GetFrameLevel() + 5)
+        end
+        menu:Show()
+        if scrollFrame then
+            PlaceList()
+        end
+        UpdateButtonVisual()
     end
 
     renderItems()
@@ -1781,13 +3001,7 @@ local function CreateDropdownCore(parent, width, options, initialValue, onChange
 
     function dropdown:SetValue(value)
         currentValue = value
-        for _, opt in ipairs(options) do
-            if opt.value == value then
-                currentLabel = opt.label
-                break
-            end
-        end
-        buttonText:SetText(currentLabel)
+        ShowLabel(Components.OptionLabel(options, value) or currentLabel)
         for _, item in ipairs(items) do
             item.check:SetShown(item.value == currentValue)
         end
@@ -1812,26 +3026,26 @@ local function CreateDropdownCore(parent, width, options, initialValue, onChange
         return isEnabled
     end
 
-    ---@param newOptions table[] {value, label} entries
+    ---@param newOptions DropdownEntry[]
     function dropdown:SetOptions(newOptions)
         options = newOptions
         -- A selection that is no longer in the options falls back to the first option.
-        local found = false
-        for _, opt in ipairs(options) do
-            if opt.value == currentValue then
-                currentLabel = opt.label
-                found = true
-                break
+        local label = Components.OptionLabel(options, currentValue)
+        if not label then
+            local first ---@type DropdownOption?
+            for _, opt in ipairs(options) do
+                if type(opt) == "table" then
+                    first = opt
+                    break
+                end
             end
+            currentValue = first and first.value
+            label = first and first.label or ""
         end
-        if not found then
-            currentValue = options[1] and options[1].value or nil
-            currentLabel = (options[1] and options[1].label) or ""
-        end
-        buttonText:SetText(currentLabel)
+        ShowLabel(label)
         renderItems()
         if scrollFrame then
-            scrollFrame:SetVerticalScroll(0)
+            PlaceList()
         end
     end
 
@@ -1852,9 +3066,9 @@ local contextDividers = {}
 ---Open a menu of buttons at the cursor. A click outside, Escape, or a button click closes it.
 ---A menu that addon code opens through MenuUtil taints the shared menu state of the game,
 ---and later game menus then fail on secret values.
+---@param opener table The frame that opens the menu. The menu draws above it
 ---@param entries ContextMenuEntry[]
-function Components.OpenContextMenu(entries)
-    local DIVIDER_HEIGHT = 9
+function Components.OpenContextMenu(opener, entries)
     local LABEL_LEFT = 10
     local menu = contextMenu
     if not menu then
@@ -1887,18 +3101,7 @@ function Components.OpenContextMenu(entries)
     for _, entry in ipairs(entries) do
         if entry == "divider" then
             dividerCount = dividerCount + 1
-            local line = contextDividers[dividerCount]
-            if not line then
-                line = menu:CreateTexture(nil, "ARTWORK")
-                line:SetHeight(1)
-                SetColorTexture(line, colors.divider)
-                contextDividers[dividerCount] = line
-            end
-            line:ClearAllPoints()
-            line:SetPoint("TOPLEFT", LABEL_LEFT, y - floor(DIVIDER_HEIGHT / 2))
-            line:SetPoint("TOPRIGHT", -LABEL_LEFT, y - floor(DIVIDER_HEIGHT / 2))
-            line:Show()
-            y = y - DIVIDER_HEIGHT
+            y = PlaceMenuDivider(contextDividers, dividerCount, menu, y)
         else
             itemCount = itemCount + 1
             local item = contextItems[itemCount]
@@ -1936,227 +3139,9 @@ function Components.OpenContextMenu(entries)
     menu:SetSize(width, -y + MENU_ITEM.padding)
     menu:ClearAllPoints()
     menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", cursorX / scale, cursorY / scale)
+    -- Dialogs share the FULLSCREEN_DIALOG strata of the menu, so the frame level decides the draw order.
+    menu:SetFrameLevel(opener:GetFrameLevel() + 50)
     menu:Show()
-end
-
----@param parent table
----@param config DirectionButtonsConfig
----@return table holder With .SetDirection(dir)
-function Components.DirectionButtons(parent, config)
-    local directions = { "LEFT", "CENTER", "RIGHT", "UP", "DOWN" }
-    local dirLabels = {
-        LEFT = L["Direction.Left"],
-        CENTER = L["Direction.Center"],
-        RIGHT = L["Direction.Right"],
-        UP = L["Direction.Up"],
-        DOWN = L["Direction.Down"],
-    }
-    local width = config.width or 90
-    local labelText = config.label or L["Direction.Label"]
-    local labelWidth = ResolveLabelWidth(config.labelWidth, labelText, 70, 70)
-
-    local options = {}
-    for _, dir in ipairs(directions) do
-        tinsert(options, { label = dirLabels[dir], value = dir })
-    end
-
-    local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(labelWidth + width + 10, 26)
-
-    local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    label:SetPoint("LEFT", 0, 0)
-    label:SetWidth(labelWidth)
-    label:SetWordWrap(false)
-    label:SetJustifyH("LEFT")
-    label:SetText(labelText)
-    holder.label = label
-    SetTextColor(label, Theme.text)
-
-    local initialValue = config.get and config.get() or config.selected
-
-    local dropdown = CreateDropdownCore(holder, width, options, initialValue, function(value)
-        config.onChange(value)
-    end)
-    dropdown.button:SetPoint("LEFT", label, "RIGHT", 5, 0)
-    holder.dropdown = dropdown
-
-    function holder:SetDirection(dir)
-        dropdown:SetValue(dir)
-    end
-
-    function holder:SetEnabled(enabled)
-        dropdown:SetEnabled(enabled)
-        SetLabelEnabled(label, enabled)
-    end
-
-    function holder:Refresh()
-        if config.get then
-            dropdown:SetValue(config.get())
-        end
-        if config.enabled then
-            holder:SetEnabled(config.enabled())
-        end
-    end
-
-    if config.get or config.enabled then
-        tinsert(RefreshableComponents, holder)
-    end
-
-    if config.disabledReason and config.enabled then
-        AttachDisabledReason(holder, config.enabled, config.disabledReason)
-    end
-
-    return holder
-end
-
--- ============================================================================
--- ZONE PICKER (vertical + alignment dropdowns)
--- ============================================================================
-
----@class ZonePickerConfig
----@field label string
----@field labelWidth? number
----@field verticalWidth? number
----@field alignWidth? number
----@field get fun(): TextZone
----@field enabled? fun(): boolean
----@field disabledReason? string|fun(): string Hover text while `enabled` returns false
----@field onChange fun(zone: TextZone)
----@field off? TextOffToggle Adds "Off" as the first position
-
----@class TextOffToggle
----@field get fun(): boolean True while the text is hidden
----@field set fun(off: boolean) Writes the show/hide flag the text owns
-
--- A Dropdown holder is 10 pixels wider than its width. Without this padding, a widget
--- anchored to the picker RIGHT lands inside the align dropdown.
-local ZONE_PICKER_DD_PADDING = 10
-
-local ZONE_PICKER_VERTICAL_OPTIONS = {}
-for _, opt in ipairs(BR.ZoneAxes.VERTICAL_OPTIONS) do
-    ZONE_PICKER_VERTICAL_OPTIONS[#ZONE_PICKER_VERTICAL_OPTIONS + 1] = {
-        value = opt.value,
-        label = BR.L[opt.labelKey],
-    }
-end
-local ZONE_PICKER_ALIGN_OPTIONS = {}
-for _, opt in ipairs(BR.ZoneAxes.ALIGN_OPTIONS) do
-    ZONE_PICKER_ALIGN_OPTIONS[#ZONE_PICKER_ALIGN_OPTIONS + 1] = {
-        value = opt.value,
-        label = BR.L[opt.labelKey],
-    }
-end
-
----@param parent Frame
----@param config ZonePickerConfig
-function Components.ZonePicker(parent, config)
-    local LW = config.labelWidth or 70
-    local V_W = config.verticalWidth or 110
-    local A_W = config.alignWidth or 85
-    -- The nested Dropdown already insets its box by 5, the label gap of the other controls.
-    -- A second gap here breaks the column line.
-    local LABEL_GAP = 0
-    local GAP = 8
-
-    local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(LW + LABEL_GAP + (V_W + ZONE_PICKER_DD_PADDING) + GAP + (A_W + ZONE_PICKER_DD_PADDING), 26)
-
-    local itemLabel = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    itemLabel:SetPoint("LEFT", 0, 0)
-    itemLabel:SetWidth(LW)
-    itemLabel:SetJustifyH("LEFT")
-    itemLabel:SetWordWrap(false)
-    itemLabel:SetText(config.label or "")
-    holder.label = itemLabel
-
-    local function currentZone()
-        return (config.get and config.get()) or "INSIDE_C"
-    end
-
-    local off = config.off --[[@as TextOffToggle?]]
-    local function isOff()
-        return off ~= nil and off.get() == true
-    end
-
-    local verticalOptions = ZONE_PICKER_VERTICAL_OPTIONS
-    if off then
-        verticalOptions = { { value = "OFF", label = L["Options.Off"] } }
-        for _, opt in ipairs(ZONE_PICKER_VERTICAL_OPTIONS) do
-            verticalOptions[#verticalOptions + 1] = opt
-        end
-    end
-
-    local verticalDD = Components.Dropdown(holder, {
-        label = "",
-        labelWidth = 0,
-        width = V_W,
-        options = verticalOptions,
-        get = function()
-            if isOff() then
-                return "OFF"
-            end
-            local v = BR.ZoneAxes.ToVA(currentZone())
-            return v
-        end,
-        enabled = config.enabled,
-        onChange = function(v)
-            if off and v == "OFF" then
-                off.set(true)
-                Components.RefreshAll()
-                return
-            end
-            local wasOff = isOff()
-            if off and wasOff then
-                off.set(false)
-            end
-            local _, a = BR.ZoneAxes.ToVA(currentZone())
-            if config.onChange then
-                config.onChange(BR.ZoneAxes.FromVA(v, a))
-            end
-            if wasOff then
-                Components.RefreshAll()
-            end
-        end,
-    })
-    verticalDD:SetPoint("LEFT", itemLabel, "RIGHT", LABEL_GAP, 0)
-
-    local alignDD = Components.Dropdown(holder, {
-        label = "",
-        labelWidth = 0,
-        width = A_W,
-        options = ZONE_PICKER_ALIGN_OPTIONS,
-        get = function()
-            local _, a = BR.ZoneAxes.ToVA(currentZone())
-            return a
-        end,
-        enabled = config.enabled,
-        onChange = function(a)
-            local v = BR.ZoneAxes.ToVA(currentZone())
-            if config.onChange then
-                config.onChange(BR.ZoneAxes.FromVA(v, a))
-            end
-        end,
-    })
-    alignDD:SetPoint("LEFT", verticalDD, "RIGHT", GAP, 0)
-
-    holder.verticalDropdown = verticalDD
-    holder.alignDropdown = alignDD
-
-    function holder:Refresh()
-        SetLabelEnabled(itemLabel, not config.enabled or config.enabled())
-        alignDD:SetShown(not isOff())
-    end
-
-    if config.get or config.enabled or off then
-        tinsert(RefreshableComponents, holder)
-    end
-
-    if config.disabledReason and config.enabled then
-        AttachDisabledReason(holder, config.enabled, config.disabledReason)
-    end
-
-    holder:Refresh()
-    return holder
 end
 
 ---@class ToggleDef
@@ -2270,6 +3255,7 @@ local BAR_H = SEGMENT_H + 2
 ---@field getState fun(key: string): boolean
 ---@field getVisualState? fun(key: string): "on"|"partial"|"off"
 ---@field setState fun(key: string)
+---@field isOwn? fun(key: string): boolean True while the scope stores its own value of the segment
 ---@field onChange? fun()
 
 ---@class SegmentStyle
@@ -2335,6 +3321,10 @@ local function PaintSegment(btn, style, c)
     SetTextColor(btn.label, colors.text)
 end
 
+-- A segment has no name to follow, so its own-value dot sits in its corner, smaller than the
+-- dot after a name.
+local SEGMENT_DOT_SIZE = 4
+
 ---@param parent table
 ---@param barConfig SegmentedBarConfig
 ---@return table container
@@ -2372,6 +3362,12 @@ local function CreateSegmentedBar(parent, barConfig)
         btn.label = btnLabel
         btn.sheen = sheen
 
+        local ownMark
+        if barConfig.isOwn then
+            ownMark = Components.Dot(btn, SEGMENT_DOT_SIZE, Theme.overrideMark.dot, "OVERLAY")
+            ownMark:SetPoint("TOPRIGHT", -2, -2)
+        end
+
         local function UpdateToggleVisual()
             local state = "disabled"
             if not barDisabled then
@@ -2382,6 +3378,9 @@ local function CreateSegmentedBar(parent, barConfig)
                 end
             end
             PaintSegment(btn, Theme.segment[state], toggle.color)
+            if ownMark then
+                ownMark:SetShown(barConfig.isOwn(toggle.key))
+            end
         end
         btn.UpdateVisual = UpdateToggleVisual
         UpdateToggleVisual()
@@ -2390,15 +3389,18 @@ local function CreateSegmentedBar(parent, barConfig)
             if barDisabled then
                 return
             end
-            barConfig.setState(toggle.key)
-            UpdateToggleVisual()
-            if barConfig.onChange then
-                barConfig.onChange()
-            end
+            WriteFrom(container, function()
+                barConfig.setState(toggle.key)
+                UpdateToggleVisual()
+                if barConfig.onChange then
+                    barConfig.onChange()
+                end
+            end)
         end)
 
         local tipTitle = toggle.tooltip.title
-        SetupTooltip(btn, tipTitle, string.format(L["Content.ClickToToggleVisibility"], tipTitle:lower()), "ANCHOR_TOP")
+        local tipDesc = toggle.tooltip.desc or string.format(L["Content.ClickToToggleVisibility"], tipTitle:lower())
+        SetupTooltip(btn, tipTitle, tipDesc, "ANCHOR_TOP")
 
         if i < #toggleDefs then
             local divider = container:CreateTexture(nil, "ARTWORK")
@@ -2421,9 +3423,54 @@ local function CreateSegmentedBar(parent, barConfig)
     return container, toggleButtons
 end
 
----@class VisibilityTogglesConfig : ComponentConfig
----@field category? CategoryName Reads and writes the visibility of this category in the profile
----@field store? VisibilityStore Overrides category
+---@class SegmentedChoiceConfig : ComponentConfig
+---@field options DropdownOption[]
+---@field tooltip TooltipText The tooltip of every segment
+---@field get fun(): any
+---@field enabled? fun(): boolean
+---@field onChange fun(value: any)
+
+---A row of text segments that picks one value. All the values show at once.
+---@param parent table
+---@param config SegmentedChoiceConfig
+---@return table holder With :Refresh()
+function Components.SegmentedChoice(parent, config)
+    local labels, defs, valueByKey = {}, {}, {}
+    for i, opt in ipairs(config.options) do
+        local key = tostring(i)
+        labels[i] = opt.label
+        valueByKey[key] = opt.value
+        defs[i] = { key = key, label = opt.label, tooltip = config.tooltip }
+    end
+    local holder
+    holder = CreateSegmentedBar(parent, {
+        toggleDefs = defs,
+        segmentWidth = ceil(Components.MeasureSharedLabelWidth(labels, "GameFontHighlightSmall", 0)) + 8,
+        getState = function(key)
+            return config.get() == valueByKey[key]
+        end,
+        setState = function(key)
+            config.onChange(valueByKey[key])
+        end,
+        onChange = function()
+            holder:Refresh()
+        end,
+    })
+
+    function holder:Refresh()
+        self:SetBarDisabled(config.enabled ~= nil and not config.enabled())
+    end
+    holder:Refresh()
+    tinsert(RefreshableComponents, holder)
+
+    if config.disabledReason and config.enabled then
+        AttachDisabledReason(holder, config.enabled, config.disabledReason, config.tooltip.title)
+    end
+    return holder
+end
+
+---@class VisibilityTogglesConfig : ComponentConfig, MarkConfig
+---@field store VisibilityStore
 ---@field onChange fun()
 ---@field noAutoRefresh? boolean Skips the registration in RefreshableComponents
 ---@field disabledSubToggles? table<string, table<string, {tooltip: TooltipText}>> By diffDbKey, then sub-key: blocked,
@@ -2432,63 +3479,26 @@ end
 ---@class VisibilityStore
 ---@field getContent fun(key: string): boolean
 ---@field setContent fun(key: string) Flips the content type
----@field getDiffTable fun(dbKey: string): table? Nil means that every difficulty is on
----@field ensureDiffTable fun(dbKey: string): table Creates the table when it is absent
+---@field getDifficulty fun(dbKey: string, key: string): boolean
+---@field setDifficulty fun(dbKey: string, key: string, on: boolean)
+---@field isOwn? fun(key: string, diffKey?: string): boolean True while the scope stores its own value of the leaf
 
----@param category CategoryName
----@return VisibilityStore
-local function MakeCategoryStore(category)
-    return {
-        getContent = function(key)
-            local db = BR.profile
-            local vis = db.categoryVisibility and db.categoryVisibility[category]
-            return not vis or vis[key] ~= false
-        end,
-        setContent = function(key)
-            local db = BR.profile
-            if not db.categoryVisibility then
-                db.categoryVisibility = {}
-            end
-            if not db.categoryVisibility[category] then
-                db.categoryVisibility[category] = {
-                    openWorld = true,
-                    scenario = true,
-                    dungeon = true,
-                    raid = true,
-                    housing = false,
-                    pvp = true,
-                    hideInPvPMatch = true,
-                }
-            end
-            db.categoryVisibility[category][key] = not db.categoryVisibility[category][key]
-        end,
-        getDiffTable = function(dbKey)
-            local db = BR.profile
-            local vis = db.categoryVisibility and db.categoryVisibility[category]
-            return vis and vis[dbKey]
-        end,
-        ensureDiffTable = function(dbKey)
-            local db = BR.profile
-            if not db.categoryVisibility then
-                db.categoryVisibility = {}
-            end
-            if not db.categoryVisibility[category] then
-                db.categoryVisibility[category] = {
-                    openWorld = true,
-                    scenario = true,
-                    dungeon = true,
-                    raid = true,
-                    housing = false,
-                    pvp = true,
-                    hideInPvPMatch = true,
-                }
-            end
-            if not db.categoryVisibility[category][dbKey] then
-                db.categoryVisibility[category][dbKey] = {}
-            end
-            return db.categoryVisibility[category][dbKey]
-        end,
-    }
+---@class ContentVisibilityLeafDef
+---@field key ContentVisibilityLeaf|DifficultyTableKey
+---@field diffKey? string
+---@field title string
+---@field label string The text of its segment
+
+---Each leaf of the content bar on this client: a content type, or one of its difficulties.
+---@type ContentVisibilityLeafDef[]
+Components.CONTENT_BAR_LEAVES = {}
+for _, toggle in ipairs(CONTENT_TOGGLE_DEFS) do
+    local leaves = Components.CONTENT_BAR_LEAVES
+    leaves[#leaves + 1] = { key = toggle.key, title = toggle.tooltip.title, label = toggle.label }
+    for _, def in ipairs(toggle.diffDefs or {}) do
+        leaves[#leaves + 1] =
+            { key = toggle.diffDbKey, diffKey = def.key, title = def.tooltip.title, label = def.label }
+    end
 end
 
 ---A content segment with difficulties opens its difficulty bar to the right.
@@ -2496,7 +3506,7 @@ end
 ---@param config VisibilityTogglesConfig
 ---@return table holder
 function Components.VisibilityToggles(parent, config)
-    local store = config.store or MakeCategoryStore(config.category)
+    local store = config.store
     local DIFF_SEGMENT_W = 26
 
     local holder = CreateFrame("Frame", nil, parent)
@@ -2508,16 +3518,12 @@ function Components.VisibilityToggles(parent, config)
         if not store.getContent(contentKey) then
             return "off"
         end
-        local diffTable = store.getDiffTable(diffDbKey)
-        if not diffTable then
-            return "on"
-        end
         local anyOn, anyOff = false, false
         for _, def in ipairs(diffDefs) do
-            if diffTable[def.key] == false then
-                anyOff = true
-            else
+            if store.getDifficulty(diffDbKey, def.key) then
                 anyOn = true
+            else
+                anyOff = true
             end
         end
         if anyOn and anyOff then
@@ -2551,6 +3557,19 @@ function Components.VisibilityToggles(parent, config)
         setState = function(key)
             store.setContent(key)
         end,
+        -- A content segment is own while the scope stores the content type or one of its difficulties.
+        isOwn = store.isOwn and function(key)
+            if store.isOwn(key) then
+                return true
+            end
+            local toggle = contentToggleByKey[key]
+            for _, def in ipairs(toggle.diffDefs or {}) do
+                if store.isOwn(toggle.diffDbKey, def.key) then
+                    return true
+                end
+            end
+            return false
+        end,
         onChange = config.onChange,
     })
     contentBar:SetPoint("LEFT", contentLabel, "RIGHT", 6, 0)
@@ -2568,7 +3587,7 @@ function Components.VisibilityToggles(parent, config)
     local arrowTex = expandArrow:CreateTexture(nil, "OVERLAY")
     arrowTex:SetSize(8, 8)
     arrowTex:SetPoint("CENTER", 0, 0)
-    arrowTex:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+    arrowTex:SetTexture(CHEVRON_TEXTURE)
     arrowTex:SetVertexColor(0.5, 0.5, 0.5, 1)
     expandArrow:Hide()
 
@@ -2579,20 +3598,22 @@ function Components.VisibilityToggles(parent, config)
             toggleDefs = mapping.diffDefs,
             segmentWidth = DIFF_SEGMENT_W,
             getState = function(key)
-                local diffTable = store.getDiffTable(mapping.diffDbKey)
-                return not diffTable or diffTable[key] ~= false
+                return store.getDifficulty(mapping.diffDbKey, key)
+            end,
+            isOwn = store.isOwn and function(key)
+                return store.isOwn(mapping.diffDbKey, key)
             end,
             setState = function(key)
-                local t = store.ensureDiffTable(mapping.diffDbKey)
-                local wasEnabled = t[key] ~= false
-                t[key] = not wasEnabled
+                local dbKey = mapping.diffDbKey
+                local wasEnabled = store.getDifficulty(dbKey, key)
+                store.setDifficulty(dbKey, key, not wasEnabled)
 
                 if wasEnabled then
                     -- The content type turns off with its last clickable difficulty. A blocked
                     -- sub-toggle does not count, because it would keep the content type on.
                     local anyStillOn = false
                     for _, def in ipairs(mapping.diffDefs) do
-                        if not (disabledSubs and disabledSubs[def.key]) and t[def.key] ~= false then
+                        if not (disabledSubs and disabledSubs[def.key]) and store.getDifficulty(dbKey, def.key) then
                             anyStillOn = true
                             break
                         end
@@ -2605,7 +3626,7 @@ function Components.VisibilityToggles(parent, config)
                     if not store.getContent(mapping.contentKey) then
                         store.setContent(mapping.contentKey)
                         for _, def in ipairs(mapping.diffDefs) do
-                            t[def.key] = def.key == key
+                            store.setDifficulty(dbKey, def.key, def.key == key)
                         end
                     end
                 end
@@ -2686,6 +3707,7 @@ function Components.VisibilityToggles(parent, config)
 
     holder.toggleButtons = contentButtons
     holder.allToggleButtons = allToggleButtons
+    holder.label = contentLabel
 
     holder:SetScript("OnHide", closeDiffBar)
 
@@ -2697,6 +3719,8 @@ function Components.VisibilityToggles(parent, config)
         tinsert(RefreshableComponents, holder)
     end
 
+    Components.AttachMark(holder, config)
+
     return holder
 end
 
@@ -2705,54 +3729,66 @@ end
 ---@field value any
 ---@field desc? string Shown as a tooltip on hover
 
----@class DropdownConfig : ComponentConfig
----@field label string
----@field options DropdownOption[]
+---A divider draws a line between two groups of options.
+---@alias DropdownEntry DropdownOption|"divider"
+
+---@class DropdownMenuConfig
+---@field maxItems? number Visible items before the menu scrolls, nil for no limit
+---@field itemInit? fun(item: table, label: FontString, opt: table) Runs at each render of a menu item
+---@field itemTailWidth? number Room that each menu item keeps at its right end for what itemInit adds
+
+---@class DropdownBaseConfig : ComponentConfig, DropdownMenuConfig
+---@field options DropdownEntry[]
 ---@field selected? any Deprecated, use get
 ---@field get? fun(): any Read at build and on Refresh()
 ---@field enabled? fun(): boolean Read on Refresh()
----@field tooltip? TooltipText Shown on hover over the label
----@field width? number
----@field fitOptions? boolean Widens the field until the longest option label fits
----@field labelWidth? number
----@field maxItems? number Visible items before the menu scrolls, nil for no limit
----@field itemInit? fun(item: table, label: FontString, opt: table) Runs at each render of a menu item
+---@field width? number The least width of the menu
 ---@field onChange fun(value: any)
 
----@param parent table
----@param config DropdownConfig
----@param _ string? Unused, kept for API compatibility
----@return table holder With .SetValue(v), .GetValue(), .SetEnabled(bool)
-function Components.Dropdown(parent, config, _)
-    local width = config.width or 100
-    if config.fitOptions then
-        local labels = {}
-        for i, opt in ipairs(config.options) do
-            labels[i] = opt.label or ""
-        end
-        local textWidth = Components.MeasureSharedLabelWidth(labels, "GameFontHighlightSmall", 0)
-        width = max(width, ceil(textWidth) + DROPDOWN_FIELD.textLeft + DROPDOWN_FIELD.textRight)
-    end
-    local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 70, 70)
+---@class DropdownConfig : DropdownBaseConfig, MarkConfig
+---@field label string
+---@field tooltip? TooltipText Shown on hover over the label
+---@field width? number The field width, and the least width of the menu
+---@field labelWidth? number
 
-    local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(labelWidth + width + 10, 26)
+---@class TitleDropdownConfig : DropdownBaseConfig
 
-    local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    label:SetPoint("LEFT", 0, 0)
-    label:SetWidth(labelWidth)
-    label:SetWordWrap(false)
-    label:SetJustifyH("LEFT")
-    label:SetText(config.label)
-    holder.label = label
-    SetTextColor(label, Theme.text)
+---The width of a dropdown field that fits the longest label.
+---@param labels string[]
+---@param minWidth number
+---@return number
+function Components.DropdownWidth(labels, minWidth)
+    local textWidth = Components.MeasureSharedLabelWidth(labels, "GameFontHighlightSmall", 0)
+    return max(minWidth, ceil(textWidth) + DROPDOWN_FIELD.textLeft + DROPDOWN_FIELD.textRight)
+end
 
+---The label width of a Components.Dropdown with no labelWidth.
+---@param label string?
+---@return number
+function Components.DropdownLabelWidth(label)
+    return ResolveLabelWidth(nil, label, 70, 70)
+end
+
+---The width of a Components.Dropdown holder.
+---@param labelWidth number
+---@param fieldWidth number
+---@return number
+function Components.DropdownHolderWidth(labelWidth, fieldWidth)
+    return labelWidth + LabelGap(labelWidth) + fieldWidth + 5
+end
+
+---Build the dropdown core in the holder, and give the holder the value, enable and refresh methods.
+---The disabled reason hooks the parts that take the mouse, so the caller sets their scripts first.
+---@param holder table
+---@param config DropdownBaseConfig
+---@param width number
+---@param createField DropdownFieldFactory
+---@return table dropdown
+local function AttachDropdownCore(holder, config, width, createField)
     local initialValue = config.get and config.get() or config.selected
-
-    local dropdown = CreateDropdownCore(holder, width, config.options, initialValue, function(value)
-        config.onChange(value)
-    end, config.maxItems, config.itemInit)
-    dropdown.button:SetPoint("LEFT", label, "RIGHT", 5, 0)
+    local dropdown = CreateDropdownCore(holder, width, createField, config.options, initialValue, function(value)
+        WriteFrom(holder, config.onChange, value)
+    end, config)
     holder.dropdown = dropdown
 
     function holder:SetValue(value)
@@ -2765,18 +3801,6 @@ function Components.Dropdown(parent, config, _)
 
     function holder:SetEnabled(enabled)
         dropdown:SetEnabled(enabled)
-        SetLabelEnabled(label, enabled)
-    end
-
-    if config.tooltip then
-        local tipTitle = config.tooltip.title
-        local tipDesc = config.tooltip.desc
-        label:EnableMouse(true)
-        local function showTip()
-            ShowTooltip(label, tipTitle, tipDesc, "ANCHOR_TOP")
-        end
-        label:SetScript("OnEnter", showTip)
-        label:SetScript("OnLeave", HideTooltip)
     end
 
     function holder:Refresh()
@@ -2793,9 +3817,70 @@ function Components.Dropdown(parent, config, _)
     end
 
     if config.disabledReason and config.enabled then
-        AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason, ControlName(config))
     end
 
+    return dropdown
+end
+
+---@param parent table
+---@param config DropdownConfig
+---@param _ string? Unused, kept for API compatibility
+---@return table holder With .SetValue(v), .GetValue(), .SetEnabled(bool)
+function Components.Dropdown(parent, config, _)
+    local width = config.width or 100
+    local labelWidth = config.labelWidth or Components.DropdownLabelWidth(config.label)
+
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(Components.DropdownHolderWidth(labelWidth, width), 26)
+
+    local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    label:SetPoint("LEFT", 0, 0)
+    label:SetWidth(labelWidth)
+    label:SetWordWrap(false)
+    label:SetJustifyH("LEFT")
+    label:SetText(config.label)
+    holder.label = label
+    SetTextColor(label, Theme.text)
+
+    local tooltip = config.tooltip
+    if tooltip then
+        local tipTitle = tooltip.title
+        local tipDesc = tooltip.desc
+        label:EnableMouse(true)
+        local function showTip()
+            ShowTooltip(label, tipTitle, tipDesc, "ANCHOR_TOP")
+        end
+        label:SetScript("OnEnter", showTip)
+        label:SetScript("OnLeave", HideTooltip)
+    end
+
+    local dropdown = AttachDropdownCore(holder, config, width, function(fieldParent)
+        return CreateDropdownField(fieldParent, width)
+    end)
+    dropdown.button:SetPoint("LEFT", label, "RIGHT", LabelGap(labelWidth), 0)
+
+    function holder:SetEnabled(enabled)
+        dropdown:SetEnabled(enabled)
+        SetLabelEnabled(label, enabled)
+    end
+
+    Components.AttachMark(holder, config)
+
+    return holder
+end
+
+---A dropdown that names the page or the section it heads: the value in the title font with a chevron
+---after it, with no label and no surface.
+---@param parent table
+---@param config TitleDropdownConfig
+---@return table holder With .SetValue(v), .GetValue(), .SetEnabled(bool)
+function Components.TitleDropdown(parent, config)
+    local width = config.width or 100
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(width, TITLE_FIELD.height)
+    local dropdown = AttachDropdownCore(holder, config, width, CreateTitleField)
+    dropdown.button:SetPoint("LEFT", 0, 0)
     return holder
 end
 
@@ -2948,6 +4033,7 @@ end
 ---@field width? number Input width
 ---@field labelWidth? number
 ---@field numeric? boolean
+---@field tooltip? TooltipText
 ---@field onChange? fun(text: string) Runs on Enter and on focus loss
 
 ---@param parent table
@@ -2958,7 +4044,7 @@ function Components.TextInput(parent, config)
     local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 80, 80)
 
     local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(labelWidth + width + 5, 20)
+    holder:SetSize(labelWidth + LabelGap(labelWidth) + width, 20)
 
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("LEFT", 0, 0)
@@ -2974,7 +4060,7 @@ function Components.TextInput(parent, config)
     editBox:SetAutoFocus(false)
     local inputContainer = StyleEditBox(editBox)
     inputContainer:SetSize(width, 18)
-    inputContainer:SetPoint("LEFT", label, "RIGHT", 5, 0)
+    inputContainer:SetPoint("LEFT", label, "RIGHT", LabelGap(labelWidth), 0)
     if config.numeric then
         editBox:SetNumeric(true)
     end
@@ -2992,10 +4078,10 @@ function Components.TextInput(parent, config)
     if config.onChange then
         editBox:SetScript("OnEnterPressed", function(self)
             self:ClearFocus()
-            config.onChange(self:GetText())
+            WriteFrom(holder, config.onChange, self:GetText())
         end)
         editBox:HookScript("OnEditFocusLost", function(self)
-            config.onChange(self:GetText())
+            WriteFrom(holder, config.onChange, self:GetText())
         end)
     else
         editBox:SetScript("OnEnterPressed", function(self)
@@ -3023,7 +4109,8 @@ function Components.TextInput(parent, config)
     end
 
     function holder:Refresh()
-        if config.get then
+        -- A focused field keeps the typed text, and it saves on Enter or on focus loss.
+        if config.get and not editBox:HasFocus() then
             editBox:SetText(config.get() or "")
         end
         if config.enabled then
@@ -3035,44 +4122,227 @@ function Components.TextInput(parent, config)
         tinsert(RefreshableComponents, holder)
     end
 
+    local tooltip = config.tooltip
+    if tooltip then
+        HookHoverTooltip(holder, { editBox }, function()
+            ShowTooltip(holder, tooltip.title, tooltip.desc, "ANCHOR_TOP")
+        end)
+    end
+
     if config.disabledReason and config.enabled then
-        AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason, ControlName(config))
     end
 
     return holder
 end
 
 -- ============================================================================
--- NUMERIC STEPPER
+-- SEARCH BOX
 -- ============================================================================
 
+local SEARCH_BOX = {
+    height = 20,
+    glyphSize = 12,
+    clearSize = 16,
+    -- The left text inset: the glyph, plus the gap to the text.
+    textLeft = 22,
+    glyphTexture = "Interface\\AddOns\\BuffReminders\\Media\\search.tga",
+    clearTexture = "Interface\\AddOns\\BuffReminders\\Media\\clear.tga",
+}
+
+---@class SearchBoxConfig
+---@field width number
+---@field placeholder string
+---@field tooltip? TooltipText
+
+---@class SearchBox : Frame
+---@field box Frame The parent of a caller part inside the box
+---@field editBox EditBox
+---@field clear Button A caller part that sits left of the clear button anchors to it
+---@field SetRightInset fun(self: SearchBox, width: number) Reserves the width of a caller part while the box has text
+
+---A text box with a search glyph, a placeholder, and a clear button. Escape is the choice of the caller.
 ---@param parent table
----@param config table label, min, max, step?, labelWidth?, get?, enabled?, inherited?, onChange?, formatValue?, suffix?, tooltip?
+---@param config SearchBoxConfig
+---@return SearchBox
+function Components.SearchBox(parent, config)
+    local tokens = Theme.search
+    local holder = Components.TextInput(parent, { label = "", labelWidth = 0, width = config.width }) --[[@as SearchBox]]
+    holder:SetSize(config.width, SEARCH_BOX.height)
+    local editBox = holder.editBox
+    local box = editBox:GetParent() --[[@as Frame]]
+    box:ClearAllPoints()
+    box:SetAllPoints(holder)
+
+    local function PaintGlyph(tex, color)
+        tex:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
+    end
+
+    local glyph = box:CreateTexture(nil, "OVERLAY")
+    glyph:SetTexture(SEARCH_BOX.glyphTexture)
+    glyph:SetSize(SEARCH_BOX.glyphSize, SEARCH_BOX.glyphSize)
+    glyph:SetPoint("LEFT", editBox, "LEFT", (SEARCH_BOX.textLeft - SEARCH_BOX.glyphSize) / 2 - 1, 0)
+
+    -- The text inset and the placeholder share one left edge, so the text does not move on the first key.
+    local placeholder = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    placeholder:SetPoint("LEFT", editBox, "LEFT", SEARCH_BOX.textLeft, 0)
+    SetTextColor(placeholder, Theme.editBox.defaultText)
+    placeholder:SetText(config.placeholder)
+
+    local clear = CreateFrame("Button", nil, box)
+    clear:SetSize(SEARCH_BOX.clearSize, SEARCH_BOX.clearSize)
+    clear:SetPoint("RIGHT", box, "RIGHT", -3, 0)
+    clear:SetFrameLevel(editBox:GetFrameLevel() + 2)
+    local clearTex = clear:CreateTexture(nil, "ARTWORK")
+    clearTex:SetTexture(SEARCH_BOX.clearTexture)
+    clearTex:SetSize(8, 8)
+    clearTex:SetPoint("CENTER")
+    PaintGlyph(clearTex, tokens.clear)
+    clear:SetScript("OnEnter", function()
+        PaintGlyph(clearTex, tokens.clearHover)
+    end)
+    clear:SetScript("OnLeave", function()
+        PaintGlyph(clearTex, tokens.clear)
+    end)
+    clear:SetScript("OnClick", function()
+        editBox:SetText("")
+        editBox:SetFocus()
+    end)
+    clear:Hide()
+    holder.clear = clear
+    holder.box = box
+
+    local function PaintSearchGlyph()
+        local active = editBox:HasFocus() or editBox:GetText() ~= ""
+        PaintGlyph(glyph, active and tokens.glyphActive or tokens.glyph)
+    end
+    editBox:HookScript("OnEditFocusGained", PaintSearchGlyph)
+    editBox:HookScript("OnEditFocusLost", PaintSearchGlyph)
+
+    local tooltip = config.tooltip
+    if tooltip then
+        editBox:HookScript("OnEnter", function(self)
+            ShowTooltip(self, tooltip.title, tooltip.desc, "ANCHOR_BOTTOM")
+        end)
+        editBox:HookScript("OnLeave", HideTooltip)
+    end
+
+    local rightInset = 0
+
+    local function Sync()
+        local hasText = editBox:GetText() ~= ""
+        placeholder:SetShown(not hasText)
+        clear:SetShown(hasText)
+        local right = 4
+        if hasText then
+            right = right + SEARCH_BOX.clearSize + rightInset
+        end
+        editBox:SetTextInsets(SEARCH_BOX.textLeft, right, 0, 0)
+        PaintSearchGlyph()
+    end
+
+    function holder:SetRightInset(width)
+        rightInset = width
+        Sync()
+    end
+
+    editBox:HookScript("OnTextChanged", Sync)
+    Sync()
+    return holder
+end
+
+-- ============================================================================
+-- NUMBER FIELD
+-- ============================================================================
+
+---@class NumberFieldConfig : ComponentConfig, MarkConfig
+---@field label string
+---@field min number
+---@field max number
+---@field step? number In stored units. Default 1
+---@field labelWidth? number
+---@field get? fun(): number Read at build and on Refresh()
+---@field enabled? fun(): boolean
+---@field onChange? fun(value: number)
+---@field unit? string Shown after the number inside the field, for example "px"
+---@field formatValue? fun(value: number): string The whole text of the field, for a value with its own word
+---@field tooltip? TooltipText
+---@field wellTexts? string[] The widest texts of a column of fields, so that their wells share one width
+
+local NUMBER_BUTTON_SIZE = 18
+local NUMBER_BUTTON_GAP = 2
+
+---@param texts string[] The widest texts that the well shows
+---@return number
+local function NumberWellWidth(texts)
+    local textWidth = 0
+    for _, text in ipairs(texts) do
+        textWidth = max(textWidth, MeasureTextWidth(text, "GameFontHighlightSmall"))
+    end
+    return max(28, textWidth + 12)
+end
+
+---@param labelWidth number
+---@param wellWidth number
+---@return number
+local function NumberHolderWidth(labelWidth, wellWidth)
+    return labelWidth + LabelGap(labelWidth) + wellWidth + (NUMBER_BUTTON_SIZE + NUMBER_BUTTON_GAP) * 2
+end
+
+---The width of a Components.NumberField holder.
+---@param labelWidth number
+---@param texts string[] The widest texts that the well shows, for example the min and the max with the unit
+---@return number
+function Components.NumberFieldWidth(labelWidth, texts)
+    return NumberHolderWidth(labelWidth, NumberWellWidth(texts))
+end
+
+---A number in an edit box well, with its unit inside, between a - and a + button. A click on the
+---number types a value, and the buttons step it.
+---@param parent table
+---@param config NumberFieldConfig
 ---@return table holder With .SetValue(n), .GetValue(), .SetEnabled(bool), .Refresh()
-function Components.NumericStepper(parent, config)
+function Components.NumberField(parent, config)
+    local GLYPH_LENGTH = 8
+    local GLYPH_THICKNESS = 2
+    local REPEAT_DELAY = 0.4
+    local REPEAT_INTERVAL = 0.06
+    local SHIFT_STEPS = 5
+    local FONT = "GameFontHighlightSmall"
+
     local step = config.step or 1
-    local BTN_SIZE = 16
+    local lo, hi = config.min, config.max
+    local unit = config.unit
+    local formatValue = config.formatValue
     local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 70, 70)
 
-    local suffix = config.suffix
-    local displayText = config.formatValue
-        or (suffix and function(val)
-            return val .. suffix
-        end)
-        or tostring
+    ---@param value number
+    ---@return string
+    local function NumberText(value)
+        return tostring(floor(value * 100 + 0.5) / 100)
+    end
 
-    -- At a larger font, a 4-digit value overflows the minimum width.
-    local minTxt = displayText(config.min or 0)
-    local maxTxt = displayText(config.max or 100)
-    local VALUE_WIDTH = max(
-        26,
-        max(MeasureTextWidth(minTxt, "GameFontHighlightSmall"), MeasureTextWidth(maxTxt, "GameFontHighlightSmall")) + 8
-    )
+    ---@param value number
+    ---@return string
+    local function DisplayText(value)
+        if formatValue then
+            return formatValue(value)
+        end
+        return UnitText(NumberText(value), unit)
+    end
+
+    ---@param value number
+    ---@return number
+    local function Clamp(value)
+        return max(lo, min(hi, floor(value / step + 0.5) * step))
+    end
+
+    local fieldWidth = NumberWellWidth(config.wellTexts or { DisplayText(lo), DisplayText(hi) })
 
     local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(labelWidth + BTN_SIZE * 2 + VALUE_WIDTH + 16, 20)
+    holder:SetSize(NumberHolderWidth(labelWidth, fieldWidth), 20)
 
-    local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local label = holder:CreateFontString(nil, "OVERLAY", FONT)
     label:SetPoint("LEFT", 0, 0)
     label:SetWidth(labelWidth)
     label:SetWordWrap(false)
@@ -3081,185 +4351,202 @@ function Components.NumericStepper(parent, config)
     holder.label = label
     SetTextColor(label, Theme.text)
 
-    if config.tooltip then
-        local labelHover = CreateFrame("Frame", nil, holder)
-        labelHover:SetAllPoints(label)
-        labelHover:EnableMouse(true)
-        SetupTooltip(labelHover, config.tooltip.title, config.tooltip.desc, "ANCHOR_TOP")
+    local tooltip = config.tooltip
+    if tooltip then
+        Components.LabelTooltip(holder, label, tooltip)
     end
 
-    local currentValue = config.min or 0
+    local currentValue = lo
     if config.get then
         currentValue = config.get()
     end
-    local isEnabled = true
-
-    local valueBtn = CreateFrame("Button", nil, holder)
-    valueBtn:SetSize(VALUE_WIDTH, BTN_SIZE)
-
-    local valueText = valueBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    valueText:SetAllPoints()
-    valueText:SetWordWrap(false)
-    valueText:SetJustifyH("CENTER")
-    SetTextColor(valueText, Theme.text)
-
-    local UpdateButtonStates
-
-    local function UpdateValueText()
-        valueText:SetText(displayText(currentValue))
-        if UpdateButtonStates then
-            UpdateButtonStates()
-        end
-    end
-
-    local function ClampAndSet(val)
-        val = max(config.min or 0, min(config.max or 100, val))
-        val = floor(val / step + 0.5) * step
-        if val ~= currentValue then
-            currentValue = val
-            UpdateValueText()
-            if config.onChange then
-                config.onChange(currentValue)
-            end
-        else
-            UpdateButtonStates()
-        end
-    end
-
-    local minusBtn = CreateFrame("Button", nil, holder)
-    minusBtn:SetSize(BTN_SIZE, BTN_SIZE)
-    minusBtn:SetPoint("LEFT", label, "RIGHT", 5, 0)
-    local minusSurface = CreateSurface(minusBtn)
-
-    local minusLabel = minusBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    minusLabel:SetPoint("CENTER", 0, 0)
-    minusLabel:SetText("-")
-
-    valueBtn:SetPoint("LEFT", minusBtn, "RIGHT", 2, 0)
-
-    local plusBtn = CreateFrame("Button", nil, holder)
-    plusBtn:SetSize(BTN_SIZE, BTN_SIZE)
-    plusBtn:SetPoint("LEFT", valueBtn, "RIGHT", 2, 0)
-    local plusSurface = CreateSurface(plusBtn)
-
-    local plusLabel = plusBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    plusLabel:SetPoint("CENTER", 0, 0)
-    plusLabel:SetText("+")
-
-    local hoveredBtn, pressedBtn
-    local parts = {
-        { minusBtn, minusSurface, minusLabel, true },
-        { plusBtn, plusSurface, plusLabel, false },
-    }
-    UpdateButtonStates = function()
-        local atMin = currentValue <= (config.min or 0)
-        local atMax = currentValue >= (config.max or 100)
-        for _, part in ipairs(parts) do
-            local btn = part[1]
-            local atLimit = atMax
-            if part[4] then
-                atLimit = atMin
-            end
-            local state = "normal"
-            if not isEnabled then
-                state = "disabled"
-            elseif atLimit then
-                state = "limit"
-            elseif pressedBtn == btn then
-                state = "pressed"
-            elseif hoveredBtn == btn then
-                state = "hover"
-            end
-            PaintStyled(part[2], part[3], Theme.stepper[state])
-        end
-    end
+    local isEnabled, isFocused = true, false
 
     local editBox = CreateFrame("EditBox", nil, holder)
-    editBox:SetFontObject("GameFontHighlightSmall")
+    editBox:SetFontObject(FONT)
     editBox:SetAutoFocus(false)
-    local editContainer = StyleEditBox(editBox)
-    editContainer:SetSize(VALUE_WIDTH + 4, BTN_SIZE)
-    editContainer:SetPoint("LEFT", minusBtn, "RIGHT", 0, 0)
-    editContainer:Hide()
-
-    editBox:SetScript("OnEnterPressed", function(self)
-        local num = tonumber(self:GetText())
-        if num then
-            ClampAndSet(num)
-        end
-        editContainer:Hide()
-        valueBtn:Show()
-    end)
-
-    editBox:HookScript("OnEscapePressed", function()
-        editContainer:Hide()
-        valueBtn:Show()
-    end)
-
-    editBox:HookScript("OnEditFocusLost", function()
-        editContainer:Hide()
-        valueBtn:Show()
-    end)
-
+    editBox:SetJustifyH("CENTER")
+    local field = StyleEditBox(editBox)
+    field:SetSize(fieldWidth, NUMBER_BUTTON_SIZE)
+    field:EnableMouse(true)
+    -- The hover hooks of the styling turn the mouse of the edit box on. It takes the mouse only
+    -- while it types, so that a click on the number reaches the field.
+    editBox:EnableMouse(false)
     if panelEditBoxes then
         tinsert(panelEditBoxes, editBox)
     end
 
-    valueBtn:SetScript("OnClick", function()
-        if not isEnabled then
-            return
+    -- Every part shows the hint over the well, so the tooltip stays still while the cursor crosses them.
+    local function ShowHint()
+        if isEnabled then
+            ShowTooltip(field, L["Component.AdjustValue"], L["Component.AdjustValue.Desc"], "ANCHOR_TOP")
         end
-        valueBtn:Hide()
-        editBox:SetText(tostring(floor(currentValue)))
-        editContainer:Show()
-        editBox:SetFocus()
-        editBox:HighlightText()
-    end)
-    SetupTooltip(valueBtn, L["Component.AdjustValue"], L["Component.AdjustValue.Desc"], "ANCHOR_TOP")
-
-    for _, btn in ipairs({ minusBtn, plusBtn }) do
-        btn:SetScript("OnEnter", function(self)
-            hoveredBtn = self
-            UpdateButtonStates()
-        end)
-        btn:SetScript("OnLeave", function()
-            hoveredBtn = nil
-            pressedBtn = nil
-            UpdateButtonStates()
-        end)
-        btn:SetScript("OnMouseDown", function(self)
-            pressedBtn = self
-            UpdateButtonStates()
-        end)
-        btn:SetScript("OnMouseUp", function()
-            pressedBtn = nil
-            UpdateButtonStates()
-        end)
     end
 
-    minusBtn:SetScript("OnClick", function()
-        if isEnabled then
-            ClampAndSet(currentValue - step)
+    local buttons = {} ---@type { Paint: fun(), Release: fun() }[]
+    local function PaintButtons()
+        for _, button in ipairs(buttons) do
+            button.Paint()
         end
-    end)
-    plusBtn:SetScript("OnClick", function()
+    end
+
+    local function ShowValue()
+        if isFocused then
+            editBox:SetText(NumberText(currentValue))
+            editBox:HighlightText()
+        else
+            editBox:SetText(DisplayText(currentValue))
+        end
+        PaintButtons()
+    end
+
+    ---@param value number
+    local function Commit(value)
+        value = Clamp(value)
+        if value == currentValue then
+            return
+        end
+        currentValue = value
+        ShowValue()
+        if config.onChange then
+            WriteFrom(holder, config.onChange, value)
+        end
+    end
+
+    ---@param direction -1|1
+    local function Step(direction)
         if isEnabled then
-            ClampAndSet(currentValue + step)
+            Commit(currentValue + direction * (IsShiftKeyDown() and SHIFT_STEPS or 1) * step)
+        end
+    end
+
+    ---@param direction -1|1
+    ---@return Button
+    local function StepButton(direction)
+        local btn = CreateFrame("Button", nil, holder)
+        btn:SetSize(NUMBER_BUTTON_SIZE, NUMBER_BUTTON_SIZE)
+        local surface = CreateSurface(btn)
+        local bar = btn:CreateTexture(nil, "OVERLAY")
+        bar:SetSize(GLYPH_LENGTH, GLYPH_THICKNESS)
+        bar:SetPoint("CENTER")
+        local glyph = { bar }
+        if direction > 0 then
+            local stem = btn:CreateTexture(nil, "OVERLAY")
+            stem:SetSize(GLYPH_THICKNESS, GLYPH_LENGTH)
+            stem:SetPoint("CENTER")
+            glyph[2] = stem
+        end
+        local isPressed = false
+
+        local function Paint()
+            local styles = Theme.numberField
+            local atLimit = currentValue >= hi
+            if direction < 0 then
+                atLimit = currentValue <= lo
+            end
+            local style = styles.normal
+            if not isEnabled or atLimit then
+                style = styles.disabled
+            elseif isPressed then
+                style = styles.pressed
+            elseif btn:IsMouseOver() then
+                style = styles.hover
+            end
+            PaintSurface(surface, style)
+            for _, texture in ipairs(glyph) do
+                SetColorTexture(texture, style.text --[[@as RGBA]])
+            end
+        end
+
+        local function Release()
+            isPressed = false
+            btn:SetScript("OnUpdate", nil)
+            Paint()
+        end
+
+        btn:SetScript("OnEnter", function()
+            Paint()
+            ShowHint()
+        end)
+        btn:SetScript("OnLeave", function()
+            Paint()
+            HideTooltip()
+        end)
+        btn:SetScript("OnMouseDown", function(_, button)
+            if button ~= "LeftButton" or not isEnabled then
+                return
+            end
+            isPressed = true
+            Step(direction)
+            local wait = REPEAT_DELAY
+            btn:SetScript("OnUpdate", function(_, elapsed)
+                -- A release outside the game window sends no mouse up.
+                if not IsMouseButtonDown("LeftButton") then
+                    Release()
+                    return
+                end
+                wait = wait - elapsed
+                if wait <= 0 then
+                    wait = REPEAT_INTERVAL
+                    if btn:IsMouseOver() then
+                        Step(direction)
+                    end
+                end
+            end)
+            Paint()
+        end)
+        btn:SetScript("OnMouseUp", Release)
+        -- A hide during a hold sends no mouse up.
+        btn:HookScript("OnHide", Release)
+
+        buttons[#buttons + 1] = { Paint = Paint, Release = Release }
+        return btn
+    end
+
+    local minus = StepButton(-1)
+    minus:SetPoint("LEFT", label, "RIGHT", LabelGap(labelWidth), 0)
+    field:SetPoint("LEFT", minus, "RIGHT", NUMBER_BUTTON_GAP, 0)
+    StepButton(1):SetPoint("LEFT", field, "RIGHT", NUMBER_BUTTON_GAP, 0)
+
+    field:HookScript("OnEnter", ShowHint)
+    field:HookScript("OnLeave", HideTooltip)
+    -- The base click of StyleEditBox gives the focus. The edit box takes the mouse only while it has the focus.
+    field:HookScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" and isEnabled then
+            editBox:EnableMouse(true)
         end
     end)
 
-    holder:EnableMouseWheel(true)
-    holder:SetScript("OnMouseWheel", function(_, delta)
-        if isEnabled then
-            ClampAndSet(currentValue + delta * step)
+    editBox:HookScript("OnEditFocusGained", function()
+        isFocused = true
+        ShowValue()
+    end)
+    -- Escape clears the focus, so a lost focus without Enter cancels the typed value.
+    editBox:HookScript("OnEditFocusLost", function()
+        isFocused = false
+        editBox:EnableMouse(false)
+        ShowValue()
+    end)
+    editBox:SetScript("OnEnterPressed", function(self)
+        local typed = tonumber(self:GetText():match("^%s*([-+]?[%d%.]+)"))
+        self:ClearFocus()
+        if typed then
+            Commit(typed)
+        end
+    end)
+    editBox:SetScript("OnArrowPressed", function(_, key)
+        if key == "UP" then
+            Step(1)
+        elseif key == "DOWN" then
+            Step(-1)
         end
     end)
 
-    UpdateValueText()
+    ShowValue()
 
     function holder:SetValue(val)
-        currentValue = max(config.min or 0, min(config.max or 100, val))
-        UpdateValueText()
+        currentValue = max(lo, min(hi, val))
+        ShowValue()
     end
 
     function holder:GetValue()
@@ -3268,21 +4555,21 @@ function Components.NumericStepper(parent, config)
 
     function holder:SetEnabled(enabled)
         isEnabled = enabled
-        -- An inherited value is real and applies, so it stays readable.
-        local readable = enabled or (config.inherited and config.inherited())
         SetLabelEnabled(label, enabled)
-        SetLabelEnabled(valueText, readable)
+        field:SetBoxEnabled(enabled)
         if not enabled then
-            editContainer:Hide()
-            valueBtn:Show()
+            editBox:ClearFocus()
+            for _, button in ipairs(buttons) do
+                button.Release()
+            end
         end
-        UpdateButtonStates()
+        PaintButtons()
     end
 
     function holder:Refresh()
         if config.get then
             currentValue = config.get()
-            UpdateValueText()
+            ShowValue()
         end
         if config.enabled then
             holder:SetEnabled(config.enabled())
@@ -3294,8 +4581,10 @@ function Components.NumericStepper(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason, ControlName(config))
     end
+
+    Components.AttachMark(holder, config)
 
     return holder
 end
@@ -3304,7 +4593,7 @@ end
 -- COLOR SWATCH
 -- ============================================================================
 
----@class ColorSwatchConfig : ComponentConfig
+---@class ColorSwatchConfig : ComponentConfig, MarkConfig
 ---@field label? string
 ---@field get? fun(): number, number, number, number?
 ---@field enabled? fun(): boolean
@@ -3336,20 +4625,40 @@ local function WatchColorPicker(onClose)
     end
 end
 
+local SWATCH_SIZE = 16
+
+---@param labelWidth number
+---@return number
+local function SwatchBoxRight(labelWidth)
+    return labelWidth + LABEL_GAP + SWATCH_SIZE
+end
+
+---@return number
+local function SwatchAlphaWidth()
+    return 4 + MeasureTextWidth("100%", "GameFontHighlightSmall") + 4
+end
+
+---The width from the left of a Components.ColorSwatch to the right of its box, or of its opacity text.
+---@param labelWidth number
+---@param hasOpacity? boolean
+---@return number
+function Components.ColorSwatchWidth(labelWidth, hasOpacity)
+    return SwatchBoxRight(labelWidth) + (hasOpacity and SwatchAlphaWidth() or 0)
+end
+
 ---A click opens ColorPickerFrame.
 ---@param parent table
 ---@param config ColorSwatchConfig
 ---@return table holder With .SetColor(r,g,b,a?), .GetColor(), .SetEnabled(bool)
 function Components.ColorSwatch(parent, config)
     local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 70, 0)
-    local SWATCH_SIZE = 16
 
     -- At a larger font, the "100%" alpha text is wider than the 50-pixel floor.
-    local alphaW = config.hasOpacity and (4 + MeasureTextWidth("100%", "GameFontHighlightSmall") + 4) or 0
+    local alphaW = config.hasOpacity and SwatchAlphaWidth() or 0
     local trailingW = max(50, alphaW)
 
     local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(labelWidth + 5 + SWATCH_SIZE + trailingW, 20)
+    holder:SetSize(SwatchBoxRight(labelWidth) + trailingW, 20)
 
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("LEFT", 0, 0)
@@ -3364,7 +4673,7 @@ function Components.ColorSwatch(parent, config)
 
     local swatchBtn = CreateFrame("Button", nil, holder)
     swatchBtn:SetSize(SWATCH_SIZE, SWATCH_SIZE)
-    swatchBtn:SetPoint("LEFT", label, "RIGHT", 5, 0)
+    swatchBtn:SetPoint("LEFT", label, "RIGHT", LABEL_GAP, 0)
     local swatchColors = Theme.swatch
     local swatchFill = swatchBtn:CreateTexture(nil, "BACKGROUND", nil, -7)
     swatchFill:SetAllPoints()
@@ -3444,12 +4753,12 @@ function Components.ColorSwatch(parent, config)
                     currentA = ColorPickerFrame:GetColorAlpha()
                 end
                 UpdateSwatchColor()
-                config.onChange(currentR, currentG, currentB, config.hasOpacity and currentA or nil)
+                WriteFrom(holder, config.onChange, currentR, currentG, currentB, config.hasOpacity and currentA or nil)
             end,
             cancelFunc = function()
                 currentR, currentG, currentB, currentA = prevR, prevG, prevB, prevA
                 UpdateSwatchColor()
-                config.onChange(prevR, prevG, prevB, config.hasOpacity and prevA or nil)
+                WriteFrom(holder, config.onChange, prevR, prevG, prevB, config.hasOpacity and prevA or nil)
             end,
         }
         ColorPickerFrame:SetupColorPickerAndShow(info)
@@ -3494,128 +4803,12 @@ function Components.ColorSwatch(parent, config)
     end
 
     if config.disabledReason and config.enabled then
-        AttachDisabledReason(holder, config.enabled, config.disabledReason)
+        AttachDisabledReason(holder, config.enabled, config.disabledReason, ControlName(config))
     end
+
+    Components.AttachMark(holder, config)
 
     return holder
-end
-
----The thumb texture stays the drag handle, so its proportional height and hit area hold.
----@param scrollBar table
----@param thumb? table
-local function DecorateScrollbar(scrollBar, thumb)
-    local colors = Theme.scrollbar
-    local track = scrollBar:CreateTexture(nil, "BACKGROUND")
-    track:SetPoint("TOPLEFT", colors.trackInset, 0)
-    track:SetPoint("BOTTOMRIGHT", -colors.trackInset, 0)
-    PaintGradient(track, "HORIZONTAL", colors.trackLeft, colors.trackRight)
-    local frame = CreateFrame("Frame", nil, scrollBar)
-    frame:SetAllPoints(track)
-    frame:EnableMouse(false)
-    PaintRing(CreateRing(frame, "BACKGROUND", 0, 0, true), colors.trackEdge)
-    if not thumb then
-        return
-    end
-
-    thumb:SetSize(6, 40)
-    local sheen = scrollBar:CreateTexture(nil, "OVERLAY", nil, 7)
-    sheen:SetPoint("TOPLEFT", thumb, "TOPLEFT", 0, 0)
-    sheen:SetPoint("TOPRIGHT", thumb, "TOPRIGHT", 0, 0)
-    sheen:SetHeight(1)
-    SetColorTexture(sheen, colors.sheen)
-
-    local isHovered, isDragging = false, false
-    local dragColors = colors.drag
-    local function Paint()
-        local state = colors.normal
-        if isDragging and dragColors then
-            state = dragColors
-        elseif isHovered then
-            state = colors.hover
-        end
-        PaintGradient(thumb, "HORIZONTAL", state.left, state.right)
-    end
-    scrollBar:HookScript("OnEnter", function()
-        isHovered = true
-        Paint()
-    end)
-    scrollBar:HookScript("OnLeave", function()
-        isHovered = false
-        Paint()
-    end)
-    scrollBar:HookScript("OnMouseDown", function()
-        isDragging = true
-        Paint()
-    end)
-    scrollBar:HookScript("OnMouseUp", function()
-        isDragging = false
-        Paint()
-    end)
-    Paint()
-end
-
-local function ApplyModernScrollbarStyle(scrollBar)
-    if not scrollBar then
-        return
-    end
-
-    local trackBg = scrollBar.trackBg or scrollBar.Track
-    if trackBg then
-        trackBg:SetAlpha(0)
-    end
-
-    for _, region in pairs({ scrollBar:GetRegions() }) do
-        if region:GetObjectType() == "Texture" then
-            local name = region:GetName() or ""
-            if name:find("Track") or name:find("Border") or name:find("BG") then
-                region:SetAlpha(0)
-            end
-        end
-    end
-
-    -- SetupProportionalScrollbar owns the thumb height.
-    DecorateScrollbar(scrollBar, scrollBar.ThumbTexture or scrollBar.thumbTexture)
-
-    local scrollUp = scrollBar.ScrollUpButton or scrollBar.scrollUp or _G[scrollBar:GetName() .. "ScrollUpButton"]
-    local scrollDown = scrollBar.ScrollDownButton
-        or scrollBar.scrollDown
-        or _G[scrollBar:GetName() .. "ScrollDownButton"]
-    if scrollUp then
-        scrollUp:SetAlpha(0)
-        scrollUp:SetSize(1, 1)
-        scrollUp:EnableMouse(false)
-    end
-    if scrollDown then
-        scrollDown:SetAlpha(0)
-        scrollDown:SetSize(1, 1)
-        scrollDown:EnableMouse(false)
-    end
-end
-
-local SCROLLBAR_MIN_THUMB = 24
-local SCROLLBAR_MAX_THUMB_RATIO = 0.28
-local function SetupProportionalScrollbar(scrollFrame, scrollBar)
-    local thumb = scrollBar.ThumbTexture or scrollBar.thumbTexture
-    local function Update()
-        local viewH = scrollFrame:GetHeight() or 0
-        local range = scrollFrame:GetVerticalScrollRange() or 0
-        if range <= 1 or viewH <= 0 then
-            scrollBar:Hide()
-            return
-        end
-        scrollBar:Show()
-        if thumb then
-            local trackH = scrollBar:GetHeight() or viewH
-            local contentH = viewH + range
-            local cap = floor(trackH * SCROLLBAR_MAX_THUMB_RATIO)
-            local thumbH = min(floor(trackH * viewH / contentH), cap)
-            thumb:SetHeight(max(thumbH, min(SCROLLBAR_MIN_THUMB, trackH)))
-        end
-    end
-    scrollFrame:HookScript("OnScrollRangeChanged", Update)
-    scrollFrame:HookScript("OnSizeChanged", Update)
-    scrollFrame:HookScript("OnShow", Update)
-    Update()
 end
 
 ---@class TextAreaConfig : ComponentConfig
@@ -3774,12 +4967,9 @@ end
 -- ============================================================================
 -- APPEARANCE GRID
 -- ============================================================================
---   Row 1: Width [link] Height
---   Row 2: Zoom         Border
---   Row 3: Spacing      Alpha
 
 ---@class AppearanceGridConfig
----@field get fun(key: string, default: any): any
+---@field get fun(key: string): any
 ---@field set fun(key: string, value: any)
 ---@field setMulti fun(changes: table)              Writes several settings in one call
 ---@field isLinked fun(): boolean                   True while width and height are linked
@@ -3787,110 +4977,68 @@ end
 ---@field onUnlink fun()
 ---@field enabled? fun(): boolean                   Applies to every control, nil for always enabled
 ---@field masqueCheck? fun(): boolean               True while Masque is active, which disables zoom and border
----@field inherited? fun(): boolean                 True while the values follow the Defaults page
+---@field mark? fun(keys: string[], name: string, text: MarkText): OverrideState? The mark of each control, nil for no dot
 ---@field disabledReason? string|fun(): string     Hover text while `enabled` returns false
----@field labelWidth? number                        Floor for the label column, which grows to fit the grid labels
+---@field labelWidth number                        The name width of the left column
+---@field column2X number                          The x of the second column, with room for its mark gutter left of it
+---@field column2LabelWidth number                 The name width of the second column
 ---@field zoomMax? number
 ---@field spacingMin? number                        A negative value lets icons overlap
----@field borderBlocked? fun(): boolean               True when the border does not draw, which disables the border
----slider
+---@field borderBlocked? fun(): boolean             True when the border does not draw, which disables its slider
 ---@field borderBlockedReason? string|fun(): string Hover text while `borderBlocked` returns true
 
----Count size stepper and color swatch on one row, and the missing label size stepper for the
----next row. The swatch writes textColor and textAlpha as a pair.
----@param parent Frame
----@param config AppearanceGridConfig
----@param labelWidth number?
----@return Frame holder The count size stepper. The caller lays out holder.missingSize as the second row.
-function Components.TextStyleRow(parent, config, labelWidth)
-    local enabled = config.enabled
-
-    local sizeHolder = Components.NumericStepper(parent, {
-        label = L["Appearance.CountSize"],
-        labelWidth = labelWidth,
-        min = 6,
-        max = 32,
-        suffix = "px",
-        get = function()
-            return config.get("countTextSize", BR.defaults.defaults.countTextSize)
-        end,
-        enabled = enabled,
-        inherited = config.inherited,
-        disabledReason = config.disabledReason,
-        onChange = function(val)
-            config.set("countTextSize", val)
-        end,
-    })
-
-    local colorHolder = Components.ColorSwatch(parent, {
-        hasOpacity = true,
-        get = function()
-            local tc = config.get("textColor", { 1, 1, 1 })
-            local ta = config.get("textAlpha", 1)
-            return tc[1], tc[2], tc[3], ta
-        end,
-        enabled = enabled,
-        onChange = function(r, g, b, a)
-            config.setMulti({
-                textColor = { r, g, b },
-                textAlpha = a or 1,
-            })
-        end,
-    })
-    colorHolder:SetPoint("LEFT", sizeHolder, "RIGHT", 12, 0)
-
-    local missingSizeHolder = Components.NumericStepper(parent, {
-        label = L["Appearance.MissingSize"],
-        labelWidth = labelWidth,
-        min = 6,
-        max = 32,
-        suffix = "px",
-        get = function()
-            return config.get("missingTextSize", BR.defaults.defaults.missingTextSize)
-        end,
-        enabled = enabled,
-        inherited = config.inherited,
-        disabledReason = config.disabledReason,
-        onChange = function(val)
-            config.set("missingTextSize", val)
-        end,
-    })
-
-    sizeHolder.colorSwatch = colorHolder
-    sizeHolder.missingSize = missingSizeHolder
-    return sizeHolder
+---A format that shows a number key as its slider does.
+---@param key string
+---@param unit? string
+---@param scale? number The factor from the stored value to the shown value
+---@return CascadeFormat
+local function NumberFormat(key, unit, scale)
+    return function(read)
+        return UnitText(floor(read(key) * (scale or 1) + 0.5), unit)
+    end
 end
 
----Icon geometry only. Text size and color are in Components.TextStyleRow.
+local GRID_SLIDER_W = 70
+Components.GRID_SLIDER_W = GRID_SLIDER_W
+local GRID_LINK_BTN_W = 16
+local GRID_LINK_GAP = 6
+
+---The width of a slider of the appearance grid from the end of its name gap.
+---@return number
+local function AppearanceGridSliderWidth()
+    -- "100%" is the widest value text.
+    local valueWidth = SliderValueWidth(MeasureTextWidth("100%", "GameFontHighlightSmall"))
+    return SliderHolderWidth(0, GRID_SLIDER_W, valueWidth) - LABEL_GAP
+end
+
+---The track demands of the appearance grid: the names of the left column, its slider and link, and the
+---names of the right column.
+---@return ColumnTracks
+function Components.AppearanceGridColumns()
+    return {
+        name = Components.MeasureSharedLabelWidth(
+            { L["Appearance.Height"], L["Appearance.Zoom"], L["Appearance.Spacing"] },
+            nil,
+            0
+        ),
+        mid1 = AppearanceGridSliderWidth() + GRID_LINK_GAP + GRID_LINK_BTN_W,
+        name2 = Components.MeasureSharedLabelWidth(
+            { L["Appearance.Width"], L["Appearance.Border"], L["Appearance.Alpha"] },
+            nil,
+            0
+        ),
+    }
+end
+
 ---@param parent Frame
 ---@param config AppearanceGridConfig
----@return {frame: Frame, height: number, holders: table, labelWidth: number}
+---@return {frame: Frame, height: number, holders: table}
 function Components.AppearanceGrid(parent, config)
-    local labels = {
-        L["Appearance.Width"],
-        L["Appearance.Height"],
-        L["Appearance.Zoom"],
-        L["Appearance.Border"],
-        L["Appearance.Spacing"],
-        L["Appearance.Alpha"],
-    }
-    local LW = 50
-    for _, t in ipairs(labels) do
-        local w = MeasureTextWidth(t, "GameFontHighlightSmall") + 4
-        if w > LW then
-            LW = w
-        end
-    end
-    LW = max(LW, config.labelWidth or 0)
-
-    -- COL2 must clear the widest value box of column 1. "100%" is the widest value text.
-    local SLIDER_W = 100
-    local VALUE_W = max(40, MeasureTextWidth("100%", "GameFontHighlightSmall") + 8)
-    local LINK_BTN_W = 16
-    local LINK_X = LW + 5 + SLIDER_W + 6 + VALUE_W + 6
-    local COL2 = LINK_X + LINK_BTN_W + 8
+    local LW, LW2 = config.labelWidth, config.column2LabelWidth
+    local COL2 = config.column2X
+    local LINK_X = COL2 - COLUMN_MIN_GAP - GRID_LINK_BTN_W
     local ROW_H = max(24, MeasureTextHeight("Wg", "GameFontHighlightSmall") + 8)
-    local FRAME_W = COL2 + LW + 5 + SLIDER_W + 6 + VALUE_W + 12
+    local FRAME_W = COL2 + LW2 + LABEL_GAP + AppearanceGridSliderWidth()
     local GRID_HEIGHT = ROW_H * 3
 
     local frame = CreateFrame("Frame", nil, parent)
@@ -3899,6 +5047,17 @@ function Components.AppearanceGrid(parent, config)
 
     local enabled = config.enabled
     local masqueCheck = config.masqueCheck
+    local mark = config.mark
+    ---@param keys string[]
+    ---@param label string
+    ---@param format CascadeFormat
+    ---@param equal? CascadeEqual
+    ---@return OverrideState?
+    local function Unit(keys, label, format, equal)
+        if mark then
+            return mark(keys, label, { format = format, equal = equal })
+        end
+    end
 
     local function baseEnabled()
         return not enabled or enabled()
@@ -3907,12 +5066,20 @@ function Components.AppearanceGrid(parent, config)
         return baseEnabled() and (not masqueCheck or not masqueCheck())
     end
 
-    -- Masque owns zoom and border, so they are neither inherited nor overridable.
     local function masqueActive()
         return masqueCheck ~= nil and masqueCheck()
     end
-    local function masqueInherited()
-        return config.inherited ~= nil and config.inherited() and not masqueActive()
+    -- Masque owns zoom and border, so they show no own value while it is active.
+    local function MasqueUnit(keys, label, format)
+        local state = Unit(keys, label, format)
+        if not state then
+            return state
+        end
+        local isOwn = state.isOwn
+        state.isOwn = function()
+            return not masqueActive() and isOwn()
+        end
+        return state
     end
     local function masqueDisabledReason()
         if masqueActive() then
@@ -3931,32 +5098,48 @@ function Components.AppearanceGrid(parent, config)
         label = L["Appearance.Width"],
         min = 16,
         max = 128,
-        labelWidth = LW,
-        inherited = config.inherited,
-        disabledReason = config.disabledReason,
-        get = function()
-            local w = config.get("iconWidth", nil)
-            return w or config.get("iconSize", 64)
+        labelWidth = LW2,
+        sliderWidth = GRID_SLIDER_W,
+        override = Unit({ "squareIcon", "iconWidth" }, L["Appearance.Width"], function(read)
+            local w = not read("squareIcon") and read("iconWidth")
+            return tostring(floor(w or read("iconSize")))
+        end, function(read, wider)
+            -- A square icon takes its width from the height, so a stored width shows nowhere.
+            if read("squareIcon") and wider("squareIcon") then
+                return true
+            end
+            return read("squareIcon") == wider("squareIcon") and read("iconWidth") == wider("iconWidth")
+        end),
+        disabledReason = function()
+            if baseEnabled() then
+                return L["DisabledReason.SquareIcon"]
+            end
+            return ResolveDisabledReason(config.disabledReason)
         end,
-        enabled = enabled and baseEnabled or nil,
+        get = function()
+            local w = not config.isLinked() and config.get("iconWidth")
+            return w or config.get("iconSize")
+        end,
+        -- A square icon takes its width from the height.
+        enabled = function()
+            return baseEnabled() and not config.isLinked()
+        end,
         onChange = function(val)
-            if config.isLinked() then
-                config.set("iconSize", val)
-            else
-                config.set("iconWidth", val)
-            end
-            if heightHolder then
-                heightHolder:Refresh()
-            end
+            config.set("iconWidth", val)
         end,
     })
-    widthHolder:SetPoint("TOPLEFT", 0, 0)
+    widthHolder:SetPoint("TOPLEFT", COL2, 0)
 
     local linkBtn = DimensionLink(frame, {
         isLinked = config.isLinked,
         enabled = enabled and baseEnabled or nil,
-        onLink = config.onLink,
-        onUnlink = config.onUnlink,
+        -- The link edits the unit of the width.
+        onLink = function()
+            WriteFrom(widthHolder, config.onLink)
+        end,
+        onUnlink = function()
+            WriteFrom(widthHolder, config.onUnlink)
+        end,
     })
     linkBtn:SetPoint("TOPLEFT", LINK_X, 0)
 
@@ -3965,10 +5148,11 @@ function Components.AppearanceGrid(parent, config)
         min = 16,
         max = 128,
         labelWidth = LW,
-        inherited = config.inherited,
+        sliderWidth = GRID_SLIDER_W,
+        override = Unit({ "iconSize" }, L["Appearance.Height"], NumberFormat("iconSize")),
         disabledReason = config.disabledReason,
         get = function()
-            return config.get("iconSize", 64)
+            return config.get("iconSize")
         end,
         enabled = enabled and baseEnabled or nil,
         onChange = function(val)
@@ -3978,18 +5162,19 @@ function Components.AppearanceGrid(parent, config)
             end
         end,
     })
-    heightHolder:SetPoint("TOPLEFT", COL2, 0)
+    heightHolder:SetPoint("TOPLEFT", 0, 0)
 
     local zoomHolder = Components.Slider(frame, {
         label = L["Appearance.Zoom"],
         min = 0,
         max = config.zoomMax or 15,
         labelWidth = LW,
-        inherited = masqueInherited,
+        sliderWidth = GRID_SLIDER_W,
+        override = MasqueUnit({ "iconZoom" }, L["Appearance.Zoom"], NumberFormat("iconZoom", "%")),
         disabledReason = masqueDisabledReason,
-        suffix = "%",
+        unit = "%",
         get = function()
-            return config.get("iconZoom", BR.DEFAULT_ICON_ZOOM)
+            return config.get("iconZoom")
         end,
         enabled = masqueCheck and masqueEnabled or (enabled and baseEnabled or nil),
         onChange = function(val)
@@ -3999,15 +5184,12 @@ function Components.AppearanceGrid(parent, config)
     zoomHolder:SetPoint("TOPLEFT", 0, -ROW_H)
 
     local borderEnabled = masqueCheck and masqueEnabled or (enabled and baseEnabled or nil)
-    local borderInherited, borderDisabledReason = masqueInherited, masqueDisabledReason
+    local borderDisabledReason = masqueDisabledReason
     local borderBlocked = config.borderBlocked
     if borderBlocked then
         local gate = borderEnabled
         borderEnabled = function()
             return (not gate or gate()) and not borderBlocked()
-        end
-        borderInherited = function()
-            return masqueInherited() and not borderBlocked()
         end
         borderDisabledReason = function()
             if not masqueActive() and borderBlocked() then
@@ -4021,12 +5203,13 @@ function Components.AppearanceGrid(parent, config)
         label = L["Appearance.Border"],
         min = 0,
         max = 8,
-        labelWidth = LW,
-        inherited = borderInherited,
+        labelWidth = LW2,
+        sliderWidth = GRID_SLIDER_W,
+        override = MasqueUnit({ "borderSize" }, L["Appearance.Border"], NumberFormat("borderSize", "px")),
         disabledReason = borderDisabledReason,
-        suffix = "px",
+        unit = "px",
         get = function()
-            return config.get("borderSize", BR.DEFAULT_BORDER_SIZE)
+            return config.get("borderSize")
         end,
         enabled = borderEnabled,
         onChange = function(val)
@@ -4040,11 +5223,12 @@ function Components.AppearanceGrid(parent, config)
         min = config.spacingMin or -8,
         max = 64,
         labelWidth = LW,
-        inherited = config.inherited,
+        sliderWidth = GRID_SLIDER_W,
+        override = Unit({ "spacing" }, L["Appearance.Spacing"], NumberFormat("spacing", "px")),
         disabledReason = config.disabledReason,
-        suffix = "px",
+        unit = "px",
         get = function()
-            return config.get("spacing", BR.defaults.defaults.spacing)
+            return config.get("spacing")
         end,
         enabled = enabled and baseEnabled or nil,
         onChange = function(val)
@@ -4057,12 +5241,13 @@ function Components.AppearanceGrid(parent, config)
         label = L["Appearance.Alpha"],
         min = 10,
         max = 100,
-        labelWidth = LW,
-        inherited = config.inherited,
+        labelWidth = LW2,
+        sliderWidth = GRID_SLIDER_W,
+        override = Unit({ "iconAlpha" }, L["Appearance.Alpha"], NumberFormat("iconAlpha", "%", 100)),
         disabledReason = config.disabledReason,
-        suffix = "%",
+        unit = "%",
         get = function()
-            return floor((config.get("iconAlpha", 1)) * 100)
+            return floor(config.get("iconAlpha") * 100)
         end,
         enabled = enabled and baseEnabled or nil,
         onChange = function(val)
@@ -4076,7 +5261,6 @@ function Components.AppearanceGrid(parent, config)
     return {
         frame = frame,
         height = GRID_HEIGHT,
-        labelWidth = LW,
         holders = {
             width = widthHolder,
             height = heightHolder,
@@ -4148,6 +5332,7 @@ function Components.Unregister(holder)
     if not holder then
         return
     end
+    markedHolders[holder] = nil
     for i = #RefreshableComponents, 1, -1 do
         if RefreshableComponents[i] == holder then
             table.remove(RefreshableComponents, i)
@@ -4156,9 +5341,16 @@ function Components.Unregister(holder)
     end
 end
 
+-- The levels above a scroll frame of its edge fades and of a frame pinned over its viewport. A
+-- strata does not fit a pinned frame: the panel dialogs use the strata above the panel.
+-- The body of a page nests far fewer levels than PINNED_LEVEL.
+local FADE_LEVEL = 20
+local PINNED_LEVEL = 200
+
 ---@param parent Frame
 ---@param config ScrollableContainerConfig
----@return table scrollFrame With :GetContentFrame(), :SetContentHeight(h), :GetContentWidth()
+---@return table scrollFrame With :GetContentFrame(), :SetContentHeight(h), :GetContentWidth(), :GetPinnedLevel(),
+---:CompensatePinnedResize(delta)
 ---@return table content
 function Components.ScrollableContainer(parent, config)
     local contentHeight = config.contentHeight or 600
@@ -4175,8 +5367,8 @@ function Components.ScrollableContainer(parent, config)
     local scrollBar = scrollFrame.ScrollBar
     if scrollBar then
         scrollBar:ClearAllPoints()
-        scrollBar:SetPoint("TOPLEFT", scrollFrame, "TOPRIGHT", -18, -4)
-        scrollBar:SetPoint("BOTTOMLEFT", scrollFrame, "BOTTOMRIGHT", -18, 4)
+        scrollBar:SetPoint("TOPLEFT", scrollFrame, "TOPRIGHT", -SCROLLBAR_EXTENT, -4)
+        scrollBar:SetPoint("BOTTOMLEFT", scrollFrame, "BOTTOMRIGHT", -SCROLLBAR_EXTENT, 4)
         ApplyModernScrollbarStyle(scrollBar)
         SetupProportionalScrollbar(scrollFrame, scrollBar)
     end
@@ -4199,7 +5391,7 @@ function Components.ScrollableContainer(parent, config)
     -- Edge fades show that the content continues past an edge.
     local fadeOverlay = CreateFrame("Frame", nil, scrollFrame)
     fadeOverlay:SetAllPoints(scrollFrame)
-    fadeOverlay:SetFrameLevel(scrollFrame:GetFrameLevel() + 20)
+    fadeOverlay:SetFrameLevel(scrollFrame:GetFrameLevel() + FADE_LEVEL)
     fadeOverlay:EnableMouse(false)
 
     local FADE_HEIGHT = Theme.scrollFade.height
@@ -4240,6 +5432,24 @@ function Components.ScrollableContainer(parent, config)
         return contentWidth
     end
 
+    ---The level of a frame pinned over the viewport, above the fades and every frame of the body.
+    ---@return number
+    function scrollFrame:GetPinnedLevel()
+        return self:GetFrameLevel() + PINNED_LEVEL
+    end
+
+    ---Scroll the body by the height change of a pinned area over it, so that the body stays still
+    ---on screen. Call it after the content takes its new height.
+    ---@param delta number
+    function scrollFrame:CompensatePinnedResize(delta)
+        if delta == 0 then
+            return
+        end
+        -- The scroll range follows a new content height only on the next frame without this.
+        self:UpdateScrollChildRect()
+        self:SetVerticalScroll(max(0, min(self:GetVerticalScrollRange(), self:GetVerticalScroll() + delta)))
+    end
+
     function scrollFrame:GetContentHeight()
         return contentHeight
     end
@@ -4252,6 +5462,69 @@ function Components.ScrollableContainer(parent, config)
     return scrollFrame, content
 end
 
+-- ============================================================================
+-- COLUMN GRID
+-- ============================================================================
+
+---The widest occupant of each track, in px. nil puts no demand on the track.
+---@class ColumnTracks
+---@field name? number The widest name, a checkbox or an indent included. Ends before line 1
+---@field mid1? number Ends before line 2
+---@field mid2? number Ends before the tail line
+---@field tail? number Starts on the tail line
+---@field field? number The widest field of a named control alone on its row. Sets no line
+---@field name2? number The widest name of a control on line 2. Sets no line
+
+---@class ColumnGridConfig
+---@field width number From the x of the rows to their right edge
+---@field tracks ColumnTracks
+
+---@class ColumnGrid
+---@field X fun(self: ColumnGrid, i: 0|1|2|3): number The x of a line, from the x of the rows. Line 3 is the tail
+---@field Room fun(self: ColumnGrid, i: 0|1|2|3): number The width from a line to the right edge
+---@field LabelWidth fun(self: ColumnGrid, indent?: number): number The name width that puts the field of a row indented by indent on line 1
+---@field FieldWidth fun(self: ColumnGrid): number
+---@field Line2LabelWidth fun(self: ColumnGrid): number The name width of a control on line 2, so its field lines up with the fields of the other rows
+---@field RowWidth fun(self: ColumnGrid, indent?: number): number The width of a named control whose field ends on the field edge
+
+---The lines of a page: the name column, then line 1, two middle lines, and the tail line, each
+---COLUMN_MIN_GAP after the track before it. A middle track with no demand takes no room, so its line
+---falls on the line before it. The spare width stays right of the tail. If the spare is negative,
+---the tail runs past the right edge.
+---@param config ColumnGridConfig
+---@return ColumnGrid
+function Components.ColumnGrid(config)
+    local tracks = config.tracks
+    local field, name2 = tracks.field or 0, tracks.name2 or 0
+    local mid1, mid2, tail = tracks.mid1, tracks.mid2, tracks.tail or 0
+    local lines = { [0] = 0 }
+    lines[1] = (tracks.name or 0) + COLUMN_MIN_GAP
+    lines[2] = mid1 and lines[1] + mid1 + COLUMN_MIN_GAP or lines[1]
+    lines[3] = mid2 and lines[2] + mid2 + COLUMN_MIN_GAP or lines[2]
+    local edge = max(config.width, lines[3] + tail)
+
+    local grid = {}
+    function grid:X(i)
+        return lines[i]
+    end
+    function grid:Room(i)
+        return edge - lines[i]
+    end
+    function grid:LabelWidth(indent)
+        return lines[1] - LABEL_GAP - (indent or 0)
+    end
+    function grid:FieldWidth()
+        return field
+    end
+    function grid:Line2LabelWidth()
+        return name2
+    end
+    function grid:RowWidth(indent)
+        return lines[1] - (indent or 0) + field
+    end
+    return grid
+end
+
 ---@param parent table
 ---@param config VerticalLayoutConfig
 ---@return table layout
@@ -4259,6 +5532,20 @@ function Components.VerticalLayout(parent, config)
     local x = config.x or 0
     local y = config.y or 0
     local currentY = y
+    local marked = config.marked
+    local markX ---@type number? The x of the gutter center, once a marked layout starts rows
+    local section ---@type table[]? The frames that the layout adds after the last :StartRows
+
+    ---Put the dot of a row in the gutter, whatever the indent of the row.
+    ---@param component table
+    ---@param atX number
+    local function PinMark(component, atX)
+        local mark = markX and component._br_mark
+        if mark then
+            mark:ClearAllPoints()
+            mark:SetPoint("CENTER", component, "LEFT", markX - atX, 0)
+        end
+    end
 
     local layout = {}
     local items = {}
@@ -4270,6 +5557,10 @@ function Components.VerticalLayout(parent, config)
     ---@param spacing? number
     function layout:Add(component, height, spacing)
         component:SetPoint("TOPLEFT", parent, "TOPLEFT", x, currentY)
+        PinMark(component, x)
+        if section then
+            tinsert(section, component)
+        end
         tinsert(items, { frame = component, x = x, y = currentY })
         -- A component that fits its height to its width, for example Banner, can do so only once anchored.
         if not height and component.FitHeight then
@@ -4286,6 +5577,10 @@ function Components.VerticalLayout(parent, config)
     ---@param spacing? number
     function layout:AddDynamic(component, heightFn, spacing)
         component:SetPoint("TOPLEFT", parent, "TOPLEFT", x, currentY)
+        PinMark(component, x)
+        if section then
+            tinsert(section, component)
+        end
         tinsert(items, { frame = component, x = x, y = currentY })
         tinsert(steps, { frames = { component }, xs = { x }, heightFn = heightFn, spacing = spacing or 0 })
         currentY = currentY - heightFn() - (spacing or 0)
@@ -4341,15 +5636,61 @@ function Components.VerticalLayout(parent, config)
         return x
     end
 
+    ---Start the rows of a section at newX. A marked layout hangs the mark gutter left of newX, in the
+    ---content indent, so the rows keep the x of an unmarked page.
+    ---@param newX number
+    function layout:StartRows(newX)
+        if marked then
+            markX = newX - MARK_GUTTER / 2
+            section = {}
+        end
+        x = newX
+    end
+
+    ---The marks of the section that the last :StartRows opened, collected at each call from the frames
+    ---that the layout adds to the section and their descendants. Nil for an unmarked layout.
+    ---@return (fun(): SectionMark[])?
+    function layout:SectionMarks()
+        local frames = section
+        if not frames then
+            return nil
+        end
+        return function()
+            local marks = {}
+            local function Collect(frame)
+                local state = frame._br_override
+                if state then
+                    marks[#marks + 1] = { state = state, holder = frame }
+                end
+                if frame.GetChildren then
+                    for _, child in ipairs({ frame:GetChildren() }) do
+                        Collect(child)
+                    end
+                end
+            end
+            for _, frame in ipairs(frames) do
+                Collect(frame)
+            end
+            return marks
+        end
+    end
+
     ---Advances by the tallest component of the row.
     ---@param rowItems table[] {component, xOffset} pairs
     ---@param spacing? number
     function layout:AddRow(rowItems, spacing)
         local maxH = 0
         local step = { frames = {}, xs = {}, spacing = spacing or 0 }
-        for _, item in ipairs(rowItems) do
+        for i, item in ipairs(rowItems) do
             local comp, xOff = item[1], item[2]
             comp:SetPoint("TOPLEFT", parent, "TOPLEFT", xOff, currentY)
+            -- A later item keeps its dot in its own gutter.
+            if i == 1 then
+                PinMark(comp, xOff)
+            end
+            if section then
+                tinsert(section, comp)
+            end
             tinsert(items, { frame = comp, x = xOff, y = currentY })
             tinsert(step.frames, comp)
             tinsert(step.xs, xOff)

@@ -5,7 +5,7 @@ local BR = ns
 -- ============================================================================
 -- ALL BUFFS PAGE (control panel)
 -- ============================================================================
--- Each static category renders as a section header, a note, and the shared buff rows,
+-- Each static category renders as a section header, an optional note, and the shared buff rows,
 -- in two columns. Custom buffs and loadout reminders have their own list-editor pages,
 -- because the user defines them in a dialog.
 
@@ -23,7 +23,7 @@ local HEADER_TO_NOTE_GAP = 15
 local NOTE_TO_ROWS_GAP = 16
 local ROW_INDENT = 6
 local INTER_SECTION_GAP = 10
--- While a search hides the notes, rows follow the header directly. The gap keeps the header descenders clear.
+-- Without a note, for example during a search, rows follow the header. The gap keeps the descenders clear.
 local HEADER_TO_ROWS_GAP = 20
 
 local SECTIONS = {
@@ -50,7 +50,6 @@ local SECTIONS = {
     {
         category = "pet",
         titleKey = "Category.PetReminders",
-        noteKey = "Category.PetNote",
     },
     {
         category = "consumable",
@@ -66,7 +65,7 @@ local SECTIONS = {
 
 ---@class AllBuffsSection
 ---@field header table
----@field note table
+---@field note? table Absent for a category whose title needs no note
 ---@field title string Lowercase section title
 ---@field rows BuffRowSearch[]
 ---@field visibleRows table[] Row frames that the current query keeps, in list order
@@ -74,6 +73,9 @@ local SECTIONS = {
 local function CreateSection(parent, headerText, noteText)
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     header:SetText(BR.TITLE_COLOR_CODE .. headerText .. "|r")
+    if not noteText then
+        return header, nil
+    end
 
     local note = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     BR.ApplyNoteColor(note)
@@ -82,8 +84,11 @@ local function CreateSection(parent, headerText, noteText)
     return header, note
 end
 
-local function HeaderToRows(searching)
-    return searching and HEADER_TO_ROWS_GAP or HEADER_TO_NOTE_GAP + NOTE_TO_ROWS_GAP
+---@param section AllBuffsSection
+---@param searching boolean
+---@return number
+local function HeaderToRows(section, searching)
+    return (searching or not section.note) and HEADER_TO_ROWS_GAP or HEADER_TO_NOTE_GAP + NOTE_TO_ROWS_GAP
 end
 
 -- Tries every split that keeps list order in each column and the first section on the left.
@@ -155,7 +160,10 @@ local function FilterSections(rendered, query)
         section.visibleRows = visibleRows
         local keep = #visibleRows > 0
         section.header:SetShown(keep)
-        section.note:SetShown(keep and not searching)
+        local note = section.note
+        if note then
+            note:SetShown(keep and not searching)
+        end
         if keep then
             shown[#shown + 1] = section
             matches = matches + #visibleRows
@@ -168,10 +176,9 @@ end
 ---@param xs number[] Left edge of each column
 ---@return number height Height of the tallest column
 local function PlaceSections(shown, xs, searching)
-    local headerToRows = HeaderToRows(searching)
     local heights = {}
     for i, section in ipairs(shown) do
-        heights[i] = headerToRows + #section.visibleRows * ITEM_HEIGHT
+        heights[i] = HeaderToRows(section, searching) + #section.visibleRows * ITEM_HEIGHT
     end
     local columns = AssignColumns(heights)
     local ys = { PAGE_TOP_PADDING, PAGE_TOP_PADDING }
@@ -183,9 +190,12 @@ local function PlaceSections(shown, xs, searching)
         end
         section.header:ClearAllPoints()
         section.header:SetPoint("TOPLEFT", x, y)
-        section.note:ClearAllPoints()
-        section.note:SetPoint("TOPLEFT", x, y - HEADER_TO_NOTE_GAP)
-        y = y - headerToRows
+        local note = section.note
+        if note then
+            note:ClearAllPoints()
+            note:SetPoint("TOPLEFT", x, y - HEADER_TO_NOTE_GAP)
+        end
+        y = y - HeaderToRows(section, searching)
         for _, frame in ipairs(section.visibleRows) do
             frame:ClearAllPoints()
             frame:SetPoint("TOPLEFT", x + ROW_INDENT, y)
@@ -212,7 +222,7 @@ local function Build(content, scrollFrame)
     for _, section in ipairs(SECTIONS) do
         if BR.IsCategoryAvailable(section.category) then
             local title = L[section.titleKey]
-            local header, note = CreateSection(content, title, L[section.noteKey])
+            local header, note = CreateSection(content, title, section.noteKey and L[section.noteKey])
             local rows = {}
             Render(content, 0, 0, BUFF_TABLES[section.category] or {}, rowWidth, rows)
             rendered[#rendered + 1] =

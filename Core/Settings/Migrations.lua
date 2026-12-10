@@ -7,7 +7,7 @@ local BR = ns
 -- AceDB:New, so a key with a default reads nil and a nested table can be absent.
 --
 -- The runner runs each migration in (profile.dbVersion, DB_VERSION] in order,
--- then stamps DB_VERSION. A profile below MIN_DB_VERSION resets to empty.
+-- then stamps DB_VERSION. A profile below MIN_DB_VERSION resets to a new profile.
 -- Add a migration as a new numbered entry at the end and increase DB_VERSION.
 -- Never renumber an entry. To raise the floor, set MIN_DB_VERSION and delete
 -- the migrations at or below it.
@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 86
+BR.Migrations.DB_VERSION = 87
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -192,9 +192,22 @@ function BR.Migrations.ConvertCustomMacroBreaks(buff)
     end
 end
 
+---A new or wiped profile holds current-format data, so it carries the current dbVersion.
+---@param profile table Raw or AceDB profile table
+function BR.Migrations.InitProfile(profile)
+    profile.dbVersion = BR.Migrations.DB_VERSION
+    local categorySettings = EnsureTableAt(profile, "categorySettings")
+    for category, seed in pairs(BR.CATEGORY_SEED) do
+        local settings = EnsureTableAt(categorySettings, category)
+        for key, value in pairs(seed) do
+            settings[key] = type(value) == "table" and CopyTable(value) or value
+        end
+    end
+end
+
 ---Run the pending migrations on one raw profile table and stamp it. A profile below
----MIN_DB_VERSION resets to empty. A profile above DB_VERSION comes from a newer build
----and stays untouched.
+---MIN_DB_VERSION resets to a new profile. A profile above DB_VERSION comes from a newer
+---build and stays untouched.
 ---@param profile table Raw profile table
 ---@param isImport? boolean The profile comes from an import string
 function BR.Migrations.RunProfile(profile, isImport)
@@ -204,7 +217,7 @@ function BR.Migrations.RunProfile(profile, isImport)
     end
     if version < BR.Migrations.MIN_DB_VERSION then
         wipe(profile)
-        profile.dbVersion = BR.Migrations.DB_VERSION
+        BR.Migrations.InitProfile(profile)
         return
     end
 
@@ -916,6 +929,697 @@ function BR.Migrations.RunProfile(profile, isImport)
             for _, buff in pairs(TableAt(profile, "customBuffs") or {}) do
                 if type(buff) == "table" then
                     BR.Migrations.ConvertCustomMacroBreaks(buff)
+                end
+            end
+        end,
+        -- [87] Each category value and each tracker icon value follows All categories unless the
+        -- scope stores its own, and the section overrides go away. Content visibility, the ready
+        -- check choice and the icon texts join the same cascade.
+        [87] = function()
+            local profileDefaults = EnsureTableAt(profile, "defaults")
+            local categorySettings = EnsureTableAt(profile, "categorySettings")
+            local pending = TableAt(profile, "textScalePending")
+            local codeDefaults = BR.defaults.defaults
+
+            -- Appearance, glow and interaction. Under an override, a value that differs from the
+            -- All value stays, a value equal to it goes, and a nil value stores the fallback that
+            -- the display drew. Without an override, the stored values never applied, so they go.
+            -- A nil iconWidth meant a square icon, which squareIcon now holds.
+            do
+                -- The old code defaults of the text sizes, which the defaults no longer hold.
+                local appearanceFallbacks = setmetatable({
+                    countTextSize = 20,
+                    missingTextSize = BR.ByClient({ retail = 12, forever = 13 }),
+                }, { __index = codeDefaults })
+                local function AllValue(key)
+                    local value = profileDefaults[key]
+                    if value == nil then
+                        return appearanceFallbacks[key]
+                    end
+                    return value
+                end
+
+                local function Same(a, b)
+                    if type(a) ~= "table" or type(b) ~= "table" then
+                        return a == b
+                    end
+                    for k, v in pairs(a) do
+                        if b[k] ~= v then
+                            return false
+                        end
+                    end
+                    for k in pairs(b) do
+                        if a[k] == nil then
+                            return false
+                        end
+                    end
+                    return true
+                end
+
+                local allSquare = profileDefaults.iconWidth == nil
+                if not allSquare then
+                    profileDefaults.squareIcon = false
+                end
+
+                ---@param scope table
+                ---@param on boolean The override of the keys was on
+                ---@param keys string[]
+                ---@param fallbacks table<string, any> The value that the display drew for a nil key
+                ---@param allValue fun(key: string): any
+                local function Settle(scope, on, keys, fallbacks, allValue)
+                    for _, key in ipairs(keys) do
+                        local old = scope[key]
+                        if old == nil then
+                            old = fallbacks[key]
+                        end
+                        if not on or old == nil or Same(old, allValue(key)) then
+                            scope[key] = nil
+                        else
+                            scope[key] = old
+                        end
+                    end
+                end
+
+                ---@param scope table
+                ---@param on boolean
+                local function SettleShape(scope, on)
+                    local square = scope.iconWidth == nil
+                    if on and square ~= allSquare then
+                        scope.squareIcon = square
+                    end
+                    if not on or square or (not allSquare and scope.iconWidth == profileDefaults.iconWidth) then
+                        scope.iconWidth = nil
+                    end
+                end
+
+                local appearanceKeys = {
+                    "iconSize",
+                    "countTextSize",
+                    "missingTextSize",
+                    "iconAlpha",
+                    "textAlpha",
+                    "textColor",
+                    "spacing",
+                    "iconZoom",
+                    "borderSize",
+                }
+                local glowKeys = { "showExpirationGlow", "showMissingGlow" }
+                for _, prefix in ipairs({ "glow", "missingGlow" }) do
+                    for _, suffix in ipairs({
+                        "Type",
+                        "Color",
+                        "Size",
+                        "PixelLines",
+                        "PixelFrequency",
+                        "PixelLength",
+                        "AutocastParticles",
+                        "AutocastFrequency",
+                        "AutocastScale",
+                        "BorderFrequency",
+                        "ProcDuration",
+                        "ProcStartAnim",
+                        "ProcUseCustomColor",
+                        "XOffset",
+                        "YOffset",
+                    }) do
+                        glowKeys[#glowKeys + 1] = prefix .. suffix
+                    end
+                end
+                -- The display draws these where neither the scope nor the Defaults hold a glow value.
+                local glowFallbacks = setmetatable({
+                    missingGlowType = 1,
+                    missingGlowSize = 2,
+                    glowXOffset = 0,
+                    glowYOffset = 0,
+                    missingGlowXOffset = 0,
+                    missingGlowYOffset = 0,
+                    glowProcUseCustomColor = false,
+                    missingGlowProcUseCustomColor = false,
+                }, { __index = codeDefaults })
+                local function GlowAllValue(key)
+                    local value = profileDefaults[key]
+                    if value == nil then
+                        return glowFallbacks[key]
+                    end
+                    return value
+                end
+                local interactionKeys = { "clickable", "clickableHighlight", "showDescriptionTooltips" }
+                local interactionFallbacks =
+                    { clickable = false, clickableHighlight = true, showDescriptionTooltips = false }
+
+                -- The main frame drew the Defaults values and ignored its own. It owns its growth
+                -- direction, which moves from the Defaults.
+                local main = TableAt(categorySettings, "main")
+                if main then
+                    Settle(main, false, appearanceKeys, appearanceFallbacks, AllValue)
+                    Settle(main, false, glowKeys, glowFallbacks, GlowAllValue)
+                    Settle(main, false, interactionKeys, interactionFallbacks, AllValue)
+                    main.iconWidth = nil
+                end
+                local direction = profileDefaults.growDirection
+                if main or direction ~= nil then
+                    EnsureTableAt(categorySettings, "main").layoutDirection = direction
+                end
+                profileDefaults.growDirection = nil
+
+                for category, scope in pairs(categorySettings) do
+                    if category ~= "main" and type(scope) == "table" then
+                        local appearanceOn = scope.useCustomAppearance == true
+                        Settle(scope, appearanceOn, appearanceKeys, appearanceFallbacks, AllValue)
+                        SettleShape(scope, appearanceOn)
+                        Settle(scope, scope.useCustomGlow == true, glowKeys, glowFallbacks, GlowAllValue)
+                        Settle(
+                            scope,
+                            scope.useCustomInteraction == true,
+                            interactionKeys,
+                            interactionFallbacks,
+                            AllValue
+                        )
+                        ClearKeys(scope, "useCustomAppearance", "useCustomGlow", "useCustomInteraction")
+                    end
+                end
+                -- The login conversion writes each pending size back, so a cleared size drops its entry.
+                for category, scope in pairs(pending and categorySettings or {}) do
+                    for _, key in ipairs({ "countTextSize", "missingTextSize" }) do
+                        if type(scope) == "table" and scope[key] == nil then
+                            pending["categorySettings." .. tostring(category) .. "." .. key] = nil
+                        end
+                    end
+                end
+
+                -- The old tracker defaults, which applied under the override.
+                local trackerFallbacks = { iconSize = 40, iconZoom = 0, borderSize = 2, iconAlpha = 1, spacing = 4 }
+                local trackerKeys = { "iconSize", "iconZoom", "borderSize", "iconAlpha", "spacing" }
+                local function TrackerAllValue(key)
+                    if key == "spacing" then
+                        return math.max(0, AllValue("spacing"))
+                    end
+                    return AllValue(key)
+                end
+                for _, scopeKey in ipairs({ "externals", "combatBuffs" }) do
+                    local scope = TableAt(profile, scopeKey)
+                    if scope then
+                        local on = scope.useCustomAppearance == true
+                        Settle(scope, on, trackerKeys, trackerFallbacks, TrackerAllValue)
+                        SettleShape(scope, on)
+                        scope.useCustomAppearance = nil
+                    end
+                end
+            end
+
+            -- Content visibility and the ready check choice. The All value of a leaf is the value
+            -- of most of the seven categories that read it, and a category keeps a leaf only where
+            -- it differs. The old data of custom and loadout never applied, so it goes.
+            do
+                local function Leaves(changes)
+                    local leaves = {
+                        openWorld = true,
+                        dungeon = true,
+                        scenario = true,
+                        raid = true,
+                        housing = false,
+                        pvp = true,
+                        hideInPvPMatch = true,
+                    }
+                    for key, value in pairs(changes) do
+                        leaves[key] = value
+                    end
+                    return leaves
+                end
+                -- The old defaults, which filled each leaf that a category did not store.
+                local OLD = {
+                    raid = Leaves({ raidDifficulty = { lfr = false } }),
+                    presence = Leaves({ raidDifficulty = { lfr = false } }),
+                    targeted = Leaves({ openWorld = BR.ByClient({ retail = false, forever = true }) }),
+                    self = Leaves({}),
+                    utility = Leaves({}),
+                    pet = Leaves({ hideInPvPMatch = false }),
+                    consumable = Leaves({
+                        openWorld = BR.ByClient({ retail = false, forever = true }),
+                        pvpType = { arena = true, bg = true },
+                        scenarioDifficulty = { delves = true, others = false },
+                        dungeonDifficulty = {
+                            normal = false,
+                            heroic = false,
+                            mythic = true,
+                            mythicPlus = false,
+                            timewalking = false,
+                            follower = false,
+                        },
+                        raidDifficulty = {
+                            lfr = false,
+                            normal = true,
+                            heroic = true,
+                            mythic = true,
+                            raid40 = true,
+                            raid20 = true,
+                        },
+                    }),
+                }
+                local CATEGORIES = { "raid", "presence", "targeted", "self", "utility", "pet", "consumable" }
+                local CONTENT = { "openWorld", "dungeon", "scenario", "raid", "housing", "pvp" }
+                local DIFFICULTY_TABLES = { "pvpType", "scenarioDifficulty", "dungeonDifficulty", "raidDifficulty" }
+
+                local oldVisibility = TableAt(profile, "categoryVisibility")
+
+                ---@param values table<string, boolean> By category
+                ---@return boolean
+                local function Majority(values)
+                    local on = 0
+                    for _, category in ipairs(CATEGORIES) do
+                        if values[category] then
+                            on = on + 1
+                        end
+                    end
+                    return on * 2 > #CATEGORIES
+                end
+
+                local all = {}
+                local own = {} ---@type table<string, table> By category
+
+                ---Write the value of most categories to All, and each value that differs from it to its category.
+                ---@param values table<string, boolean> By category
+                ---@param write fun(target: table, value: boolean) Writes the leaf into a visibility table
+                local function Split(values, write)
+                    local allValue = Majority(values)
+                    write(all, allValue)
+                    for _, category in ipairs(CATEGORIES) do
+                        if values[category] ~= allValue then
+                            own[category] = own[category] or {}
+                            write(own[category], values[category])
+                        end
+                    end
+                end
+
+                for _, key in ipairs(CONTENT) do
+                    local values = {}
+                    for _, category in ipairs(CATEGORIES) do
+                        local value = (TableAt(oldVisibility, category) or {})[key]
+                        if value == nil then
+                            value = OLD[category][key]
+                        end
+                        values[category] = value ~= false
+                    end
+                    Split(values, function(target, value)
+                        target[key] = value
+                    end)
+                end
+
+                local pvpValues = {}
+                for _, category in ipairs(CATEGORIES) do
+                    local value = (TableAt(oldVisibility, category) or {}).hideInPvPMatch
+                    if value == nil then
+                        value = OLD[category].hideInPvPMatch
+                    end
+                    pvpValues[category] = value and true or false
+                end
+                Split(pvpValues, function(target, value)
+                    target.hideInPvPMatch = value
+                end)
+
+                -- A difficulty that no table stores is on, so All stores only an off difficulty. The
+                -- union keeps the difficulties of the other client.
+                for _, tableKey in ipairs(DIFFICULTY_TABLES) do
+                    local difficulties = {}
+                    local function Collect(source)
+                        for difficulty in pairs(source or {}) do
+                            if type(difficulty) == "string" then
+                                difficulties[difficulty] = true
+                            end
+                        end
+                    end
+                    for _, category in ipairs(CATEGORIES) do
+                        Collect(TableAt(TableAt(oldVisibility, category), tableKey))
+                        Collect(OLD[category][tableKey])
+                    end
+                    for difficulty in pairs(difficulties) do
+                        local values = {}
+                        for _, category in ipairs(CATEGORIES) do
+                            local raw = TableAt(TableAt(oldVisibility, category), tableKey)
+                            local value = raw and raw[difficulty]
+                            if value == nil then
+                                local old = OLD[category][tableKey]
+                                value = old and old[difficulty]
+                            end
+                            values[category] = value ~= false
+                        end
+                        Split(values, function(target, value)
+                            if target ~= all or not value then
+                                EnsureTableAt(target, tableKey)[difficulty] = value
+                            end
+                        end)
+                    end
+                end
+                profileDefaults.contentVisibility = all
+
+                local readyCheck = {}
+                for _, category in ipairs(CATEGORIES) do
+                    local settings = TableAt(categorySettings, category)
+                    readyCheck[category] = settings ~= nil and settings.showOnlyOnReadyCheck == true
+                end
+                local allReadyCheck = Majority(readyCheck)
+                profileDefaults.showOnlyOnReadyCheck = allReadyCheck
+
+                for _, category in ipairs(CATEGORIES) do
+                    local ownReadyCheck = nil
+                    if readyCheck[category] ~= allReadyCheck then
+                        ownReadyCheck = readyCheck[category]
+                    end
+                    local settings = TableAt(categorySettings, category)
+                    if own[category] or ownReadyCheck ~= nil then
+                        settings = EnsureTableAt(categorySettings, category)
+                    end
+                    if settings then
+                        settings.contentVisibility = own[category]
+                        settings.showOnlyOnReadyCheck = ownReadyCheck
+                    end
+                end
+                ClearKeys(TableAt(categorySettings, "custom"), "showOnlyOnReadyCheck")
+                ClearKeys(TableAt(categorySettings, "loadout"), "showOnlyOnReadyCheck")
+                profile.categoryVisibility = nil
+            end
+
+            -- One choice replaces the two checkboxes for a consumable without bag items. The ready
+            -- check choice is the default, so a profile that kept both checkboxes on stores nothing.
+            if profileDefaults.showConsumablesWithoutItems == false then
+                profileDefaults.missingItems = "never"
+            elseif profileDefaults.showWithoutItemsOnlyOnReadyCheck == false then
+                profileDefaults.missingItems = "always"
+            end
+            ClearKeys(profileDefaults, "showConsumablesWithoutItems", "showWithoutItemsOnlyOnReadyCheck")
+
+            -- Seven labels per category replace the global text items: Count, Timer, Status word,
+            -- Caption, Stack count, Item details and Badge. The timer and the status word take the
+            -- size and the place of the count and of the old word, so nothing moves. Count, Stack
+            -- count, Item details and Badge are keys of the categories that draw them.
+            do
+                -- The old defaults, which filled each field that the profile did not store.
+                local OLD_POS = {
+                    count = { zone = "INSIDE_C", offsetX = 0, offsetY = 0 },
+                    buffReminder = { zone = "BELOW_C", offsetX = 0, offsetY = 0 },
+                    petLabel = { zone = "BELOW_C", offsetX = 0, offsetY = 2 },
+                }
+                local OLD_PET = 11
+                local OLD_CAPTION = 16
+                local ZONES = {
+                    INSIDE_TL = true,
+                    INSIDE_T = true,
+                    INSIDE_TR = true,
+                    INSIDE_L = true,
+                    INSIDE_C = true,
+                    INSIDE_R = true,
+                    INSIDE_BL = true,
+                    INSIDE_B = true,
+                    INSIDE_BR = true,
+                    ABOVE_L = true,
+                    ABOVE_C = true,
+                    ABOVE_R = true,
+                    BELOW_L = true,
+                    BELOW_C = true,
+                    BELOW_R = true,
+                }
+                local CATEGORIES =
+                    { "raid", "presence", "targeted", "self", "pet", "consumable", "utility", "custom", "loadout" }
+                local COUNT_CATS = { raid = true, consumable = true }
+                local STACK_CATS = { consumable = true, utility = true, custom = true }
+                local NO_WORD_CATS = { raid = true }
+
+                local positions = TableAt(profileDefaults, "textPositions")
+                local sizes = TableAt(profileDefaults, "textSizes")
+
+                ---@param value any
+                ---@return number?
+                local function Size(value)
+                    if type(value) == "number" and value > 0 then
+                        return value
+                    end
+                    return nil
+                end
+
+                ---The placement that the old display used for an item.
+                ---@param item string
+                ---@return string zone, number x, number y
+                local function OldPosition(item)
+                    local stored = TableAt(positions, item) or {}
+                    local old = OLD_POS[item]
+                    local zone = ZONES[stored.zone] and stored.zone or old.zone
+                    local x = type(stored.offsetX) == "number" and stored.offsetX or old.offsetX
+                    local y = type(stored.offsetY) == "number" and stored.offsetY or old.offsetY
+                    return zone, x, y
+                end
+
+                ---@param category string
+                ---@return table
+                local function Own(category)
+                    return EnsureTableAt(categorySettings, category)
+                end
+
+                -- 1. Positions at the All level. Only the stored fields carry over. The count, the
+                -- timer and the status word showed in one place.
+                for item, labels in pairs({
+                    count = { "count", "timer", "statusWord" },
+                    stackCount = { "stackCount" },
+                    statLabel = { "itemDetails" },
+                    badge = { "badge" },
+                    buffReminder = { "caption" },
+                }) do
+                    local stored = TableAt(positions, item)
+                    if stored then
+                        for _, label in ipairs(labels) do
+                            if ZONES[stored.zone] then
+                                profileDefaults[label .. "Zone"] = stored.zone
+                            end
+                            if type(stored.offsetX) == "number" then
+                                profileDefaults[label .. "X"] = stored.offsetX
+                            end
+                            if type(stored.offsetY) == "number" then
+                                profileDefaults[label .. "Y"] = stored.offsetY
+                            end
+                        end
+                    end
+                end
+
+                -- 2. Sizes. An item size override wins over the shared item size.
+                local itemSize = Size(profileDefaults.itemTextSize)
+                profileDefaults.statusWordTextSize = Size(profileDefaults.missingTextSize)
+                profileDefaults.timerTextSize = profileDefaults.countTextSize
+                profileDefaults.stackCountTextSize = Size(sizes and sizes.stackCount) or itemSize
+                profileDefaults.itemDetailsTextSize = Size(sizes and sizes.statLabel) or itemSize
+                profileDefaults.badgeTextSize = Size(sizes and sizes.badge) or itemSize
+                for category, settings in pairs(categorySettings) do
+                    if type(settings) == "table" then
+                        if not NO_WORD_CATS[category] then
+                            settings.statusWordTextSize = Size(settings.missingTextSize)
+                        end
+                        if category ~= "loadout" then
+                            settings.timerTextSize = settings.countTextSize
+                        end
+                        if not COUNT_CATS[category] then
+                            settings.countTextSize = nil
+                        end
+                    end
+                end
+
+                -- 3. The old flag hid only the stat label.
+                if profileDefaults.hideConsumableLabels == true then
+                    profileDefaults.showItemDetails = false
+                end
+
+                -- 4. The old text toggle hid every text but a countdown.
+                for _, category in ipairs(CATEGORIES) do
+                    local settings = TableAt(categorySettings, category)
+                    if settings and settings.showText == false then
+                        if COUNT_CATS[category] then
+                            settings.showCount = false
+                            settings.showTimer = true
+                        end
+                        settings.showStatusWord = false
+                        if STACK_CATS[category] then
+                            settings.showStackCount = false
+                        end
+                        if category == "consumable" then
+                            settings.showItemDetails = false
+                            settings.showBadge = false
+                        end
+                    end
+                end
+
+                -- 5. The BUFF! text showed only on raid buffs.
+                local raid = TableAt(categorySettings, "raid")
+                if not raid or raid.showBuffReminder ~= false then
+                    Own("raid").showCaption = true
+                end
+
+                -- 6. The rule name of a loadout reminder followed the text toggle.
+                local loadout = TableAt(categorySettings, "loadout")
+                if not loadout or loadout.showText ~= false then
+                    Own("loadout").showCaption = true
+                end
+
+                -- 7. The pet labels had their own switch, size and position. A changed size or
+                -- position carries over even while the labels are off. An unchanged one follows All.
+                if profileDefaults.petLabels ~= false then
+                    Own("pet").showCaption = true
+                end
+                local storedPet = Size(profileDefaults.petLabelSize)
+                local petSize = storedPet or OLD_PET
+                local captionSize = Size(profileDefaults.captionTextSize) or OLD_CAPTION
+                local pendingPet = pending and pending["defaults.petLabelSize"]
+                local pendingCaption = pending and pending["defaults.captionTextSize"]
+                local petSizeChanged
+                if pendingPet ~= nil then
+                    petSizeChanged = pendingPet ~= OLD_PET
+                elseif storedPet == nil then
+                    petSizeChanged = false
+                else
+                    -- The login conversion scaled both old defaults by one unknown factor.
+                    local low = math.max((petSize - 0.5) / OLD_PET, (captionSize - 0.5) / OLD_CAPTION)
+                    local high = math.min((petSize + 0.5) / OLD_PET, (captionSize + 0.5) / OLD_CAPTION)
+                    petSizeChanged = low > high
+                end
+                -- A size that the login conversion scales only on one side differs after it.
+                if
+                    petSizeChanged
+                    and (
+                        petSize ~= captionSize
+                        or (pendingPet ~= nil) ~= (pendingCaption ~= nil)
+                        or pendingPet ~= pendingCaption
+                    )
+                then
+                    Own("pet").captionTextSize = petSize
+                    if pendingPet ~= nil then
+                        pending["categorySettings.pet.captionTextSize"] = pendingPet
+                    end
+                end
+                if next(TableAt(positions, "petLabel") or {}) then
+                    local allZone, allX, allY = OldPosition("buffReminder")
+                    local petZone, petX, petY = OldPosition("petLabel")
+                    if petZone ~= allZone then
+                        Own("pet").captionZone = petZone
+                    end
+                    if petX ~= allX then
+                        Own("pet").captionX = petX
+                    end
+                    if petY ~= allY then
+                        Own("pet").captionY = petY
+                    end
+                end
+
+                -- 8. The login conversion writes the old size paths back, so they move to the new keys.
+                if pending then
+                    local pendingItem = pending["defaults.itemTextSize"]
+                    for item, key in pairs({
+                        stackCount = "stackCountTextSize",
+                        statLabel = "itemDetailsTextSize",
+                        badge = "badgeTextSize",
+                    }) do
+                        local value = Size(pending["defaults.textSizes." .. item]) or pendingItem
+                        if value ~= nil then
+                            pending["defaults." .. key] = value
+                        end
+                    end
+                    local oldPaths = {}
+                    for path in pairs(pending) do
+                        if
+                            path == "defaults.itemTextSize"
+                            or path == "defaults.petLabelSize"
+                            or (type(path) == "string" and path:find("^defaults%.textSizes%."))
+                            or (type(path) == "string" and path:find("%.missingTextSize$"))
+                        then
+                            oldPaths[#oldPaths + 1] = path
+                        end
+                    end
+                    for _, path in ipairs(oldPaths) do
+                        local wordPath = path:match("^(.*%.)missingTextSize$")
+                        local category = path:match("^categorySettings%.([^.]+)%.")
+                        if wordPath and not NO_WORD_CATS[category] then
+                            pending[wordPath .. "statusWordTextSize"] = pending[path]
+                        end
+                        pending[path] = nil
+                    end
+                    pending["defaults.timerTextSize"] = pending["defaults.countTextSize"]
+                    for category, settings in pairs(categorySettings) do
+                        if type(settings) == "table" then
+                            local path = "categorySettings." .. tostring(category) .. "."
+                            if category ~= "loadout" then
+                                pending[path .. "timerTextSize"] = pending[path .. "countTextSize"]
+                            end
+                            if not COUNT_CATS[category] then
+                                pending[path .. "countTextSize"] = nil
+                            end
+                        end
+                    end
+                end
+
+                -- 9. Clear the old keys.
+                ClearKeys(
+                    profileDefaults,
+                    "textPositions",
+                    "textSizes",
+                    "itemTextSize",
+                    "hideConsumableLabels",
+                    "petLabels",
+                    "petLabelSize",
+                    "showText",
+                    "showBuffReminder",
+                    "missingTextSize"
+                )
+                for _, settings in pairs(categorySettings) do
+                    ClearKeys(settings, "showText", "showBuffReminder", "missingTextSize")
+                end
+
+                -- 10. Each category that draws Count, Stack count, Item details or Badge takes the
+                -- All value where it stores none, with its pending size.
+                local CATEGORY_LABELS = {
+                    {
+                        categories = { "raid", "consumable" },
+                        keys = { "showCount", "countTextSize", "countZone", "countX", "countY" },
+                    },
+                    {
+                        categories = { "consumable", "utility", "custom" },
+                        keys = {
+                            "showStackCount",
+                            "stackCountTextSize",
+                            "stackCountZone",
+                            "stackCountX",
+                            "stackCountY",
+                        },
+                    },
+                    {
+                        categories = { "consumable" },
+                        keys = {
+                            "showItemDetails",
+                            "itemDetailsTextSize",
+                            "itemDetailsZone",
+                            "itemDetailsX",
+                            "itemDetailsY",
+                        },
+                    },
+                    {
+                        categories = { "consumable" },
+                        keys = { "showBadge", "badgeTextSize", "badgeZone", "badgeX", "badgeY" },
+                    },
+                }
+                for _, entry in ipairs(CATEGORY_LABELS) do
+                    for _, key in ipairs(entry.keys) do
+                        local value = profileDefaults[key]
+                        for _, category in ipairs(entry.categories) do
+                            local settings = TableAt(categorySettings, category)
+                            if not settings or settings[key] == nil then
+                                if value ~= nil then
+                                    Own(category)[key] = value
+                                end
+                                local path = "categorySettings." .. category .. "." .. key
+                                if pending and pending[path] == nil then
+                                    pending[path] = pending["defaults." .. key]
+                                end
+                            end
+                        end
+                        profileDefaults[key] = nil
+                        if pending then
+                            pending["defaults." .. key] = nil
+                        end
+                    end
                 end
             end
         end,

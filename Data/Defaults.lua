@@ -13,16 +13,16 @@ local Spec = BR.Spec
 ---@alias BuffTrackingMode "all"|"my_buffs"|"personal"|"self_only"|"smart"
 
 ---@class TrackerSettings
----@field useCustomAppearance boolean False = the appearance keys inherit from the global `defaults`
 ---@field position CategoryPosition
 ---@field anchorFrame? string Frame name; nil = screen placement, as for the categories
 ---@field anchorPoint? string
----@field iconSize number
----@field iconWidth? number nil = same as iconSize (square)
----@field iconZoom number
----@field borderSize number
----@field iconAlpha number
----@field spacing number Gap in px
+---@field iconSize? number nil = the global default, as for each appearance key below
+---@field squareIcon? boolean
+---@field iconWidth? number
+---@field iconZoom? number
+---@field borderSize? number
+---@field iconAlpha? number
+---@field spacing? number Gap in px
 ---@field durationSize number Countdown text, centered on the icon
 ---@field showSwipe boolean Radial sweep that uncovers as the time runs out
 ---@field growDirection "LEFT"|"RIGHT"|"UP"|"DOWN" The flow layout has no centered growth
@@ -46,15 +46,7 @@ local Spec = BR.Spec
 ---@return table
 local function NewTrackerDefaults(y, extra)
     local settings = {
-        -- Countdown size and direction have no `defaults` counterpart, so they
-        -- always come from this table, even while the appearance inherits.
-        useCustomAppearance = false,
         position = { point = "CENTER", x = 0, y = y },
-        iconSize = 40,
-        iconZoom = 0,
-        borderSize = 2,
-        iconAlpha = 1,
-        spacing = 4,
         durationSize = 16,
         showSwipe = true,
         growDirection = "RIGHT",
@@ -108,7 +100,6 @@ end
 ---@field externals ExternalsSettings
 ---@field combatBuffs TrackerSettings
 ---@field defaults DefaultSettings
----@field categoryVisibility CategoryVisibility
 ---@field categorySettings AllCategorySettings
 ---@field detachedIcons? DetachedIcons
 ---@field buffSounds? table<string, string>
@@ -180,11 +171,24 @@ BR.defaults = {
     defaults = {
         -- Appearance
         iconSize = 64,
-        -- iconWidth is absent: nil means the same as iconSize.
+        squareIcon = true,
         -- Text sizes count screen pixels.
-        countTextSize = BR.ByClient({ retail = 20, forever = 20 }),
-        missingTextSize = BR.ByClient({ retail = 12, forever = 13 }), -- "NO X" labels
-        captionTextSize = BR.ByClient({ retail = 16, forever = 16 }), -- BUFF! and loadout names below the icon
+        timerTextSize = BR.ByClient({ retail = 20, forever = 20 }),
+        statusWordTextSize = BR.ByClient({ retail = 12, forever = 13 }),
+        captionTextSize = BR.ByClient({ retail = 16, forever = 16 }),
+        -- The labels of an icon. CATEGORY_SEED holds the caption of the categories that show one.
+        showTimer = true,
+        timerZone = "INSIDE_C",
+        timerX = 0,
+        timerY = 0,
+        showStatusWord = true,
+        statusWordZone = "INSIDE_C",
+        statusWordX = 0,
+        statusWordY = 0,
+        showCaption = false,
+        captionZone = "BELOW_C",
+        captionX = 0,
+        captionY = 0,
         textOutline = "OUTLINE",
         slugOutline = true,
         iconAlpha = 1,
@@ -193,7 +197,6 @@ BR.defaults = {
         spacing = BR.ByClient({ retail = 8, forever = 4 }), -- px
         iconZoom = 0, -- percent, on top of the TEXCOORD_INSET crop
         borderSize = 2,
-        growDirection = "CENTER", -- "LEFT", "CENTER", "RIGHT", "UP", "DOWN"
         iconStyle = BR.ByClient({ retail = "modern", forever = "blizzard" }),
         -- Behavior (glow settings)
         showExpirationGlow = false,
@@ -201,12 +204,22 @@ BR.defaults = {
         expirationThreshold = BR.ByClient({ retail = 15, forever = 5 }), -- minutes
         expirationShare = 25, -- percent of a buff duration, capped by expirationThreshold
         preKeyThreshold = 0, -- minutes (0 = off), in a Mythic 0 dungeon before a keystone starts
+        -- A difficulty that neither a category nor All categories stores is on, so no difficulty has a default.
+        contentVisibility = {
+            openWorld = true,
+            dungeon = true,
+            scenario = true,
+            raid = true,
+            housing = false,
+            pvp = true,
+            hideInPvPMatch = true,
+        },
+        showOnlyOnReadyCheck = false,
         countdownStyle = "seconds",
         roundMinutesUp = true,
         glowType = 2, -- BR.Glow.Type: Pixel=1, AutoCast=2, Border=3, Proc=4 (expiring default)
         glowSize = 2,
-        showConsumablesWithoutItems = true,
-        showWithoutItemsOnlyOnReadyCheck = true,
+        missingItems = "readyCheck",
         delveFoodOnly = true,
         delveFoodTimer = false,
         mageFoodContent = "all", -- "all" | "dungeon" | "raid"
@@ -239,9 +252,7 @@ BR.defaults = {
         soulstoneHideCooldown = BR.ByClient({ retail = false, forever = true }),
         -- soulstonePinnedTarget is absent: nil means no pin.
         consumableDisplayMode = "sub_icons",
-        itemTextSize = BR.ByClient({ retail = 15, forever = 16 }),
         consumableBadgeOnSubIcons = false,
-        hideConsumableLabels = false,
         clickable = true,
         clickableHighlight = true,
         showDescriptionTooltips = false,
@@ -255,8 +266,6 @@ BR.defaults = {
         foodMacroBefore = "",
         foodMacroAfter = "",
         petDisplayMode = "sub_icons",
-        petLabels = true,
-        petLabelSize = 11,
         petSpecIconOnHover = true,
         petLabelClasses = {
             HUNTER = true,
@@ -265,8 +274,8 @@ BR.defaults = {
             MAGE = true,
         },
         useFelDomination = false,
-        -- Allowed warlock demons per content row (WARLOCK_DEMON_CHOICES keys). A row
-        -- with none allows all demons. Demonology with Felguard talented ignores it.
+        -- Allowed warlock demons per content row, by WarlockDemon.key. A row with none
+        -- allows all demons. Demonology with Felguard talented ignores it.
         -- WoW Forever rows allow a demon below level 30, where Felhunter is not learned.
         warlockDemons = BR.ByClient({
             retail = {
@@ -355,184 +364,126 @@ BR.defaults = {
                 pvp = { ice = true },
             },
         }),
-        -- Size override of each text item in screen pixels. An absent key follows itemTextSize.
-        textSizes = {},
-        -- Placement of each text item: a zone plus a pixel nudge.
-        textPositions = {
-            count = { zone = "INSIDE_C", offsetX = 0, offsetY = 0 },
-            stackCount = { zone = "INSIDE_BR", offsetX = 0, offsetY = 0 },
-            statLabel = { zone = "INSIDE_TL", offsetX = 0, offsetY = 0 },
-            badge = { zone = "INSIDE_L", offsetX = 0, offsetY = 0 },
-            buffReminder = { zone = "BELOW_C", offsetX = 0, offsetY = 0 },
-            petLabel = { zone = "BELOW_C", offsetX = 0, offsetY = 2 },
-        },
     },
 
-    ---@type CategoryVisibility
-    categoryVisibility = { -- Which content types each category shows in
-        raid = {
-            openWorld = true,
-            dungeon = true,
-            scenario = true,
-            raid = true,
-            housing = false,
-            pvp = true,
-            hideInPvPMatch = true,
-            raidDifficulty = {
-                lfr = false,
-            },
-        },
-        presence = {
-            openWorld = true,
-            dungeon = true,
-            scenario = true,
-            raid = true,
-            housing = false,
-            pvp = true,
-            hideInPvPMatch = true,
-            raidDifficulty = {
-                lfr = false,
-            },
-        },
-        targeted = {
-            -- Forever druids keep Thorns on themselves while leveling in the open world.
-            openWorld = BR.ByClient({ retail = false, forever = true }),
-            dungeon = true,
-            scenario = true,
-            raid = true,
-            housing = false,
-            pvp = true,
-            hideInPvPMatch = true,
-        },
-        self = {
-            openWorld = true,
-            dungeon = true,
-            scenario = true,
-            raid = true,
-            housing = false,
-            pvp = true,
-            hideInPvPMatch = true,
-        },
-        utility = {
-            openWorld = true,
-            dungeon = true,
-            scenario = true,
-            raid = true,
-            housing = false,
-            pvp = true,
-            hideInPvPMatch = true,
-        },
-        pet = {
-            openWorld = true,
-            dungeon = true,
-            scenario = true,
-            raid = true,
-            housing = false,
-            pvp = true,
-            hideInPvPMatch = false,
-        },
-        loadout = {
-            openWorld = true,
-            dungeon = true,
-            scenario = true,
-            raid = true,
-            housing = false,
-            pvp = true,
-            hideInPvPMatch = false,
-        },
-        consumable = {
-            -- Forever players use food, stones and poisons while leveling in the open world.
-            openWorld = BR.ByClient({ retail = false, forever = true }),
-            dungeon = true,
-            scenario = true,
-            raid = true,
-            housing = false,
-            pvp = true,
-            hideInPvPMatch = true,
-            pvpType = { arena = true, bg = true },
-            scenarioDifficulty = {
-                delves = true,
-                others = false,
-            },
-            dungeonDifficulty = {
-                normal = false,
-                heroic = false,
-                mythic = true,
-                mythicPlus = false,
-                timewalking = false,
-                follower = false,
-            },
-            raidDifficulty = {
-                lfr = false,
-                normal = true,
-                heroic = true,
-                mythic = true,
-                raid40 = true,
-                raid20 = true,
-            },
-        },
-    },
-
+    -- A category has no default of a key that cascades from All categories: AceDB would fill it as
+    -- an own value of the category, and the category would stop following All categories.
     ---@type AllCategorySettings
     categorySettings = {
         main = {
             position = { point = "CENTER", x = 0, y = 200 },
+            -- An own frame without a direction grows like the main frame.
+            layoutDirection = "CENTER",
             -- The main frame always uses the global defaults for appearance and behavior.
         },
         raid = {
             position = { point = "CENTER", x = 0, y = 260 },
-            useCustomAppearance = false,
-            showBuffReminder = true,
             split = false,
             priority = 1,
+            captionContent = "ownBuff",
         },
         presence = {
             position = { point = "CENTER", x = 0, y = 220 },
-            useCustomAppearance = false,
             split = false,
             priority = 2,
         },
         targeted = {
             position = { point = "CENTER", x = 0, y = 180 },
-            useCustomAppearance = false,
             split = false,
             priority = 3,
         },
         self = {
             position = { point = "CENTER", x = 0, y = 140 },
-            useCustomAppearance = false,
             split = false,
             priority = 4,
         },
         pet = {
             position = { point = "CENTER", x = 0, y = 100 },
-            useCustomAppearance = false,
             split = false,
             priority = 5,
         },
         consumable = {
             position = { point = "CENTER", x = 0, y = 60 },
-            useCustomAppearance = false,
             split = false,
             priority = 6,
+            showQualityIcon = true,
         },
         utility = {
             position = { point = "CENTER", x = 0, y = -60 },
-            useCustomAppearance = false,
             split = false,
             priority = 9,
         },
         custom = {
             position = { point = "CENTER", x = 0, y = 20 },
-            useCustomAppearance = false,
             split = false,
             priority = 7,
         },
         loadout = {
             position = { point = "CENTER", x = 0, y = -20 },
-            useCustomAppearance = false,
             split = false,
             priority = 8,
         },
     },
 }
+
+-- The start look of each label that only some categories draw. Each of those categories gets its own copy.
+---@type table<IconLabel, { size: number, zone: TextZone }>
+local CATEGORY_LABEL_LOOKS = {
+    count = { size = BR.ByClient({ retail = 20, forever = 20 }), zone = "INSIDE_C" },
+    stackCount = { size = BR.ByClient({ retail = 15, forever = 16 }), zone = "INSIDE_BR" },
+    itemDetails = { size = BR.ByClient({ retail = 15, forever = 16 }), zone = "INSIDE_TL" },
+    badge = { size = BR.ByClient({ retail = 15, forever = 16 }), zone = "INSIDE_L" },
+}
+for label, categories in pairs(BR.TextPositions.CATEGORY_LABELS) do
+    local keys, look = BR.TextPositions.KEYS[label], CATEGORY_LABEL_LOOKS[label]
+    for category in pairs(categories) do
+        local settings = BR.defaults.categorySettings[category]
+        settings[keys.show] = true
+        settings[keys.size] = look.size
+        settings[keys.zone] = look.zone
+        settings[keys.x] = 0
+        settings[keys.y] = 0
+    end
+end
+
+---@class CategorySeed
+---@field contentVisibility? ContentVisibility
+---@field showCaption? boolean
+
+-- The own values of each category in a new profile, where its start values differ from All categories.
+---@type table<CategoryName, CategorySeed>
+BR.CATEGORY_SEED = BR.ByClient({
+    retail = {
+        raid = { contentVisibility = { raidDifficulty = { lfr = false } }, showCaption = true },
+        presence = { contentVisibility = { raidDifficulty = { lfr = false } } },
+        targeted = { contentVisibility = { openWorld = false } },
+        pet = {
+            contentVisibility = { hideInPvPMatch = false },
+            showCaption = true,
+        },
+        consumable = {
+            contentVisibility = {
+                openWorld = false,
+                scenarioDifficulty = { others = false },
+                dungeonDifficulty = {
+                    normal = false,
+                    heroic = false,
+                    mythicPlus = false,
+                    timewalking = false,
+                    follower = false,
+                },
+                raidDifficulty = { lfr = false },
+            },
+        },
+        loadout = { showCaption = true },
+    },
+    -- Forever players level in the open world with Thorns, food, stones and poisons.
+    forever = {
+        raid = { showCaption = true },
+        pet = {
+            contentVisibility = { hideInPvPMatch = false },
+            showCaption = true,
+        },
+        loadout = { showCaption = true },
+    },
+})

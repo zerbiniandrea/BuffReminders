@@ -3,10 +3,10 @@ local _, ns = ...
 local BR = ns
 
 -- ============================================================================
--- LAYOUT PAGE
+-- FRAMES PAGE
 -- ============================================================================
--- Everything spatial, behind a tab strip: the stacking order of the categories, one row
--- per detached icon, and the custom anchor-target list. The frame lock is in the sidebar
+-- Everything spatial, behind a tab strip: the main frame with the stacking order of its
+-- categories, one row per detached icon, and the custom anchor-target list. The frame lock is in the sidebar
 -- footer, and anchor assignment is in the mover coordinate popup.
 
 local L = BR.L
@@ -36,7 +36,6 @@ local ORDER_ROW_H = 22
 local ORDER_ARROW_W = 22
 local ORDER_ARROW_H = 18
 local ORDER_ARROW_GAP = 4
-local ORDER_ARROW_TEX_SIZE = 10
 
 local function GetPriority(category)
     local catDefaults = BR.defaults.categorySettings[category]
@@ -92,53 +91,6 @@ local function MoveCategory(category, delta)
     end
 end
 
----Arrow button with the rotated chevron texture of the Dropdown component, which renders in every locale.
----@param parent table
----@param direction "up"|"down"
----@param onClick fun()
-local function CreateOrderArrowButton(parent, direction, onClick)
-    local btn = CreateFrame("Button", nil, parent)
-    btn:SetSize(ORDER_ARROW_W, ORDER_ARROW_H)
-    local surface = BR.CreateSurface(btn)
-
-    local arrow = btn:CreateTexture(nil, "OVERLAY")
-    arrow:SetSize(ORDER_ARROW_TEX_SIZE, ORDER_ARROW_TEX_SIZE)
-    arrow:SetPoint("CENTER", 0, 0)
-    arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
-    arrow:SetRotation(direction == "up" and math.rad(90) or math.rad(-90))
-
-    local enabled = true
-
-    local function UpdateVisual()
-        local styles = BR.Theme.arrowButton
-        local style = styles.normal
-        if not enabled then
-            style = styles.disabled
-        elseif btn:IsMouseOver() then
-            style = styles.hover
-        end
-        BR.PaintSurface(surface, style)
-        local c = style.text --[[@as RGBA ]]
-        arrow:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
-    end
-    UpdateVisual()
-
-    btn:SetScript("OnEnter", UpdateVisual)
-    btn:SetScript("OnLeave", UpdateVisual)
-    btn:SetScript("OnClick", function()
-        if enabled then
-            onClick()
-        end
-    end)
-
-    function btn:SetEnabled(e)
-        enabled = e
-        UpdateVisual()
-    end
-
-    return btn
-end
-
 ---One persistent row per category in the stacking-order list.
 local function CreateOrderRow(parent, category)
     local labels = GetCategoryLabels()
@@ -150,14 +102,24 @@ local function CreateOrderRow(parent, category)
     label:SetText(labels[category] or category)
     label:SetTextColor(unpack(BR.Colors.Accent))
 
-    local downBtn = CreateOrderArrowButton(row, "down", function()
-        MoveCategory(category, 1)
-    end)
+    local downBtn = Components.ArrowButton(row, {
+        direction = "down",
+        width = ORDER_ARROW_W,
+        height = ORDER_ARROW_H,
+        onClick = function()
+            MoveCategory(category, 1)
+        end,
+    })
     downBtn:SetPoint("RIGHT", -4, 0)
 
-    local upBtn = CreateOrderArrowButton(row, "up", function()
-        MoveCategory(category, -1)
-    end)
+    local upBtn = Components.ArrowButton(row, {
+        direction = "up",
+        width = ORDER_ARROW_W,
+        height = ORDER_ARROW_H,
+        onClick = function()
+            MoveCategory(category, -1)
+        end,
+    })
     upBtn:SetPoint("RIGHT", downBtn, "LEFT", -ORDER_ARROW_GAP, 0)
 
     function row:SetArrowEnabled(canUp, canDown)
@@ -247,10 +209,25 @@ local TAB_STRIP_H = 26
 local STRIP_TOP = -PAGE_TOP_PADDING
 local TAB_BOTTOM_PADDING = 16
 
-local TAB_IDS = { "order", "detached", "anchors" }
+local TAB_IDS = { "main", "detached", "anchors" }
 
-local function BuildOrderTab(frame, contentWidth)
+local function BuildMainTab(frame, contentWidth)
     local layout = Components.VerticalLayout(frame, { x = COL_PADDING, y = PAGE_TOP_PADDING })
+    local direction = Components.Dropdown(frame, {
+        label = L["Direction.Label"],
+        width = 110,
+        options = Helpers.DirectionOptions(),
+        tooltip = { title = L["Direction.Label"], desc = L["Frames.MainDirection.Desc"] },
+        get = function()
+            return BR.profile.categorySettings.main.layoutDirection
+        end,
+        onChange = function(dir)
+            BR.Config.Set("categorySettings.main.layoutDirection", dir)
+        end,
+    })
+    layout:Add(direction, nil, COMPONENT_GAP)
+
+    Helpers.LayoutSubsectionHeader(layout, frame, L["Options.DisplayOrder"])
     LayoutSectionNote(layout, frame, L["Options.DisplayOrder.Note"])
 
     local listWidth = contentWidth - COL_PADDING * 2
@@ -345,7 +322,7 @@ local function Build(content, scrollFrame)
     local contentWidth = scrollFrame:GetContentWidth()
 
     local tabLabels = {
-        order = L["Options.DisplayOrder"],
+        main = L["Frames.MainFrame"],
         detached = L["Layout.DetachedIcons"],
         anchors = L["Page.CustomAnchors"],
     }
@@ -366,8 +343,8 @@ local function Build(content, scrollFrame)
         frame:SetPoint("TOPLEFT", 0, -(STRIP_TOP + TAB_STRIP_H))
         frame:SetSize(contentWidth, 400)
 
-        if id == "order" then
-            BuildOrderTab(frame, contentWidth)
+        if id == "main" then
+            BuildMainTab(frame, contentWidth)
         elseif id == "detached" then
             BuildDetachedTab(frame, contentWidth, UpdatePageHeight)
         else
@@ -400,7 +377,7 @@ local function Build(content, scrollFrame)
     strip:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
     strip:SetPoint("TOPRIGHT", scrollFrame, "TOPRIGHT", -SCROLLBAR_WIDTH, 0)
     strip:SetHeight(STRIP_TOP + TAB_STRIP_H)
-    strip:SetFrameLevel(content:GetFrameLevel() + 10)
+    strip:SetFrameLevel(scrollFrame:GetPinnedLevel())
 
     local mask = strip:CreateTexture(nil, "BACKGROUND")
     mask:SetAllPoints(strip)
@@ -429,10 +406,10 @@ local function Build(content, scrollFrame)
 
     Components.TabBaseline(strip, firstTab, contentWidth - COL_PADDING * 2)
 
-    Activate("order")
+    Activate("main")
 end
 
 BR.Options.Pages.layout = {
-    title = L["Page.Layout"],
+    title = L["Page.Frames"],
     Build = Build,
 }

@@ -31,6 +31,7 @@ local Unreachable = BR.Reach.Unreachable
 local Watch = BR.Reach.Watch
 local IsWatched = BR.Reach.IsWatched
 local Plain = BR.Secret.Plain
+local GroupCountText = BR.GroupCountText
 local ClassChoices = BR.ClassChoices
 local BuffBeneficiaries = BR.BuffBeneficiaries
 local SpecBeneficiaries = BR.SpecBeneficiaries
@@ -38,7 +39,6 @@ local playerClass = GameContext.PLAYER_CLASS
 local UnitIsUnit = UnitIsUnit
 local ipairs = ipairs
 local pairs = pairs
-local tostring = tostring
 local wipe = wipe
 
 ---@class RaidCategory
@@ -766,8 +766,7 @@ local handler = {
 
         if missing > 0 then
             out.state = "count"
-            out.text = (playerOnly or IsAlone()) and ""
-                or (refresh.missingCountOnly and tostring(missing) or ((total - missing) .. "/" .. total))
+            out.text = (playerOnly or IsAlone()) and "" or GroupCountText(missing, total, refresh.missingCountOnly)
         else
             out.state = "present"
         end

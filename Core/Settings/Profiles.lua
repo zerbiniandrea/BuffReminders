@@ -32,7 +32,9 @@ end
 function BR.Profiles.Initialize(aceDefaults)
     BR.aceDB = LibStub("AceDB-3.0"):New("BuffRemindersDB", aceDefaults, true) --[[@as BRAceDB]]
     -- LibDualSpec can switch profiles inside EnhanceDatabase, so this callback must register first.
-    BR.aceDB.RegisterCallback(BR.Profiles, "OnNewProfile", "StampCurrentVersion")
+    BR.aceDB.RegisterCallback(BR.Profiles, "OnNewProfile", function(_, database)
+        BR.Migrations.InitProfile(database.profile)
+    end)
 
     -- The proxy routes each read and write to the active AceDB profile. A closure
     -- that captures `local db = BR.profile` stays valid across profile switches.
@@ -67,14 +69,8 @@ function BR.Profiles.OnProfileEvent()
     BR.Profiles.RefreshAfterProfileChange()
 end
 
----A new or reset profile holds current-format data, so it carries the current dbVersion.
----@param database table AceDB database object
-function BR.Profiles.StampCurrentVersion(_, _, database)
-    database.profile.dbVersion = BR.Migrations.DB_VERSION
-end
-
 function BR.Profiles.OnProfileReset(_, _, database)
-    BR.Profiles.StampCurrentVersion(nil, nil, database)
+    BR.Migrations.InitProfile(database.profile)
     BR.Profiles.OnProfileEvent()
 end
 

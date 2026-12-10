@@ -302,10 +302,55 @@ local UNREMEMBERED_FLASKS = {
 BR.ConsumableData = {
     items = ITEMS,
     unrememberedFlasks = UNREMEMBERED_FLASKS,
-    previewTextures = {
-        flask = { 7548898, 7548899, 7548900 },
-        food = { 4672193, 1045939 },
-        oil = 7548987,
+    badgeColors = {
+        [L["Badge.Hearty"]] = { 0.4, 0.7, 1, 1 },
+        [L["Badge.Fleeting"]] = { 0.4, 0.7, 1, 1 },
+        [L["Badge.Cauldron"]] = { 0.4, 0.7, 1, 1 },
+    },
+    previewItems = {
+        flask = {
+            {
+                itemID = 245933, -- Fleeting Flask of the Magisters
+                count = 2,
+                icon = 7548898,
+                statLabel = L["Label.Mastery"],
+                badge = L["Badge.Fleeting"],
+                qualityAtlas = "Professions-Icon-Quality-12-Tier2",
+            },
+            {
+                itemID = 241319, -- Cauldron of Sin'dorei Flasks
+                count = 1,
+                icon = 7548899,
+                badge = L["Badge.Cauldron"],
+                qualityAtlas = "Professions-Icon-Quality-12-Tier2",
+                placed = true,
+            },
+            {
+                itemID = 241322, -- Flask of the Magisters
+                count = 5,
+                icon = 7548900,
+                statLabel = L["Label.Mastery"],
+                qualityAtlas = "Professions-Icon-Quality-12-Tier2",
+            },
+        },
+        food = {
+            {
+                itemID = 242747, -- Hearty Royal Roast
+                count = 4,
+                icon = 4672193,
+                statLabel = L["Label.HighPrimary"],
+                badge = L["Badge.Hearty"],
+            },
+            { itemID = 242275, count = 7, icon = 1045939, statLabel = L["Label.HighPrimary"] }, -- Royal Roast
+        },
+        weapon = {
+            {
+                itemID = 243733, -- Thalassian Phoenix Oil
+                count = 3,
+                icon = 7548987,
+                qualityAtlas = "Professions-Icon-Quality-12-Tier2",
+            },
+        },
     },
     features = { itemLabels = true, delveFood = true, legacyItems = true },
 }

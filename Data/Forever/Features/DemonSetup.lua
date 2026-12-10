@@ -13,6 +13,7 @@ local L = BR.L
 local Lib = BR.ForeverLib
 local DEMONIC_SACRIFICE = Lib.DEMONIC_SACRIFICE
 local Define = BR.BuffCatalog.Define
+local DEMONS = BR.WarlockDemons
 local SOUL_LINK = 19028
 local SOUL_LINK_AURA = 25228
 local SETUP = {
@@ -30,8 +31,7 @@ local SETUP = {
         [18791] = { [712] = true, [713] = true },
         [18792] = { [697] = true },
     },
-    -- Summon spells of the demons that Soul Link accepts: Imp, Voidwalker, Felhunter, Succubus, Incubus.
-    soulLinkDemons = { 688, 697, 691, 712, 713 },
+    soulLinkDemons = { DEMONS.imp, DEMONS.voidwalker, DEMONS.felhunter, DEMONS.succubus, DEMONS.incubus },
     -- The sacrifice buffs come first, so that the expiration check reads the timed buff.
     auras = {},
 }
@@ -43,9 +43,8 @@ table.insert(SETUP.auras, SOUL_LINK_AURA)
 ---@param familyID number
 ---@return boolean
 local function IsSoulLinkFamily(familyID)
-    local families = BR.PetHelpers.WARLOCK_DEMON_FAMILIES
-    for _, summonID in ipairs(SETUP.soulLinkDemons) do
-        if families[summonID][familyID] then
+    for _, demon in ipairs(SETUP.soulLinkDemons) do
+        if demon.families[familyID] then
             return true
         end
     end
@@ -112,16 +111,17 @@ BR.DemonSetup = { IsSacrificeFodderOut = IsSacrificeFodderOut }
 ---@param row string
 ---@param skip table<number, true>? Summon spells to pass over
 ---@return PetAction?
+---@return WarlockDemon?
 local function GridDemonAction(setting, row, skip)
     local actions = BR.PetHelpers.GetPetActions("WARLOCK")
     if not actions then
         return nil
     end
-    for _, demon in ipairs(BR.PetHelpers.WARLOCK_DEMON_CHOICES) do
+    for _, demon in ipairs(BR.BuffData.petSpells.demonChoices) do
         if not (skip and skip[demon.spellID]) and BR.Visibility.IsContentChoiceAllowed(setting, row, demon.key) then
             for _, action in ipairs(actions) do
                 if action.spellID == demon.spellID then
-                    return action
+                    return action, demon
                 end
             end
         end
@@ -177,14 +177,13 @@ local DEMON_SETUP_TEXT = {
 ---@return string
 local function DemonicSacrificeMacro(spellID)
     local sacrifice = BR.GetSpellName(spellID or SETUP.sacrifice.spellID) or ""
-    local picked = GridDemonAction("warlockSacrificeDemons", BR.Visibility.GetTalentGroupRow())
-    if picked then
+    local picked, pickedDemon = GridDemonAction("warlockSacrificeDemons", BR.Visibility.GetTalentGroupRow())
+    if picked and pickedDemon then
         local familyID = BR.GameContext.Pets.GetPetFamily()
         if familyID == nil then
             return "/cast [nopet] " .. picked.spellName .. "; " .. sacrifice
         end
-        local families = BR.PetHelpers.WARLOCK_DEMON_FAMILIES[picked.spellID]
-        if familyID and families[familyID] and not UnitIsDead("pet") then
+        if familyID and pickedDemon.families[familyID] and not UnitIsDead("pet") then
             return "/cast " .. sacrifice
         end
         return "/cast " .. picked.spellName

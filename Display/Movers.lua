@@ -1305,8 +1305,8 @@ end
 local function CreateMoverFrame(catKey, displayName)
     local ApplyFont = BR.DisplayFonts.Apply
     local catSettings = GetCategorySettings(catKey)
-    local iconSize = catSettings.iconSize or 64
-    local iconWidth = catSettings.iconWidth or iconSize
+    local iconSize = catSettings.iconSize
+    local iconWidth = catSettings.iconWidth
 
     local mover = CreateFrame("Frame", nil, UIParent)
     mover:SetSize(iconWidth, iconSize)
@@ -1338,8 +1338,8 @@ local function CreateMoverFrame(catKey, displayName)
     -- re-applies the label font on every VisualsRefresh.
     function mover:UpdateSize()
         local settings = GetCategorySettings(catKey)
-        local size = settings.iconSize or 64
-        self:SetSize(settings.iconWidth or size, size)
+        local size = settings.iconSize
+        self:SetSize(settings.iconWidth, size)
         ApplyFont(self.label, 11)
         ApplyFont(self.anchorText, 11)
     end
@@ -1502,16 +1502,9 @@ local function CreateDetachedMover(key, displayName)
 
     local ApplyFont = BR.DisplayFonts.Apply
     local buffFrame = BR.Display.frames[key]
-    local effectiveCat = "main"
-    if buffFrame then
-        local cat = buffFrame.buffCategory
-        if IsCategorySplit(cat) or BR.Config.HasCustomAppearance(cat) then
-            effectiveCat = cat
-        end
-    end
-    local catSettings = GetCategorySettings(effectiveCat)
-    local iconSize = catSettings.iconSize or 64
-    local iconWidth = catSettings.iconWidth or iconSize
+    local catSettings = GetCategorySettings(buffFrame and buffFrame.buffCategory or "main")
+    local iconSize = catSettings.iconSize
+    local iconWidth = catSettings.iconWidth
 
     local mover = CreateFrame("Frame", nil, UIParent)
     mover:SetSize(iconWidth, iconSize)
@@ -1544,16 +1537,9 @@ local function CreateDetachedMover(key, displayName)
     -- re-applies the label font on every VisualsRefresh.
     function mover:UpdateSize()
         local bf = BR.Display.frames[key]
-        local eCat = "main"
-        if bf then
-            local c = bf.buffCategory
-            if IsCategorySplit(c) or BR.Config.HasCustomAppearance(c) then
-                eCat = c
-            end
-        end
-        local s = GetCategorySettings(eCat)
-        local sz = s.iconSize or 64
-        self:SetSize(s.iconWidth or sz, sz)
+        local s = GetCategorySettings(bf and bf.buffCategory or "main")
+        local sz = s.iconSize
+        self:SetSize(s.iconWidth, sz)
         ApplyFont(self.label, 11)
         ApplyFont(self.anchorText, 11)
     end
@@ -1715,8 +1701,8 @@ local function ConvertDirectionPositions()
             local oldAnchor = DIRECTION_ANCHORS[oldDir]
             local newAnchor = DIRECTION_ANCHORS[dir]
             local pos = GetSavedPosition(catKey)
-            local size = settings.iconSize or 64
-            local w = settings.iconWidth or size
+            local size = settings.iconSize
+            local w = settings.iconWidth
             local nx, ny = ConvertPosition(oldAnchor, newAnchor, pos.x, pos.y, w, size)
             SavePosition(catKey, nx, ny)
         end

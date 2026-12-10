@@ -219,6 +219,24 @@ local Types = {
 
 BR.Glow.Types = Types
 
+---The glow type of a kind, its color, and whether the type draws its own art in place of the color.
+---@param read fun(key: string): any The value of a glow key, nil where unset
+---@param prefix GlowKeyPrefix
+---@return integer typeIndex A BR.Glow.Type value
+---@return RGBA? color Nil while the type draws its own art, or while no color is set
+---@return boolean ownArt
+function BR.Glow.ResolveLook(read, prefix)
+    local typeFallback = prefix == "missingGlow" and GlowType.Pixel or BR.defaults.defaults.glowType
+    local typeIndex = read(prefix .. "Type") or typeFallback
+    if not Types[typeIndex] then
+        typeIndex = typeFallback
+    end
+    if typeIndex == GlowType.Proc and not read(prefix .. "ProcUseCustomColor") then
+        return typeIndex, nil, true
+    end
+    return typeIndex, read(prefix .. "Color"), false
+end
+
 -- If Glow.Start runs before the host rect resolves, LCG sizes every glow texture to 0x0.
 -- Glow.Start then stores the request on the host, and OnSizeChanged dispatches it.
 local function FlushPending(host)
@@ -391,6 +409,30 @@ for prefix, byType in pairs(ADVANCED_PARAM_KEYS) do
     end
 end
 
+-- The keys that style one glow kind, after its enable key: type, color, size, the advanced
+-- params of every type, and the offsets.
+---@type table<GlowKeyPrefix, string[]>
+local STYLE_KEYS = {}
+for prefix in pairs(ADVANCED_PARAM_KEYS) do
+    local keys = { prefix .. "Type", prefix .. "Color", prefix .. "Size" }
+    for _, suffixes in pairs(ADVANCED_PARAM_SUFFIXES) do
+        for _, suffix in pairs(suffixes) do
+            keys[#keys + 1] = prefix .. suffix
+        end
+    end
+    keys[#keys + 1] = prefix .. "ProcUseCustomColor"
+    keys[#keys + 1] = prefix .. "XOffset"
+    keys[#keys + 1] = prefix .. "YOffset"
+    STYLE_KEYS[prefix] = keys
+end
+
+---The setting keys that style one glow kind. The caller must not change the list.
+---@param keyPrefix GlowKeyPrefix
+---@return string[]
+function BR.Glow.GetStyleKeys(keyPrefix)
+    return STYLE_KEYS[keyPrefix]
+end
+
 ---The setting key of each advanced param of a glow type, by param name.
 ---@param typeIndex number
 ---@param keyPrefix? GlowKeyPrefix
@@ -437,11 +479,9 @@ function BR.Glow.SetExpiration(frame, show, cachedSettings)
         else
             local db = BR.profile
             local d = db and db.defaults or {}
-            typeIndex = d.glowType or GlowType.AutoCast
-            color = d.glowColor
-            if typeIndex == GlowType.Proc and not d.glowProcUseCustomColor then
-                color = nil
-            end
+            typeIndex, color = BR.Glow.ResolveLook(function(key)
+                return d[key]
+            end, "glow")
             size = d.glowSize or 2
             params = BR.Glow.BuildAdvancedParams(d, typeIndex)
             xOff = d.glowXOffset or 0

@@ -30,8 +30,7 @@ local GetAspectCropInsets = BR.GetAspectCropInsets
 local GetSettings = BR.GetTrackerSettings
 local GetEntries = BR.GetTrackerEntries
 local IsScopeEnabled = BR.IsTrackerEnabled
--- Appearance reads go through the resolver, which inherits from the global
--- defaults unless the scope sets useCustomAppearance.
+-- Appearance reads go through the resolver, which inherits from the global defaults.
 local GetSetting = BR.GetTrackerSetting
 
 local GROUP_KEY = "externals"
@@ -107,13 +106,22 @@ end
 
 local durationFormatter
 
+---@class CasterNameSide
+---@field from string
+---@field to string
+---@field justify JustifyHorizontal
+---@field dx number
+---@field dy number
+
 -- dx/dy point away from the icon and scale the gap.
+---@type table<IconSide, CasterNameSide>
 local CASTER_NAME_SIDES = {
     TOP = { from = "BOTTOM", to = "TOP", justify = "CENTER", dx = 0, dy = 1 },
     BOTTOM = { from = "TOP", to = "BOTTOM", justify = "CENTER", dx = 0, dy = -1 },
     LEFT = { from = "RIGHT", to = "LEFT", justify = "RIGHT", dx = -1, dy = 0 },
     RIGHT = { from = "LEFT", to = "RIGHT", justify = "LEFT", dx = 1, dy = 0 },
 }
+local CASTER_NAME_GAP = 2
 
 local function Round(value)
     return floor(value + 0.5)
@@ -193,6 +201,179 @@ local RECOVERY_EVENTS = {
     UNIT_EXITED_VEHICLE = true,
 }
 
+-- ============================================================================
+-- BUTTON LOOK
+-- ============================================================================
+-- Shared by the real buttons and the preview samples, so that the preview draws the same look.
+
+---@class TrackerRegions
+---@field border Texture
+---@field icon Texture
+---@field cooldown Cooldown
+---@field textHost Frame
+---@field duration FontString
+---@field count FontString
+---@field casterHost Frame
+---@field casterName FontString
+
+---@return NumericRuleFormatter|false formatter false when the client rejects it
+local function DurationFormatter()
+    if durationFormatter == nil then
+        durationFormatter = BuildDurationFormatter() or false
+    end
+    return durationFormatter
+end
+
+---Icon dimensions from config. A button reports its size as secret numbers, and
+---arithmetic on them throws.
+---@param scope AuraTrackerScope
+---@return number width
+---@return number height
+local function IconDimensions(scope)
+    local height = GetSetting(scope, "iconSize")
+    if GetSetting(scope, "squareIcon") then
+        return height, height
+    end
+    return GetSetting(scope, "iconWidth") or height, height
+end
+
+---@param button Frame
+---@param cooldownCounts boolean True: the cooldown draws the countdown, so no Lua writes it
+---@return TrackerRegions
+local function CreateRegions(button, cooldownCounts)
+    local border = button:CreateTexture(nil, "BACKGROUND")
+    border:SetColorTexture(0, 0, 0, 1)
+
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetAllPoints(button)
+
+    -- The radial sweep over the icon. CooldownFrameTemplate carries the swipe
+    -- texture, and a bare Cooldown frame draws nothing. Reverse: the swipe UNCOVERS
+    -- the icon as the time runs out.
+    local cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate") --[[@as Cooldown]]
+    cooldown:SetAllPoints(icon)
+    cooldown:SetDrawEdge(false)
+    cooldown:SetReverse(true)
+    cooldown:SetHideCountdownNumbers(not cooldownCounts)
+
+    -- The swipe is a child FRAME, so it draws over every region of the button
+    -- itself. Text goes on a carrier above it, or the sweep covers the countdown.
+    local textHost = CreateFrame("Frame", nil, button)
+    textHost:SetAllPoints(button)
+    textHost:SetFrameLevel(cooldown:GetFrameLevel() + 1)
+    -- The button owns the mouse for the tooltip. A carrier that takes motion sits
+    -- between the cursor and the button and eats it.
+    textHost:EnableMouse(false)
+
+    local duration ---@type FontString
+    if cooldownCounts then
+        duration = cooldown:GetCountdownFontString()
+        local formatter = DurationFormatter()
+        if formatter then
+            cooldown:SetCountdownFormatter(formatter)
+        end
+    else
+        duration = textHost:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        duration:SetPoint("CENTER", button, "CENTER", 0, 0)
+        duration:SetJustifyH("CENTER")
+    end
+
+    local count = textHost:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+    count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
+
+    local casterHost = CreateFrame("Frame", nil, textHost)
+    casterHost:SetAllPoints(button)
+    local casterName = casterHost:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    casterName:SetWordWrap(false)
+
+    ---@type TrackerRegions
+    return {
+        border = border,
+        icon = icon,
+        cooldown = cooldown,
+        textHost = textHost,
+        duration = duration,
+        count = count,
+        casterHost = casterHost,
+        casterName = casterName,
+    }
+end
+
+---The offset of the caster name from the side of the icon that it sits on.
+---@param scope AuraTrackerScope
+---@return CasterNameSide anchor
+---@return number x
+---@return number y
+local function CasterNameOffset(scope)
+    local anchor = CASTER_NAME_SIDES[GetSetting(scope, "casterNamePosition")]
+    local x = anchor.dx * CASTER_NAME_GAP + GetSetting(scope, "casterNameOffsetX")
+    local y = anchor.dy * CASTER_NAME_GAP + GetSetting(scope, "casterNameOffsetY")
+    return anchor, x, y
+end
+
+---Apply the look of a scope to the regions of a button.
+---@param scope AuraTrackerScope
+---@param button Frame
+---@param regions TrackerRegions
+local function StyleRegions(scope, button, regions)
+    local width, height = IconDimensions(scope)
+    local borderSize = GetSetting(scope, "borderSize")
+
+    button:SetSize(width, height)
+
+    -- The base crop hides texture edge artifacts, and iconZoom adds to it. The insets
+    -- follow the aspect, so a non-square icon shows a centered slice and does not
+    -- stretch. Blizzard's per-aura update only calls SetTexture, so the crop
+    -- survives every icon swap.
+    local inset = TEXCOORD_INSET + GetSetting(scope, "iconZoom") / 100
+    local artWidth = math.max(1, width - 2 * borderSize)
+    local artHeight = math.max(1, height - 2 * borderSize)
+    local xInset, yInset = GetAspectCropInsets(inset, artWidth, artHeight)
+    regions.icon:SetTexCoord(xInset, 1 - xInset, yInset, 1 - yInset)
+    regions.icon:SetAlpha(GetSetting(scope, "iconAlpha"))
+
+    -- The call stores nothing on the region, because per-button state on this subtree goes forbidden.
+    BR.DisplayFonts.ApplyPixels(regions.duration, GetSetting(scope, "durationSize"))
+
+    -- SetDrawSwipe, not Hide: Blizzard calls SetCooldown on this frame on every
+    -- aura refresh, and that call re-shows the frame. Swipe drawing is persistent
+    -- cooldown style, which SetCooldown leaves alone. The frame must also stay
+    -- registered: it is the button's duration SOURCE, so an unregister takes the
+    -- countdown text away with the swipe.
+    if regions.cooldown.SetDrawSwipe then
+        regions.cooldown:SetDrawSwipe(GetSetting(scope, "showSwipe"))
+    end
+
+    -- The border lies inside the button, the same as on the reminder icons.
+    regions.icon:ClearAllPoints()
+    if borderSize > 0 then
+        regions.icon:SetPoint("TOPLEFT", borderSize, -borderSize)
+        regions.icon:SetPoint("BOTTOMRIGHT", -borderSize, borderSize)
+        regions.border:ClearAllPoints()
+        regions.border:SetAllPoints()
+        regions.border:Show()
+    else
+        regions.icon:SetAllPoints()
+        regions.border:Hide()
+    end
+
+    -- Blizzard writes the caster, whose identity is secret in restricted contexts.
+    local casterName = regions.casterName
+    local anchor, x, y = CasterNameOffset(scope)
+    BR.DisplayFonts.ApplyPixels(casterName, GetSetting(scope, "casterNameSize"))
+    casterName:ClearAllPoints()
+    if anchor.dy ~= 0 then
+        -- Two anchors cap the name at the icon width, and the missing word wrap
+        -- truncates it, so it never covers a neighbor in a row.
+        casterName:SetPoint(anchor.from .. "LEFT", button, anchor.to .. "LEFT", x, y)
+        casterName:SetPoint(anchor.from .. "RIGHT", button, anchor.to .. "RIGHT", x, y)
+    else
+        casterName:SetPoint(anchor.from, button, anchor.to, x, y)
+    end
+    casterName:SetJustifyH(anchor.justify)
+    regions.casterHost:SetShown(GetSetting(scope, "showCasterName"))
+end
+
 ---@class AuraTracker
 ---@field Refresh fun()
 ---@field SetUnlocked fun(unlocked: boolean)
@@ -254,15 +435,6 @@ local function CreateTracker(spec)
         return map, entryCount
     end
 
-    ---Icon dimensions from config. A button reports its size as secret numbers, and
-    ---arithmetic on them throws. A nil iconWidth gives a square icon.
-    ---@return number width
-    ---@return number height
-    local function GetIconDimensions()
-        local height = Setting("iconSize")
-        return Setting("iconWidth") or height, height
-    end
-
     ---Apply the configured look to one button. The call is legal at frame creation only.
     ---While auras are secret, the whole button subtree is forbidden, the addon's own
     ---regions included. So a later call is denied, and callers pcall it.
@@ -272,66 +444,7 @@ local function CreateTracker(spec)
             return
         end
 
-        local width, height = GetIconDimensions()
-        local borderSize = Setting("borderSize")
-
-        button:SetSize(width, height)
-
-        -- The base crop hides texture edge artifacts, and iconZoom adds to it. The insets
-        -- follow the aspect, so a non-square icon shows a centered slice and does not
-        -- stretch. Blizzard's per-aura update only calls SetTexture, so the crop
-        -- survives every icon swap.
-        local inset = TEXCOORD_INSET + Setting("iconZoom") / 100
-        local artWidth = math.max(1, width - 2 * borderSize)
-        local artHeight = math.max(1, height - 2 * borderSize)
-        local xInset, yInset = GetAspectCropInsets(inset, artWidth, artHeight)
-        regions.icon:SetTexCoord(xInset, 1 - xInset, yInset, 1 - yInset)
-        regions.icon:SetAlpha(Setting("iconAlpha"))
-
-        -- The addon places and fonts the duration text, and Blizzard writes it. The call
-        -- stores nothing on the region, because per-button state on this subtree goes forbidden.
-        BR.DisplayFonts.ApplyPixels(regions.duration, Setting("durationSize"))
-
-        -- SetDrawSwipe, not Hide: Blizzard calls SetCooldown on this frame on every
-        -- aura refresh, and that call re-shows the frame. Swipe drawing is persistent
-        -- cooldown style, which SetCooldown leaves alone. The frame must also stay
-        -- registered: it is the button's duration SOURCE, so an unregister takes the
-        -- countdown text away with the swipe.
-        if regions.cooldown.SetDrawSwipe then
-            regions.cooldown:SetDrawSwipe(Setting("showSwipe") ~= false)
-        end
-
-        -- The border lies inside the button, the same as on the reminder icons.
-        regions.icon:ClearAllPoints()
-        if borderSize > 0 then
-            regions.icon:SetPoint("TOPLEFT", borderSize, -borderSize)
-            regions.icon:SetPoint("BOTTOMRIGHT", -borderSize, borderSize)
-            regions.border:ClearAllPoints()
-            regions.border:SetAllPoints()
-            regions.border:Show()
-        else
-            regions.icon:SetAllPoints()
-            regions.border:Hide()
-        end
-
-        -- Blizzard writes the caster, whose identity is secret in restricted contexts.
-        local casterName = regions.casterName
-        local anchor = CASTER_NAME_SIDES[Setting("casterNamePosition")] or CASTER_NAME_SIDES.BOTTOM
-        local gap = 2
-        local x = anchor.dx * gap + Setting("casterNameOffsetX")
-        local y = anchor.dy * gap + Setting("casterNameOffsetY")
-        BR.DisplayFonts.ApplyPixels(casterName, Setting("casterNameSize"))
-        casterName:ClearAllPoints()
-        if anchor.dy ~= 0 then
-            -- Two anchors cap the name at the icon width, and the missing word wrap
-            -- truncates it, so it never covers a neighbor in a row.
-            casterName:SetPoint(anchor.from .. "LEFT", button, anchor.to .. "LEFT", x, y)
-            casterName:SetPoint(anchor.from .. "RIGHT", button, anchor.to .. "RIGHT", x, y)
-        else
-            casterName:SetPoint(anchor.from, button, anchor.to, x, y)
-        end
-        casterName:SetJustifyH(anchor.justify)
-        regions.casterHost:SetShown(Setting("showCasterName") == true)
+        StyleRegions(scope, button, regions)
 
         -- Last, because these are the calls most likely to be denied: a denial must not
         -- cost the styling above. The engine draws the tooltip for an aura the addon
@@ -344,36 +457,12 @@ local function CreateTracker(spec)
     ---The one window where addon code can decorate a button: the frame provider calls
     ---this before applying the access restriction that forbids the subtree.
     local function InitializeButton(button)
-        local regions = {}
+        -- The addon owns the countdown text, so the swipe must not print a second one.
+        local regions = CreateRegions(button, false)
         buttonRegions[button] = regions
 
-        regions.border = button:CreateTexture(nil, "BACKGROUND")
-        regions.border:SetColorTexture(0, 0, 0, 1)
-
-        regions.icon = button:CreateTexture(nil, "ARTWORK")
-        regions.icon:SetAllPoints(button)
         button:SetIcon(regions.icon)
-
-        -- The radial sweep over the icon. CooldownFrameTemplate carries the swipe
-        -- texture, and a bare Cooldown frame draws nothing. Blizzard calls SetCooldown on
-        -- it from the aura's own duration, so the sweep runs for auras the addon cannot
-        -- read. Reverse: the swipe UNCOVERS the icon as the time runs out.
-        regions.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
-        regions.cooldown:SetAllPoints(regions.icon)
-        regions.cooldown:SetDrawEdge(false)
-        regions.cooldown:SetReverse(true)
-        -- The addon owns the countdown text, so the swipe must not print a second one.
-        regions.cooldown:SetHideCountdownNumbers(true)
         button:SetDurationCooldown(regions.cooldown)
-
-        -- The swipe is a child FRAME, so it draws over every region of the button
-        -- itself. Text goes on a carrier above it, or the sweep covers the countdown.
-        regions.textHost = CreateFrame("Frame", nil, button)
-        regions.textHost:SetAllPoints(button)
-        regions.textHost:SetFrameLevel(regions.cooldown:GetFrameLevel() + 1)
-        -- The button owns the mouse for the tooltip. A carrier that takes motion sits
-        -- between the cursor and the button and eats it.
-        regions.textHost:EnableMouse(false)
 
         -- SetDurationText stamps SecretAspect.Text/Alpha/VertexColor on this
         -- fontstring. Blizzard writes and counts it down, and the addon must never read it
@@ -383,34 +472,21 @@ local function CreateTracker(spec)
         -- The addon owns the placement and the font, and Blizzard owns the string. The
         -- `textFormatter` option decides how it renders. If the client rejects the
         -- formatter or the option, the stock "42 s" formatter applies.
-        regions.duration = regions.textHost:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        regions.duration:SetPoint("CENTER", button, "CENTER", 0, 0)
-        regions.duration:SetJustifyH("CENTER")
-
-        if durationFormatter == nil then
-            durationFormatter = BuildDurationFormatter() or false
-        end
+        local formatter = DurationFormatter()
         if
             not (
-                durationFormatter
+                formatter
                 and pcall(button.SetDurationText, button, regions.duration, {
-                    textFormatter = durationFormatter,
+                    textFormatter = formatter,
                 })
             )
         then
             button:SetDurationText(regions.duration)
         end
 
-        regions.count = regions.textHost:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
-        regions.count:SetPoint("BOTTOMRIGHT", regions.icon, "BOTTOMRIGHT", -1, 1)
         button:SetApplicationCount(regions.count)
-
-        -- Registered once, like the countdown. The setting toggles this carrier, because
+        -- Registered once, like the countdown. The setting toggles the carrier, because
         -- Blizzard owns the fontstring's own visibility once it writes the name.
-        regions.casterHost = CreateFrame("Frame", nil, regions.textHost)
-        regions.casterHost:SetAllPoints(button)
-        regions.casterName = regions.casterHost:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        regions.casterName:SetWordWrap(false)
         button:SetCasterName(regions.casterName, { useClassColors = true })
 
         StyleButton(button)
@@ -514,7 +590,7 @@ local function CreateTracker(spec)
     ---INTERNAL anchor point (default TOPLEFT), apart from the container's own anchor.
     ---The same corner must feed both, or the first icon lands on the wrong side of the mover.
     local function ApplyGrowth(settings)
-        local growth = GROWTH[settings.growDirection] or GROWTH.RIGHT
+        local growth = GROWTH[settings.growDirection]
         container:ClearAllPoints()
         container:SetPoint(growth.corner, anchorFrame, growth.corner)
 
@@ -580,7 +656,7 @@ local function CreateTracker(spec)
 
         local settings = Settings()
         local map, entryCount = BuildSpellIDMap()
-        local width, height = GetIconDimensions()
+        local width, height = IconDimensions(scope)
 
         -- The Hide/Show pair around the reconfigure is what makes a filter change take
         -- effect: a live group keeps serving the set it parsed, and
@@ -715,7 +791,7 @@ local function CreateTracker(spec)
             -- live OUTSIDE the button subtree, and a frame anchored *to* a container
             -- inherits its layout restrictions.
             anchorFrame = CreateFrame("Frame", spec.frameName, UIParent)
-            anchorFrame:SetSize(GetIconDimensions())
+            anchorFrame:SetSize(IconDimensions(scope))
             anchorFrame:SetMovable(true)
             anchorFrame:SetClampedToScreen(true)
             ApplyPosition()
@@ -781,7 +857,7 @@ local function CreateTracker(spec)
         end
 
         ApplyPosition()
-        anchorFrame:SetSize(GetIconDimensions())
+        anchorFrame:SetSize(IconDimensions(scope))
         anchorFrame.mover:UpdateFont()
         UpdateMoverCaption()
         ApplyConfig()
@@ -960,3 +1036,179 @@ BR.CallbackRegistry:RegisterCallback("FrameLockChanged", function(_, locked)
         tracker.SetUnlocked(not locked)
     end
 end)
+
+-- ============================================================================
+-- PREVIEW SAMPLES
+-- ============================================================================
+-- Plain frames that the preview strip of the options panel draws in the look of a scope.
+-- They are not aura buttons, so the addon writes their texts and runs their countdown.
+
+---@alias TrackerSampleRole "countdown"|"caster"|"stacks"
+
+---@class TrackerSample: Frame
+---@field regions TrackerRegions
+---@field tooltip string
+
+---In the order of the growth.
+---@type TrackerSampleRole[]
+local SAMPLE_ROLES = { "countdown", "caster", "stacks" }
+---@type table<TrackerSampleRole, string>
+local SAMPLE_ROLE_NAMES = {
+    countdown = L["Tracker.Countdown"],
+    caster = L["Tracker.CasterName"],
+    stacks = L["Options.TextPositions.StackCount"],
+}
+local SAMPLE_DURATION = 20
+local SAMPLE_STACKS = "3"
+-- Power Infusion, Innervate and Blessing of Protection exist on both clients.
+local SAMPLE_FALLBACK_SPELLS = { 10060, 29166, 1022 }
+local SAMPLE_FALLBACK_TEXTURE = 134400 -- The question mark icon
+
+---@type table<AuraTrackerScope, string>
+local SCOPE_TITLES = {}
+for _, spec in ipairs(SPECS) do
+    SCOPE_TITLES[spec.scope] = spec.title
+end
+
+---@type table<Frame, TrackerSample[]>
+local previewSamples = setmetatable({}, { __mode = "k" })
+
+---The spells of the samples: the tracked entries first, then the others, then the fallbacks.
+---@param scope AuraTrackerScope
+---@return number[]
+local function SampleSpells(scope)
+    local tracked = GetSettings(scope).entries
+    local spells = {}
+    for pass = 1, 2 do
+        for _, entry in ipairs(GetEntries(scope)) do
+            if #spells < #SAMPLE_ROLES and (tracked[entry.key] ~= nil) == (pass == 1) then
+                spells[#spells + 1] = entry.spellIDs[1]
+            end
+        end
+    end
+    for _, spellID in ipairs(SAMPLE_FALLBACK_SPELLS) do
+        if #spells < #SAMPLE_ROLES then
+            spells[#spells + 1] = spellID
+        end
+    end
+    return spells
+end
+
+---@param canvas Frame
+---@return TrackerSample
+local function CreateSample(canvas)
+    local sample = CreateFrame("Frame", nil, canvas) --[[@as TrackerSample]]
+    sample.regions = CreateRegions(sample, true)
+    sample:SetMouseClickEnabled(false)
+    sample:SetMouseMotionEnabled(true)
+    sample:SetScript("OnEnter", function(self)
+        BR.ShowTooltip(self, self.tooltip, nil, "ANCHOR_TOP")
+    end)
+    sample:SetScript("OnLeave", BR.HideTooltip)
+    return sample
+end
+
+---Write the content of a role into a styled sample.
+---@param sample TrackerSample
+---@param role TrackerSampleRole
+---@return number? countdown Seconds of the countdown. nil for a sample without one
+local function FillSample(sample, role)
+    local regions = sample.regions
+    local countdown ---@type number?
+    if role == "countdown" then
+        countdown = SAMPLE_DURATION
+        regions.cooldown:SetCooldown(GetTime(), countdown)
+    else
+        regions.cooldown:Clear()
+    end
+    regions.count:SetText(role == "stacks" and SAMPLE_STACKS or "")
+    regions.casterName:SetText(role == "caster" and UnitName("player") or "")
+    local color = BR.Classes.Color(BR.GameContext.PLAYER_CLASS)
+    if color then
+        regions.casterName:SetTextColor(color.r, color.g, color.b)
+    end
+    return countdown
+end
+
+---The rect of the caster name of a sample, from the bottom left corner of its icon.
+---@param scope AuraTrackerScope
+---@param casterName FontString
+---@param width number Of the icon
+---@param height number Of the icon
+---@return number left, number bottom, number right, number top
+local function CasterNameRect(scope, casterName, width, height)
+    local anchor, x, y = CasterNameOffset(scope)
+    local nameWidth, nameHeight = BR.DisplayFonts.GetStringSize(casterName)
+    if anchor.dy ~= 0 then
+        local edge = anchor.dy > 0 and height + y or y
+        local bottom = anchor.dy > 0 and edge or edge - nameHeight
+        return x, bottom, width + x, bottom + nameHeight
+    end
+    local edge = anchor.dx > 0 and width + x or x
+    local left = anchor.dx > 0 and edge or edge - nameWidth
+    local middle = height / 2 + y
+    return left, middle - nameHeight / 2, left + nameWidth, middle + nameHeight / 2
+end
+
+---Show the preview samples of a scope on a canvas, in the look and the growth of its tracker.
+---@param canvas Frame
+---@param scope? AuraTrackerScope nil hides the samples
+---@return number width Canvas units. 0 for no sample
+---@return number height Canvas units
+---@return number? restartIn Seconds until the countdown ends
+local function ShowPreview(canvas, scope)
+    local samples = previewSamples[canvas]
+    if not scope then
+        for _, sample in ipairs(samples or {}) do
+            sample:Hide()
+        end
+        return 0, 0, nil
+    end
+    if not samples then
+        samples = {}
+        previewSamples[canvas] = samples
+    end
+
+    local width, height = IconDimensions(scope)
+    local spacing = GetSetting(scope, "spacing")
+    local growth = GROWTH[GetSetting(scope, "growDirection")]
+    local stepX = growth.vertical and 0 or (growth.h == "Right" and 1 or -1) * (width + spacing)
+    local stepY = growth.vertical and (growth.v == "Up" and 1 or -1) * (height + spacing) or 0
+    local showName = GetSetting(scope, "showCasterName")
+    local spells = SampleSpells(scope)
+    local title = SCOPE_TITLES[scope]
+
+    local xs, ys = {}, {}
+    local left, bottom, right, top = 0, 0, 0, 0
+    local restartIn ---@type number?
+    for i, role in ipairs(SAMPLE_ROLES) do
+        local sample = samples[i] or CreateSample(canvas)
+        samples[i] = sample
+        local regions = sample.regions
+        StyleRegions(scope, sample, regions)
+        regions.icon:SetTexture(C_Spell.GetSpellTexture(spells[i]) or SAMPLE_FALLBACK_TEXTURE)
+        restartIn = FillSample(sample, role) or restartIn
+        sample.tooltip = L["Options.Preview.Sample"]:format(title, SAMPLE_ROLE_NAMES[role])
+
+        local x, y = (i - 1) * stepX, (i - 1) * stepY
+        xs[i], ys[i] = x, y
+        left, bottom = math.min(left, x), math.min(bottom, y)
+        right, top = math.max(right, x + width), math.max(top, y + height)
+        if showName and role == "caster" then
+            local nameLeft, nameBottom, nameRight, nameTop = CasterNameRect(scope, regions.casterName, width, height)
+            left, bottom = math.min(left, x + nameLeft), math.min(bottom, y + nameBottom)
+            right, top = math.max(right, x + nameRight), math.max(top, y + nameTop)
+        end
+    end
+
+    for i, sample in ipairs(samples) do
+        sample:ClearAllPoints()
+        sample:SetPoint("BOTTOMLEFT", canvas, "BOTTOMLEFT", xs[i] - left, ys[i] - bottom)
+        sample:Show()
+    end
+    return right - left, top - bottom, restartIn
+end
+
+BR.AuraTracker = {
+    ShowPreview = ShowPreview,
+}

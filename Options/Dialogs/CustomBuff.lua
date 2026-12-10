@@ -30,8 +30,8 @@ local function RequestItemData(itemID)
 end
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
-local BEFORE_HEADER_GAP = 16
-local AFTER_HEADER_GAP = 8
+local BEFORE_HEADER_GAP = BR.Options.Constants.BEFORE_HEADER_GAP
+local AFTER_HEADER_GAP = BR.Options.Constants.AFTER_HEADER_GAP
 
 -- Shell metrics. CreatePanel draws its title separator at -32, so the body
 -- starts one pixel below that.
@@ -40,8 +40,9 @@ local DIALOG_H = 408
 local TITLE_H = 33
 local HEADER_H = 58
 local TAB_STRIP_H = 26
-local FOOTER_H = 42
-local MARGIN = 16
+local FOOTER_H = BR.Options.Constants.DIALOG_FOOTER_H
+local FOOTER_INSET = BR.Options.Constants.DIALOG_FOOTER_INSET
+local MARGIN = BR.Options.Constants.DIALOG_MARGIN
 local SCROLLBAR_W = 24
 local BODY_W = DIALOG_W - MARGIN * 2
 local CONTENT_W = BODY_W - SCROLLBAR_W
@@ -464,10 +465,7 @@ local function BuildBuffTab(ctx, frame)
                 get = function()
                     return draft.glowMode
                 end,
-                tooltip = {
-                    title = L["CustomBuff.BarGlow.Title"],
-                    desc = L["CustomBuff.BarGlow.Desc"],
-                },
+                tooltip = { title = L["CustomBuff.BarGlow"], desc = L["CustomBuff.BarGlow.Desc"] },
                 onChange = function(value)
                     draft.glowMode = value
                 end,
@@ -673,14 +671,15 @@ local function BuildWhenTab(ctx, frame)
                     end
                     ctx.Sync()
                 end,
-                getDiffTable = function(dbKey)
-                    return lc[dbKey]
+                getDifficulty = function(dbKey, key)
+                    local difficulties = lc[dbKey]
+                    return not difficulties or difficulties[key] ~= false
                 end,
-                ensureDiffTable = function(dbKey)
+                setDifficulty = function(dbKey, key, on)
                     if not lc[dbKey] then
                         lc[dbKey] = {}
                     end
-                    return lc[dbKey]
+                    lc[dbKey][key] = on
                 end,
             },
             noAutoRefresh = true,
@@ -760,7 +759,7 @@ local function BuildUseTab(ctx, frame)
                 labelWidth = LABEL_W,
                 width = FIELD_W,
                 options = {
-                    { value = "none", label = L["CustomBuff.Action.None"] },
+                    { value = "none", label = L["CustomBuff.Action.TrackedSpell"] },
                     { value = "spell", label = L["CustomBuff.Action.Spell"] },
                     { value = "item", label = L["CustomBuff.Action.Item"] },
                     { value = "macro", label = L["CustomBuff.Action.Macro"] },
@@ -768,10 +767,6 @@ local function BuildUseTab(ctx, frame)
                 get = function()
                     return draft.action
                 end,
-                tooltip = {
-                    title = L["CustomBuff.Action.Title"],
-                    desc = L["CustomBuff.Action.Desc"],
-                },
                 onChange = function(value)
                     draft.action = value
                     ctx.UpdateActionInputs()
@@ -859,8 +854,8 @@ local function BuildUseTab(ctx, frame)
         hint:SetText(text)
         return hint
     end
+    ---@type table<string, FontString>
     local hints = {
-        none = Hint(L["CustomBuff.Action.NoneHint"]),
         spell = Hint(L["CustomBuff.Action.SpellHint"]),
         item = Hint(L["CustomBuff.Action.ItemHint"]),
         macro = Hint(L["CustomBuff.Action.MacroHint"]),
@@ -904,10 +899,7 @@ local function BuildUseTab(ctx, frame)
                 get = function()
                     return draft.itemGate
                 end,
-                tooltip = {
-                    title = L["CustomBuff.ItemGate.Title"],
-                    desc = L["CustomBuff.ItemGate.Desc"],
-                },
+                tooltip = { title = L["CustomBuff.ItemGate"], desc = L["CustomBuff.ItemGate.Desc"] },
                 enabled = HasItems,
                 disabledReason = L["CustomBuff.ItemGate.Disabled"],
                 onChange = function(value)
@@ -948,9 +940,12 @@ local function BuildUseTab(ctx, frame)
     local function UpdateUseTabHeight()
         local hint = hints[draft.action]
         local slotH = draft.action == "macro" and MACRO_H or draft.action == "spell" and ROW_H or 0
-        local hintH = ceil(hint:GetStringHeight())
-        hint:ClearAllPoints()
-        hint:SetPoint("TOPLEFT", clickBlock, "TOPLEFT", FIELD_X, -(slotH + ROW_GAP))
+        local hintH = 0
+        if hint then
+            hintH = ceil(hint:GetStringHeight())
+            hint:ClearAllPoints()
+            hint:SetPoint("TOPLEFT", clickBlock, "TOPLEFT", FIELD_X, -(slotH + ROW_GAP))
+        end
         clickBlock:SetHeight(slotH + ROW_GAP + hintH + COMPONENT_GAP)
         frame:SetHeight(
             clickTop
@@ -1263,20 +1258,13 @@ local function Show(existingKey, refreshPanelCallback)
             end
         end
     end)
-    saveBtn:SetPoint("BOTTOMRIGHT", -MARGIN, 12)
+    saveBtn:SetPoint("BOTTOMRIGHT", -MARGIN, FOOTER_INSET)
     saveBtn:SetDisabledReason(L["CustomBuff.ValidateError"])
 
     local cancelBtn = CreateButton(body, L["Dialog.Cancel"], function()
         dialog:Hide()
     end)
     cancelBtn:SetPoint("RIGHT", saveBtn, "LEFT", -8, 0)
-
-    local saveHint = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    saveHint:SetPoint("RIGHT", cancelBtn, "LEFT", -10, 0)
-    saveHint:SetWidth(210)
-    saveHint:SetJustifyH("RIGHT")
-    saveHint:SetWordWrap(false)
-    saveHint:SetTextColor(0.85, 0.64, 0.31)
 
     if existingKey and editing then
         local buffName = editing.name or existingKey
@@ -1287,17 +1275,13 @@ local function Show(existingKey, refreshPanelCallback)
                 refreshPanel = refreshPanelCallback,
             })
         end)
-        deleteBtn:SetPoint("BOTTOMLEFT", MARGIN, 12)
+        deleteBtn:SetPoint("BOTTOMLEFT", MARGIN, FOOTER_INSET)
 
         -- Exports what is saved, not what the open dialog holds.
         local exportBtn = CreateButton(body, L["CustomBuff.Share.Export"], function()
             BR.Options.Dialogs.CustomBuffShare.ShowExport(existingKey)
         end)
         exportBtn:SetPoint("LEFT", deleteBtn, "RIGHT", 8, 0)
-
-        -- The hint reaches this far left in a locale with a long string, and it
-        -- does not wrap. Bound it so it truncates instead of covering the button.
-        saveHint:SetPoint("LEFT", exportBtn, "RIGHT", 8, 0)
     end
 
     -- No badge marks a tab that holds settings: the panel's dot already means
@@ -1383,7 +1367,6 @@ local function Show(existingKey, refreshPanelCallback)
         end
 
         saveBtn:SetEnabled(validCount > 0)
-        saveHint:SetText(validCount > 0 and "" or L["CustomBuff.ValidateError"])
         if ctx.SyncItems then
             ctx.SyncItems()
         end

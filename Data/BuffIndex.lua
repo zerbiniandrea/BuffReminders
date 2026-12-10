@@ -12,6 +12,58 @@ for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
 end
 BR.BUFF_KEY_TO_CATEGORY = buffKeyToCategory
 
+---Whether a buff offers a row of choice icons: its own subChoices, or the variant of a group-cast
+---buff that the main click does not cast.
+---@param def BuffDef
+---@return boolean
+local function HasChoiceRow(def)
+    return def.subChoices ~= nil or (def.groupCast ~= nil and def.castOnMissing == true)
+end
+
+---@type table<string, true>
+local choiceRowCategories = {}
+for category, buffs in pairs(BR.BuffData.buffTables) do
+    for _, buff in ipairs(buffs) do
+        if HasChoiceRow(buff) then
+            choiceRowCategories[category] = true
+        end
+    end
+end
+---The status word that a buff shows while it is missing.
+---@param def BuffDef
+---@return string?
+local function OverlayTextOf(def)
+    if def.overlayTextFn then
+        return def.overlayTextFn()
+    end
+    return def.overlayText
+end
+
+---Whether a buff is a reminder of a missing pet.
+---@param def BuffDef
+---@return boolean
+local function IsMissingPetReminder(def)
+    return def.groupId == "pets"
+end
+
+---The count of a group buff on its icon: the buffed members of the total, or the missing members alone.
+---@param missing number
+---@param total number
+---@param missingOnly boolean
+---@return string
+local function GroupCountText(missing, total, missingOnly)
+    if missingOnly then
+        return tostring(missing)
+    end
+    return (total - missing) .. "/" .. total
+end
+
+BR.HasChoiceRow = HasChoiceRow
+BR.GroupCountText = GroupCountText
+BR.OverlayTextOf = OverlayTextOf
+BR.IsMissingPetReminder = IsMissingPetReminder
+BR.CHOICE_ROW_CATEGORIES = choiceRowCategories
+
 ---@type table<string, BuffGroup>
 BR.BuffGroups = {
     beacons = { displayName = L["Group.Beacons"] },

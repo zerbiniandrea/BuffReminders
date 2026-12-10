@@ -58,16 +58,15 @@ english["Category.ConsumableNote"] = "(flasks, food, runes, oils)"
 english["Category.UtilityNote"] = "(chores and non-buff reminders)"
 english["Category.PresenceNote"] = "(at least 1 person needs)"
 english["Category.SelfNote"] = "(buffs strictly on yourself)"
-english["Category.PetNote"] = "(pet summon reminders)"
 english["Category.CustomNote"] = "(track any buff/glow by spell ID)"
-english["Category.LoadoutNote"] = "(remind me when my gear or talents don't match the content)"
-english["Category.LoadoutTLXNote"] = "Talent Loadout Ex detected - its loadouts appear in the talent loadout picker."
+english["Category.LoadoutNote"] = "(warns when your gear or talents don't fit the content)"
+english["Category.LoadoutTLXNote"] = "Talent Loadout Ex loadouts show in the loadout picker."
 
 -- Loadout reminders
 english["Loadout.Add"] = "Add Loadout Reminder"
 english["Loadout.Edit"] = "Edit Loadout Reminder"
 english["Loadout.AddButton"] = "+ Add Loadout Reminder"
-english["Loadout.Empty"] = "No loadout reminders yet. Add one below."
+english["Loadout.Empty"] = "No loadout reminders yet."
 english["Loadout.Name"] = "Name"
 english["Loadout.Expect"] = "EXPECT"
 english["Loadout.Applies"] = "APPLIES TO"
@@ -75,12 +74,12 @@ english["Loadout.Content"] = "Content"
 english["Loadout.Requirement"] = "Require"
 english["Loadout.EquipmentSet"] = "Equipment set"
 english["Loadout.TalentSpell"] = "Talent spell ID"
-english["Loadout.NoSets"] = "No equipment sets found. Create one from the character sheet (Equipment Manager) first."
+english["Loadout.NoSets"] = "No equipment sets. Create one in the Equipment Manager first."
 english["Loadout.NoSetSelected"] = "Select an equipment set first."
 english["Loadout.NoLoadouts"] = "No saved talent loadouts for this spec."
 english["Loadout.NoLoadoutSelected"] = "Select a talent loadout first."
 english["Loadout.TLXTag"] = "|cff9d9d9d(Loadout Ex)|r"
-english["Loadout.InvalidSpell"] = "That spell ID doesn't exist. Use a talent's spell ID."
+english["Loadout.InvalidSpell"] = "That spell ID does not exist."
 english["Loadout.CombatBlocked"] = "Can't change gear or talents in combat."
 english["Loadout.EquipFailed"] = "Could not equip the gear set. Make sure that you carry every item of the set."
 english["Loadout.OpenTalentsFailed"] = "Could not open the talent window. Open it by hand to fix the reminder."
@@ -171,6 +170,7 @@ english["Overlay.NoTouchOfWeakness"] = "NO\nTOUCH"
 english["Overlay.NoThorns"] = "NO\nTHORNS"
 english["Overlay.NoOath"] = "NO\nOATH"
 english["Overlay.NoFearWard"] = "NO\nFEAR\nWARD"
+english["Overlay.NoBuff"] = "NO\nBUFF"
 english["Overlay.NoRune"] = "NO\nRUNE"
 english["Overlay.DKWrongRune"] = "WRONG\nRUNE"
 english["Overlay.DKWrongRuneOH"] = "WRONG\nOH\nRUNE"
@@ -438,23 +438,18 @@ english["Tab.DisplayBehavior"] = "Display/Behavior"
 -- Sidebar groups
 english["Sidebar.AddonSettings"] = "Addon Settings"
 english["Sidebar.Buffs"] = "Buffs"
-english["Sidebar.Appearance"] = "Appearance"
-english["Sidebar.Display"] = "Display"
-english["Sidebar.Alerts"] = "Alerts"
+english["Sidebar.LookBehavior"] = "Look & Behavior"
+english["Sidebar.WhereWhen"] = "Where & When"
 -- Externals (present-based display)
 english["Externals.Title"] = "External Buffs"
 english["CombatBuffs.Title"] = "Combat Buffs"
-english["CombatBuffs.Note"] =
-    "These buffs show only in combat. Use the row for a buff that you want to see in a fight, or for one that you must not keep in a fight."
-english["CombatBuffs.NoneTracked"] = "Track at least one buff on the Buffs > Combat Buffs page first."
-english["Externals.NoneTracked"] = "Track at least one buff on the Buffs > External Buffs page first."
+english["CombatBuffs.Note"] = "These buffs show only in combat."
 english["Externals.Sound"] = "Sound alert"
 english["Externals.Sound.Tooltip"] =
-    "Every buff you track plays this sound when it lands on you. Select None for silence.|nTo give one buff its own sound, click the link at the end of its row.|nA change during a boss fight applies when the fight ends."
+    "Plays when a tracked buff lands on you. A change during a boss fight applies when the fight ends."
 english["Externals.Sound.Hint"] = "Each buff can override this from its row."
 english["Externals.Sound.Link"] = "Sound"
 english["Externals.Sound.Silent"] = "Silent"
-english["Externals.Sound.Change"] = "Click to change it."
 english["Externals.Sound.Plays"] = "The game plays %s when this buff lands on you."
 english["Externals.Sound.Silenced"] = "This buff plays no sound."
 english["Externals.Sound.SilentByDefault"] = "This buff lands too often for the shared sound. Override it to add one."
@@ -474,17 +469,11 @@ english["Externals.Movement"] = "Movement"
 english["Externals.Aggro"] = "Threat Redirects"
 english["Externals.Augmentation"] = "Augmentation"
 english["Tracker.Countdown"] = "Countdown"
-english["Tracker.AppearanceNote"] =
-    "Changes made in combat apply as soon as you leave it. Unlock the frames to drag the row."
 english["Tracker.ShowSwipe"] = "Show duration swipe"
-english["Tracker.ShowSwipe.Desc"] =
-    "Draw a dark sweep over the icon. The sweep uncovers the icon as the buff runs out."
 english["Tracker.ShowTooltips"] = "Show tooltips"
-english["Tracker.ShowTooltips.Desc"] =
-    "Show the game's buff tooltip when the mouse is on an icon. The icons never take clicks, only mouse movement."
+english["Tracker.ShowTooltips.Desc"] = "The icons stay click-through."
 english["Tracker.CasterName"] = "Caster name"
-english["Tracker.CasterName.Desc"] =
-    "Show who cast the buff next to the icon, in class color."
+english["Tracker.CasterName.Desc"] = "Who cast the buff, in class color."
 english["Externals.Sound.Claimed"] = "%s already plays a sound for this spell ID."
 -- Aura trackers: the player's own entries
 english["Tracker.Custom"] = "Your Buffs"
@@ -497,25 +486,31 @@ english["Tracker.Custom.Empty"] = "No buffs of your own yet."
 english["Tracker.Custom.SpellIDs"] = "Spell IDs"
 english["Tracker.Custom.RemoveID"] = "Remove this spell ID"
 english["Tracker.Custom.Hint"] =
-    "Use the aura ID from the buff tooltip, not the ability ID. Commas group several IDs into one icon."
+    "Use the aura ID, not the ability ID. Commas put several IDs on one icon."
 english["Tracker.Custom.Unknown"] = "Unknown ID %d"
 english["Tracker.Custom.AlreadyIn"] = "already in %s"
 english["Tracker.Custom.RowTooltip"] = "Spell IDs: %s"
 english["Tracker.Custom.Grab"] = "my buffs"
 english["Tracker.Custom.GrabTitle"] = "Buffs on you now"
-english["Tracker.Custom.Grab.Tooltip"] =
-    "Pick from the buffs on you now that no entry covers. The one you pick fills the field."
+english["Tracker.Custom.Grab.Tooltip"] = "Pick a buff that is on you now."
 english["Tracker.Custom.GrabEmpty"] =
     "No new buffs on you. The game hides your buffs in combat, in boss fights and in keystone runs."
 english["Tracker.Custom.GrabMore"] = "and %d more"
 
 -- Page titles
 english["Page.General"] = "General"
-english["Page.Defaults"] = "Defaults"
+english["Page.Addon"] = "Addon"
 english["Page.Visibility"] = "Visibility"
-english["Page.ChatRequests"] = "Chat Requests"
-english["Page.Layout"] = "Layout"
+english["Page.Frames"] = "Frames"
 english["Page.Categories"] = "Categories"
+english["Band.Look"] = "Look"
+english["Band.Behavior"] = "Behavior"
+english["Band.Frame"] = "Frame"
+english["Scope.AllCategories"] = "All categories"
+english["Scope.Status.All"] = "Every category follows these values"
+english["Scope.Status.Follows"] = "Follows All categories"
+english["Scope.Status.Own"] = "%d own values"
+english["Scope.Status.Own.One"] = "1 own value"
 english["Page.Profiles"] = "Profiles"
 english["Page.Reminders"] = "Reminders"
 english["Page.CustomAnchors"] = "Custom Anchors"
@@ -523,23 +518,28 @@ english["Page.CustomAnchors"] = "Custom Anchors"
 -- Per-category page section headers
 english["Section.Tracking"] = "Tracking"
 english["Section.TrackingOverrides"] = "Tracking Overrides"
-english["Section.TrackingOverrides.Desc"] =
-    "Narrow the tracking mode for one situation. Default keeps the mode above. If two apply, the strictest wins."
-english["DisabledReason.PvPDisabled"] = "This category is hidden in PvP entirely (see the Visibility page)."
+english["Section.TrackingOverrides.Desc"] = "If two apply, the strictest wins."
+english["DisabledReason.PvPDisabled"] = 'Turn on PvP in "Show in" first.'
 
 -- ============================================================================
 -- OPTIONS: SOUND ALERTS
 -- ============================================================================
 english["Options.Sound.Preview"] = "Preview"
 english["Options.Preview"] = "Preview"
+english["Options.Preview.Sample"] = "%s: %s"
+english["Options.Preview.SampleGiver"] = "%s: %s, %s"
+english["Options.Preview.GivenByYou"] = "given by you"
+english["Options.Preview.GivenByOthers"] = "given by others"
+english["Options.Preview.Missing"] = "Missing"
+english["Options.Preview.Expiring"] = "Expiring"
+english["Options.Preview.Count"] = "Count"
+english["Options.Preview.Scaled"] = "Scaled to %d%%"
+english["Options.Preview.Scale.Desc"] = "The icons are larger than the preview."
 
 -- ============================================================================
 -- OPTIONS: GLOBAL DEFAULTS
 -- ============================================================================
-english["Options.GlobalDefaults.Note"] = "(All categories inherit these unless overridden with a custom appearance)"
 english["Options.Default"] = "Default"
-english["Options.Text"] = "Text"
-english["Options.AppliesEverywhere"] = "Applies to every category. A category cannot override it."
 english["Options.Font"] = "Font"
 english["Options.TextOutline"] = "Outline"
 english["Options.TextOutline.None"] = "None"
@@ -549,50 +549,35 @@ english["Options.TextOutline.Monochrome"] = "Monochrome"
 english["Options.TextOutline.OutlineMono"] = "Outline + Monochrome"
 english["Options.TextOutline.ThickMono"] = "Thick + Monochrome"
 english["Options.SlugOutline"] = "Smooth outline"
-english["Options.SlugOutline.Desc"] =
-    "Draws the outline with the client's Slug text renderer. The edges are smoother, but the outline can look slightly thicker."
-english["Options.SlugOutline.Disabled"] = 'Only applies to the "Outline" and "Thick Outline" styles.'
+english["Options.SlugOutline.Desc"] = "Smoother edges, but the outline can look a bit thicker."
 
 -- ============================================================================
 -- OPTIONS: GLOW SETTINGS
 -- ============================================================================
-english["Options.GlowReminderIcons.Title"] = "Glow Reminder Icons"
-english["Options.GlowReminderIcons.CpuWarning"] =
-    "Glow animates every frame, so it costs CPU for as long as an icon is up. Off by default."
-english["Options.GlowKind.Expiring"] = "Expiring"
-english["Options.GlowKind.Missing"] = "Missing"
+english["Options.GlowReminderIcons.CpuWarning"] = "Glow animates every frame, so it costs CPU while an icon shows."
 english["Options.ExpiringGlow"] = "Expiring glow"
-english["Options.ExpiringGlow.Desc"] = "Glow icons whose buff is still active but running out soon."
 english["Options.MissingGlow"] = "Missing glow"
-english["Options.MissingGlow.Desc"] = "Glow icons whose buff is completely missing."
-english["Options.GlowSettings.Expiring"] = "Glow Settings - Expiring"
-english["Options.GlowSettings.Missing"] = "Glow Settings - Missing"
-english["Options.Glow.Enabled"] = "Enabled"
 english["Options.GlowMissingPets"] = "Glow missing pets"
 english["Options.Expiration"] = "Expiration"
 english["Options.Glow"] = "Glow"
 english["Options.UseCustomColor"] = "Use Custom Color"
 english["Options.UseCustomColor.Desc"] =
-    "When enabled, the proc glow is desaturated and recolored.\nThis looks less vibrant than the default proc glow."
+    "Recolors the proc glow. It looks less vibrant than the default."
 english["Options.ExpirationReminder"] = "Expiration Reminder"
 english["Options.ExpirationWarning"] = "Warn when under"
-english["Options.ExpirationWarning.Note"] = "Short buffs warn earlier, in proportion to their duration. Hover for examples."
 english["Options.ExpirationWarning.Desc"] =
-    "Long buffs warn at this time. Short buffs warn at a share of their duration (see Advanced). Buffs of 5 min or less show only when missing. Custom buffs keep their own time."
+    "Long buffs warn at this time. Short buffs warn at a share of their duration (General page, Advanced). Buffs of 5 min or less show only when missing. Custom buffs keep their own time."
 english["Options.ExpirationAdvanced"] = "Advanced"
 english["Options.ExpirationShare"] = "Share of duration"
-english["Options.ExpirationShare.Note"] = "Warns when about %d%% of the buff is left, but never more than %s before it ends."
+english["Options.ExpirationShare.Note"] =
+    "Warns when about %d%% of a buff is left, at most %s before it ends (the All categories value)."
 english["Options.ExpirationShare.Example"] = "%s buff: %s."
-english["Options.ExpirationShare.Formula"] = "Warning time = min(%d%% x duration, %s), rounded down to whole minutes"
-english["Options.ExpirationShare.Off"] = "Expiration warnings are off."
+english["Options.ExpirationShare.Off"] = "Expiration warnings are off in All categories."
 english["Options.ExpirationPreview.Header"] = "Warning time by buff duration:"
 english["Options.ExpirationPreview.Line"] = "%s: %s"
 english["Options.ExpirationPreview.OrMore"] = "%s or more"
-english["Options.Override.Expiration.Desc"] =
-    "Set a warning time for this category. While off, the time from the Defaults page applies."
 english["Options.CountdownStyle"] = "Last Minute"
-english["Options.CountdownStyle.Desc"] =
-    "What an expiring buff shows in its last minute.\n\nShow <1m: <1m until the buff ends.\nCount seconds: 59s, 58s, and so on."
+english["Options.CountdownStyle.Desc"] = "What the timer shows in the last minute of a buff."
 english["Options.CountdownStyle.Minutes"] = "Show <1m"
 english["Options.CountdownStyle.Seconds"] = "Count seconds"
 english["Options.RoundMinutesUp"] = "Round minutes up"
@@ -600,11 +585,14 @@ english["Options.RoundMinutesUp.Desc"] =
     "On: 4:30 left shows 5m, like the Blizzard buff frame. Off: it shows 4m, the full minutes left."
 english["Options.PreKeyThreshold"] = "Pre-Key Threshold"
 english["Options.PreKeyThreshold.Desc"] =
-    "Use a longer expiration threshold when inside a Mythic dungeon (M0) before a keystone is inserted.\nHelps ensure your buffs are fresh before the key goes in."
+    "In a Mythic 0 dungeon before the key starts, warn at least this long before a buff ends."
 
 -- Glow params
-english["Options.Glow.Type"] = "Type:"
-english["Options.Glow.Size"] = "Size:"
+english["Options.Glow.Size"] = "Size"
+english["Options.GlowColor"] = "Color"
+english["Options.Glow.ResetTuning"] = "Reset these values"
+english["DisabledReason.GlowTuningFollows"] = "These values follow All categories."
+english["DisabledReason.GlowTuningDefaults"] = "These values use their defaults."
 english["Options.Glow.Duration"] = "Duration"
 english["Options.Glow.Frequency"] = "Frequency"
 english["Options.Glow.Length"] = "Length"
@@ -620,41 +608,34 @@ english["Options.Glow.YOffset"] = "Y Offset"
 -- OPTIONS: CONTENT VISIBILITY
 -- ============================================================================
 english["Options.HidePvPMatchStart"] = "Hide when PvP match starts"
-english["Options.HidePvPMatchStart.Title"] = "Hide When PvP Match Starts"
-english["Options.HidePvPMatchStart.Desc"] =
-    "Hide this category once a PvP match begins (after prep phase ends).\n\nMost buffs that the game hides from addons in PvP do not show, whatever this setting."
+english["Options.HidePvPMatchStart.Desc"] = "Hides once the preparation phase ends."
 english["Options.ReadyCheckOnly"] = "Show only on ready check"
-english["Options.ReadyCheckOnly.Desc"] = "Only show this category's buffs for 15 seconds after a ready check starts"
+english["Options.ReadyCheckOnly.Desc"] = "For 15 seconds after a ready check starts."
 english["Options.Visibility"] = "Visibility"
 
 -- ============================================================================
 -- OPTIONS: HEALTHSTONE
 -- ============================================================================
 english["Options.Healthstone.LowStock"] = "Warn when low"
-english["Options.Healthstone.LowStock.Desc"] =
-    "Show a soft warning when your healthstone has few charges left. A missing healthstone always shows. This setting does not change that."
+english["Options.Healthstone.LowStock.Desc"] = "A missing healthstone always shows."
 english["Options.Healthstone.Threshold"] = "Warn at charges"
 english["Options.Healthstone.Threshold.Desc"] =
-    "Show the low-stock warning when your healthstone has this many charges or fewer.\n\n|cffffcc001:|r Warn on the last charge.\n|cffffcc002:|r Warn on the last two charges."
+    "Warns when your healthstone has this many charges or fewer."
 english["Options.Repair.Threshold"] = "Warn below"
-english["Options.Repair.Threshold.Desc"] =
-    "Show the repair reminder when any equipped item's durability drops below this percentage."
 english["Options.RepairHideInCombat"] = "Hide in combat"
-english["Options.RepairHideInCombat.Desc"] =
-    "Hide the repair reminder in combat. You cannot repair during a fight."
-english["Options.Reagent.Note"] = "Warn below this many. 0 turns it off."
+english["Options.Reagent.Note"] = "Warn below this many."
 english["Options.Reagent.Off"] = "Off"
 english["Options.Reagent.Reset"] = "Reset to Default"
 english["Options.Reagent.RestedOnly"] = "Only in rested areas"
 english["Options.Reagent.RestedOnly.Desc"] =
-    "Warn only in inns and cities, where vendors sell reagents.\n\nIf |cffffcc00Hide while resting|r is on, the warning does not show in them."
+    'If "Resting" is on under "Hide when" (Visibility page), the warning does not show in rested areas.'
 english["Options.Reagent.DropWarning"] = "Show for %d seconds when a count drops"
 english["Options.Reagent.DropWarning.Desc"] =
-    "Outside inns and cities, the warning shows for %d seconds when a reagent drops below its count. In combat, it shows when combat ends."
+    "Outside inns and cities. In combat, it waits until combat ends."
 english["DisabledReason.ReagentDropWarning"] = "Turn on Only in rested areas. Without it, the warning always shows."
 english["Options.Camp.LightFire"] = "Remind to place a campfire"
 english["Options.Camp.LightFire.Desc"] =
-    "With no campfire near you, the reminder shows CAMP when you carry a Campfire Kit that you can use and at least one camp feature. Click to place the best kit, then click the ground."
+    "Shows CAMP when no campfire is near and you carry a usable Campfire Kit. A click places the best kit."
 english["Options.Ammo.Threshold"] = "Hunters (stacks)"
 english["Options.Ammo.Threshold.Desc"] =
     "A hunter is warned below this many stacks (200 each) of equipped ammo."
@@ -665,8 +646,6 @@ english["Options.Ammo.Shots.Desc"] = "Warriors and rogues pull with a bow or gun
 -- OPTIONS: SOULSTONE
 -- ============================================================================
 english["Options.Soulstone.HideCooldown"] = "Hide when on cooldown (warlock)"
-english["Options.Soulstone.HideCooldown.Desc"] =
-    "When enabled, warlocks won't see the soulstone reminder while the spell is on cooldown. Only applies to warlocks."
 english["Options.Soulstone.PinnedTarget"] = "Always cast on"
 english["Tooltip.PinNotInGroup"] = "(not in group)"
 english["Tooltip.NoneInRange"] = "nobody in range"
@@ -683,90 +662,121 @@ english["Options.FreeConsumables"] = "Free Consumables"
 english["Options.FreeConsumables.Note"] = "(healthstones, permanent augment runes)"
 english["Options.FreeConsumables.Override"] = "Override content filters"
 english["Options.FreeConsumables.Follows"] = "Follows the Show in filters above."
-english["Options.FreeConsumables.Override.Desc"] =
-    "When checked, free consumables use their own content type visibility settings below.\n\nWhen unchecked, they follow the same content filters as other consumables."
+english["Options.FreeConsumables.Override.Desc"] = "Free consumables get their own Show in filters."
 
 -- ============================================================================
 -- OPTIONS: ICONS
 -- ============================================================================
 english["Options.Icons"] = "Icons"
 english["Options.IconStyle"] = "Icon style"
-english["Options.IconStyle.Desc"] =
-    "Modern: a flat square border. The other option: the game's rounded action-button frame. Not used on externals or consumable item buttons."
+english["Options.IconStyle.Desc"] = "Not used on external buffs or consumable item buttons."
 english["Options.IconStyle.Modern"] = "Modern"
 english["Options.IconStyle.Blizzard"] = "Blizzard"
 english["Options.IconStyle.Forever"] = "Forever"
-english["DisabledReason.IconStyleFrame"] = 'This icon style has its own frame. For a border, set Icon style to "%s" (Defaults page).'
+-- The name of a label, for example "Caption".
+english["DisabledReason.TurnOnLabel"] = 'Turn on "%s" first.'
+-- The name of a display mode, then the name of the section that holds the Mode option.
+english["DisabledReason.DisplayMode"] = 'Set Mode to "%s" under %s first.'
+-- The name of the Use Custom Color option, then the name of the link that opens it.
+english["DisabledReason.GlowProcArt"] = 'Proc uses its own colors. Turn on "%s" under %s first.'
+english["DisabledReason.SquareIcon"] = "The icon is square. To set a width, click the chain icon between Width and Height."
+english["DisabledReason.IconStyleFrame"] = 'This icon style has its own frame. For a border, set Icon style to "%s" (General page).'
 english["DisabledReason.IconStyleMasque"] = "Masque styles the icons. Disable the BuffReminders group in Masque to use this."
 english["DisabledReason.IconStyleNoArt"] = "This game client lacks the button art. Icons stay Modern."
-english["Options.ShowTextToggle"] = "Show"
-english["Options.MainText.Desc"] =
-    "Show the main text on the icons: a count like 17/20, or a label like NO PET. The Defaults page sets its position. The expiring countdown always stays visible."
 english["Options.ShowMissingCountOnly"] = "Show missing count only"
-english["Options.ShowMissingCountOnly.Desc"] =
-    'Show only the number of missing buffs (e.g., "1") instead of the full count (e.g., "19/20")'
+english["Options.ShowMissingCountOnly.Desc"] = 'Shows "1" in place of "19/20".'
 
 -- ============================================================================
 -- OPTIONS: TEXT POSITIONS
 -- ============================================================================
 english["Options.TextPositions.Offset"] = "Offset"
-english["Options.TextPositions.OffsetX.Short"] = "X"
-english["Options.TextPositions.OffsetY.Short"] = "Y"
 english["Options.TextPositions.Size"] = "Size"
-english["Options.TextPositions.MainText"] = "Main text"
-english["Options.TextPositions.MainText.Note"] =
-    "Position of the big text: counts, countdowns and labels."
+english["Options.TextPositions.OffsetX.Desc"] = "Positive moves right."
+english["Options.TextPositions.OffsetY.Desc"] = "Positive moves up."
+english["Options.Labels"] = "Labels"
+-- The name of a label, then one of its settings, as the keep bar names them.
+english["Options.Labels.Unit.Shown"] = "%s shown"
+english["Options.Labels.Unit.Size"] = "%s size"
+english["Options.Labels.Unit.Spot"] = "%s spot"
+english["Options.Labels.Unit.Offset"] = "%s offset"
+-- A tooltip line of a label row, in the quotation marks of the language. %s is a value that the label shows.
+english["Options.Labels.Sample"] = 'Sample: "%s"'
+-- The name of the dropdown that picks what the caption shows.
+english["Options.Labels.Content"] = "Content"
+-- A tooltip line in All categories. %s is the name of the one category whose icons lack the label.
+english["Options.Labels.NotIn"] = "Not drawn in %s."
+english["Options.Labels.OneAtATime"] = "Count, Timer and Status word never show at once, so they can share a spot."
+english["Options.Labels.ResetOffset"] = "Reset offset"
+-- A sample caption of a loadout reminder. It stands for the name of an equipment set.
+english["Options.Preview.Sample.Loadout"] = "Raid gear"
+english["Options.Preview.Sample.Custom"] = "Custom buff"
+english["Options.TextPositions.OffsetX"] = "Offset X"
+english["Options.TextPositions.OffsetY"] = "Offset Y"
+-- Two parts of a printed value, for example "12 px" and "Below".
+english["Options.SummaryJoin"] = "%s, %s"
+english["Options.TextPositions.Zone.AboveLeft"] = "Above left"
+english["Options.TextPositions.Zone.Above"] = "Above"
+english["Options.TextPositions.Zone.AboveRight"] = "Above right"
+english["Options.TextPositions.Zone.TopLeft"] = "Top left"
+english["Options.TextPositions.Zone.Top"] = "Top"
+english["Options.TextPositions.Zone.TopRight"] = "Top right"
+english["Options.TextPositions.Zone.Left"] = "Left"
+english["Options.TextPositions.Zone.Center"] = "Center"
+english["Options.TextPositions.Zone.Right"] = "Right"
+english["Options.TextPositions.Zone.BottomLeft"] = "Bottom left"
+english["Options.TextPositions.Zone.Bottom"] = "Bottom"
+english["Options.TextPositions.Zone.BottomRight"] = "Bottom right"
+english["Options.TextPositions.Zone.BelowLeft"] = "Below left"
+english["Options.TextPositions.Zone.Below"] = "Below"
+english["Options.TextPositions.Zone.BelowRight"] = "Below right"
+english["Options.TextPositions.Count"] = "Count"
+english["Options.TextPositions.Timer"] = "Timer"
+english["Options.TextPositions.StatusWord"] = "Status word"
+english["Options.TextPositions.StatusWord.Desc"] = "The word that a missing buff shows in place of the count, for example NO FOOD."
+english["Options.TextPositions.Caption"] = "Caption"
+english["Options.TextPositions.Caption.Desc"] = "A short text on the icon, for example the name of the buff or the pet."
+english["Options.CaptionContent.Name"] = "Buff name"
+english["Options.CaptionContent.OwnBuff"] = "BUFF! on buffs you give"
+english["Options.CaptionContent.OwnBuff.Desc"] = "BUFF! shows only while you are in a group."
 english["Options.TextPositions.StackCount"] = "Stack count"
-english["Options.TextPositions.StatLabel"] = "Stat label"
-english["Options.TextPositions.Badge"] = "Badge (H / F / C)"
-english["Options.TextSizes.Note"] =
-    "Auto keeps the text at the base size. Set a value to size that text on its own, as a percentage of the icon."
-english["Options.TextPositions.Vertical.Above"] = "Above"
-english["Options.TextPositions.Vertical.InsideTop"] = "Top"
-english["Options.TextPositions.Vertical.InsideMiddle"] = "Center"
-english["Options.TextPositions.Vertical.InsideBottom"] = "Bottom"
-english["Options.TextPositions.Vertical.Below"] = "Below"
-english["Options.TextPositions.Align.Left"] = "Left"
-english["Options.TextPositions.Align.Center"] = "Center"
-english["Options.TextPositions.Align.Right"] = "Right"
+english["Options.TextPositions.StackCount.Desc"] = "The number of items in your bags, or a progress like 1/3."
+english["Options.TextPositions.ItemDetails"] = "Item details"
+english["Options.TextPositions.ItemDetails.Desc"] = "The stat of the item."
+english["Options.TextPositions.Badge"] = "Quality badge"
+english["Options.TextPositions.Badge.Desc"] = 'The quality letter of the item in color, like "H" for Hearty.'
 
 -- ============================================================================
 -- OPTIONS: CLICK TO CAST
 -- ============================================================================
 english["Options.Interaction"] = "Interaction"
 english["Options.TextOverlays"] = "Text & overlays"
-english["Options.BuffReminderText"] = '"BUFF!" text'
 english["Options.ItemFilters"] = "Items"
-english["Options.Direction.Default"] = "Default"
-english["Options.Direction.Desc"] =
-    "The direction in which the icons of this frame grow. Default follows the direction on the Defaults page."
+english["Frames.MainDirection.Desc"] = "A category in its own frame follows this until you set its own direction."
+english["Frames.MainFrame"] = "Main frame"
 english["Options.ClickToCast"] = "Click to cast"
-english["Options.ClickToCast.DescFull"] =
-    "Make buff icons clickable to cast the corresponding spell (out of combat only). Only works for spells your character can cast."
+english["Options.ClickToCast.DescFull"] = "A click casts the spell or uses the item. Out of combat only."
 english["Options.HoverHighlight"] = "Hover highlight"
 english["Options.ClickToCast.Custom.Desc"] =
-    "Make the icons of this category clickable for the right-click menu and the hover highlight. A custom buff with its own click action stays clickable while this is off."
-english["Options.HoverHighlight.Desc"] = "Show a subtle highlight when hovering over clickable buff icons."
+    "Enables the right-click menu and the hover highlight. A buff with its own click action stays clickable."
 english["Options.RightClickMenu"] = "Right-click: snooze and settings menu"
 english["Options.RightClickMenu.Desc"] =
-    "Right-click a reminder icon that takes clicks to open a menu. The menu snoozes the reminder, its category, or all reminders, ends all snoozes, and opens the settings of the reminder. The menu works out of combat only. If this option is off, right-click does the same as left-click."
+    "Out of combat, right-click opens a menu to snooze or open settings. Off: right-click acts like left-click.\n\nA snooze ends at the next loading screen, or when you leave the city or inn where it started. |cFFFFD100/br snooze|r snoozes all reminders, and again shows them."
 english["Options.SubIconReveal"] = "Show alternatives"
 english["Options.SubIconReveal.Desc"] =
-    "Some reminders show small icons for the alternatives. Examples: the other consumables in your bags, other blessings, other tracking, camp features, and the group or single version of a raid buff. With \"On hover\", the icons show while the cursor is on the reminder icon. Click an icon to use that alternative. A click needs \"Click to cast\" on in the category of the reminder (Categories tab). If \"Click to cast\" is off, the consumable icons show your items but do not take clicks, and the other alternatives do not show."
+    "Small icons for the alternatives: other consumables, blessings, tracking, camp features, or the other version of a raid buff. A click uses one if Click to cast is on for the category."
 english["Options.SubIconReveal.Hover"] = "On hover"
 english["Options.SubIconReveal.Always"] = "Always"
-english["Options.Snooze.Note"] =
-    "A snooze lasts until the next loading screen, or until you leave the city or inn where it started. Type |cFFFFD100/br snooze|r to snooze all reminders, and again to show them."
 english["Options.RequestBuffInChat"] = "Request missing buffs in chat"
 english["Options.RequestBuffInChat.Tooltip"] = "Click a missing buff your class can't cast to ask your group for it."
-english["ChatRequests.PageNote"] = "Click a missing buff your class can't cast to ask for it in chat."
 english["Options.ChatRequest.Wait"] = "Wait 5 s between requests"
-english["Options.ChatRequest.Wait.Desc"] = "Stops double clicks from spamming chat."
-english["Options.ChatRequest.Cooldown.Hint"] = "Requests not showing in chat? Turn this off."
-english["Options.ChatRequest.ResetAll"] = "Reset all"
-english["ChatRequests.Messages"] = "Messages"
+english["Options.ChatRequest.Wait.Desc"] =
+    "Stops double clicks from spamming chat. If your requests do not show in chat, turn this off."
+english["Options.ChatRequest.ResetMessages"] = "Reset messages"
+english["ChatRequests.Customize.Desc"] = "The wait between requests and the message of each buff."
+english["ChatRequests.Messages.Custom"] = "Custom: %s"
+english["ChatRequests.DialogTitle"] = "Chat requests"
 english["ChatRequests.Restore"] = "Restore: %s"
-english["DisabledReason.ChatRequestsOff"] = "Off while requests are off."
+english["DisabledReason.ChatRequestsOff"] = 'Turn on "Request missing buffs in chat" first (General page).'
 english["DisabledReason.NoCustomMessages"] = "No custom messages."
 -- Chat request messages
 -- EU/US translators: leave untranslated so chat messages stay in English.
@@ -790,15 +800,13 @@ english["ChatRequest.paladinBlessing"] = "%s pls"
 -- OPTIONS: PET
 -- ============================================================================
 english["Options.PetSpecIcon"] = "Show hunter pet spec icon on hover"
-english["Options.PetSpecIcon.Title"] = "Pet spec icon on hover"
-english["Options.PetSpecIcon.Desc"] =
-    "Swap the pet icon to its specialization ability (Cunning, Ferocity, Tenacity) when hovering."
+english["Options.PetSpecIcon.Desc"] = "Shows Cunning, Ferocity or Tenacity in place of the pet icon."
 english["Options.ShowDescriptionTooltips"] = "Show tooltips"
 english["Options.ShowDescriptionTooltips.Desc"] =
-    "When the mouse is on a reminder icon, show the tooltip of the spell or item that a click uses. If the click asks the group for a buff, the tooltip shows the buff and which class provides it. There are no tooltips in combat."
+    "Shows the spell or item of the icon, or which class gives a missing buff. Not in combat."
 english["Options.TooltipModifier"] = "Tooltip key"
 english["Options.TooltipModifier.Desc"] =
-    "If you select a key, buff and item tooltips show only while you hold that key. You can point at an icon first and push the key after. Turn on the tooltips in the Interaction section of the Defaults page."
+    "Tooltips show only while you hold this key. Turn them on in All categories > Interaction."
 english["Options.TooltipModifier.None"] = "None"
 english["Options.TooltipModifier.Shift"] = "Shift"
 english["Options.TooltipModifier.Ctrl"] = "Ctrl"
@@ -809,12 +817,9 @@ english["Menu.UnsnoozeAll"] = "Unsnooze all reminders"
 english["Menu.AllReminders"] = "All reminders"
 english["Menu.Settings"] = "Settings..."
 english["Options.PetPassiveCombat"] = "Pet passive only in combat"
-english["Options.PetPassiveCombat.Desc"] =
-    "Only show the passive pet reminder while in combat. When disabled, the reminder is always shown."
 english["Options.FelDomination"] = "Use Fel Domination before summoning"
-english["Options.FelDomination.Title"] = "Fel Domination"
 english["Options.FelDomination.Desc"] =
-    "Automatically cast Fel Domination before summoning a demon via click-to-cast. If Fel Domination is on cooldown, the summon proceeds normally. Requires the Fel Domination talent."
+    "On cooldown, the summon goes ahead without it. Needs the Fel Domination talent."
 
 -- ============================================================================
 -- OPTIONS: PET DISPLAY
@@ -822,61 +827,48 @@ english["Options.FelDomination.Desc"] =
 english["Options.PetDisplay"] = "Pet display"
 english["Options.PetDisplay.IconOnlyDesc"] = "Shows the pet to summon"
 english["Options.PetDisplay.SubIconsDesc"] =
-    "The other pets show as small icons next to the main icon. \"Show alternatives\" on the Defaults page sets when they show."
+    "The other pets show as small icons next to the main icon. \"Show alternatives\" on the General page sets when they show."
 english["Options.PetDisplay.ExpandedDesc"] = "Each pet summon spell as its own icon"
-english["Options.PetDisplay.Mode.Desc"] = "How missing pet reminders are displayed."
-english["Options.PetLabels"] = "Pet labels"
-english["Options.PetLabels.Classes"] = "Labels for"
-english["Options.PetLabels.Classes.Desc"] = "Pet labels show only on the pets of the ticked classes."
+english["Options.CaptionClasses"] = "Caption for"
 
 -- ============================================================================
 -- OPTIONS: CONSUMABLE DISPLAY
 -- ============================================================================
-english["Options.ItemTextSize"] = "Item text size"
-english["Options.ItemTextSize.Title"] = "Item text size"
-english["Options.ItemTextSize.Desc"] =
-    "Font size for stack counts, stat labels and badges. Each of the three can override it below."
 english["Options.ConsumableBadgeOnSubIcons"] = "Show quality badge on alternatives"
-english["Options.ConsumableBadgeOnSubIcons.Title"] = "Quality badge on alternatives"
-english["Options.ConsumableBadgeOnSubIcons.Desc"] =
-    'Show the food quality letter (e.g. "H" for Hearty, "F" for Fleeting) on each alternative icon, not only on the main icon.'
+english["Options.ConsumableBadgeOnSubIcons.Desc"] = 'The quality letter, like "H" for Hearty, on each alternative too.'
+english["Options.ShowQualityIcon"] = "Show quality icon"
+english["Options.ShowQualityIcon.Desc"] = "The crafted quality tier of the item, in the bottom-left corner."
 english["Options.ItemDisplay"] = "Item display"
+-- The label of the icon display mode dropdown.
+english["Options.DisplayMode"] = "Mode"
 english["Options.DisplayMode.IconOnly"] = "Icon only"
 english["Options.ItemDisplay.IconOnlyDesc"] = "Shows the item with the highest count"
 english["Options.DisplayMode.SubIcons"] = "Alternative icons"
 english["Options.ItemDisplay.SubIconsDesc"] =
-    "The other items show as small icons next to the main icon. \"Show alternatives\" on the Defaults page sets when they show."
+    "The other items show as small icons next to the main icon. \"Show alternatives\" on the General page sets when they show."
 english["Options.DisplayMode.Expanded"] = "Expanded"
 english["Options.ItemDisplay.ExpandedDesc"] = "Each item variant as a full-sized icon"
-english["Options.ItemDisplay.Mode.Desc"] =
-    "How consumable items with multiple variants (e.g. different flask types) are displayed."
+english["Options.ItemDisplay.Mode.Desc"] = "For items with several variants, like flask types."
 english["Options.SubIconSide"] = "Alternatives side"
-english["Options.SubIconSide.Desc"] = "Select the side of the reminder icon where the alternative icons show."
 english["Options.SubIconSide.Bottom"] = "Bottom"
 english["Options.SubIconSide.Top"] = "Top"
 english["Options.SubIconSide.Left"] = "Left"
 english["Options.SubIconSide.Right"] = "Right"
-english["Options.ShowWithoutItems"] = "Show when not in bags"
-english["Options.ShowWithoutItems.Title"] = "Show consumables without items"
-english["Options.ShowWithoutItems.Desc"] =
-    "Show consumable reminders for items you do not carry."
-english["Options.ShowWithoutItemsReadyCheckOnly"] = "Only on ready check"
-english["Options.ShowWithoutItemsReadyCheckOnly.Title"] = "Show missing items only on ready check"
-english["Options.ShowWithoutItemsReadyCheckOnly.Desc"] =
-    "Show consumables you do not carry only during a ready check."
+english["Options.MissingItems"] = "Show when not in bags"
+english["Options.MissingItems.Desc"] = "Shows the reminder of a consumable that you do not carry, with a gray icon."
+english["Options.MissingItems.Always"] = "Always"
+english["Options.MissingItems.ReadyCheck"] = "During a ready check"
+english["Options.MissingItems.Never"] = "Never"
 english["Options.DelveFoodOnly"] = "Only delve food in delves"
-english["Options.DelveFoodOnly.Desc"] = "When inside a delve, hide all consumable reminders except delve food."
 english["Options.HideLegacyConsumables"] = "Hide legacy consumables"
-english["Options.HideLegacyConsumables.Title"] = "Hide legacy consumables"
 english["Options.HideLegacyConsumables.Desc"] =
     "Hide food, flasks and runes from past expansions. Keep them for Timewalking or old raids."
 english["Options.PreferReusableRunes"] = "Prefer reusable augment runes"
-english["Options.PreferReusableRunes.Title"] = "Prefer reusable augment runes"
 english["Options.PreferReusableRunes.Desc"] =
     "If you have a reusable augment rune, show only that one. If you have none, show the other runes."
 english["Options.PlaceAtPlayer"] = "Drop feasts and cauldrons at your feet"
 english["Options.PlaceAtPlayer.Desc"] =
-    "Click a feast or cauldron icon to place it at your position. If this is off, you must select a point on the ground."
+    "When off, you click the ground to place it."
 
 -- ============================================================================
 -- OPTIONS: DK RUNEFORGE PREFERENCES
@@ -890,7 +882,7 @@ english["Options.RuneDualWield"] = "Dual Wield"
 -- OPTIONS: ROGUE POISON PREFERENCES
 -- ============================================================================
 english["Options.RoguePoisonNote"] =
-    "Choose which poisons to apply and their priority order (top = highest). Disabled poisons are never cast and do not trigger reminders."
+    "The top poison comes first. An unchecked poison is never cast or reminded."
 english["Options.PoisonLethal"] = "Lethal"
 english["Options.PoisonNonLethal"] = "Non-Lethal"
 english["Options.PoisonMainHand"] = "Main Hand"
@@ -903,14 +895,12 @@ english["Options.PoisonReset"] = "Reset to Default"
 -- OPTIONS: BUFF SETTINGS GEAR ICONS
 -- ============================================================================
 english["Options.BronzeHideInCombat"] = "Hide in combat"
-english["Options.BronzeHideInCombat.Desc"] =
-    "Hide the Blessing of the Bronze reminder in combat."
 english["Options.DruidIgnoreTravelForm"] = "Ignore while traveling"
 english["Options.DruidIgnoreTravelForm.Desc"] =
     "Hide the wrong-form reminder in Travel Form, Mount Form or while mounted."
 english["Options.DelveFoodTimer"] = "Auto-hide after 30 seconds"
 english["Options.DelveFoodTimer.Desc"] =
-    "The delve food reminder hides 30 seconds after you enter a delve."
+    "Counts from when you enter a delve."
 
 -- ============================================================================
 -- OPTIONS: WHAT'S NEW
@@ -921,25 +911,24 @@ english["WhatsNew.Tag"] = "NEW"
 -- OPTIONS: LAYOUT
 -- ============================================================================
 english["Options.Layout"] = "Layout"
-english["Options.SplitFrame"] = "Split into separate frame"
-english["Options.SplitFrame.Desc"] = "Display this category's buffs in a separate, independently movable frame"
+english["Options.ShowsIn"] = "Shows in"
+english["Options.ShowsIn.Main"] = "Main frame"
+english["Options.ShowsIn.Own"] = "Its own frame"
 
 english["Options.DisplayOrder"] = "Stacking Order"
 
--- Layout page
+-- Frames page
 english["Layout.DetachedIcons"] = "Detached Icons"
-english["Layout.NoDetached"] =
-    'No detached icons. Detach a buff from its settings panel on the Reminders page ("Own frame").'
-english["Layout.FrameNotFound"] =
-    "This frame doesn't currently exist in-game.\nIt will appear in anchor dropdowns once its addon creates it."
+english["Layout.NoDetached"] = 'No detached icons. Choose "Own frame" in the settings of a buff on the Reminders page.'
+english["Layout.FrameNotFound"] = "Not found now. It shows in the anchor menus once its addon creates it."
 
 -- Buff panel
 english["BuffPanel.SettingsLink"] = "Settings"
-english["BuffRow.SettingsLink.Tooltip"] = "Sound alert, show mode, and detach options for this buff."
 english["BuffRow.Extras"] = "Extras"
+-- The tooltip of the Extras link while it is orange.
+english["BuffRow.Extras.Warn"] = "Nothing is chosen in Extras, so this reminder cannot show."
 english["BuffRow.Option.Poisons"] = "Poisons"
 english["FoodMacro.Name"] = "Food Macro"
-english["FoodMacro.Note"] = "A click on the food icon runs these lines around the food use."
 english["FoodMacro.Before"] = "Before eating"
 english["FoodMacro.After"] = "After eating"
 english["FoodMacro.Preview"] = "Macro that a click runs"
@@ -949,8 +938,7 @@ english["BuffRow.Option.Reagents"] = "Reagents"
 -- Row state glyphs
 english["BuffRow.Glyph.Sound"] = "Sound alert"
 english["BuffRow.Glyph.Detached"] = "Detached icon"
-english["BuffRow.Glyph.Detached.Desc"] =
-    "This icon is placed freely on screen. Manage it in the buff's Settings or on the Layout page."
+english["BuffRow.Glyph.Detached.Desc"] = "Placed freely. Change it in Settings or on the Frames page."
 english["Options.SearchReminders"] = "Search reminders"
 english["Options.SearchReminders.Desc"] = "Find a reminder by its name, a spell name, or a class name."
 -- %d is the number of matching reminders
@@ -969,8 +957,8 @@ english["BuffPanel.MageFoodContent.All"] = "All instances"
 english["BuffPanel.MageFoodContent.Dungeon"] = "Dungeons only"
 english["BuffPanel.MageFoodContent.Raid"] = "Raids only"
 english["BuffPanel.ShamanImbue.Hint"] =
-    "Select the imbue that a click casts in each talent group. In an empty row, a click casts the first known imbue."
-english["BuffPanel.WarlockStone.Hint"] = "Select the stone of each talent group. In an empty row, either stone counts."
+    "A click casts the selected imbue. An empty row casts the first known imbue."
+english["BuffPanel.WarlockStone.Hint"] = "An empty row accepts either stone."
 english["BuffPanel.TalentGroup.Primary"] = "Primary"
 english["BuffPanel.TalentGroup.Secondary"] = "Secondary"
 english["BuffPanel.DriveBy.AllowPvP"] = "Allow PvP-flagged targets"
@@ -978,7 +966,8 @@ english["BuffPanel.DriveBy.AllowPvP.Desc"] =
     "Buffing a PvP-flagged player flags you too. When off, flagged players are ignored unless you are flagged."
 english["BuffPanel.DriveBy.Greeting"] = "Greeting"
 english["BuffPanel.DriveBy.Greeting.Desc"] =
-    "Whisper or emote at the player after your buff lands, once per player per session. Not in combat.\n\n{name} = player name, {spell} = buff."
+    "Once per player per session, after your buff lands. Not in combat."
+english["BuffPanel.DriveBy.Tokens"] = "{name} = player name, {spell} = buff"
 english["BuffPanel.DriveBy.Greeting.None"] = "Nothing"
 english["BuffPanel.DriveBy.Greeting.Whisper"] = "Whisper"
 english["BuffPanel.DriveBy.Greeting.Emote"] = "Emote"
@@ -994,10 +983,9 @@ english["BuffPanel.DriveBy.Emote.Custom"] = "Custom emote..."
 english["DriveBy.WhisperDefault"] = "Buffed you with {spell}, have fun!"
 english["DriveBy.EmoteDefault"] = "buffs {name} with {spell}. Have fun!"
 english["BuffPanel.WarlockDemon.Warn"] = "Warn when a different demon is out"
-english["BuffPanel.WarlockDemon.Warn.Desc"] = "Show a Wrong Demon reminder if the active demon is not one of the demons that you allow for this content."
-english["BuffPanel.WarlockDemon.Hint"] = "Select the demons to allow in each content. An empty row allows all demons."
+english["BuffPanel.WarlockDemon.Hint"] = "An empty row allows any demon."
 english["BuffPanel.SacrificeDemon.Hint"] =
-    "Select the demon to sacrifice in each talent group. If another demon is out, the click summons it first. An empty row uses your preferred demon."
+    "A click summons and sacrifices the selected demon. An empty row uses your preferred demon."
 english["BuffPanel.WarlockDemon.World"] = "World"
 english["BuffPanel.WarlockDemon.Dungeon"] = "Dungeon"
 english["BuffPanel.WarlockDemon.Dungeon.Desc"] = "Also covers scenarios and Delves."
@@ -1008,65 +996,54 @@ english["BuffPanel.WarriorStance.Hint"] =
     "Select the stances to allow in each talent group. An empty row shows no reminder."
 english["BuffPanel.DruidForm.Hint"] = "Select the forms to allow in each talent group. An empty row shows no reminder."
 english["BuffPanel.DruidForm.Caster"] = "Caster (no form)"
-english["BuffPanel.PaladinBlessing.Hint"] =
-    "Main blessing per class. If another paladin gives it, you give the backup."
 english["BuffPanel.Blessing.Give"] = "Give"
 english["BuffPanel.Blessing.IfTaken"] = "If taken"
 english["BuffPanel.Blessing.InGive"] = "in Give"
 english["BuffPanel.Blessing.InBackup"] = "in If taken"
 english["BuffPanel.Blessing.NotLearnedShort"] = "not learned"
 english["BuffPanel.Blessing.Clear"] = "Clear"
-english["BuffPanel.Blessing.MainTip"] = "You give this to each %s."
-english["BuffPanel.Blessing.BackupTip"] = "Used if another paladin gives %s."
 english["BuffPanel.Blessing.NotLearned"] = "Not learned. You give %s instead."
 english["BuffPanel.Blessing.NotLearnedNone"] = "Not learned. Skipped."
 english["BuffPanel.Blessing.None"] = "No blessing"
 english["BuffPanel.Blessing.None.Desc"] = "This class gets no reminder."
 english["BuffPanel.Blessing.AddBackup"] = "Add a backup"
-english["BuffPanel.Blessing.ClickToChange"] = "Click to change."
 english["BuffPanel.Blessing.ResetRow"] = "Reset to default"
-english["BuffPanel.Blessing.SelfOnlyNote"] = "Only the Paladin row applies."
 english["DisabledReason.BlessSelfOnly"] = 'Off while "Only bless myself" is on.'
 english["DisabledReason.BlessingDefaults"] = "All classes use their defaults."
 english["BuffPanel.BlessSelfOnly"] = "Only bless myself"
-english["BuffPanel.BlessSelfOnly.Desc"] =
-    "Check and bless only yourself."
 english["BuffPanel.Tracking.Hint"] =
-    "Select the tracking that the reminder can offer. It offers the last one you cast. Only one tracking can be active, and any active tracking hides the reminder."
+    "The reminder offers the last selected tracking you cast. Any active tracking hides it."
 english["BuffPanel.Tracking.Profession"] = "Profession"
 english["BuffPanel.Tracking.Racial"] = "Racial"
 english["BuffPanel.Tracking.Class"] = "Class"
 english["BuffPanel.GroupCast"] = "Auto group version (uses a reagent)"
 english["BuffPanel.GroupCast.Desc"] =
-    "If enough members in range lack the buff or need a renewal, and you have the reagent, a left click casts the group version. In a raid, it goes to the group with the most of these members. Otherwise it casts the single-target version. Hover the icon to pick the other version for one cast."
+    "A click casts the group version when enough members in range need the buff. Hover the icon to pick the other version for one cast."
 english["BuffPanel.GroupCast.Blessing.Desc"] =
     "If enough members of one class lack the same blessing, a click casts the Greater version (needs Symbol of Kings). Only when you give that blessing to the whole class."
 english["BuffPanel.GroupCastMin"] = "Group version at"
-english["BuffPanel.GroupCastMin.Suffix"] = " members"
-english["BuffPanel.GroupCastMin.Desc"] =
-    "How many members of one group must lack the buff or need a renewal before a click casts the group version. For a Greater Blessing, how many members of one class must lack it. One value for all buffs."
+english["BuffPanel.GroupCastMin.Unit"] = "members"
+english["BuffPanel.GroupCastMin.Desc"] = "One value for all buffs."
 english["DisabledReason.GroupCast"] = 'Turn on "Auto group version" first.'
-english["BuffPanel.PaladinAura.Hint"] =
-    "Main aura per content. If another paladin gives it, you run the backup. An empty row accepts any aura. A resistance aura always counts while it runs."
+english["BuffPanel.PaladinAura.Hint"] = "A resistance aura always counts."
 english["BuffPanel.PaladinAura.Run"] = "Run"
 english["BuffPanel.PaladinAura.InRun"] = "in Run"
-english["BuffPanel.PaladinAura.MainTip"] = "You run this aura in %s content."
 english["BuffPanel.PaladinAura.NotLearned"] = "Not learned. You run %s instead."
 english["BuffPanel.PaladinAura.None"] = "No aura"
 english["BuffPanel.PaladinAura.None.Desc"] = "Any aura counts."
 english["DisabledReason.AuraDefaults"] = "All content rows use their defaults."
 english["BuffPanel.ThornsRequest"] = "Tanks can ask for Thorns"
 english["BuffPanel.ThornsRequest.Desc"] =
-    "If you tank and a druid (level 6+) is in your group, shows when you lack Thorns. A click asks for it in chat. Needs \"Request missing buffs in chat\" on (Chat Requests page)."
+    "Shows when you tank and lack Thorns, if a druid is in your group. A click asks for it in chat."
 english["BuffPanel.BattleShoutWithoutRage"] = "Without rage"
 english["BuffPanel.BattleShoutWithoutRage.Hide"] = "Hide"
 english["BuffPanel.BattleShoutWithoutRage.Combat"] = "Show in combat"
 english["BuffPanel.BattleShoutWithoutRage.Show"] = "Show"
 english["BuffPanel.BattleShoutWithoutRage.Desc"] =
-    "What the reminder does while you lack the rage to cast Battle Shout. In combat, a missing shout is worth the warning, and the icon does not flash as your rage changes."
+    "What the reminder does while you lack the rage to cast Battle Shout."
 english["BuffPanel.BattleShoutSeconds"] = "Warn at seconds left"
 english["BuffPanel.BattleShoutSeconds.Desc"] =
-    "The reminder shows when your Battle Shout has this many seconds left. It also shows in combat, even with \"Hide expiring buffs in combat\" on."
+    'Also shows in combat, even with "Hide expiring buffs in combat" on.'
 english["BuffPanel.SleepingBagMinutes"] = "Warn at minutes left"
 english["BuffPanel.SleepingBagMinutes.Inherited"] = "Inherited"
 english["BuffPanel.SleepingBagMinutes.Desc"] =
@@ -1079,24 +1056,20 @@ english["BuffPanel.RighteousFuryShow.Desc"] =
 english["BuffPanel.MageArmor.Mage"] = "Mage Armor"
 english["BuffPanel.MageArmor.Ice"] = "Frost/Ice Armor"
 english["BuffPanel.MageArmor.Hint"] =
-    "Select the armor to cast in each content. Any armor satisfies the reminder."
+    "A click casts the selected armor. Any armor counts."
 english["BuffPanel.Sound"] = "Sound"
 english["BuffPanel.Sound.None"] = "None"
 english["BuffPanel.Detached"] = "Own frame (detached)"
 english["BuffPanel.Detached.Desc"] =
-    "Pull this buff out of its category into its own independently positioned frame.\nPosition it from the Layout page or by unlocking frames."
+    "Move it on the Frames page or with frames unlocked."
 english["BuffPanel.ShowSharedWithHealthstone"] = "Healthstones use this setting too."
 english["BuffPanel.Show.ReadyCheck"] = "Only at ready checks"
-english["BuffPanel.Show.ReadyCheck.Desc"] = "everyone sees it only during a ready check."
 english["BuffPanel.Show.ReadyCheckSolo"] = "Ready checks, and when solo"
-english["BuffPanel.Show.ReadyCheckSolo.Desc"] = "everyone sees it during a ready check, and a warlock also sees it while solo."
 english["BuffPanel.Show.Caster"] = "Always for warlocks"
-english["BuffPanel.Show.Caster.Desc"] = "warlocks see it everywhere, others during a ready check."
+english["BuffPanel.Show.Caster.Desc"] = "others see it only during a ready check."
 english["BuffPanel.Show.Always"] = "Always, for everyone"
-english["BuffPanel.Show.Always.Desc"] = "everyone sees it everywhere."
-english["DisabledReason.NotDetached"] = "This buff isn't detached - it sits inside its category frame."
-english["Options.DisplayOrder.Note"] =
-    "Order inside the combined frame, top to bottom. Split categories are not listed."
+english["DisabledReason.NotDetached"] = 'Turn on "Own frame" first.'
+english["Options.DisplayOrder.Note"] = "Categories in their own frame are not listed."
 
 -- Detached Icons
 english["DetachedIcons.Reattach"] = "Return to category"
@@ -1108,19 +1081,39 @@ english["DetachedIcons.ResetPos"] = "Reset position"
 english["Options.Appearance"] = "Appearance"
 english["Options.Override"] = "Override"
 english["Options.Override.Inherited"] = "Inherited from Defaults"
+english["Override.Mark"] = "Own value"
+-- The arguments are the scope that the click follows, then the value that it gives, as the control shows it.
+english["Override.Mark.Follow"] = "Click to follow %s (%s)."
+-- The arguments are the scope that the click follows, then a list with one value per line.
+english["Override.Mark.FollowList"] = "Click to follow %s:\n%s"
+-- The scope that the direction of a category frame follows.
+english["Override.Mark.MainFrame"] = "the main frame"
+-- The values that a reset removes, in the words of the control.
+english["Override.Mark.OwnValues"] = "Own values: %s"
+-- The section count on hover. The argument is the wider scope.
+english["Override.Section.Follow"] = "Follow %s"
+-- One own value in the tooltip of the section count: the name of the control, then its value.
+english["Override.Section.Value"] = "%s: %s"
+english["Keep.Message"] = "%s is now %s in %d categories."
+english["Keep.Message.Trackers"] = "%s is now %s in %d categories and trackers."
+english["Keep.Message.One"] = "%s is now %s in %s."
+english["Keep.Button"] = "Keep %s for:"
+-- The scopes that keep their own value of a setting.
+english["Keep.Own"] = "%s keep their own value."
+english["Keep.Own.One"] = "%s keeps its own value."
+-- The name of the edited setting, then Keep.Own.
+english["Keep.Own.Bar"] = "%s: %s"
+-- These join the scope names of the list in Keep.Own.
+english["Keep.Own.And"] = "%s and %s"
+english["Keep.Own.Separator"] = ", "
+english["Keep.Follow"] = "Make them follow"
+english["Keep.Follow.One"] = "Make it follow"
 english["Options.Override.Overriding"] = "Overriding defaults"
-english["Options.Override.Appearance.Desc"] =
-    "Override the global appearance defaults for this category.\nWhile off, the controls below show the inherited values from the Defaults page."
-english["Options.Override.Interaction.Desc"] =
-    "Override the global interaction settings for this category.\nWhile off, the controls below show the inherited values from the Defaults page."
-english["Options.Override.Glow.Desc"] =
-    "Override the global glow settings for this category.\nWhile off, the controls below show the inherited values from the Defaults page."
-english["Options.Override.Tracker.Desc"] =
-    "Override the global appearance defaults for these icons.\nWhile off, the icon controls below show the inherited values from the Defaults page. Direction, text and tooltips are always separate."
-english["Options.Override.OpenDefaults"] = "Open"
 english["Options.Customize"] = "Customize"
+-- A line of a "Customize" tooltip: a changed setting and its value, for example "Lines: 12".
+english["Options.TunedValue"] = "%s: %s"
 english["Options.ResetPosition"] = "Reset Position"
-english["Options.MasqueNote"] = "Zoom and Border settings are managed by Masque"
+english["Options.MasqueNote"] = "Masque styles the icons. Disable the BuffReminders group in Masque to change this."
 
 -- ============================================================================
 -- OPTIONS: SETTINGS TAB
@@ -1129,8 +1122,7 @@ english["Options.ShowLoginMessages"] = "Show login messages"
 english["Options.ShowMinimapButton"] = "Show minimap button"
 english["Options.Language"] = "Language"
 english["Options.Language.Auto"] = "Auto (game client)"
-english["Options.Language.Desc"] = "The language of the addon text. Auto uses the language of the game client. "
-    .. "Untranslated text shows in English."
+english["Options.Language.Desc"] = "Untranslated text shows in English."
 -- Each language names itself, so a reader finds their own language in any locale.
 -- Do not translate this.
 english["Language.enUS"] = "English"
@@ -1138,36 +1130,22 @@ english["Language.enUS"] = "English"
 -- Hide when section
 english["Options.HideWhen"] = "Hide when"
 english["Options.HideWhen.Alone"] = "Alone"
-english["Options.HideWhen.Alone.Title"] = "Hide while alone"
-english["Options.HideWhen.Alone.Desc"] = "Hide all buff reminders while not in a party or raid group"
 english["Options.HideWhen.Resting"] = "Resting"
-english["Options.HideWhen.Resting.Title"] = "Hide while resting"
 english["Options.HideWhen.Resting.Desc"] = "Hide buff reminders while in inns or capital cities"
 english["Options.HideWhen.Combat"] = "In combat"
 english["Options.HideWhen.Expiring"] = "Expiring in combat"
-english["Options.HideWhen.Expiring.Title"] = "Hide expiring buffs in combat"
-english["Options.HideWhen.Expiring.Desc"] =
-    "During combat, hide buffs that are expiring soon and only show completely missing ones"
+english["Options.HideWhen.Expiring.Desc"] = "Missing buffs still show."
 english["Options.HideWhen.Expiring.Desc.Forever"] =
-    "During combat, hide buffs that are expiring soon and only show completely missing ones.\n\nBattle Shout still warns before it ends, timed from your own cast."
+    "Missing buffs still show. Battle Shout still warns before it ends, timed from your own cast."
 english["Options.HideWhen.Vehicle"] = "In vehicle"
-english["Options.HideWhen.Vehicle.Title"] = "Hide in vehicle"
 english["Options.HideWhen.Vehicle.Desc"] =
-    "Hide all buff reminders while in a quest vehicle. When disabled, raid and presence buffs still show"
+    "Other categories always hide in a vehicle. This also hides raid and presence buffs."
 english["Options.HideWhen.Mounted"] = "Mounted"
-english["Options.HideWhen.Mounted.Title"] = "Hide while mounted"
-english["Options.HideWhen.Mounted.Desc"] =
-    "Hide all buff reminders while mounted. Overrides the per-category pet mount hiding setting"
 english["Options.HideWhen.Taxi"] = "On flight path"
-english["Options.HideWhen.Taxi.Title"] = "Hide on flight path"
-english["Options.HideWhen.Taxi.Desc"] = "Hide all buff reminders while flying on a flight path"
 english["Options.HideWhen.Legacy"] = "In legacy instances"
-english["Options.HideWhen.Legacy.Title"] = "Hide in legacy instances"
 english["Options.HideWhen.Legacy.Desc"] =
     "Hide all buff reminders in trivially old instances (where legacy loot is enabled)"
 english["Options.HideWhen.Leveling"] = "Leveling"
-english["Options.HideWhen.Leveling.Title"] = "Hide while leveling"
-english["Options.HideWhen.Leveling.Desc"] = "Hide all buff reminders when below max level"
 
 -- ============================================================================
 -- OPTIONS: BUFF TRACKING MODE
@@ -1190,41 +1168,34 @@ english["Options.BuffTracking.Smart.Desc"] =
     "Buffs your class provides track full group coverage. Other class buffs only check you personally."
 english["Options.BuffTracking.Smart.Desc.Forever"] =
     "Buffs your class provides track allies in range. Other class buffs only check you personally."
-english["Options.BuffTracking.Mode"] = "Buff tracking mode"
 english["Options.BuffTracking.Mode.Desc"] =
     "Controls which raid and presence buffs are shown, and whether they track the full group or only you."
 english["Options.BuffTracking.Override.Default"] = "Default (use mode above)"
 english["Options.BuffTracking.Override.OutsideInstances"] = "Outside dungeons & raids"
-english["Options.BuffTracking.Override.OutsideInstances.Desc"] =
-    "Tracking mode to use in the open world. The mode selected above is still used inside dungeons, raids, scenarios, and PvP."
+english["Options.BuffTracking.Override.OutsideInstances.Desc"] = "Scenarios and PvP also keep the mode above."
 english["Options.BuffTracking.Override.Combat"] = "In combat"
 english["Options.BuffTracking.Override.Combat.Desc"] =
-    "Tracking mode for combat. Default keeps the mode above.\n\nIn combat, the addon can only track buffs that the game does not hide from addons."
+    "In combat, the addon tracks only buffs that the game does not hide from addons."
 english["Options.BuffTracking.Override.Leveling"] = "While leveling"
-english["Options.BuffTracking.Override.Leveling.Desc"] =
-    "Tracking mode to use below max level. Once you reach max level, the mode selected above is used."
 
 -- ============================================================================
 -- OPTIONS: PROFILES TAB
 -- ============================================================================
 english["Options.ActiveProfile"] = "Active Profile"
-english["Options.ActiveProfile.Desc"] =
-    "Switch between saved configurations. Each character can use a different profile."
+english["Options.ActiveProfile.Desc"] = "Each character can use a different profile."
 english["Options.SelectProfile"] = "Select a profile"
 english["Options.Profile"] = "Profile"
 english["Options.CopyFrom"] = "Copy From"
 english["Options.Delete"] = "Delete"
 english["Options.PerSpecProfiles"] = "Per-Specialization Profiles"
-english["Options.PerSpecProfiles.Desc"] = "Automatically switch profiles when you change specialization."
 english["Options.PerSpecProfiles.Enable"] = "Enable per-specialization profiles"
 
 -- ============================================================================
 -- OPTIONS: IMPORT/EXPORT
 -- ============================================================================
 english["Options.ExportSettings"] = "Export Settings"
-english["Options.ExportSettings.Desc"] = "Copy the string below to share your settings with others."
+english["Options.ExportSettings.Desc"] = "Click Export, then copy the string to share it."
 english["Options.ImportSettings"] = "Import Settings"
-english["Options.ImportSettings.DescPlain"] = "Paste a settings string below."
 english["Options.ImportSettings.Overwrite"] = "This will overwrite the active profile."
 english["Options.Export"] = "Export"
 english["Options.Import"] = "Import"
@@ -1239,13 +1210,12 @@ english["Dialog.Cancel"] = "Cancel"
 english["Dialog.DeleteCustomBuff"] = 'Delete custom buff "%s"?'
 english["Dialog.DeleteProfile"] = 'Delete profile "%s"? You cannot undo this.'
 english["Dialog.DeleteLoadout"] = 'Delete loadout reminder "%s"?'
-english["Dialog.ResetProfile"] =
-    "Reset the active profile to defaults?\n\nThis will erase all customizations\nin the current profile and reload the UI."
+english["Dialog.ResetProfile"] = "Reset the active profile to defaults? This reloads the UI."
 english["Dialog.Reset"] = "Reset"
-english["Dialog.ReloadPrompt"] = "Settings imported successfully!\nReload UI to apply changes?"
+english["Dialog.ReloadPrompt"] = "Reload UI to apply the imported settings?"
 english["Dialog.Reload"] = "Reload"
 english["Dialog.ReloadLanguage"] = "The new language applies after a UI reload.\nReload now?"
-english["Dialog.NewProfilePrompt"] = "Enter a name for the new profile:"
+english["Dialog.NewProfilePrompt"] = "Name the new profile. It starts with the default settings."
 english["Dialog.Create"] = "Create"
 english["Dialog.DiscordPrompt"] = "Join the BuffReminders Discord!\nCopy the URL below (Ctrl+C):"
 english["Dialog.KofiPrompt"] = "Thank you for supporting BuffReminders!\nCopy the URL below (Ctrl+C):"
@@ -1256,7 +1226,6 @@ english["Dialog.Close"] = "Close"
 -- ============================================================================
 english["Options.LockUnlock"] = "Lock / Unlock"
 english["Options.LockUnlock.Desc"] = "Unlock to show anchor handles for repositioning buff frames."
-english["Options.TestAppearance"] = "Test icon's appearance"
 english["Options.TestAppearance.Desc"] =
     "Shows your selected buffs with fake values so you can preview their appearance."
 english["Options.Test"] = "Test"
@@ -1272,7 +1241,7 @@ english["CustomBuff.Edit"] = "Edit Custom Buff"
 english["CustomBuff.EditShort"] = "Edit"
 english["CustomBuff.Add"] = "Add Custom Buff"
 english["CustomBuff.AddButton"] = "+ Add Custom Buff"
-english["CustomBuff.Empty"] = "No custom buffs yet. Add one below."
+english["CustomBuff.Empty"] = "No custom buffs yet."
 english["CustomBuff.RestrictedNote"] =
     "WoW blocks aura reads in combat, boss fights and Mythic+. Glow tracking still works."
 english["CustomBuff.SpellIDs"] = "Spell IDs"
@@ -1296,7 +1265,7 @@ english["AuraPicker.CopyField"] = "Copy"
 english["AuraPicker.CopyAll"] = "Copy All"
 english["AuraPicker.ShowList"] = "Back to List"
 english["AuraPicker.CopyAllHint"] = "Press Ctrl+C, then Esc to go back."
-english["AuraPicker.SelectedHint"] = "Press Ctrl+C. Click the row again or press Esc to deselect."
+english["AuraPicker.SelectedHint"] = "Press Ctrl+C to copy."
 english["AuraPicker.Copied"] = "Copied."
 english["AuraPicker.PickHint"] = "Click a buff to add its spell ID."
 english["AuraPicker.Restricted"] =
@@ -1320,14 +1289,14 @@ english["CustomBuff.Section.OnClick"] = "Click action"
 
 -- Custom buff dialog header
 english["CustomBuff.NamePlaceholder"] = "Name this reminder"
-english["CustomBuff.NoSpellYet"] = "No spell yet - add an ID below"
+english["CustomBuff.NoSpellYet"] = "No spell yet"
 
 -- Custom buff mode toggles
 english["CustomBuff.WhenActive"] = "When active"
 english["CustomBuff.WhenMissing"] = "When missing"
 english["CustomBuff.OnlyIfSpellKnown"] = "Only if spell known"
 english["CustomBuff.ShowWhen"] = "Show"
-english["CustomBuff.Expiration.Disabled"] = "The expiration warning applies only to a buff you show when missing."
+english["CustomBuff.Expiration.Disabled"] = 'Set Show to "When missing" first.'
 
 -- Custom buff class dropdown
 english["Class.Any"] = "Any"
@@ -1357,7 +1326,6 @@ english["CustomBuff.ItemGate.Owned"] = "In bags or equipped"
 english["CustomBuff.ItemGate.Equipped"] = "Equipped"
 english["CustomBuff.ItemGate.Bags"] = "In bags"
 english["CustomBuff.ItemGate.Always"] = "Not needed"
-english["CustomBuff.ItemGate.Title"] = "Item check"
 english["CustomBuff.ItemGate.Desc"] =
     "The icon shows only if you have at least one item from the list in this place. A click on Item uses that item."
 english["CustomBuff.ItemGate.Disabled"] = "Add an item ID first."
@@ -1367,9 +1335,8 @@ english["CustomBuff.BarGlow.WhenGlowing"] = "Detect when glowing"
 english["CustomBuff.BarGlow.WhenNotGlowing"] = "Detect when not glowing"
 english["CustomBuff.BarGlow.Disabled"] = "Disabled"
 english["CustomBuff.BarGlow"] = "Bar glow"
-english["CustomBuff.BarGlow.Title"] = "Action bar glow fallback"
 english["CustomBuff.BarGlow.Desc"] =
-    "Fallback detection using action bar spell glows during M+/PvP/combat when buff API is restricted. Disable if you only want buff presence tracking."
+    "Where WoW hides buffs (combat, Mythic+, PvP), the addon reads the spell glow on your action bars instead."
 
 -- Ready check / level
 english["CustomBuff.ReadyCheckOnly"] = "Only on ready check"
@@ -1380,21 +1347,17 @@ english["CustomBuff.Level.BelowMax"] = "Below max level"
 english["CustomBuff.Content"] = "Content"
 
 -- Click action
-english["CustomBuff.Action.None"] = "None"
+english["CustomBuff.Action.TrackedSpell"] = "Tracked spell"
 english["CustomBuff.Action.Spell"] = "Spell"
 english["CustomBuff.Action.Item"] = "Item"
 english["CustomBuff.Action.Macro"] = "Macro"
 english["CustomBuff.Action.OnClick"] = "Runs"
-english["CustomBuff.Action.Title"] = "Click action"
-english["CustomBuff.Action.Desc"] =
-    "What happens when you click this buff icon. Spell casts a spell, Item uses an item, Macro runs a macro command."
 english["CustomBuff.Action.MacroHint"] = "e.g. /use item:12345\n/use 13"
 english["CustomBuff.Action.SpellID"] = "Spell ID"
 english["CustomBuff.ItemIDs"] = "Item IDs"
 english["CustomBuff.Action.MacroText"] = "Macro"
-english["CustomBuff.Action.SpellHint"] = "This can differ from the tracked spell. Track the buff, cast the ability."
+english["CustomBuff.Action.SpellHint"] = "This can differ from the tracked spell."
 english["CustomBuff.Action.ItemHint"] = "A click uses the first item from the Items list that you have."
-english["CustomBuff.Action.NoneHint"] = "A click casts the tracked spell if you know it and click-to-cast is on."
 
 -- Save/Cancel/Delete
 english["CustomBuff.Save"] = "Save"
@@ -1408,7 +1371,7 @@ english["CustomBuff.Share.Import"] = "Import"
 english["CustomBuff.Share.ImportTitle"] = "Import Custom Buff"
 english["CustomBuff.Share.ImportDesc"] = "Paste a custom buff string below. The import adds a new entry."
 english["CustomBuff.Share.Invalid"] = "This is not a custom buff string."
-english["CustomBuff.Share.ImportDisabled"] = "Paste a custom buff string first."
+english["CustomBuff.Share.ImportDisabled"] = "Paste a valid custom buff string."
 english["CustomBuff.Share.MacroWarning"] = "A click on this buff runs the macro above. Import it only from a source you trust."
 english["CustomBuff.Share.Spells"] = "Spells:"
 english["CustomBuff.Share.Runs"] = "Click runs:"
@@ -1423,23 +1386,19 @@ english["CustomBuff.Error"] = "Error:"
 -- OPTIONS: DISCORD
 -- ============================================================================
 english["Options.JoinDiscord"] = "Join Discord"
-english["Options.JoinDiscord.Title"] = "Click for invite link"
-english["Options.JoinDiscord.Desc"] = "Got feedback, feature requests, or bug reports?\nJoin the Discord!"
+english["Options.JoinDiscord.Desc"] = "Feedback, requests and bug reports."
 
 -- ============================================================================
 -- OPTIONS: KO-FI
 -- ============================================================================
 english["Options.SupportKofi"] = "Support on Ko-fi"
-english["Options.SupportKofi.Title"] = "Click for the link"
-english["Options.SupportKofi.Desc"] = "Enjoying BuffReminders?\nConsider supporting development on Ko-fi!"
 
 -- ============================================================================
 -- OPTIONS: CUSTOM ANCHOR FRAMES
 -- ============================================================================
 english["Options.CustomAnchorFrames.Desc"] =
-    "Add a global frame name (e.g. MyAddon_PlayerFrame) to the anchor dropdown. Missing frames are skipped."
-english["Options.CustomAnchorFrames.PickNote"] =
-    "The Pick button adds frames to this list."
+    "Frames named here show in the anchor menus. Type a global frame name, for example MyAddon_PlayerFrame."
+english["Options.CustomAnchorFrames.Empty"] = "No frames added."
 english["Options.Add"] = "Add"
 english["Options.New"] = "New"
 english["Options.ResetToDefaults"] = "Reset to Defaults"
@@ -1447,8 +1406,8 @@ english["Options.ResetToDefaults"] = "Reset to Defaults"
 -- ============================================================================
 -- OPTIONS: MISC
 -- ============================================================================
+english["Options.On"] = "On"
 english["Options.Off"] = "Off"
-english["Options.Auto"] = "Auto"
 english["Options.Min"] = "min"
 
 -- ============================================================================
@@ -1499,32 +1458,32 @@ english["Appearance.Zoom"] = "Zoom"
 english["Appearance.Border"] = "Border"
 english["Appearance.Spacing"] = "Spacing"
 english["Appearance.Alpha"] = "Alpha"
-english["Appearance.CountSize"] = "Count size"
-english["Appearance.MissingSize"] = "Missing label size"
-english["Appearance.CaptionSize"] = "Caption size"
-english["Appearance.CaptionSize.Desc"] = "Font size of the BUFF! text and the loadout names."
+english["Appearance.TextColor"] = "Text color"
+english["Appearance.TextOpacity"] = "Text opacity"
 
 -- Slider tooltip
 english["Component.AdjustValue"] = "Adjust value"
-english["Component.AdjustValue.Desc"] = "Click to type or use mouse wheel"
+english["Component.AdjustValue.Desc"] = "Click to type a value. Use the - and + buttons to step. Hold Shift for bigger steps."
 english["Component.AdjustValue.ClickHint"] = "Click the number to input a specific value"
 
+-- Dropdown menu search
+english["Component.Dropdown.Search"] = "Search"
+english["Component.Dropdown.NoMatch"] = "No option matches."
+
 -- Disabled-control explanations
-english["Component.DisabledReason.Title"] = "Why is this disabled?"
-english["DisabledReason.OverrideSection"] = 'Turn on "Override" at the top of this section first.'
+-- The title of the disabled reason of a control with no name.
+english["Component.DisabledReason.Title"] = "Disabled"
 english["DisabledReason.CombatOverride"] =
-    '"In combat" hiding is enabled above, so nothing shows in combat and this override would have no effect.\nUncheck it to use a combat tracking override.'
+    '"In combat" is checked under Hide when, so nothing shows in combat. Uncheck it to use this.'
+english["DisabledReason.PerSpecProfiles"] = 'Turn on "Enable per-specialization profiles" first.'
 english["DisabledReason.LevelingOverride"] =
     '"Leveling" is checked under Hide when above, so nothing shows while leveling. Uncheck it to use this.'
 english["DisabledReason.ExpiringInCombat"] =
     '"In combat" hiding is enabled, so everything is already hidden during combat.'
-english["DisabledReason.HealthstoneThreshold"] = 'Enable "Warn when low" first.'
+english["DisabledReason.HealthstoneThreshold"] = 'Turn on "Warn when low" first.'
 english["DisabledReason.ClickToCast"] = 'Turn on "Click to cast" first.'
-english["DisabledReason.ShowWithoutItems"] = 'Turn on "Show when not in bags" first.'
-english["DisabledReason.PetLabelsOff"] = 'Pick a position for "Pet labels" first.'
-english["DisabledReason.OverrideRow"] = 'Tick "Override" on this row first.'
 english["DisabledReason.RaidClickToCast"] =
-    'Needs "Click to cast" on for raid buffs (Defaults page, or the Interaction override of the Raid tab).'
+    'Needs "Click to cast" on for raid buffs (All categories or Raid, on the Categories page).'
 
 -- Direction labels
 english["Direction.Left"] = "Left"
@@ -1536,6 +1495,8 @@ english["Direction.Label"] = "Direction"
 
 -- Content visibility
 english["Content.ShowIn"] = "Show in:"
+-- A content type, then the difficulties that it shows in.
+english["Content.WithDifficulties"] = "%s: %s"
 
 -- Content toggle definitions
 english["Content.OpenWorld"] = "Open World"

@@ -85,16 +85,17 @@ local function Build(ctx, layout)
                 local vis = EnsureFreeVisibility()
                 vis[key] = not vis[key]
             end,
-            getDiffTable = function(dbKey)
+            getDifficulty = function(dbKey, key)
                 local vis = db.defaults and db.defaults.freeConsumableVisibility
-                return vis and vis[dbKey]
+                local difficulties = vis and vis[dbKey]
+                return not difficulties or difficulties[key] ~= false
             end,
-            ensureDiffTable = function(dbKey)
+            setDifficulty = function(dbKey, key, on)
                 local vis = EnsureFreeVisibility()
                 if not vis[dbKey] then
                     vis[dbKey] = {} ---@diagnostic disable-line: assign-type-mismatch
                 end
-                return vis[dbKey]
+                vis[dbKey][key] = on
             end,
         },
         noAutoRefresh = true,

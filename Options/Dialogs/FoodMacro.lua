@@ -10,7 +10,6 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 
-local NOTE_GAP = 8
 local LABEL_HEIGHT = 16
 local BOX_HEIGHT = 80
 local COLUMN_GAP = 16
@@ -41,13 +40,6 @@ local function BuildInline(parent, opts)
     local register = opts.registerHolder
     local colWidth = (width - COLUMN_GAP) / 2
 
-    local note = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    note:SetPoint("TOPLEFT", x, y)
-    note:SetWidth(width)
-    note:SetJustifyH("LEFT")
-    note:SetText(L["FoodMacro.Note"])
-    local noteH = math.max(math.ceil(note:GetStringHeight()), 12)
-
     local preview
     local boxes = {}
     local function RefreshPreview()
@@ -56,7 +48,7 @@ local function BuildInline(parent, opts)
         end
     end
 
-    local boxY = y - noteH - NOTE_GAP
+    local boxY = y
     ---@param side "before"|"after"
     ---@param label string
     ---@param boxX number

@@ -726,16 +726,10 @@ local GROUP_VARIANT_ROW = {
 ---@param def BuffDef?
 ---@return SubChoiceRow?
 function ClickActions.RowOf(def)
-    if not def then
+    if not def or not BR.HasChoiceRow(def) then
         return nil
     end
-    if def.subChoices then
-        return def.subChoices
-    end
-    if def.groupCast and def.castOnMissing then
-        return GROUP_VARIANT_ROW
-    end
-    return nil
+    return def.subChoices or GROUP_VARIANT_ROW
 end
 
 ---The last pick that a read made while the buff was held.

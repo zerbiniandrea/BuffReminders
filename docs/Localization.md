@@ -13,7 +13,7 @@ A locale has a real translation when its file registers its language name in
 BR.translatedLocales.zhCN = "简体中文"
 ```
 
-The Language setting on the General page lists only these locales. The other locale files
+The Language setting on the Addon page lists only these locales. The other locale files
 are empty stubs, and their registration line is a comment. If you translate a stub locale,
 remove the `--` from this line.
 
@@ -40,7 +40,7 @@ Rules:
 - If you want credit, add a comment at the top of the file.
 
 To see your translation in game, set the client to your locale. Then run `/reload`. If your
-locale is in the Language setting on the General page, you can select it there. The game client
+locale is in the Language setting on the Addon page, you can select it there. The game client
 does not have to change.
 
 ---

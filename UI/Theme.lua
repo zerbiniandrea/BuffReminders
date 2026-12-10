@@ -55,6 +55,13 @@ end
 ---@field defaultText RGBA Text of a field that shows the default value
 ---@field cursor? RGBA nil = the cursor keeps the client color
 
+---The - and + buttons beside a number field. Its well paints from EditBoxTokens. The text color paints the glyph.
+---@class NumberFieldTokens
+---@field normal ThemeStyle
+---@field hover ThemeStyle
+---@field pressed ThemeStyle
+---@field disabled ThemeStyle Also the button toward a limit that the value reached
+
 ---@class SwatchTokens
 ---@field normal RGBA
 ---@field hover RGBA
@@ -120,6 +127,7 @@ local function BuildRetail()
     local TEXT = WHITE
     local TEXT_DISABLED = Grey(0.5)
     local GOLD_TEXT = { 1, 0.8, 0, 1 }
+    local TITLE = { 1, 0.82, 0 }
     local DARK_GOLD = { 0.4, 0.32, 0.05, 0.6 }
     local ON_FILL = { 0.15, 0.13, 0.08, 1 }
     local ON_EDGE = { 0.6, 0.5, 0.2, 1 }
@@ -160,7 +168,7 @@ local function BuildRetail()
     local theme = {
         text = TEXT,
         textDisabled = TEXT_DISABLED,
-        title = { 1, 0.82, 0 },
+        title = TITLE,
         titleText = GOLD_TEXT,
         note = { 0.502, 0.502, 0.502 },
         ownTooltip = false,
@@ -194,6 +202,21 @@ local function BuildRetail()
             drawer = { color = { 0.4, 0.32, 0.05, 0.45 }, shade = CLEAR, fadeLeft = 0, fadeRight = 0 },
         },
         drawerStripe = { color = { 0.9, 0.72, 0.26, 1 }, width = 3 },
+        -- The dot after the name of a control whose value the scope stores itself, and the reset glyph
+        -- that replaces it on hover.
+        overrideMark = { dot = { 0.9, 0.72, 0.26, 1 }, dotSize = 8, glyph = ACCENT },
+        -- The bar under the Categories page that offers to keep a replaced value.
+        keepBar = { fill = { 0.12, 0.11, 0.09, 0.98 }, line = { 0.9, 0.72, 0.26, 0.6 } },
+        -- The rule under the pinned header of the Categories page.
+        categoriesHeader = { rule = { ends = BORDER, center = BORDER } },
+        -- The stage of sample icons in the header of the Categories page. Past maxHeight, the icons
+        -- scale down to fit.
+        previewStrip = { padding = 10, maxHeight = 200 },
+        -- The value and the chevron of a title dropdown, which paints no surface.
+        dropdownTitle = { text = TITLE, hover = ACCENT, arrow = Grey(0.7) },
+        -- The chevron and the label of a disclosure or a text link, which paint no surface. A link
+        -- shows set while the settings behind it hold a value.
+        disclosure = { idle = Grey(0.7), hover = ACCENT, set = MUTED },
         headerBrand = { TEXT, GOLD_TEXT },
         headerDot = Grey(1 / 3),
         version = { 0.502, 0.502, 0.502 },
@@ -226,12 +249,12 @@ local function BuildRetail()
             hover = Flat({ 0.2, 0.2, 0.2, 0.85 }, BORDER, ACCENT),
             disabled = Flat({ 0.05, 0.05, 0.05, 0.5 }, { 0.2, 0.2, 0.2, 0.6 }, Grey(0.4)),
         },
-        stepper = {
-            normal = Flat(Grey(0.2), BORDER, TEXT),
-            hover = Flat(Grey(0.25), Grey(0.5), TEXT),
-            pressed = Flat(Grey(0.25), Grey(0.5), TEXT),
-            limit = Flat(Grey(0.15), Grey(0.2), Grey(0.35)),
-            disabled = Flat(Grey(0.15), Grey(0.2), TEXT_DISABLED),
+        ---@type NumberFieldTokens
+        numberField = {
+            normal = Flat({ 0.1, 0.1, 0.1, 0.7 }, BORDER, Grey(0.7)),
+            hover = Flat({ 0.2, 0.2, 0.2, 0.85 }, BORDER, ACCENT),
+            pressed = Flat({ 0.05, 0.05, 0.05, 0.85 }, ACCENT, ACCENT),
+            disabled = Flat({ 0.05, 0.05, 0.05, 0.5 }, { 0.2, 0.2, 0.2, 0.6 }, Grey(0.35)),
         },
         checkbox = {
             normal = With(Flat(Grey(0.12), BORDER), { mark = MUTED }),
@@ -333,7 +356,7 @@ local function BuildRetail()
             normal = editNormal,
             hover = editNormal,
             focus = With(Flat({ 0.1, 0.1, 0.1, 0.95 }, ACCENT, TEXT), { ring = CLEAR }),
-            disabled = With(Flat({ 0.08, 0.08, 0.08, 0.9 }, Alpha(BORDER, 0.4), TEXT), { ring = CLEAR }),
+            disabled = With(Flat({ 0.08, 0.08, 0.08, 0.9 }, Alpha(BORDER, 0.4), TEXT_DISABLED), { ring = CLEAR }),
             readOnly = TEXT,
             defaultText = Grey(0.6),
         },
@@ -487,7 +510,6 @@ local function BuildForever()
     local lines = { P.frameOuter, { top = P.frameTop, bottom = P.frameBottom }, Alpha(P.fieldTop, 1) }
     local band = { top = P.headerTop, bottom = P.panelTop }
     local body = { top = P.panelTop, bottom = P.panelBottom }
-    local stepperLimit = Raised("disabled", P.textDisabled)
 
     ---@type BRTheme
     local theme = {
@@ -512,6 +534,12 @@ local function BuildForever()
             drawer = { color = P.frameTop, shade = P.fieldShade, fadeLeft = 0, fadeRight = 40 },
         },
         drawerStripe = { color = P.accent, width = 2 },
+        overrideMark = { dot = P.accent, dotSize = 8, glyph = TITLE },
+        keepBar = { fill = Alpha(P.panelTop, 1), line = P.edgeHover },
+        categoriesHeader = { rule = { ends = Alpha(P.edge, 0), center = P.edgeHover } },
+        previewStrip = { padding = 10, maxHeight = 200 },
+        dropdownTitle = { text = TITLE, hover = P.accent, arrow = P.textIdle },
+        disclosure = { idle = P.textIdle, hover = P.accent, set = P.edgeHover },
         headerBrand = { P.text, P.accent },
         headerDot = P.textDisabled,
         version = P.textDisabled,
@@ -554,12 +582,11 @@ local function BuildForever()
             hover = Raised("hover", P.accent),
             disabled = Raised("disabled", P.textDisabled),
         },
-        stepper = {
-            normal = Raised("normal", P.text),
-            hover = Raised("hover", TITLE),
-            pressed = Raised("pressed", P.text),
-            limit = stepperLimit,
-            disabled = stepperLimit,
+        numberField = {
+            normal = Raised("normal", P.textIdle),
+            hover = Raised("hover", P.accent),
+            pressed = Raised("pressed", P.accent),
+            disabled = Raised("disabled", P.textDisabled),
         },
         checkbox = {
             normal = With(Well(P.edge), { mark = P.accent }),

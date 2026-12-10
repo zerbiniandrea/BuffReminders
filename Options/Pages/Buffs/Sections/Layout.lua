@@ -5,11 +5,9 @@ local BR = ns
 -- ============================================================================
 -- BUFF PAGE SECTION: Layout
 -- ============================================================================
--- One row: the split-frame toggle, then the growth direction and the reset-position
--- button. Both apply to a split frame only, so they hide, not dim, while the category
--- is not split. The stacking order of the categories is on the Layout page.
--- The direction inherits on its own: nil follows the Defaults page, independent of the
--- Appearance override.
+-- One row: where the category shows, then the direction and the reset-position button of
+-- its own frame. Both apply to its own frame only, so they hide, not dim, while the
+-- category shows in the main frame. The stacking order is on the Frames page.
 
 local L = BR.L
 local Components = BR.Components
@@ -24,8 +22,9 @@ local LayoutSectionHeader = Helpers.LayoutSectionHeader
 local SetCategorySetting = Helpers.SetCategorySetting
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
+local SHOWS_IN_FIELD_W = 130
 
-local DIRECTION_DEFAULT = "DEFAULT"
+---@alias CategoryFrameChoice "main"|"own"
 
 local function Build(ctx, layout)
     local category = ctx.category
@@ -34,44 +33,47 @@ local function Build(ctx, layout)
 
     LayoutSectionHeader(layout, parent, L["Options.Layout"])
 
-    local splitHolder = Components.Checkbox(parent, {
-        label = L["Options.SplitFrame"],
-        get = function()
-            return IsCategorySplit(category)
-        end,
-        tooltip = {
-            title = L["Options.SplitFrame"],
-            desc = L["Options.SplitFrame.Desc"],
+    local showsInHolder = Components.Dropdown(parent, {
+        label = L["Options.ShowsIn"],
+        labelWidth = ctx.columns:LabelWidth(),
+        width = SHOWS_IN_FIELD_W,
+        options = {
+            { label = L["Options.ShowsIn.Main"], value = "main" },
+            { label = L["Options.ShowsIn.Own"], value = "own" },
         },
-        onChange = function(checked)
-            SetCategorySetting(category, "split", checked)
-            -- Controls on this tab and on the Layout page read the split state.
+        get = function()
+            return IsCategorySplit(category) and "own" or "main"
+        end,
+        ---@param choice CategoryFrameChoice
+        onChange = function(choice)
+            SetCategorySetting(category, "split", choice == "own")
+            -- Controls on this tab and on the Frames page read the split state.
             Components.RefreshAll()
         end,
     })
-    layout:Add(splitHolder, nil, COMPONENT_GAP)
-
+    local directionOptions = Helpers.DirectionOptions()
     local directionHolder = Components.Dropdown(parent, {
         label = L["Direction.Label"],
         width = 110,
-        options = {
-            { label = L["Options.Direction.Default"], value = DIRECTION_DEFAULT },
-            { label = L["Direction.Left"], value = "LEFT" },
-            { label = L["Direction.Center"], value = "CENTER" },
-            { label = L["Direction.Right"], value = "RIGHT" },
-            { label = L["Direction.Up"], value = "UP" },
-            { label = L["Direction.Down"], value = "DOWN" },
-        },
-        tooltip = { title = L["Direction.Label"], desc = L["Options.Direction.Desc"] },
+        options = directionOptions,
         get = function()
-            local catSettings = BR.profile.categorySettings and BR.profile.categorySettings[category]
-            return catSettings and catSettings.layoutDirection or DIRECTION_DEFAULT
+            return BR.Config.GetCategoryDirection(category)
         end,
         onChange = function(dir)
-            SetCategorySetting(category, "layoutDirection", dir ~= DIRECTION_DEFAULT and dir or nil)
+            SetCategorySetting(category, "layoutDirection", dir)
         end,
+        override = Helpers.MarkOverride(category, { "layoutDirection" }, {
+            format = function(read)
+                return Components.OptionLabel(directionOptions, read("layoutDirection")) or ""
+            end,
+            wider = function()
+                return BR.Config.GetCategoryDirection("main")
+            end,
+            widerName = L["Override.Mark.MainFrame"],
+        }),
     })
-    directionHolder:SetPoint("LEFT", splitHolder.infoIcon or splitHolder.label, "RIGHT", 20, 0)
+    local x = layout:GetX()
+    layout:AddRow({ { showsInHolder, x }, { directionHolder, x + ctx.columns:X(2) } }, COMPONENT_GAP)
 
     local resetBtn = CreateButton(parent, L["Options.ResetPosition"], function()
         local catDefaults = defaults.categorySettings[category]
@@ -91,4 +93,13 @@ local function Build(ctx, layout)
     table.insert(BR.RefreshableComponents, splitDependents)
 end
 
+---@return ColumnTracks
+local function Columns()
+    return {
+        name = Components.DropdownLabelWidth(L["Options.ShowsIn"]),
+        mid1 = Components.DropdownHolderWidth(0, SHOWS_IN_FIELD_W),
+    }
+end
+
 BR.Options.BuffSections.Layout = Build
+BR.Options.BuffSections.LayoutColumns = Columns

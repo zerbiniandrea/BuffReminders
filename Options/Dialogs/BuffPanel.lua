@@ -8,14 +8,15 @@ local BR = ns
 -- An All Buffs row link opens one of two surfaces. The drawer is a popover beside
 -- the row with the small settings of the buff. The editor is a focused panel for a
 -- special section that is a full editor. Neither surface holds Enable, because the
--- row checkbox owns it. The module builds the chrome one time and the body per open.
--- Teardown must unregister every holder that the body created.
+-- row checkbox owns it. The module builds the body on each open of the shared drawer or
+-- of the editor. Teardown must unregister every holder that the body created.
 
 local L = BR.L
 local Components = BR.Components
 local CreateButton = BR.CreateButton
 local Classes = BR.Classes
 local Sounds = BR.Sounds
+local Drawer = BR.Options.Dialogs.Drawer
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
@@ -28,15 +29,18 @@ local CELL_CHECK = Theme.cell.check
 -- width that module declares instead.
 local PANEL_W = 378
 
-local drawer, drawerBody, drawerIcon, drawerTitle, catcher
 local editor, editorBody
--- Active build surface. A build must first point body, bodyW and bodyHolders at
+local editorHolders = {}
+
+local function TrackEditorHolder(holder)
+    tinsert(editorHolders, holder)
+end
+
+-- Active build surface. A build must first point body, bodyW and trackHolder at
 -- the drawer body or at the editor body. The shared row helpers write to these.
 local body
 local bodyW = 0
-local bodyHolders = {}
-local drawerHolders = {}
-local editorHolders = {}
+local trackHolder = TrackEditorHolder
 
 -- ============================================================================
 -- SHOW (ready check) MODELS
@@ -46,7 +50,7 @@ local editorHolders = {}
 ---@class ShowOption
 ---@field value string
 ---@field label string
----@field desc string
+---@field desc? string Shown only where the label leaves out who sees the reminder
 
 ---@class ShowModel
 ---@field options ShowOption[]
@@ -54,15 +58,10 @@ local editorHolders = {}
 ---@field set fun(value: string)
 ---@field note? string
 
-local SHOW_READY_CHECK =
-    { value = "readyCheck", label = L["BuffPanel.Show.ReadyCheck"], desc = L["BuffPanel.Show.ReadyCheck.Desc"] }
-local SHOW_READY_CHECK_SOLO = {
-    value = "readyCheckSolo",
-    label = L["BuffPanel.Show.ReadyCheckSolo"],
-    desc = L["BuffPanel.Show.ReadyCheckSolo.Desc"],
-}
+local SHOW_READY_CHECK = { value = "readyCheck", label = L["BuffPanel.Show.ReadyCheck"] }
+local SHOW_READY_CHECK_SOLO = { value = "readyCheckSolo", label = L["BuffPanel.Show.ReadyCheckSolo"] }
 local SHOW_CASTER = { value = "casterOnly", label = L["BuffPanel.Show.Caster"], desc = L["BuffPanel.Show.Caster.Desc"] }
-local SHOW_ALWAYS = { value = "always", label = L["BuffPanel.Show.Always"], desc = L["BuffPanel.Show.Always.Desc"] }
+local SHOW_ALWAYS = { value = "always", label = L["BuffPanel.Show.Always"] }
 
 -- A buff with no mode setting of its own. readyCheckOnlyOverrides[key]: nil = ready check only, false = always.
 ---@return ShowModel
@@ -128,11 +127,8 @@ local SHOW_MODELS = {
     end,
 }
 
-local DRAWER_W = 300
-local DRAWER_BODY_X = 14
-local DRAWER_BODY_TOP = 40
-local DRAWER_LABEL_W = 52
-local DRAWER_FIELD_W = 178
+local DRAWER_LABEL_W = Drawer.LABEL_WIDTH
+local DRAWER_FIELD_W = Drawer.FIELD_WIDTH
 local EDITOR_BODY_X = 16
 local EDITOR_BODY_TOP = 44
 
@@ -150,7 +146,7 @@ local function AddSpecialCheckbox(layout, opts)
         disabledReason = opts.disabledReason,
         onChange = opts.onChange,
     })
-    tinsert(bodyHolders, holder)
+    trackHolder(holder)
     layout:Add(holder, nil, COMPONENT_GAP)
     return holder
 end
@@ -211,7 +207,7 @@ end
 -- One row of choice toggles per row of the grid in profile.defaults[setting].
 ---@param layout table
 ---@param setting string
----@param hintText string
+---@param hintText? string
 ---@param choices ContentGridChoice[]
 ---@param pick? "atMostOne"|"exactlyOne" Choices per row. Default any number. "atMostOne": a click on the
 ---selected choice clears the row. "exactlyOne": a click on the selected choice does nothing.
@@ -220,7 +216,9 @@ end
 local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
     rows = rows or GRID_ROWS
     local IsContentChoiceAllowed = BR.Visibility.IsContentChoiceAllowed
-    AddDrawerHint(layout, hintText)
+    if hintText then
+        AddDrawerHint(layout, hintText)
+    end
 
     local rowLabels = {}
     for i, row in ipairs(rows) do
@@ -325,14 +323,14 @@ local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
 
     holder:Refresh()
     tinsert(BR.RefreshableComponents, holder)
-    tinsert(bodyHolders, holder)
+    trackHolder(holder)
     layout:Add(holder, holder:GetHeight(), GRID_GAP + 2)
 end
 
 ---@return ContentGridChoice[]
 local function WarlockDemonGridChoices()
     local choices = {}
-    for i, demon in ipairs(BR.PetHelpers.WARLOCK_DEMON_CHOICES) do
+    for i, demon in ipairs(BR.BuffData.petSpells.demonChoices) do
         choices[i] = { key = demon.key, label = demon.label, icon = C_Spell.GetSpellTexture(demon.spellID) }
     end
     return choices
@@ -372,7 +370,7 @@ local function AddInlineEditor(layout, builder)
         y = layout:GetY(),
         width = bodyW,
         registerHolder = function(holder)
-            tinsert(bodyHolders, holder)
+            trackHolder(holder)
         end,
     })
     layout:Space(height)
@@ -570,7 +568,6 @@ local CHOICE_DIM_ALPHA = 0.35
 local FLYOUT_ITEM_H = 20
 local FLYOUT_PAD = 4
 local WHITE8 = "Interface\\Buttons\\WHITE8x8"
-local DOT_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\dot.tga"
 
 ---A thin diagonal slash over an icon: the choice is not learned.
 ---@param frame table
@@ -583,8 +580,6 @@ local function AddNotLearnedSlash(frame)
     BR.SetThemeColorTexture(slash, Theme.cell.unlearned)
     return slash
 end
-
-local AddResetGlyph = BR.Options.Helpers.AddResetGlyph
 
 ---A dashed 1 px edge of short textures around the frame.
 ---@param frame table
@@ -764,10 +759,9 @@ end
 ---@field rowLabel fun(rowKey: string): string
 ---@field rowColor? fun(rowKey: string): table? A color with GetRGB
 ---@field selfOnly? fun(): boolean Only the row of ownerClass applies
----@field hint string
+---@field hint? string
 ---@field mainHeader string
 ---@field inMainNote string Flyout note of a choice that the main slot holds
----@field mainTip string Format with the row label
 ---@field notLearned string Format with the name of the next learned choice
 ---@field none string
 ---@field noneDesc string
@@ -780,7 +774,9 @@ end
 ---@param spec ChoiceOrderSpec
 local function AddChoiceOrderGrid(layout, grid, spec)
     local ownerClass = spec.ownerClass
-    AddDrawerHint(layout, spec.hint)
+    if spec.hint then
+        AddDrawerHint(layout, spec.hint)
+    end
 
     -- The spellbook of another class tells nothing, so there every choice reads as learned.
     local _, playerClass = UnitClass("player")
@@ -852,7 +848,7 @@ local function AddChoiceOrderGrid(layout, grid, spec)
         local over = row:IsMouseOver()
         row.reset:SetShown(row.changed and not row.dimmed and over)
         if row.dimmed and over then
-            BR.ShowTooltip(row, L["Component.DisabledReason.Title"], L["DisabledReason.BlessSelfOnly"], "ANCHOR_TOP")
+            BR.ShowTooltip(row, row.labelText, L["DisabledReason.BlessSelfOnly"], "ANCHOR_TOP")
         elseif row.dimmed then
             BR.HideTooltip()
         end
@@ -881,12 +877,8 @@ local function AddChoiceOrderGrid(layout, grid, spec)
                 end
             end
             desc = nextName and string.format(spec.notLearned, nextName) or L["BuffPanel.Blessing.NotLearnedNone"]
-        elseif slot.index == 1 then
-            desc = string.format(spec.mainTip, row.labelText)
-        else
-            desc = string.format(L["BuffPanel.Blessing.BackupTip"], (ChoiceName(order[slot.index - 1])))
         end
-        BR.ShowTooltip(slot, title, desc .. "\n" .. L["BuffPanel.Blessing.ClickToChange"], "ANCHOR_TOP")
+        BR.ShowTooltip(slot, title, desc, "ANCHOR_TOP")
     end
 
     local y = -CHOICE_HEADER_H
@@ -900,12 +892,8 @@ local function AddChoiceOrderGrid(layout, grid, spec)
         row:SetScript("OnEnter", UpdateRowHover)
         row:SetScript("OnLeave", UpdateRowHover)
 
-        row.dot = row:CreateTexture(nil, "ARTWORK")
-        row.dot:SetSize(5, 5)
+        row.dot = Components.Dot(row, 5, Theme.cell.changed)
         row.dot:SetPoint("CENTER", row, "LEFT", CHOICE_DOT_W / 2, 0)
-        row.dot:SetTexture(DOT_TEXTURE)
-        local dotColor = Theme.cell.changed
-        row.dot:SetVertexColor(dotColor[1], dotColor[2], dotColor[3], dotColor[4] or 1)
 
         row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.label:SetPoint("LEFT", CHOICE_DOT_W, 0)
@@ -968,25 +956,13 @@ local function AddChoiceOrderGrid(layout, grid, spec)
             row.slots[s] = slot
         end
 
-        row.reset = CreateFrame("Button", nil, row)
-        row.reset:SetSize(CHOICE_RESET_W, CHOICE_RESET_W)
-        row.reset:SetPoint("LEFT", resetX, 0)
-        row.reset.glyph = AddResetGlyph(row.reset)
-        PaintParts(row.reset.glyph, Theme.cell.reset)
-        row.reset:Hide()
-        row.reset:SetScript("OnClick", function()
-            BR.HideTooltip()
+        row.reset = Components.ResetButton(row, CHOICE_RESET_W, L["BuffPanel.Blessing.ResetRow"], nil, function()
             WriteRowOrder(grid, rowKey, DefaultChoiceOrder(grid, rowKey))
-        end)
-        row.reset:SetScript("OnEnter", function(self)
-            PaintParts(self.glyph, Theme.cell.resetHover)
-            BR.ShowTooltip(self, L["BuffPanel.Blessing.ResetRow"], nil, "ANCHOR_TOP")
-        end)
-        row.reset:SetScript("OnLeave", function(self)
-            PaintParts(self.glyph, Theme.cell.reset)
-            BR.HideTooltip()
+        end, function()
             UpdateRowHover(row)
         end)
+        row.reset:SetPoint("LEFT", resetX, 0)
+        row.reset:Hide()
 
         rows[r] = row
         y = y - CHOICE_ROW_H
@@ -1016,16 +992,10 @@ local function AddChoiceOrderGrid(layout, grid, spec)
     resetAll:SetPoint("LEFT")
     resetAll:SetDisabledReason(spec.defaultsReason)
     resetAll:BindEnabled(AnyRowChanged)
-    tinsert(bodyHolders, resetAll)
-    local selfNote = resetRow:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    selfNote:SetPoint("LEFT", resetAll, "RIGHT", 8, 0)
-    selfNote:SetPoint("RIGHT", resetRow, "RIGHT")
-    selfNote:SetJustifyH("LEFT")
-    selfNote:SetText(L["BuffPanel.Blessing.SelfOnlyNote"])
+    trackHolder(resetAll)
 
     function holder:Refresh()
         local dimOthers = spec.selfOnly ~= nil and spec.selfOnly()
-        selfNote:SetShown(dimOthers)
         for _, row in ipairs(rows) do
             local order = RowChoiceOrder(grid, row.key)
             row.order = order
@@ -1063,7 +1033,7 @@ local function AddChoiceOrderGrid(layout, grid, spec)
 
     holder:Refresh()
     tinsert(BR.RefreshableComponents, holder)
-    tinsert(bodyHolders, holder)
+    trackHolder(holder)
     layout:Add(holder, height, GRID_GAP + 2)
     layout:Add(resetRow, 22, COMPONENT_GAP)
 end
@@ -1117,7 +1087,7 @@ local SPECIAL_SECTIONS = {
                     BR.Config.Set("defaults.healthstoneThreshold", val)
                 end,
             })
-            tinsert(bodyHolders, thresholdHolder)
+            trackHolder(thresholdHolder)
             layout:Add(thresholdHolder, nil, COMPONENT_GAP)
         end,
     },
@@ -1129,10 +1099,7 @@ local SPECIAL_SECTIONS = {
                 get = function()
                     return BR.Config.Get("defaults.preferReusableRunes") == true
                 end,
-                tooltip = {
-                    title = L["Options.PreferReusableRunes.Title"],
-                    desc = L["Options.PreferReusableRunes.Desc"],
-                },
+                tooltip = { title = L["Options.PreferReusableRunes"], desc = L["Options.PreferReusableRunes.Desc"] },
                 onChange = function(checked)
                     BR.Config.Set("defaults.preferReusableRunes", checked)
                 end,
@@ -1148,23 +1115,21 @@ local SPECIAL_SECTIONS = {
                 min = 5,
                 max = 95,
                 step = 5,
-                suffix = "%",
+                unit = "%",
                 get = function()
-                    return BR.Config.Get("defaults.repairThreshold") or 20
+                    return BR.Config.Get("defaults.repairThreshold")
                 end,
-                tooltip = { title = L["Options.Repair.Threshold"], desc = L["Options.Repair.Threshold.Desc"] },
                 onChange = function(val)
                     BR.Config.Set("defaults.repairThreshold", val)
                 end,
             })
-            tinsert(bodyHolders, thresholdHolder)
+            trackHolder(thresholdHolder)
             layout:Add(thresholdHolder, nil, COMPONENT_GAP)
             AddSpecialCheckbox(layout, {
                 label = L["Options.RepairHideInCombat"],
                 get = function()
-                    return BR.Config.Get("defaults.repairHideInCombat") ~= false
+                    return BR.Config.Get("defaults.repairHideInCombat")
                 end,
-                tooltip = { title = L["Options.RepairHideInCombat"], desc = L["Options.RepairHideInCombat.Desc"] },
                 onChange = function(checked)
                     BR.Config.Set("defaults.repairHideInCombat", checked)
                 end,
@@ -1212,7 +1177,7 @@ local SPECIAL_SECTIONS = {
                     BR.Config.Set("defaults.sleepingBagSeconds", val > 0 and val * 60 or nil)
                 end,
             })
-            tinsert(bodyHolders, minutesHolder)
+            trackHolder(minutesHolder)
             layout:Add(minutesHolder, nil, COMPONENT_GAP)
         end,
     },
@@ -1233,7 +1198,7 @@ local SPECIAL_SECTIONS = {
                     BR.Config.Set("defaults.ammoThresholdStacks", val)
                 end,
             })
-            tinsert(bodyHolders, thresholdHolder)
+            trackHolder(thresholdHolder)
             layout:Add(thresholdHolder, nil, COMPONENT_GAP)
             local shotsHolder = Components.Slider(body, {
                 label = L["Options.Ammo.Shots"],
@@ -1249,7 +1214,7 @@ local SPECIAL_SECTIONS = {
                     BR.Config.Set("defaults.ammoThresholdShots", val)
                 end,
             })
-            tinsert(bodyHolders, shotsHolder)
+            trackHolder(shotsHolder)
             layout:Add(shotsHolder, nil, COMPONENT_GAP)
         end,
     },
@@ -1261,10 +1226,6 @@ local SPECIAL_SECTIONS = {
                 get = function()
                     return BR.Config.Get("defaults.soulstoneHideCooldown")
                 end,
-                tooltip = {
-                    title = L["Options.Soulstone.HideCooldown"],
-                    desc = L["Options.Soulstone.HideCooldown.Desc"],
-                },
                 onChange = function(checked)
                     BR.Config.Set("defaults.soulstoneHideCooldown", checked)
                 end,
@@ -1282,7 +1243,7 @@ local SPECIAL_SECTIONS = {
                 end,
             })
             pinHolder.editBox:SetMaxLetters(48)
-            tinsert(bodyHolders, pinHolder)
+            trackHolder(pinHolder)
             layout:Add(pinHolder, nil, COMPONENT_GAP)
         end,
     },
@@ -1294,7 +1255,6 @@ local SPECIAL_SECTIONS = {
                 get = function()
                     return BR.profile.bronzeHideInCombat == true
                 end,
-                tooltip = { title = L["Options.BronzeHideInCombat"], desc = L["Options.BronzeHideInCombat.Desc"] },
                 onChange = function(checked)
                     BR.Config.Set("bronzeHideInCombat", checked)
                 end,
@@ -1350,7 +1310,7 @@ local SPECIAL_SECTIONS = {
                         BR.Config.Set("defaults.battleShoutWithoutRage", val)
                     end,
                 })
-                tinsert(bodyHolders, drop)
+                trackHolder(drop)
                 layout:Add(drop, 26, COMPONENT_GAP)
                 local secondsHolder = Components.Slider(body, {
                     label = L["BuffPanel.BattleShoutSeconds"],
@@ -1369,7 +1329,7 @@ local SPECIAL_SECTIONS = {
                         BR.Config.Set("defaults.battleShoutSeconds", val)
                     end,
                 })
-                tinsert(bodyHolders, secondsHolder)
+                trackHolder(secondsHolder)
                 layout:Add(secondsHolder, nil, COMPONENT_GAP)
             end,
         },
@@ -1393,7 +1353,7 @@ local SPECIAL_SECTIONS = {
                     BR.Config.Set("defaults.righteousFuryShow", val)
                 end,
             })
-            tinsert(bodyHolders, drop)
+            trackHolder(drop)
             layout:Add(drop, 26, COMPONENT_GAP)
         end,
     },
@@ -1423,6 +1383,10 @@ local SPECIAL_SECTIONS = {
                     return BR.Config.Get("defaults.thornsRequest") == true
                 end,
                 tooltip = { title = L["BuffPanel.ThornsRequest"], desc = L["BuffPanel.ThornsRequest.Desc"] },
+                enabled = function()
+                    return BR.profile.requestBuffInChat
+                end,
+                disabledReason = L["DisabledReason.ChatRequestsOff"],
                 onChange = function(checked)
                     BR.Config.Set("defaults.thornsRequest", checked)
                 end,
@@ -1446,7 +1410,6 @@ local SPECIAL_SECTIONS = {
                 get = function()
                     return BR.profile.petPassiveOnlyInCombat == true
                 end,
-                tooltip = { title = L["Options.PetPassiveCombat"], desc = L["Options.PetPassiveCombat.Desc"] },
                 onChange = function(checked)
                     BR.Config.Set("petPassiveOnlyInCombat", checked)
                 end,
@@ -1462,7 +1425,7 @@ local SPECIAL_SECTIONS = {
                 get = function()
                     return BR.Config.Get("defaults.useFelDomination")
                 end,
-                tooltip = { title = L["Options.FelDomination.Title"], desc = L["Options.FelDomination.Desc"] },
+                tooltip = { title = L["Options.FelDomination"], desc = L["Options.FelDomination.Desc"] },
                 onChange = function(checked)
                     BR.Config.Set("defaults.useFelDomination", checked)
                 end,
@@ -1473,7 +1436,6 @@ local SPECIAL_SECTIONS = {
                 get = function()
                     return BR.Config.Get("defaults.warlockWrongDemon") ~= false
                 end,
-                tooltip = { title = L["BuffPanel.WarlockDemon.Warn"], desc = L["BuffPanel.WarlockDemon.Warn.Desc"] },
                 onChange = function(checked)
                     BR.Config.Set("defaults.warlockWrongDemon", checked)
                 end,
@@ -1524,7 +1486,7 @@ local SPECIAL_SECTIONS = {
                     Components.RefreshAll()
                 end,
             })
-            tinsert(bodyHolders, drop)
+            trackHolder(drop)
             layout:Add(drop, 26, COMPONENT_GAP)
         end,
     },
@@ -1593,6 +1555,7 @@ local SPECIAL_SECTIONS = {
                 end
                 return text
             end
+            local tokenLegend = { title = L["BuffPanel.DriveBy.Whisper"], desc = L["BuffPanel.DriveBy.Tokens"] }
             AddSpecialCheckbox(layout, {
                 label = L["BuffPanel.DriveBy.AllowPvP"],
                 get = function()
@@ -1619,7 +1582,7 @@ local SPECIAL_SECTIONS = {
                     Components.RefreshAll()
                 end,
             })
-            tinsert(bodyHolders, greeting)
+            trackHolder(greeting)
             layout:Add(greeting, 26, COMPONENT_GAP)
 
             -- One slot holds the detail control of the selected mode.
@@ -1629,6 +1592,7 @@ local SPECIAL_SECTIONS = {
                 label = L["BuffPanel.DriveBy.Whisper"],
                 labelWidth = DRAWER_LABEL_W,
                 width = DRAWER_FIELD_W,
+                tooltip = tokenLegend,
                 get = function()
                     return BR.Config.Get("defaults.driveByWhisper") or L["DriveBy.WhisperDefault"]
                 end,
@@ -1638,7 +1602,7 @@ local SPECIAL_SECTIONS = {
             })
             whisper.editBox:SetMaxLetters(200)
             whisper:SetPoint("TOPLEFT")
-            tinsert(bodyHolders, whisper)
+            trackHolder(whisper)
             local emote = Components.Dropdown(slot, {
                 label = L["BuffPanel.DriveBy.Emote"],
                 labelWidth = DRAWER_LABEL_W,
@@ -1659,11 +1623,12 @@ local SPECIAL_SECTIONS = {
                 end,
             })
             emote:SetPoint("TOPLEFT")
-            tinsert(bodyHolders, emote)
+            trackHolder(emote)
             local emoteText = Components.TextInput(slot, {
                 label = L["BuffPanel.DriveBy.Whisper"],
                 labelWidth = DRAWER_LABEL_W,
                 width = DRAWER_FIELD_W,
+                tooltip = tokenLegend,
                 get = function()
                     return BR.Config.Get("defaults.driveByEmoteText") or L["DriveBy.EmoteDefault"]
                 end,
@@ -1673,7 +1638,7 @@ local SPECIAL_SECTIONS = {
             })
             emoteText.editBox:SetMaxLetters(200)
             emoteText:SetPoint("TOPLEFT", 0, -(26 + COMPONENT_GAP))
-            tinsert(bodyHolders, emoteText)
+            trackHolder(emoteText)
 
             local function CustomEmote()
                 return GreetingMode() == "emote" and EmoteChoice() == "CUSTOM"
@@ -1700,7 +1665,7 @@ local SPECIAL_SECTIONS = {
             end
             slot:Refresh()
             tinsert(BR.RefreshableComponents, slot)
-            tinsert(bodyHolders, slot)
+            trackHolder(slot)
             layout:AddDynamic(slot, SlotHeight)
         end,
     },
@@ -1782,7 +1747,7 @@ local function MakeGroupCastSection(buff, desc)
                 min = 2,
                 max = 5,
                 step = 1,
-                suffix = L["BuffPanel.GroupCastMin.Suffix"],
+                unit = L["BuffPanel.GroupCastMin.Unit"],
                 get = function()
                     return BR.Config.Get("defaults.groupCastMin") or 2
                 end,
@@ -1800,7 +1765,7 @@ local function MakeGroupCastSection(buff, desc)
                     BR.Config.Set("defaults.groupCastMin", val)
                 end,
             })
-            tinsert(bodyHolders, minHolder)
+            trackHolder(minHolder)
             layout:Add(minHolder, nil, COMPONENT_GAP)
         end,
     }
@@ -1823,10 +1788,8 @@ for _, buff in ipairs(BR.BuffData.buffTables.raid) do
                     rowLabel = Classes.Name,
                     rowColor = Classes.Color,
                     selfOnly = IsSelfOnly,
-                    hint = L["BuffPanel.PaladinBlessing.Hint"],
                     mainHeader = L["BuffPanel.Blessing.Give"],
                     inMainNote = L["BuffPanel.Blessing.InGive"],
-                    mainTip = L["BuffPanel.Blessing.MainTip"],
                     notLearned = L["BuffPanel.Blessing.NotLearned"],
                     none = L["BuffPanel.Blessing.None"],
                     noneDesc = L["BuffPanel.Blessing.None.Desc"],
@@ -1835,7 +1798,6 @@ for _, buff in ipairs(BR.BuffData.buffTables.raid) do
                 AddSpecialCheckbox(layout, {
                     label = L["BuffPanel.BlessSelfOnly"],
                     get = IsSelfOnly,
-                    tooltip = { title = L["BuffPanel.BlessSelfOnly"], desc = L["BuffPanel.BlessSelfOnly.Desc"] },
                     onChange = function(checked)
                         BR.Config.Set("defaults.paladinBlessingScope", checked and "self" or "group")
                         Components.RefreshAll()
@@ -1870,7 +1832,6 @@ for _, buff in ipairs(BR.BuffData.buffTables.presence) do
                     hint = L["BuffPanel.PaladinAura.Hint"],
                     mainHeader = L["BuffPanel.PaladinAura.Run"],
                     inMainNote = L["BuffPanel.PaladinAura.InRun"],
-                    mainTip = L["BuffPanel.PaladinAura.MainTip"],
                     notLearned = L["BuffPanel.PaladinAura.NotLearned"],
                     none = L["BuffPanel.PaladinAura.None"],
                     noneDesc = L["BuffPanel.PaladinAura.None.Desc"],
@@ -1899,7 +1860,7 @@ for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
             local label = ignored > 0 and L["BuffPanel.TrackedItems.Ignored"]:format(ignored)
                 or L["BuffPanel.TrackedItems"]
             local button = CreateButton(body, label, function()
-                drawer:Hide()
+                Drawer.Hide()
                 ConsumableItems.Show(category, info.displayName or info.key, info.icons and info.icons[1])
             end)
             button:SetSize(bodyW, 24)
@@ -1977,8 +1938,10 @@ local function AddShowRow(layout, info)
     end
 
     local descLines = {}
-    for i, option in ipairs(showModel.options) do
-        descLines[i] = option.label .. ": " .. option.desc
+    for _, option in ipairs(showModel.options) do
+        if option.desc then
+            descLines[#descLines + 1] = option.label .. ": " .. option.desc
+        end
     end
     local drop = Components.Dropdown(body, {
         label = L["BuffPanel.Show"],
@@ -1986,10 +1949,10 @@ local function AddShowRow(layout, info)
         width = DRAWER_FIELD_W,
         options = showModel.options,
         get = showModel.get,
-        tooltip = { title = L["BuffPanel.Show"], desc = table.concat(descLines, "\n") },
+        tooltip = #descLines > 0 and { title = L["BuffPanel.Show"], desc = table.concat(descLines, "\n") } or nil,
         onChange = showModel.set,
     })
-    tinsert(bodyHolders, drop)
+    trackHolder(drop)
     layout:Add(drop, 26, COMPONENT_GAP)
 
     if showModel.note then
@@ -2054,9 +2017,9 @@ local function AddSoundRow(layout, model)
             Components.RefreshAll()
         end,
     })
-    -- Dropdown puts its button 5 px after the label, so this matches the drawer dropdowns with a label.
-    soundDrop:SetPoint("LEFT", soundRow, "LEFT", DRAWER_LABEL_W, 0)
-    tinsert(bodyHolders, soundDrop)
+    -- The field lines up with the fields of the drawer dropdowns that carry their own label.
+    soundDrop:SetPoint("LEFT", soundRow, "LEFT", DRAWER_LABEL_W + Components.LABEL_GAP, 0)
+    trackHolder(soundDrop)
 
     local playBtn = BR.Options.Helpers.SoundPreviewButton(soundRow, effectiveValue)
     playBtn:SetPoint("LEFT", soundDrop, "RIGHT", 8, 0)
@@ -2079,7 +2042,7 @@ local function AddDetachRow(layout, key)
         end,
     })
     detachHolder:SetPoint("LEFT", 0, 0)
-    tinsert(bodyHolders, detachHolder)
+    trackHolder(detachHolder)
 
     local resetPosBtn = CreateButton(detachRow, L["DetachedIcons.ResetPos"], function()
         BR.Config.Set("detachedIcons." .. key .. ".position", nil)
@@ -2089,7 +2052,7 @@ local function AddDetachRow(layout, key)
         return BR.Helpers.IsIconDetached(key)
     end)
     resetPosBtn:SetDisabledReason(L["DisabledReason.NotDetached"])
-    tinsert(bodyHolders, resetPosBtn)
+    trackHolder(resetPosBtn)
     layout:Add(detachRow, 22, COMPONENT_GAP)
 end
 
@@ -2127,7 +2090,7 @@ local function OpenEditor(info)
     bodyW = panelW - EDITOR_BODY_X * 2
     editorBody:SetWidth(bodyW)
     body = editorBody
-    bodyHolders = editorHolders
+    trackHolder = TrackEditorHolder
 
     local layout = Components.VerticalLayout(editorBody, { x = 0, y = 0 })
     BuildSpecial(section, layout)
@@ -2142,166 +2105,14 @@ end
 
 -- ---- Drawer (quick-settings popover) ------------------------------------------
 
-local function HideDrawer()
-    if drawer then
-        drawer:Hide()
-    end
-end
-
-local function TearDownDrawerBody()
-    for _, holder in ipairs(drawerHolders) do
-        Components.Unregister(holder)
-    end
-    wipe(drawerHolders)
-    if drawerBody then
-        drawerBody:Hide()
-        drawerBody:SetParent(nil)
-        drawerBody = nil
-        Components.PruneEditBoxes()
-    end
-end
-
-local function EnsureDrawer()
-    if drawer then
-        return
-    end
-    -- A click outside the drawer lands on this full-screen frame and dismisses
-    -- the drawer. The frame keeps the default frame level, so the menu of the
-    -- sound dropdown, at a higher level, stays clickable.
-    catcher = CreateFrame("Frame", nil, UIParent)
-    catcher:SetAllPoints(UIParent)
-    catcher:SetFrameStrata("FULLSCREEN_DIALOG")
-    catcher:EnableMouse(true)
-    catcher:Hide()
-    catcher:SetScript("OnMouseDown", HideDrawer)
-
-    drawer = CreateFrame("Frame", "BuffRemindersBuffDrawer", UIParent)
-    drawer._br_optionsSurface = true
-    drawer:SetSize(DRAWER_W, 100)
-    drawer:SetFrameStrata("FULLSCREEN_DIALOG")
-    drawer:SetFrameLevel(230)
-    drawer:SetClampedToScreen(true)
-    drawer:EnableMouse(true)
-    BR.RegisterScaledFrame(drawer, "compact")
-
-    for i = 1, 4 do
-        local outset = 5 - i
-        local shadow = drawer:CreateTexture(nil, "BACKGROUND", nil, -8 + i)
-        shadow:SetPoint("TOPLEFT", -outset, outset)
-        shadow:SetPoint("BOTTOMRIGHT", outset, -outset)
-        shadow:SetColorTexture(0, 0, 0, 0.05 + (i - 1) * 0.05)
-    end
-
-    local inset = BR.AddShell(drawer, Theme.shell.drawer)
-    local stripe = drawer:CreateTexture(nil, "ARTWORK")
-    stripe:SetPoint("TOPLEFT", inset, -inset)
-    stripe:SetPoint("BOTTOMLEFT", inset, inset)
-    stripe:SetWidth(Theme.drawerStripe.width)
-    BR.SetThemeColorTexture(stripe, Theme.drawerStripe.color)
-
-    drawerIcon = BR.CreateBuffIcon(drawer, 16)
-    drawerIcon:SetPoint("TOPLEFT", DRAWER_BODY_X, -9)
-    drawerTitle = drawer:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    drawerTitle:SetPoint("RIGHT", drawer, "RIGHT", -10, 0)
-    drawerTitle:SetJustifyH("LEFT")
-    drawerTitle:SetWordWrap(false)
-
-    local headSep = drawer:CreateTexture(nil, "ARTWORK")
-    headSep:SetHeight(1)
-    headSep:SetPoint("TOPLEFT", DRAWER_BODY_X, -30)
-    headSep:SetPoint("TOPRIGHT", -10, -30)
-    BR.AddGroove(headSep, Theme.groove.drawer)
-
-    BR.CloseOnEscape(drawer)
-
-    drawer:HookScript("OnHide", function(self)
-        self:SetScript("OnUpdate", nil)
-        if catcher then
-            catcher:Hide()
-        end
-        -- Release on close, not on the next open: the drawer opens from every
-        -- buff row, so a deferred teardown holds one dead body per click.
-        TearDownDrawerBody()
-    end)
-end
-
----Open the drawer with a body built by `fill`, under the shared header.
----@param title string
----@param icon number|string|nil
----@param anchor? table Frame to anchor the drawer beside
----@param fill fun(layout: table, body: table, width: number, relayout: fun())
----@param width? number Card width, nil = the width of the per-buff cards
-local function OpenDrawer(title, icon, anchor, fill, width)
-    EnsureDrawer()
-    TearDownDrawerBody()
-
-    -- The drawer covers the widget that opened it. That widget gets no OnLeave,
-    -- so its tooltip stays over the drawer until the pointer crosses the row.
-    BR.HideTooltip()
-
-    drawer:SetWidth(width or DRAWER_W)
-
-    drawerTitle:SetText(BR.TITLE_COLOR_CODE .. title .. "|r")
-
-    -- With no icon, the title moves into the icon position. -17 is the header
-    -- strip midpoint, where the icon centers.
-    drawerIcon:SetShown(icon ~= nil)
-    drawerTitle:SetPoint("LEFT", drawer, "TOPLEFT", icon and DRAWER_BODY_X + 23 or DRAWER_BODY_X, -17)
-    if icon then
-        drawerIcon:SetTexture(icon)
-    end
-
-    bodyW = (width or DRAWER_W) - DRAWER_BODY_X * 2
-    drawerBody = CreateFrame("Frame", nil, drawer)
-    drawerBody:SetPoint("TOPLEFT", DRAWER_BODY_X, -DRAWER_BODY_TOP)
-    drawerBody:SetSize(bodyW, 100)
+---Point the build surface at a drawer body. A fill callback of `Drawer.Open` calls it
+---before a shared row helper writes to the body.
+---@param drawerBody table
+---@param width number
+local function UseDrawerSurface(drawerBody, width)
     body = drawerBody
-    bodyHolders = drawerHolders
-
-    local layout = Components.VerticalLayout(drawerBody, { x = 0, y = 0 })
-    local function FitHeight()
-        local h = math.abs(layout:GetY())
-        drawerBody:SetHeight(h)
-        drawer:SetHeight(DRAWER_BODY_TOP + h + 12)
-        -- The height decides the scale clamp, and a reopen on an already-shown
-        -- drawer skips OnShow.
-        BR.ApplyPanelScale(drawer)
-    end
-    fill(layout, drawerBody, bodyW, function()
-        layout:Reflow()
-        FitHeight()
-    end)
-    FitHeight()
-
-    drawer:ClearAllPoints()
-    catcher:Show()
-    drawer:Show()
-
-    if anchor then
-        local restX, dy = 8, 8
-        local elapsed = 0
-        drawer:SetAlpha(0)
-        drawer:SetPoint("TOPLEFT", anchor, "TOPRIGHT", restX, dy)
-        drawer:SetScript("OnUpdate", function(self, dt)
-            elapsed = elapsed + dt
-            local t = elapsed / 0.13
-            if t > 1 then
-                t = 1
-            end
-            local e = 1 - (1 - t) * (1 - t)
-            self:SetAlpha(e)
-            self:ClearAllPoints()
-            self:SetPoint("TOPLEFT", anchor, "TOPRIGHT", restX - 12 * (1 - e), dy)
-            if t >= 1 then
-                self:SetScript("OnUpdate", nil)
-            end
-        end)
-    else
-        drawer:SetAlpha(1)
-        drawer:SetPoint("CENTER")
-    end
-
-    Components.RefreshAll()
+    bodyW = width
+    trackHolder = Drawer.Track
 end
 
 ---Open the quick-settings drawer for a buff, anchored beside the row link.
@@ -2309,45 +2120,52 @@ end
 ---@param anchor? table Frame to anchor the drawer beside (the row's link)
 local function Show(info, anchor)
     local key = info.key
-    OpenDrawer(info.displayName or key, info.icons and info.icons[1], anchor, function(layout, _, _, relayout)
-        local special = SPECIAL_SECTIONS[key]
-        if special then
-            local module = EditorModule(special)
-            if special.drawer then
-                special.drawer(layout)
+    Drawer.Open(
+        info.displayName or key,
+        info.icons and info.icons[1],
+        anchor,
+        function(layout, drawerBody, width, relayout)
+            UseDrawerSurface(drawerBody, width)
+            local special = SPECIAL_SECTIONS[key]
+            if special then
+                local module = EditorModule(special)
+                if special.drawer then
+                    special.drawer(layout)
+                end
+                if module then
+                    local editBtn = CreateButton(
+                        body,
+                        string.format(L["BuffPanel.EditOption"], module.Name or key),
+                        function()
+                            Drawer.Hide()
+                            OpenEditor(info)
+                        end
+                    )
+                    editBtn:SetSize(bodyW, 24)
+                    layout:Add(editBtn, 24, COMPONENT_GAP)
+                else
+                    BuildSpecial(special, layout, relayout, info)
+                end
+                layout:Space(4)
+                local sep = body:CreateTexture(nil, "ARTWORK")
+                sep:SetSize(bodyW, 1)
+                BR.SetThemeColorTexture(sep, Theme.sectionSeparator)
+                layout:Add(sep, 0, 8)
             end
-            if module then
-                local editBtn = CreateButton(
-                    drawerBody,
-                    string.format(L["BuffPanel.EditOption"], module.Name or key),
-                    function()
-                        HideDrawer()
-                        OpenEditor(info)
-                    end
-                )
-                editBtn:SetSize(bodyW, 24)
-                layout:Add(editBtn, 24, COMPONENT_GAP)
-            else
-                BuildSpecial(special, layout, relayout, info)
-            end
-            layout:Space(4)
-            local sep = drawerBody:CreateTexture(nil, "ARTWORK")
-            sep:SetSize(bodyW, 1)
-            BR.SetThemeColorTexture(sep, Theme.sectionSeparator)
-            layout:Add(sep, 0, 8)
-        end
 
-        AddShowRow(layout, info)
-        AddSoundRow(layout, MakeBuffSoundModel(key))
-        AddDetachRow(layout, key)
-    end)
+            AddShowRow(layout, info)
+            AddSoundRow(layout, MakeBuffSoundModel(key))
+            AddDetachRow(layout, key)
+        end
+    )
 end
 
 ---Open a sound-only drawer for an entry that has no other setting.
 ---@param info table { title, icon, model }
 ---@param anchor? table Frame to anchor the drawer beside (the row's glyph)
 local function ShowSound(info, anchor)
-    OpenDrawer(info.title, info.icon, anchor, function(layout)
+    Drawer.Open(info.title, info.icon, anchor, function(layout, drawerBody, width)
+        UseDrawerSurface(drawerBody, width)
         AddSoundRow(layout, info.model)
     end)
 end
@@ -2355,15 +2173,15 @@ end
 BR.Options.Dialogs.BuffPanel = {
     Show = Show,
     ShowSound = ShowSound,
-    ---Open the drawer with a body of the caller's own, for an entry with more than a sound.
-    OpenDrawer = OpenDrawer,
-    HideDrawer = HideDrawer,
-    ---Add the shared sound row to a drawer body. Valid only inside an OpenDrawer
-    ---fill callback, which is what points the shared build surface at that body.
-    AddSoundRow = AddSoundRow,
-    ---Label and field widths of the drawer body, so a caller's rows line up.
-    LABEL_WIDTH = DRAWER_LABEL_W,
-    FIELD_WIDTH = DRAWER_FIELD_W,
+    ---Add the shared sound row to a body of `Drawer.Open`. Valid only inside its fill callback.
+    ---@param layout table
+    ---@param drawerBody table
+    ---@param width number
+    ---@param model table
+    AddSoundRow = function(layout, drawerBody, width, model)
+        UseDrawerSurface(drawerBody, width)
+        AddSoundRow(layout, model)
+    end,
     ---Whether a buff has its own options (a special section), and whether that
     ---option still needs setup. Drives the All Buffs row trailing link: a gold
     ---"Extras" (orange when isWarning) against the plain gray "Settings".
@@ -2374,11 +2192,5 @@ BR.Options.Dialogs.BuffPanel = {
             return false
         end
         return true, special.warn ~= nil and special.warn()
-    end,
-    Hide = function()
-        if drawer then
-            drawer:Hide()
-        end
-        EditorDialog:Close()
     end,
 }
