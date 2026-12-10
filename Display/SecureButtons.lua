@@ -1897,10 +1897,39 @@ local function SyncSecureButtons(entry)
     return not rectMissing
 end
 
+---Merges the requests of one frame into one call of fn on a later frame.
+---@param fn fun()
+---@return fun(): boolean request false when a run already waits
+---@return fun(): boolean, number status Whether a run waits, and the GetTime() of its first request
+local function NewNextFrameRunner(fn)
+    -- No parent, so that a hidden UIParent does not stop the runs.
+    local runner = CreateFrame("Frame")
+    runner:Hide()
+    local requestedAt = 0
+    runner:SetScript("OnUpdate", function(self)
+        -- XXX: A request inside another OnUpdate can reach this OnUpdate in the same frame.
+        if GetTime() == requestedAt then
+            return
+        end
+        self:Hide()
+        fn()
+    end)
+    local function Request()
+        if runner:IsShown() then
+            return false
+        end
+        requestedAt = GetTime()
+        runner:Show()
+        return true
+    end
+    local function Status()
+        return runner:IsShown(), requestedAt
+    end
+    return Request, Status
+end
+
 -- The sync runs on the next frame, after the layout pass calculates the rects.
 local MAX_SYNC_RETRIES = 5
-local syncPending = false
-local syncPendingSince = 0
 local syncDropped = 0
 local syncRetries = 0
 ---@type table<SecureSyncReason, true>
@@ -1934,25 +1963,24 @@ local function RunSecureSync()
     return not ok or complete
 end
 
----@param reason SecureSyncReason
-local function ScheduleSecureSync(reason)
-    pendingReasons[reason] = true
-    if syncPending then
-        syncDropped = syncDropped + 1
+local ScheduleSecureSync
+
+local RequestSync, GetSyncStatus = NewNextFrameRunner(function()
+    syncDropped = 0
+    if RunSecureSync() or syncRetries >= MAX_SYNC_RETRIES then
+        syncRetries = 0
         return
     end
-    syncPending = true
-    syncPendingSince = GetTime()
-    C_Timer.After(0, function()
-        syncPending = false
-        syncDropped = 0
-        if RunSecureSync() or syncRetries >= MAX_SYNC_RETRIES then
-            syncRetries = 0
-            return
-        end
-        syncRetries = syncRetries + 1
-        ScheduleSecureSync("retry")
-    end)
+    syncRetries = syncRetries + 1
+    ScheduleSecureSync("retry")
+end)
+
+---@param reason SecureSyncReason
+ScheduleSecureSync = function(reason)
+    pendingReasons[reason] = true
+    if not RequestSync() then
+        syncDropped = syncDropped + 1
+    end
 end
 
 ---@return SecureSyncEntry[] entries The logged sync runs, newest first
@@ -1967,11 +1995,12 @@ local function GetSyncLog()
     return entries
 end
 
----@return boolean pending A sync waits for its timer
+---@return boolean pending A sync waits for the next frame
 ---@return number since GetTime() when the waiting sync was scheduled
 ---@return integer dropped Requests merged into the waiting sync
 local function GetSyncLatch()
-    return syncPending, syncPendingSince, syncDropped
+    local pending, since = GetSyncStatus()
+    return pending, since, syncDropped
 end
 
 BR.CallbackRegistry:RegisterCallback("FrameLockChanged", function()
@@ -2498,21 +2527,13 @@ end
 -- The registry maps a path to one refresh event, and some of these paths already have one.
 local CLICK_SETTING_KEYS = { clickable = true, clickableHighlight = true, useCustomInteraction = true }
 local CHAT_SETTING_ROOTS = { requestBuffInChat = true, chatRequestMessages = true }
-local rewirePending = false
+local RequestRewire = NewNextFrameRunner(UpdateAllActionButtons)
 
 -- Deferred, so that one SetMulti rewires once, after every cache wipe of the write.
 BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
-    if rewirePending then
-        return
+    if CLICK_SETTING_KEYS[path:match("[^.]+$")] or CHAT_SETTING_ROOTS[path:match("^[^.]+")] then
+        RequestRewire()
     end
-    if not (CLICK_SETTING_KEYS[path:match("[^.]+$")] or CHAT_SETTING_ROOTS[path:match("^[^.]+")]) then
-        return
-    end
-    rewirePending = true
-    C_Timer.After(0, function()
-        rewirePending = false
-        UpdateAllActionButtons()
-    end)
 end)
 
 local function RefreshOverlaySpells()
