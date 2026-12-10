@@ -480,9 +480,22 @@ local function AddHostLines(lines, frame)
     local category = frame.buffCategory
     local clickable = category and BR.Config.GetCategorySetting(category, "clickable")
     local okPoint, _, relativeTo = pcall(frame.GetPoint, frame, 1)
+    local overlay = frame.clickOverlay
+    local okVisible, visible = pcall(frame.IsVisible, frame)
+    local okShown, overlayShown = pcall(function()
+        return overlay and overlay:IsShown()
+    end)
+    local stuck = not InCombatLockdown()
+        and okVisible
+        and visible == true
+        and overlay ~= nil
+        and overlay._br_has_action == true
+        and clickable == true
+        and okShown
+        and not overlayShown
     lines[#lines + 1] = string.format(
         "host key=%s category=%s clickable=%s shown=%s visible=%s rect=%s scale=%s alpha=%s strata=%s"
-            .. " level=%s points=%s anchor=%s",
+            .. " level=%s points=%s anchor=%s%s",
         ClickStr(frame.key),
         ClickStr(category),
         ClickStr(clickable),
@@ -494,9 +507,10 @@ local function AddHostLines(lines, frame)
         Ask(frame, "GetFrameStrata"),
         Ask(frame, "GetFrameLevel"),
         Ask(frame, "GetNumPoints"),
-        okPoint and FrameName(relativeTo) or "ERROR"
+        okPoint and FrameName(relativeTo) or "ERROR",
+        stuck and " stuck=true" or ""
     )
-    AddOverlayLines(lines, "overlay", frame, frame.clickOverlay)
+    AddOverlayLines(lines, "overlay", frame, overlay)
     for i, extra in ipairs(frame.extraFrames or {}) do
         AddOverlayLines(lines, "extra" .. i .. " overlay", extra, extra.clickOverlay)
     end
@@ -552,6 +566,9 @@ local function ShowClickDebug()
         end
     end
 
+    local syncLog = BR.SecureButtons.GetSyncLog()
+    local syncPending, syncPendingSince, syncDropped = BR.SecureButtons.GetSyncLatch()
+    local now = GetTime()
     local version, build = GetBuildInfo()
     local physicalWidth, physicalHeight = GetPhysicalScreenSize()
     local lines = {
@@ -564,12 +581,16 @@ local function ShowClickDebug()
             ClickStr(build)
         ),
         string.format(
-            "combat=%s testMode=%s locked=%s sinceEnterWorld=%s enterKind=%s",
+            "combat=%s testMode=%s locked=%s sinceEnterWorld=%s enterKind=%s sinceSync=%s syncPending=%s pendingFor=%s dropped=%s",
             ClickStr(InCombatLockdown()),
             ClickStr(BR.Display.IsTestMode()),
             ClickStr(BR.Display.IsFrameLocked()),
-            lastEnterTime and ClickStr(GetTime() - lastEnterTime) or "nil",
-            ClickStr(lastEnterKind)
+            lastEnterTime and ClickStr(now - lastEnterTime) or "nil",
+            ClickStr(lastEnterKind),
+            syncLog[1] and ClickStr(now - syncLog[1].time) or "nil",
+            ClickStr(syncPending),
+            syncPending and ClickStr(now - syncPendingSince) or "nil",
+            ClickStr(syncDropped)
         ),
         string.format(
             "screen physical=%sx%s size=%sx%s uiScale=%s useUiScale=%s parentScale=%s parentEffective=%s"
@@ -585,6 +606,26 @@ local function ShowClickDebug()
             Ask(UIParent, "GetRect")
         ),
     }
+
+    lines[#lines + 1] = "last syncs:" .. (#syncLog == 0 and " none" or "")
+    for _, entry in ipairs(syncLog) do
+        lines[#lines + 1] = string.format(
+            "  %.1fs ago reasons=%s end=%s%s",
+            now - entry.time,
+            #entry.reasons > 0 and table.concat(entry.reasons, ",") or "none",
+            ClickStr(entry.ending),
+            entry.error and (" error=" .. entry.error) or ""
+        )
+        for i = 1, entry.numHosts do
+            local host = entry.hosts[i]
+            lines[#lines + 1] = string.format(
+                "    %s %s%s",
+                ClickStr(host.key),
+                tostring(host.result),
+                host.why and (" " .. host.why) or ""
+            )
+        end
+    end
 
     local okFoci, foci = pcall(GetMouseFoci)
     if not okFoci or type(foci) ~= "table" then

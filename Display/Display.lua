@@ -2801,7 +2801,7 @@ do
 
         -- Test mode hides the secure frames.
         if not testMode then
-            BR.SecureButtons.ScheduleSecureSync()
+            BR.SecureButtons.ScheduleSecureSync("render")
 
             -- Only UpdateActionButtons wires the click overlays of the expanded extra frames.
             if not groupOnly and not InCombatLockdown() then
@@ -3641,7 +3641,7 @@ hooksecurefunc(UIParent, "SetScale", OnPixelGridChanged)
 
 -- Click overlays sit at screen coordinates, so they do not follow an anchor frame that Edit Mode moves.
 eventHandlers.EDIT_MODE_LAYOUTS_UPDATED = function()
-    BR.SecureButtons.ScheduleSecureSync()
+    BR.SecureButtons.ScheduleSecureSync("editMode")
 end
 
 BR.Scheduler.SetEventListener(eventHandlers)

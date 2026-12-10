@@ -145,7 +145,7 @@ local SaveDetachedPosition, PositionDetachedMoverFrame
 -- Click overlays sit at screen coordinates, so each move of a container must sync them.
 local function ScheduleOverlaySync()
     if BR.SecureButtons then
-        BR.SecureButtons.ScheduleSecureSync()
+        BR.SecureButtons.ScheduleSecureSync("mover")
     end
 end
 
