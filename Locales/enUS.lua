@@ -740,6 +740,15 @@ english["Options.ItemFilters"] = "Items"
 english["Options.Direction.Default"] = "Default"
 english["Options.Direction.Desc"] =
     "The direction in which the icons of this frame grow. Default follows the direction on the Defaults page."
+english["Options.IconsPerRow"] = "Icons per row"
+english["Options.IconsPerRow.Desc"] =
+    "Maximum icons per row (or column when growing vertically) before wrapping to a new line. Set to Off for a single line."
+english["Options.IconsPerRow.SplitDesc"] =
+    "Maximum icons per row (or column when growing vertically) before wrapping. Default follows the Defaults page; Off keeps a single line."
+english["Options.WrapDirection"] = "Wrap direction"
+english["Options.WrapDirection.Desc"] = "The direction in which wrapped rows or columns stack."
+english["Options.WrapDirection.SplitDesc"] =
+    "The direction in which wrapped rows or columns stack. Default follows the Defaults page."
 english["Options.ClickToCast"] = "Click to cast"
 english["Options.ClickToCast.DescFull"] =
     "Make buff icons clickable to cast the corresponding spell (out of combat only). Only works for spells your character can cast."

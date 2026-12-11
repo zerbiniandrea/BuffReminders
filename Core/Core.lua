@@ -413,6 +413,8 @@ local CategorySettingKeys = {
     expirationThreshold = "DisplayRefresh",
     spacing = "LayoutRefresh",
     layoutDirection = "LayoutRefresh",
+    iconsPerRow = "LayoutRefresh",
+    wrapDirection = "LayoutRefresh",
     anchorFrame = "LayoutRefresh",
     anchorPoint = "LayoutRefresh",
     -- Layout
@@ -482,6 +484,8 @@ local DefaultSettingKeys = {
     textColor = "VisualsRefresh",
     spacing = "LayoutRefresh",
     growDirection = "LayoutRefresh",
+    iconsPerRow = "LayoutRefresh",
+    wrapDirection = "LayoutRefresh",
     -- Behavior
     showExpirationGlow = "VisualsRefresh",
     expirationThreshold = "DisplayRefresh",

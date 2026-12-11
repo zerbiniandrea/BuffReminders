@@ -194,6 +194,8 @@ BR.defaults = {
         iconZoom = 0, -- percent, on top of the TEXCOORD_INSET crop
         borderSize = 2,
         growDirection = "CENTER", -- "LEFT", "CENTER", "RIGHT", "UP", "DOWN"
+        iconsPerRow = 0, -- 0 = unlimited (single line)
+        wrapDirection = "DOWN", -- "DOWN"|"UP" for horizontal growth, "RIGHT"|"LEFT" for vertical growth
         iconStyle = BR.ByClient({ retail = "modern", forever = "blizzard" }),
         -- Behavior (glow settings)
         showExpirationGlow = false,

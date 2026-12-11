@@ -69,6 +69,7 @@ local function Build(ctx, layout)
         end,
         onChange = function(dir)
             SetCategorySetting(category, "layoutDirection", dir ~= DIRECTION_DEFAULT and dir or nil)
+            Components.RefreshAll()
         end,
     })
     directionHolder:SetPoint("LEFT", splitHolder.infoIcon or splitHolder.label, "RIGHT", 20, 0)
@@ -81,11 +82,117 @@ local function Build(ctx, layout)
     end)
     resetBtn:SetPoint("LEFT", directionHolder, "RIGHT", 4, 0)
 
+    local WRAP_ROW_H = 26
+    local wrapRow = CreateFrame("Frame", nil, parent)
+    wrapRow:SetSize(ctx.contentWidth, WRAP_ROW_H)
+
+    local function GetEffectiveGrowDirection()
+        local catSettings = BR.profile.categorySettings and BR.profile.categorySettings[category]
+        return (catSettings and catSettings.layoutDirection)
+            or (BR.profile.defaults and BR.profile.defaults.growDirection)
+            or defaults.defaults.growDirection
+    end
+
+    local function GetEffectiveIconsPerRow()
+        local catSettings = BR.profile.categorySettings and BR.profile.categorySettings[category]
+        if catSettings and catSettings.iconsPerRow ~= nil then
+            return catSettings.iconsPerRow
+        end
+        return (BR.profile.defaults and BR.profile.defaults.iconsPerRow) or 0
+    end
+
+    local iconsPerRowHolder = Components.Slider(wrapRow, {
+        label = L["Options.IconsPerRow"],
+        min = -1,
+        max = 20,
+        step = 1,
+        get = function()
+            local catSettings = BR.profile.categorySettings and BR.profile.categorySettings[category]
+            if catSettings and catSettings.iconsPerRow ~= nil then
+                return catSettings.iconsPerRow
+            end
+            return -1
+        end,
+        formatValue = function(val)
+            if val < 0 then
+                return L["Options.Direction.Default"]
+            elseif val == 0 then
+                return L["Options.Off"]
+            end
+            return tostring(val)
+        end,
+        tooltip = { title = L["Options.IconsPerRow"], desc = L["Options.IconsPerRow.SplitDesc"] },
+        onChange = function(val)
+            SetCategorySetting(category, "iconsPerRow", val >= 0 and val or nil)
+            Components.RefreshAll()
+        end,
+    })
+    iconsPerRowHolder:SetPoint("LEFT", wrapRow, "LEFT", 0, 0)
+
+    local horizontalWrapOptions = {
+        { label = L["Options.Direction.Default"], value = DIRECTION_DEFAULT },
+        { label = L["Direction.Down"], value = "DOWN" },
+        { label = L["Direction.Up"], value = "UP" },
+    }
+    local verticalWrapOptions = {
+        { label = L["Options.Direction.Default"], value = DIRECTION_DEFAULT },
+        { label = L["Direction.Right"], value = "RIGHT" },
+        { label = L["Direction.Left"], value = "LEFT" },
+    }
+    local function IsCategoryVertical()
+        local dir = GetEffectiveGrowDirection()
+        return dir == "UP" or dir == "DOWN"
+    end
+    local lastWrapVertical = IsCategoryVertical()
+    local wrapDirHolder = Components.Dropdown(wrapRow, {
+        label = L["Options.WrapDirection"],
+        width = 110,
+        options = lastWrapVertical and verticalWrapOptions or horizontalWrapOptions,
+        tooltip = { title = L["Options.WrapDirection"], desc = L["Options.WrapDirection.SplitDesc"] },
+        get = function()
+            local catSettings = BR.profile.categorySettings and BR.profile.categorySettings[category]
+            local saved = catSettings and catSettings.wrapDirection
+            if not saved then
+                return DIRECTION_DEFAULT
+            end
+            return BR.Display.NormalizeWrapDirection(GetEffectiveGrowDirection(), saved)
+        end,
+        enabled = function()
+            return GetEffectiveIconsPerRow() > 0
+        end,
+        onChange = function(dir)
+            SetCategorySetting(category, "wrapDirection", dir ~= DIRECTION_DEFAULT and dir or nil)
+        end,
+    })
+    wrapDirHolder:SetPoint("LEFT", iconsPerRowHolder, "RIGHT", 16, 0)
+
+    local baseWrapRefresh = wrapDirHolder.Refresh
+    function wrapDirHolder:Refresh()
+        local isVert = IsCategoryVertical()
+        if isVert ~= lastWrapVertical then
+            lastWrapVertical = isVert
+            self.dropdown:SetOptions(isVert and verticalWrapOptions or horizontalWrapOptions)
+        end
+        baseWrapRefresh(self)
+    end
+
+    layout:AddDynamic(wrapRow, function()
+        return IsCategorySplit(category) and (WRAP_ROW_H + COMPONENT_GAP) or 0
+    end, 0)
+
+    local lastSplit = IsCategorySplit(category)
     local splitDependents = CreateFrame("Frame", nil, parent)
     function splitDependents:Refresh()
         local split = IsCategorySplit(category)
         directionHolder:SetShown(split)
         resetBtn:SetShown(split)
+        wrapRow:SetShown(split)
+        if split ~= lastSplit then
+            lastSplit = split
+            if ctx.relayout then
+                ctx.relayout()
+            end
+        end
     end
     splitDependents:Refresh()
     table.insert(BR.RefreshableComponents, splitDependents)

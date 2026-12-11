@@ -174,13 +174,15 @@ local function SavePosition(catKey, x, y)
         local settings = GetCategorySettings(catKey)
         local direction = settings.growDirection
         local anchor = DIRECTION_ANCHORS[direction]
+        local wrapOffX = container._br_wrapOffX or 0
+        local wrapOffY = container._br_wrapOffY or 0
         container:ClearAllPoints()
         local extFrame, extPoint = ResolveAnchorParent(catKey)
         if extFrame then
             local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][direction] or anchor
-            container:SetPoint(extAnchor, extFrame, extPoint, x, y)
+            container:SetPoint(extAnchor, extFrame, extPoint, x + wrapOffX, y + wrapOffY)
         else
-            container:SetPoint(anchor, UIParent, "CENTER", x, y)
+            container:SetPoint(anchor, UIParent, "CENTER", x + wrapOffX, y + wrapOffY)
         end
     end
 

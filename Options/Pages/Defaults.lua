@@ -249,11 +249,82 @@ local function Build(content)
 
     LayoutSectionHeader(layout, content, L["Options.Layout"])
 
+    local getGrowDir = MakeDefaultsGetter("growDirection", "CENTER")
+    local setGrowDir = MakeDefaultsSetter("growDirection")
+    local getIconsPerRow = MakeDefaultsGetter("iconsPerRow", 0)
+    local setIconsPerRow = MakeDefaultsSetter("iconsPerRow")
+    local getWrapDir = MakeDefaultsGetter("wrapDirection", "DOWN")
+    local setWrapDir = MakeDefaultsSetter("wrapDirection")
+
     local defDirHolder = Components.DirectionButtons(content, {
-        get = MakeDefaultsGetter("growDirection", "CENTER"),
-        onChange = MakeDefaultsSetter("growDirection"),
+        get = getGrowDir,
+        onChange = function(dir)
+            setGrowDir(dir)
+            Components.RefreshAll()
+        end,
     })
     layout:Add(defDirHolder, nil, COMPONENT_GAP)
+
+    local layoutLW = Components.MeasureSharedLabelWidth({
+        L["Options.IconsPerRow"],
+        L["Options.WrapDirection"],
+    })
+
+    local defIconsPerRowHolder = Components.Slider(content, {
+        label = L["Options.IconsPerRow"],
+        labelWidth = layoutLW,
+        min = 0,
+        max = 20,
+        step = 1,
+        get = getIconsPerRow,
+        formatValue = function(val)
+            return val == 0 and L["Options.Off"] or tostring(val)
+        end,
+        tooltip = { title = L["Options.IconsPerRow"], desc = L["Options.IconsPerRow.Desc"] },
+        onChange = function(val)
+            setIconsPerRow(val)
+            Components.RefreshAll()
+        end,
+    })
+    layout:Add(defIconsPerRowHolder, nil, COMPONENT_GAP)
+
+    local horizontalWrapOptions = {
+        { label = L["Direction.Down"], value = "DOWN" },
+        { label = L["Direction.Up"], value = "UP" },
+    }
+    local verticalWrapOptions = {
+        { label = L["Direction.Right"], value = "RIGHT" },
+        { label = L["Direction.Left"], value = "LEFT" },
+    }
+    local function IsDefaultVertical()
+        local dir = getGrowDir()
+        return dir == "UP" or dir == "DOWN"
+    end
+    local lastWrapVertical = IsDefaultVertical()
+    local defWrapDirHolder = Components.Dropdown(content, {
+        label = L["Options.WrapDirection"],
+        labelWidth = layoutLW,
+        width = 110,
+        options = lastWrapVertical and verticalWrapOptions or horizontalWrapOptions,
+        tooltip = { title = L["Options.WrapDirection"], desc = L["Options.WrapDirection.Desc"] },
+        get = function()
+            return BR.Display.NormalizeWrapDirection(getGrowDir(), getWrapDir())
+        end,
+        enabled = function()
+            return getIconsPerRow() > 0
+        end,
+        onChange = setWrapDir,
+    })
+    local baseWrapRefresh = defWrapDirHolder.Refresh
+    function defWrapDirHolder:Refresh()
+        local isVert = IsDefaultVertical()
+        if isVert ~= lastWrapVertical then
+            lastWrapVertical = isVert
+            self.dropdown:SetOptions(isVert and verticalWrapOptions or horizontalWrapOptions)
+        end
+        baseWrapRefresh(self)
+    end
+    layout:Add(defWrapDirHolder, nil, COMPONENT_GAP)
 
     LayoutSectionHeader(layout, content, L["Options.Appearance"])
 

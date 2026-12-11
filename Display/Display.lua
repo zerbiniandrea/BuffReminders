@@ -24,6 +24,8 @@ local BR = ns
 ---@field borderSize number
 ---@field iconStyle IconStyle Global only. "blizzard" draws the action-button frame and mask
 ---@field growDirection string
+---@field iconsPerRow number
+---@field wrapDirection string
 ---@field showExpirationGlow boolean
 ---@field showMissingGlow boolean
 ---@field expirationThreshold number
@@ -152,6 +154,8 @@ local BR = ns
 ---@field textColor? RGBA
 ---@field spacing? number
 ---@field layoutDirection? string Growth direction of a split frame. nil follows defaults.growDirection
+---@field iconsPerRow? number Max icons per line of a split frame. nil follows defaults.iconsPerRow; 0 = unlimited
+---@field wrapDirection? string Wrap direction of a split frame. nil follows defaults.wrapDirection
 ---@field iconZoom? number
 ---@field borderSize? number
 ---@field showExpirationGlow? boolean
@@ -516,6 +520,7 @@ local function BuildCategorySettings(category)
     local globalDefaults = db.defaults or defaults.defaults
 
     if category == "main" then
+        local growDir = globalDefaults.growDirection
         return {
             position = catSettings and catSettings.position or { point = "CENTER", x = 0, y = 0 },
             iconSize = globalDefaults.iconSize or 64,
@@ -528,7 +533,9 @@ local function BuildCategorySettings(category)
             spacing = globalDefaults.spacing or defaults.defaults.spacing,
             iconZoom = globalDefaults.iconZoom or 0,
             borderSize = globalDefaults.borderSize or 2,
-            growDirection = globalDefaults.growDirection,
+            growDirection = growDir,
+            iconsPerRow = globalDefaults.iconsPerRow or 0,
+            wrapDirection = BR.Display.NormalizeWrapDirection(growDir, globalDefaults.wrapDirection),
             showBuffReminder = false, -- Main decides per frame, from the category of the buff
         }
     end
@@ -568,9 +575,18 @@ local function BuildCategorySettings(category)
         result.iconZoom = globalDefaults.iconZoom or 0
         result.borderSize = globalDefaults.borderSize or 2
     end
-    -- The direction inherits on its own: nil follows the Defaults page, whatever the
-    -- appearance override says.
+    -- The direction and wrapping inherit on their own: nil follows the Defaults page, whatever
+    -- the appearance override says.
     result.growDirection = (catSettings and catSettings.layoutDirection) or globalDefaults.growDirection
+    if catSettings and catSettings.iconsPerRow ~= nil then
+        result.iconsPerRow = catSettings.iconsPerRow
+    else
+        result.iconsPerRow = globalDefaults.iconsPerRow or 0
+    end
+    result.wrapDirection = BR.Display.NormalizeWrapDirection(
+        result.growDirection,
+        (catSettings and catSettings.wrapDirection) or globalDefaults.wrapDirection
+    )
 
     -- Only the raid category shows the BUFF! text, with its own toggle and no inheritance.
     if category == "raid" then
@@ -912,19 +928,6 @@ local function ResolveAnchorParent(catKey)
     return nil, nil
 end
 BR.Display.ResolveAnchorParent = ResolveAnchorParent
-
--- Step per icon along a growth direction. The anchor comes from
--- DIRECTION_ANCHORS. CENTER has no entry: it spreads icons around the middle
--- and never steps from an edge. A caller branches on the nil.
-local DIRECTION_LAYOUT = {
-    LEFT = { xMult = -1, yMult = 0 },
-    RIGHT = { xMult = 1, yMult = 0 },
-    UP = { xMult = 0, yMult = 1 },
-    DOWN = { xMult = 0, yMult = -1 },
-}
-for direction, layout in pairs(DIRECTION_LAYOUT) do
-    layout.anchor = DIRECTION_ANCHORS[direction]
-end
 
 local function CreateDetachedFrame(key)
     local pos = GetDetachedPosition(key)
@@ -1398,23 +1401,190 @@ local function GetOrCreateExtraFrame(frame, index)
     return extra
 end
 
-local function PositionFramesInContainer(container, frames, iconWidth, iconHeight, spacing, direction)
-    local count = #frames
-    if count == 0 then
+---Normalize a wrap direction to the cross-axis of growDirection.
+---@param growDirection string
+---@param wrapDirection? string
+---@return string
+function BR.Display.NormalizeWrapDirection(growDirection, wrapDirection)
+    if growDirection == "UP" or growDirection == "DOWN" then
+        return wrapDirection == "LEFT" and "LEFT" or "RIGHT"
+    end
+    return wrapDirection == "UP" and "UP" or "DOWN"
+end
+
+---Anchor offset that keeps the first wrapped line at the single-line anchor position.
+---@param anchor string
+---@param isVertical boolean
+---@param wrapDirection string
+---@param totalCross number
+---@param firstLineCross number
+---@return number offX, number offY
+local function WrapAnchorOffset(anchor, isVertical, wrapDirection, totalCross, firstLineCross)
+    local extra = totalCross - firstLineCross
+    if extra <= 0 then
+        return 0, 0
+    end
+    if isVertical then
+        local hasLeft = anchor:find("LEFT") ~= nil
+        local hasRight = anchor:find("RIGHT") ~= nil
+        if wrapDirection == "LEFT" then
+            if hasRight then
+                return 0, 0
+            elseif hasLeft then
+                return -extra, 0
+            end
+            return -extra / 2, 0
+        else
+            if hasLeft then
+                return 0, 0
+            elseif hasRight then
+                return extra, 0
+            end
+            return extra / 2, 0
+        end
+    else
+        local hasTop = anchor:find("TOP") ~= nil
+        local hasBottom = anchor:find("BOTTOM") ~= nil
+        if wrapDirection == "UP" then
+            if hasBottom then
+                return 0, 0
+            elseif hasTop then
+                return 0, extra
+            end
+            return 0, extra / 2
+        else
+            if hasTop then
+                return 0, 0
+            elseif hasBottom then
+                return 0, -extra
+            end
+            return 0, -extra / 2
+        end
+    end
+end
+
+---Partition frames into wrapped lines and compute line metrics and inter-line gaps.
+---@param widths number[]
+---@param heights number[]
+---@param spacings number[]
+---@param isVertical boolean
+---@param maxPerRow number 0 or nil means unlimited (single line)
+---@return table[] lines, number[] lineGaps, number maxLineMain, number totalCross
+local function ComputeWrappedLines(widths, heights, spacings, isVertical, maxPerRow)
+    local count = #widths
+    local limit = (maxPerRow and maxPerRow > 0) and maxPerRow or count
+    local lines = {}
+    local lineGaps = {}
+    local maxLineMain = 0
+    local totalCross = 0
+
+    local idx = 1
+    while idx <= count do
+        local endIdx = idx + limit - 1
+        if endIdx > count then
+            endIdx = count
+        end
+
+        local mainTotal = 0
+        local crossMax = 0
+        local maxSpacing = spacings[idx] or 0
+        local gaps = {}
+        for i = idx, endIdx do
+            local m = isVertical and heights[i] or widths[i]
+            local c = isVertical and widths[i] or heights[i]
+            mainTotal = mainTotal + m
+            if c > crossMax then
+                crossMax = c
+            end
+            local sp = spacings[i] or 0
+            if sp > maxSpacing then
+                maxSpacing = sp
+            end
+            if i < endIdx then
+                local g = max(sp, spacings[i + 1] or 0)
+                gaps[i] = g
+                mainTotal = mainTotal + g
+            end
+        end
+
+        if mainTotal > maxLineMain then
+            maxLineMain = mainTotal
+        end
+        lines[#lines + 1] = {
+            startIdx = idx,
+            endIdx = endIdx,
+            mainSize = mainTotal,
+            crossSize = crossMax,
+            maxSpacing = maxSpacing,
+            gaps = gaps,
+        }
+        idx = endIdx + 1
+    end
+
+    for l = 1, #lines do
+        totalCross = totalCross + lines[l].crossSize
+        if l < #lines then
+            local lg = max(lines[l].maxSpacing, lines[l + 1].maxSpacing)
+            lineGaps[l] = lg
+            totalCross = totalCross + lg
+        end
+    end
+
+    if #lines > 0 and totalCross < lines[1].crossSize then
+        totalCross = lines[1].crossSize
+    end
+    return lines, lineGaps, maxLineMain, totalCross
+end
+
+---Position frames across one or more wrapped lines inside a container.
+---@param container table
+---@param frames table[]
+---@param widths number[]
+---@param heights number[]
+---@param lines table[]
+---@param lineGaps number[]
+---@param direction string
+---@param wrapDirection string
+local function PositionFramesWrapped(container, frames, widths, heights, lines, lineGaps, direction, wrapDirection)
+    if #frames == 0 then
         return
     end
 
-    local layout = DIRECTION_LAYOUT[direction]
-    for i, frame in ipairs(frames) do
-        frame:ClearAllPoints()
-        if layout then
-            local isVertical = layout.yMult ~= 0
-            local step = (i - 1) * ((isVertical and iconHeight or iconWidth) + spacing)
-            frame:SetPoint(layout.anchor, container, layout.anchor, layout.xMult * step, layout.yMult * step)
-        else -- CENTER (horizontal)
-            local totalWidth = count * iconWidth + (count - 1) * spacing
-            local startX = -totalWidth / 2 + iconWidth / 2
-            frame:SetPoint("CENTER", container, "CENTER", startX + (i - 1) * (iconWidth + spacing), 0)
+    local isVertical = direction == "UP" or direction == "DOWN"
+    local crossCursor = 0
+
+    for l, line in ipairs(lines) do
+        local mainCursor = 0
+        for i = line.startIdx, line.endIdx do
+            local frame = frames[i]
+            frame:ClearAllPoints()
+            if not isVertical then
+                local crossAlign = Pixels.Round((line.crossSize - heights[i]) / 2, container)
+                local vEdge = wrapDirection == "UP" and "BOTTOM" or "TOP"
+                local yPos = wrapDirection == "UP" and (crossCursor + crossAlign) or -(crossCursor + crossAlign)
+                if direction == "RIGHT" then
+                    frame:SetPoint(vEdge .. "LEFT", container, vEdge .. "LEFT", mainCursor, yPos)
+                elseif direction == "LEFT" then
+                    frame:SetPoint(vEdge .. "RIGHT", container, vEdge .. "RIGHT", -mainCursor, yPos)
+                else -- CENTER
+                    local centerX = Pixels.Round(-line.mainSize / 2 + mainCursor + widths[i] / 2, container)
+                    frame:SetPoint(vEdge, container, vEdge, centerX, yPos)
+                end
+                mainCursor = mainCursor + widths[i] + (line.gaps[i] or 0)
+            else
+                local crossAlign = Pixels.Round((line.crossSize - widths[i]) / 2, container)
+                local hEdge = wrapDirection == "LEFT" and "RIGHT" or "LEFT"
+                local xPos = wrapDirection == "LEFT" and -(crossCursor + crossAlign) or (crossCursor + crossAlign)
+                if direction == "DOWN" then
+                    frame:SetPoint("TOP" .. hEdge, container, "TOP" .. hEdge, xPos, -mainCursor)
+                else -- UP
+                    frame:SetPoint("BOTTOM" .. hEdge, container, "BOTTOM" .. hEdge, xPos, mainCursor)
+                end
+                mainCursor = mainCursor + heights[i] + (line.gaps[i] or 0)
+            end
+        end
+        if l < #lines then
+            crossCursor = crossCursor + line.crossSize + lineGaps[l]
         end
     end
 end
@@ -1463,51 +1633,6 @@ local function BuildLayoutSignature(frames)
     return tconcat(keys, ",")
 end
 
----Position frames with variable sizes inside the main container, centering smaller frames on the cross-axis.
----@param container table
----@param frames table[]
----@param widths number[] per-frame icon widths
----@param heights number[] per-frame icon heights
----@param gaps number[] gap after each frame, pixel-aligned
----@param direction string grow direction
-local function PositionFramesVariable(container, frames, widths, heights, gaps, direction)
-    local count = #frames
-    if count == 0 then
-        return
-    end
-
-    -- Anchor points place frames at the center of the cross-axis edge, so smaller frames
-    -- center on their own. An odd size difference needs a half pixel to stay on the grid.
-    local offset = 0
-    local isVertical = direction == "UP" or direction == "DOWN"
-    local layout = DIRECTION_LAYOUT[direction]
-    local containerWidth, containerHeight = container:GetSize()
-
-    for i, frame in ipairs(frames) do
-        local mainSize = isVertical and heights[i] or widths[i]
-        local crossX = isVertical and Pixels.CenterOffset(containerWidth, widths[i], container) or 0
-        local crossY = isVertical and 0 or Pixels.CenterOffset(containerHeight, heights[i], container)
-
-        frame:ClearAllPoints()
-        if layout then
-            frame:SetPoint(
-                layout.anchor,
-                container,
-                layout.anchor,
-                layout.xMult * offset + crossX,
-                layout.yMult * offset + crossY
-            )
-        else -- CENTER (horizontal)
-            local startX = -containerWidth / 2 + offset
-            frame:SetPoint("CENTER", container, "CENTER", startX + widths[i] / 2, crossY)
-        end
-
-        if i < count then
-            offset = offset + mainSize + gaps[i]
-        end
-    end
-end
-
 local function PositionMainContainer(mainFrameBuffs)
     local db = BR.profile
 
@@ -1518,7 +1643,10 @@ local function PositionMainContainer(mainFrameBuffs)
         end
         lastMainSignature = sig
 
-        local direction = GetCategorySettings("main").growDirection
+        local mainSettings = GetCategorySettings("main")
+        local direction = mainSettings.growDirection
+        local iconsPerRow = mainSettings.iconsPerRow
+        local wrapDirection = mainSettings.wrapDirection
         local isVertical = direction == "UP" or direction == "DOWN"
 
         local widths = {}
@@ -1543,21 +1671,14 @@ local function PositionMainContainer(mainFrameBuffs)
             end
         end
 
-        local gaps = {}
-        local totalMain = 0
-        for i = 1, #widths do
-            local mainSize = isVertical and heights[i] or widths[i]
-            totalMain = totalMain + mainSize
-            if i < #widths then
-                gaps[i] = max(spacings[i], spacings[i + 1])
-                totalMain = totalMain + gaps[i]
-            end
-        end
+        local lines, lineGaps, maxLineMain, totalCross =
+            ComputeWrappedLines(widths, heights, spacings, isVertical, iconsPerRow)
+        local firstLineCross = lines[1] and lines[1].crossSize or (isVertical and maxWidth or maxHeight)
 
         if isVertical then
-            mainFrame:SetSize(maxWidth, max(totalMain, maxHeight))
+            mainFrame:SetSize(max(totalCross, maxWidth), max(maxLineMain, maxHeight))
         else
-            mainFrame:SetSize(max(totalMain, maxWidth), maxHeight)
+            mainFrame:SetSize(max(maxLineMain, maxWidth), max(totalCross, maxHeight))
         end
 
         -- The growth direction anchor keeps the first icon at the anchor position.
@@ -1567,17 +1688,28 @@ local function PositionMainContainer(mainFrameBuffs)
             or { point = "CENTER", x = 0, y = 0 }
         mainFrame:ClearAllPoints()
         local extFrame, extPoint = ResolveAnchorParent("main")
+        local effectiveAnchor = extFrame
+                and (EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][direction] or anchor)
+            or anchor
+        local wrapOffX, wrapOffY =
+            WrapAnchorOffset(effectiveAnchor, isVertical, wrapDirection, totalCross, firstLineCross)
+        wrapOffX = Pixels.Round(wrapOffX, mainFrame)
+        wrapOffY = Pixels.Round(wrapOffY, mainFrame)
+        mainFrame._br_wrapOffX = wrapOffX
+        mainFrame._br_wrapOffY = wrapOffY
+
         if extFrame then
-            local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][direction] or anchor
-            mainFrame:SetPoint(extAnchor, extFrame, extPoint, pos.x or 0, pos.y or 0)
+            mainFrame:SetPoint(effectiveAnchor, extFrame, extPoint, (pos.x or 0) + wrapOffX, (pos.y or 0) + wrapOffY)
         else
-            Pixels.SetPoint(mainFrame, anchor, pos.x or 0, pos.y or 0)
+            Pixels.SetPoint(mainFrame, anchor, (pos.x or 0) + wrapOffX, (pos.y or 0) + wrapOffY)
         end
 
-        PositionFramesVariable(mainFrame, mainFrameBuffs, widths, heights, gaps, direction)
+        PositionFramesWrapped(mainFrame, mainFrameBuffs, widths, heights, lines, lineGaps, direction, wrapDirection)
         mainFrame:Show()
     else
         lastMainSignature = ""
+        mainFrame._br_wrapOffX = 0
+        mainFrame._br_wrapOffY = 0
         mainFrame:Hide()
     end
 end
@@ -1597,39 +1729,59 @@ local function PositionSplitCategory(category, frames)
 
         local catSettings = GetCategorySettings(category)
         local direction = catSettings.growDirection
+        local iconsPerRow = catSettings.iconsPerRow
+        local wrapDirection = catSettings.wrapDirection
         local anchor = DIRECTION_ANCHORS[direction]
         local pos = catSettings.position or { point = "CENTER", x = 0, y = 0 }
         local iconSize = Pixels.Snap(catSettings.iconSize or 64, catFrame)
         local iconWidth = Pixels.Snap(GetEffectiveWidth(catSettings.iconWidth, catSettings.iconSize or 64), catFrame)
         local isVertical = direction == "UP" or direction == "DOWN"
-        local mainSize = isVertical and iconSize or iconWidth
         local spacing = Pixels.Snap(catSettings.spacing or defaults.defaults.spacing, catFrame, true)
 
-        for _, frame in ipairs(frames) do
+        local widths = {}
+        local heights = {}
+        local spacings = {}
+        for i, frame in ipairs(frames) do
             frame:SetSize(iconWidth, iconSize)
+            widths[i] = iconWidth
+            heights[i] = iconSize
+            spacings[i] = spacing
         end
 
-        local crossSize = isVertical and iconWidth or iconSize
-        local totalSize = #frames * mainSize + (#frames - 1) * spacing
+        local lines, lineGaps, maxLineMain, totalCross =
+            ComputeWrappedLines(widths, heights, spacings, isVertical, iconsPerRow)
+        local firstLineCross = lines[1] and lines[1].crossSize or (isVertical and iconWidth or iconSize)
+
         if isVertical then
-            catFrame:SetSize(crossSize, max(totalSize, iconSize))
+            catFrame:SetSize(max(totalCross, iconWidth), max(maxLineMain, iconSize))
         else
-            catFrame:SetSize(max(totalSize, iconWidth), crossSize)
+            catFrame:SetSize(max(maxLineMain, iconWidth), max(totalCross, iconSize))
         end
 
         catFrame:ClearAllPoints()
         local extFrame, extPoint = ResolveAnchorParent(category)
+        local effectiveAnchor = extFrame
+                and (EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][direction] or anchor)
+            or anchor
+        local wrapOffX, wrapOffY =
+            WrapAnchorOffset(effectiveAnchor, isVertical, wrapDirection, totalCross, firstLineCross)
+        wrapOffX = Pixels.Round(wrapOffX, catFrame)
+        wrapOffY = Pixels.Round(wrapOffY, catFrame)
+        catFrame._br_wrapOffX = wrapOffX
+        catFrame._br_wrapOffY = wrapOffY
+
         if extFrame then
-            local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][direction] or anchor
-            catFrame:SetPoint(extAnchor, extFrame, extPoint, pos.x or 0, pos.y or 0)
+            catFrame:SetPoint(effectiveAnchor, extFrame, extPoint, (pos.x or 0) + wrapOffX, (pos.y or 0) + wrapOffY)
         else
-            Pixels.SetPoint(catFrame, anchor, pos.x or 0, pos.y or 0)
+            Pixels.SetPoint(catFrame, anchor, (pos.x or 0) + wrapOffX, (pos.y or 0) + wrapOffY)
         end
 
-        PositionFramesInContainer(catFrame, frames, iconWidth, iconSize, spacing, direction)
+        PositionFramesWrapped(catFrame, frames, widths, heights, lines, lineGaps, direction, wrapDirection)
         catFrame:Show()
     else
         lastSplitSignatures[category] = ""
+        catFrame._br_wrapOffX = 0
+        catFrame._br_wrapOffY = 0
         catFrame:Hide()
     end
 end
