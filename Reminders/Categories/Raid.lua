@@ -163,7 +163,7 @@ end
 ---@field lists table<string, StanceChoice[]> Known choices of each class list, read once per refresh
 ---@field known StanceChoice[] Known choices of the grid, read once per refresh
 ---@field wanted table<string, StanceChoice> The choice that each listed member wants
----@field classes table<string, string> The class of each listed member
+---@field classes table<string, string> The class of each listed member and of each member of renewUnits
 ---@field classWant table<string, StanceChoice|false> The choice that every counted member of a class wants. false when
 ---they differ
 ---@field selfWanted StanceChoice? The choice that the player lacks
@@ -563,6 +563,7 @@ local function CountMissingClassChoice(buff, playerOnly, threshold, floor, share
                             state.renewUnits[#state.renewUnits + 1] = listed
                             state.renewChoices[listed] = choice
                             state.renewRemaining[listed] = remaining
+                            state.classes[listed] = class
                         end
                     end
                 end
@@ -710,9 +711,8 @@ local handler = {
                 missingUnits,
                 refresh.readSources
             )
-            -- If a click casts a choice, the icon shows that choice.
             if choice then
-                local castID = BR.ClickActions.GetChoiceCast(buff) or buff.classChoices.castID(choice)
+                local castID = buff.classChoices.castID(choice)
                 out.icon = castID and BR.Icons.GetBuffTexture(castID) or nil
             end
         else

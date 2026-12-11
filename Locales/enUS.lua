@@ -802,6 +802,11 @@ english["ChatRequest.paladinBlessing"] = "%s pls"
 -- ============================================================================
 english["Options.PetSpecIcon"] = "Show hunter pet spec icon on hover"
 english["Options.PetSpecIcon.Desc"] = "Shows Cunning, Ferocity or Tenacity in place of the pet icon."
+english["Options.GroupCast"] = "Group version"
+english["Options.GroupCast.Desc"] =
+    "A click casts the group version, such as Arcane Brilliance, when 2 members of one party lack the buff or need it soon. A Greater Blessing needs 2 members of one class who want the same blessing, and no member of that class who wants another. Reagent Economy removes the reagent cost. Hover the icon to pick the other version for one cast."
+english["Options.GroupCast.Free"] = "With Reagent Economy"
+english["Options.GroupCast.Always"] = "With Reagent Economy or reagents"
 english["Options.ShowDescriptionTooltips"] = "Show tooltips"
 english["Options.ShowDescriptionTooltips.Desc"] =
     "Shows the spell or item of the icon, or which class gives a missing buff. Not in combat."
@@ -1017,15 +1022,6 @@ english["BuffPanel.Tracking.Hint"] =
 english["BuffPanel.Tracking.Profession"] = "Profession"
 english["BuffPanel.Tracking.Racial"] = "Racial"
 english["BuffPanel.Tracking.Class"] = "Class"
-english["BuffPanel.GroupCast"] = "Auto group version (uses a reagent)"
-english["BuffPanel.GroupCast.Desc"] =
-    "A click casts the group version when enough members in range need the buff. Hover the icon to pick the other version for one cast."
-english["BuffPanel.GroupCast.Blessing.Desc"] =
-    "If enough members of one class lack the same blessing, a click casts the Greater version (needs Symbol of Kings). Only when you give that blessing to the whole class."
-english["BuffPanel.GroupCastMin"] = "Group version at"
-english["BuffPanel.GroupCastMin.Unit"] = "members"
-english["BuffPanel.GroupCastMin.Desc"] = "One value for all buffs."
-english["DisabledReason.GroupCast"] = 'Turn on "Auto group version" first.'
 english["BuffPanel.PaladinAura.Hint"] = "A resistance aura always counts."
 english["BuffPanel.PaladinAura.Run"] = "Run"
 english["BuffPanel.PaladinAura.InRun"] = "in Run"
@@ -1483,8 +1479,6 @@ english["DisabledReason.ExpiringInCombat"] =
     '"In combat" hiding is enabled, so everything is already hidden during combat.'
 english["DisabledReason.HealthstoneThreshold"] = 'Turn on "Warn when low" first.'
 english["DisabledReason.ClickToCast"] = 'Turn on "Click to cast" first.'
-english["DisabledReason.RaidClickToCast"] =
-    'Needs "Click to cast" on for raid buffs (All categories or Raid, on the Categories page).'
 
 -- Direction labels
 english["Direction.Left"] = "Left"

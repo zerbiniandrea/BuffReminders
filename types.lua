@@ -120,7 +120,7 @@
 ---@field renewBlocked? fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy
 ---then gives the caster no warning
 ---@field blockerAuras? fun(add: SpellSink) Passes add each aura ID that castBlocked and renewBlocked read
----@field groupCast? GroupCastRank[] Group ranks that use a reagent, highest first. The user turns them on per buff
+---@field groupCast? GroupCastRank[] Group ranks that use a reagent, highest first
 ---@field requiresKnownSpell? boolean Only a player who knows one of the spells sees it, except a chatRequestSpell
 ---requester. The talents of other members are unreadable
 ---@field chatRequestSpell? fun(): number? The spell that a player of another class asks for. That player checks only
@@ -565,3 +565,6 @@
 
 ---What the Battle Shout reminder does while the player lacks the rage to cast it. combat: shows only in combat.
 ---@alias BattleShoutWithoutRage "hide"|"combat"|"show"
+
+---When a click casts the group rank of a buff. free: only while the cast spends no reagent.
+---@alias GroupCastMode "off"|"free"|"always"

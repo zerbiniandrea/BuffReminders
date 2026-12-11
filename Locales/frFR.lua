@@ -668,6 +668,7 @@ L["DisabledReason.NoCustomMessages"] = "Aucun message personnalisé."
 L["Options.PetSpecIcon"] = "Afficher l'icône de spécialisation du familier au survol"
 L["Options.PetSpecIcon.Desc"] =
     "Remplace l'icône du familier par sa technique de spécialisation (Ruse, Férocité, Ténacité) au survol."
+L["Options.GroupCast"] = "Version de groupe"
 L["Options.ShowDescriptionTooltips"] = "Afficher les infobulles"
 L["Options.ShowDescriptionTooltips.Desc"] =
     "Quand la souris est sur une icône de rappel, affiche l'infobulle du sort ou de l'objet qu'un clic utilise. Si le clic demande un buff au groupe, l'infobulle montre le buff et la classe qui le fournit. Pas d'infobulles en combat."
@@ -846,15 +847,6 @@ L["BuffPanel.Tracking.Hint"] =
 L["BuffPanel.Tracking.Profession"] = "Métier"
 L["BuffPanel.Tracking.Racial"] = "Racial"
 L["BuffPanel.Tracking.Class"] = "Classe"
-L["BuffPanel.GroupCast"] = "Version de groupe auto (utilise un composant)"
-L["BuffPanel.GroupCast.Desc"] =
-    "Si assez de membres à portée n'ont pas le buff ou doivent le renouveler, et que vous avez le composant, un clic gauche lance la version de groupe. En raid, elle va au groupe qui a le plus de ces membres. Sinon, la version mono-cible est lancée. Survolez l'icône pour choisir l'autre version le temps d'un lancement."
-L["BuffPanel.GroupCast.Blessing.Desc"] =
-    "Si assez de membres d'une classe n'ont pas la même bénédiction, un clic lance la version supérieure (nécessite un Symbole des rois). Seulement quand vous donnez cette bénédiction à toute la classe."
-L["BuffPanel.GroupCastMin"] = "Version de groupe à partir de"
-L["BuffPanel.GroupCastMin.Unit"] = "membres"
-L["BuffPanel.GroupCastMin.Desc"] = "Une seule valeur pour tous les buffs."
-L["DisabledReason.GroupCast"] = "Activez d'abord « Version de groupe auto »."
 L["BuffPanel.PaladinAura.Hint"] = "Une aura de résistance compte toujours."
 L["BuffPanel.PaladinAura.Run"] = "Activer"
 L["BuffPanel.PaladinAura.InRun"] = "dans Activer"

@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 87
+BR.Migrations.DB_VERSION = 88
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1622,6 +1622,19 @@ function BR.Migrations.RunProfile(profile, isImport)
                     end
                 end
             end
+        end,
+        -- [88] One group cast mode replaces the choice of each buff and the minimum. A profile
+        -- that turned on any buff spends reagents on every buff.
+        [88] = function()
+            local groupCast = TableAt(profile, "groupCast")
+            for _, on in pairs(groupCast or {}) do
+                if on == true then
+                    EnsureTableAt(profile, "defaults").groupCastMode = "always"
+                    break
+                end
+            end
+            profile.groupCast = nil
+            ClearKeys(profile.defaults, "groupCastMin")
         end,
     }
 

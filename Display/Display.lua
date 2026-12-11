@@ -97,7 +97,7 @@ local BR = ns
 ---@field campLightFire? boolean
 ---@field ammoThresholdStacks? number
 ---@field ammoThresholdShots? number
----@field groupCastMin? number Members of one party (one class for a blessing) who lack a buff before a group cast
+---@field groupCastMode? GroupCastMode
 ---@field driveByGreeting? "none"|"whisper"|"emote"
 ---@field driveByWhisper? string Greeting whisper. nil = the localized default
 ---@field driveByEmote? string Emote token for DoEmote, or "CUSTOM" for driveByEmoteText
@@ -2134,6 +2134,37 @@ local function IsPlainFrame(frame)
     return testMode or frame._br_sample == true
 end
 
+---The texture of the spell that a click on a raid buff with a choice row casts.
+---@param frame BuffFrame
+---@param entry ReminderEntry
+---@return number? textureID nil where the click casts nothing or picks no spell
+local function ClickCastTexture(frame, entry)
+    local def = frame.buffDef
+    -- PreClick cannot pick again in combat, so the icon claims no pick there.
+    if
+        InCombatLockdown()
+        or IsPlainFrame(frame)
+        or entry.noClick
+        or frame.buffCategory ~= "raid"
+        or not def.castOnMissing
+        or not BR.ClickActions.RowOf(def)
+        or not BR.Config.CanOpenRow("raid")
+    then
+        return nil
+    end
+    local spellID = BR.ClickActions.RaidPickCast(def)
+    return spellID and GetBuffTexture(spellID) or nil
+end
+
+---@param frame BuffFrame
+---@param entry ReminderEntry
+local function ApplyEntryTexture(frame, entry)
+    local texture = ClickCastTexture(frame, entry) or entry.dynamicIcon or ResolveFrameTexture(frame)
+    if texture then
+        frame.icon:SetTexture(texture)
+    end
+end
+
 ---The caption of a frame, or nil when its category shows none for it.
 ---@param frame BuffFrame
 ---@param entry ReminderEntry
@@ -2216,10 +2247,7 @@ local function RenderVisibleEntry(frame, entry)
     local shouldGlow = IsGlowOn(entry)
 
     -- The render owns the icon. The consumable and pet paths below paint over it.
-    local texture = entry.dynamicIcon or ResolveFrameTexture(frame)
-    if texture then
-        frame.icon:SetTexture(texture)
-    end
+    ApplyEntryTexture(frame, entry)
 
     if entry.displayType == "count" or entry.displayType == "expiring" then
         if frame.buffCategory == "consumable" then
@@ -2894,6 +2922,15 @@ do
     BR.CallbackRegistry:RegisterCallback("StateChanged", function(_, refreshMode)
         if not testMode then
             RenderPublished(refreshMode)
+        end
+    end)
+
+    -- The icon of a raid buff shows what the click casts, and a hover can pick again between computes.
+    BR.CallbackRegistry:RegisterCallback("ClickPickChanged", function(_, key)
+        local frame = buffFrames[key]
+        local entry = BR.Reminders.entries[key]
+        if not testMode and frame and entry and frame.buffCategory == "raid" and frame:IsShown() then
+            ApplyEntryTexture(frame, entry)
         end
     end)
 end

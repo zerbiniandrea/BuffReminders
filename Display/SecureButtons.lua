@@ -2193,7 +2193,7 @@ local function ResolveAction(frame, category, db)
         -- The stored unit is the current pick, for the hover highlight. PreClick
         -- picks again at click time, because the group can change in between.
         if category == "raid" and def and def.castOnMissing then
-            local _, pickUnit, blocked = ClickActions.PickDefCast(def, castableID)
+            local _, pickUnit, blocked = ClickActions.RaidPickCast(def)
             local action = SpellAction(castableID, not blocked and (pickUnit or "player") or nil)
             action.pickDef = def
             return action

@@ -104,7 +104,6 @@ end
 ---@field detachedIcons? DetachedIcons
 ---@field buffSounds? table<string, string>
 ---@field readyCheckOnlyOverrides? table<string, boolean>
----@field groupCast? table<string, boolean> Buff key -> cast the group rank that uses a reagent
 ---@field rememberedConsumables? table<number, table<string, number>> Memory key -> category -> spell ID
 ---@field rememberedPets? table<number, number> Memory key -> summon spell of the last pet out
 ---@field customAnchorFrames? string[]
@@ -243,7 +242,7 @@ BR.defaults = {
         campLightFire = true, -- WoW Forever: the camp reminder also asks for a campfire kit
         ammoThresholdStacks = 1, -- hunters: the ammo reminder shows below this many stacks
         ammoThresholdShots = 20, -- other classes: the ammo reminder shows below this many shots
-        groupCastMin = 2, -- group members who lack a buff before the click casts its group version
+        groupCastMode = BR.ByClient({ retail = BR.NONE, forever = "free" }),
         driveByGreeting = "none",
         -- driveByWhisper and driveByEmoteText are absent: nil means the localized default text.
         driveByEmote = "WAVE",

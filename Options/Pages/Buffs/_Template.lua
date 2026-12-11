@@ -43,6 +43,7 @@ local function Columns(contentWidth)
         Sections.TimingColumns(),
         Sections.ConsumableFiltersColumns(),
         Sections.TrackerAppearanceColumns(),
+        Sections.ClickToCastColumns(),
     }) do
         for track, width in pairs(demand) do
             tracks[track] = math.max(tracks[track] or 0, width)

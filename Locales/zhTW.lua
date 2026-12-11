@@ -681,6 +681,7 @@ L["ChatRequest.paladinBlessing"] = "請給我%s"
 L["Options.PetSpecIcon"] = "懸停時顯示獵人寵物專精圖示"
 L["Options.PetSpecIcon.Desc"] =
     "鼠標懸停時，寵物圖示將變為對應的專精技能（狡詐、狂野、堅韌）。"
+L["Options.GroupCast"] = "群體版本"
 L["Options.ShowDescriptionTooltips"] = "顯示提示訊息"
 L["Options.ShowDescriptionTooltips.Desc"] =
     "當滑鼠懸停在提示圖示上時，顯示點擊所用法術或物品的工具提示。如果點選請求隊伍獲得增益效果，工具提示會顯示增益效果及其提供者。戰鬥中不顯示工具提示。"
@@ -871,13 +872,6 @@ L["BuffPanel.Tracking.Hint"] =
 L["BuffPanel.Tracking.Profession"] = "專業"
 L["BuffPanel.Tracking.Racial"] = "種族"
 L["BuffPanel.Tracking.Class"] = "職業"
-L["BuffPanel.GroupCast"] = "自動群體版本 (使用材料)"
-L["BuffPanel.GroupCast.Blessing.Desc"] =
-    "如果一個職業中有足夠多的成員缺少相同的祝福，點擊即可施放更強大的版本（需要王者印記）。只有當你將該祝福賦予整個職業時才會發生這種情況。"
-L["BuffPanel.GroupCastMin"] = "群體版本在"
-L["BuffPanel.GroupCastMin.Unit"] = "缺少"
-L["BuffPanel.GroupCastMin.Desc"] = "所有增益效果適用相同數值。"
-L["DisabledReason.GroupCast"] = '請先啟用「自動群體版本」。'
 L["BuffPanel.PaladinAura.Hint"] = "抗性光環始終有效。"
 L["BuffPanel.PaladinAura.Run"] = "運行"
 L["BuffPanel.PaladinAura.InRun"] = "在運行"

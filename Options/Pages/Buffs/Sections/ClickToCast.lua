@@ -16,6 +16,27 @@ local LayoutSectionHeader = Helpers.LayoutSectionHeader
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local DEPENDENT_INDENT = BR.Options.Constants.DEPENDENT_INDENT
 
+local GROUP_CAST_OPTIONS = {
+    { label = L["Options.Off"], value = "off" },
+    { label = L["Options.GroupCast.Free"], value = "free" },
+    { label = L["Options.GroupCast.Always"], value = "always" },
+}
+
+---@return boolean
+local function HasGroupRanks()
+    for _, buff in ipairs(BR.BuffData.buffTables.raid) do
+        if buff.groupCast then
+            return true
+        end
+        for _, choice in ipairs(buff.classChoices and buff.classChoices.choices or {}) do
+            if choice.groupCast then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 local function Build(ctx, layout)
     local category = ctx.category
     local parent = ctx.content
@@ -87,6 +108,24 @@ local function Build(ctx, layout)
         })
         layout:Add(specIconHolder, nil, COMPONENT_GAP)
     end
+    if category == "raid" and HasGroupRanks() then
+        local groupCastHolder = Components.Dropdown(parent, {
+            label = L["Options.GroupCast"],
+            labelWidth = ctx.columns:LabelWidth(DEPENDENT_INDENT),
+            width = ctx.columns:FieldWidth(),
+            options = GROUP_CAST_OPTIONS,
+            get = function()
+                return BR.Config.Get("defaults.groupCastMode")
+            end,
+            enabled = isClickable,
+            disabledReason = L["DisabledReason.ClickToCast"],
+            tooltip = { title = L["Options.GroupCast"], desc = L["Options.GroupCast.Desc"] },
+            onChange = function(value)
+                BR.Config.Set("defaults.groupCastMode", value)
+            end,
+        })
+        layout:Add(groupCastHolder, nil, COMPONENT_GAP)
+    end
     layout:SetX(baseX)
 
     -- The hover tooltip works on the icon frame itself, not on the click overlay.
@@ -108,4 +147,21 @@ local function Build(ctx, layout)
     layout:Add(tooltipsHolder, nil, COMPONENT_GAP)
 end
 
+---@return ColumnTracks
+local function Columns()
+    if not HasGroupRanks() then
+        return {}
+    end
+    local labels = {}
+    for i, option in ipairs(GROUP_CAST_OPTIONS) do
+        labels[i] = option.label
+    end
+    return {
+        name = DEPENDENT_INDENT
+            + Components.MeasureSharedLabelWidth({ L["Options.GroupCast"] }, "GameFontHighlightSmall", 0),
+        field = Components.DropdownWidth(labels, 60),
+    }
+end
+
 BR.Options.BuffSections.ClickToCast = Build
+BR.Options.BuffSections.ClickToCastColumns = Columns

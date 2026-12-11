@@ -493,7 +493,7 @@ local CategorySettingKeys = {
     missingGlowYOffset = "VisualsRefresh",
     split = "FramesReparent",
     position = false, -- No auto-refresh, saved directly by movers
-    clickable = false,
+    clickable = "VisualsRefresh",
     clickableHighlight = false,
     showOnlyOnReadyCheck = "DisplayRefresh",
 }
@@ -535,7 +535,7 @@ local DefaultSettingKeys = {
     countdownStyle = "VisualsRefresh",
     roundMinutesUp = "VisualsRefresh",
     showDescriptionTooltips = "VisualsRefresh", -- Toggles hover capture vs click-through
-    clickable = false,
+    clickable = "VisualsRefresh",
     clickableHighlight = false,
     preKeyThreshold = "DisplayRefresh",
     glowType = "VisualsRefresh",
@@ -588,7 +588,7 @@ local DefaultSettingKeys = {
     campLightFire = "DisplayRefresh",
     ammoThresholdStacks = "DisplayRefresh",
     ammoThresholdShots = "DisplayRefresh",
-    groupCastMin = false, -- read at click time
+    groupCastMode = "DisplayRefresh",
     driveByAllowPvP = "DisplayRefresh",
     driveByGreeting = false, -- read when a drive-by cast succeeds
     driveByWhisper = false,
@@ -689,7 +689,6 @@ local DynamicRoots = {
     detachedIcons = "FramesReparent",
     loadoutReminders = "LoadoutRulesChanged",
     customBuffs = "CustomBuffsChanged",
-    groupCast = false,
     chatRequestMessages = false,
     -- One event for the whole subtree: AuraButton styling is creation-window-only,
     -- so every tracker change takes the same reconfigure-or-defer path.

@@ -51,25 +51,30 @@ function Reach.OutOfRange(buff, unit)
     return CastRange(unit, Reach.KnownRank(buff)) == false
 end
 
----The number of members who lack the buff or need a renewal before a click casts a group rank.
----@param buff RaidBuff
----@return number? minCount nil when the user did not turn on the group cast of the buff
-function Reach.GroupCastMin(buff)
-    local enabled = BR.profile.groupCast
-    if not (enabled and enabled[buff.key]) then
-        return nil
+-- Members who lack the buff or need a renewal before a click casts a group rank. For a blessing, members of
+-- one class who want the same blessing.
+local GROUP_CAST_MIN = 2
+
+---The number of members before a click casts a group rank.
+---@return number? minCount nil when the group cast mode allows no group rank now
+function Reach.GroupCastMin()
+    local mode = BR.profile.defaults.groupCastMode
+    if mode == "always" then
+        return GROUP_CAST_MIN
     end
-    return BR.profile.defaults.groupCastMin
+    local ranks = BR.Ranks
+    if mode == "free" and ranks and not ranks.NeedsReagents() then
+        return GROUP_CAST_MIN
+    end
+    return nil
 end
 
----The highest of the group ranks that the player knows and can cast, when the
----user turned on the group cast of the buff.
----@param buff RaidBuff
+---The highest of the group ranks that the player knows and can cast, when the group cast mode allows it.
 ---@param ranks GroupCastRank[]? The group ranks of the buff, or of its class choice
 ---@return number? spellID
 ---@return number? minCount
-function Reach.GroupCastRank(buff, ranks)
-    local minCount = Reach.GroupCastMin(buff)
+function Reach.GroupCastRank(ranks)
+    local minCount = Reach.GroupCastMin()
     local spellID = minCount and ranks and Reach.GroupRank(ranks)
     if not spellID then
         return nil
@@ -153,7 +158,7 @@ do
         local renewUnits = renew and renew.units or missing
         local missingCount = #missing
         local total = missingCount + (renew and #renewUnits or 0)
-        local groupID, minCount = Reach.GroupCastRank(buff, buff.groupCast)
+        local groupID, minCount = Reach.GroupCastRank(buff.groupCast)
         local playerGroup
         if groupID then
             playerGroup = GroupRankSubgroup("player")

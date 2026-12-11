@@ -135,11 +135,19 @@ local function ReadMemberBlessing(unit, choice, level)
     return Copy.None
 end
 
+---The other version of the blessing of the main click, then the other blessings.
 ---@param unit string
 ---@param spellID number
----@return number[][]
+---@return SubChoice[]
 local function OtherBlessings(_, unit, spellID)
     wipe(otherBlessings)
+    local choice = BLESSING_BY_SPELL[spellID]
+    local version = choice
+        and choice.groupCast
+        and BR.ClickActions.OtherVersion(choice.groupCast, choice.spellIDs, spellID)
+    if version then
+        otherBlessings[1] = version
+    end
     local level = Plain(UnitLevel(unit)) or -1
     BR.ClassChoices.Others(unit, PALADIN_BLESSINGS, spellID, ReadMemberBlessing, level, otherBlessings)
     return otherBlessings

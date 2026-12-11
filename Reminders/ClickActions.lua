@@ -206,48 +206,68 @@ end
 -- Range of each listed member, read once per pick.
 ---@type table<string, boolean>
 local inRange = {}
+-- The missing members, then the members who need a renewal, reused on each pick.
+---@type string[]
+local listedUnits = {}
 
 ---A member of the largest set of listed members who share a class and want the same
 ---choice. Members in range come first.
 ---@param key string
+---@param withRenewals boolean The members who need a renewal are listed too
 ---@return string? unit
 ---@return StanceChoice? choice
 ---@return number count Members in the set
-local function PickChoiceTarget(key)
+local function PickChoiceTarget(key, withRenewals)
     local units = GetMissingUnits(key)
     local state = GetChoiceState(key)
-    if not units or not units[1] or not state then
+    if not units or not state then
         return nil, nil, 0
     end
-    local wanted, classes = state.wanted, state.classes
+    wipe(listedUnits)
+    for i = 1, #units do
+        listedUnits[i] = units[i]
+    end
+    if withRenewals then
+        local renewUnits = state.renewUnits
+        for i = 1, #renewUnits do
+            listedUnits[#listedUnits + 1] = renewUnits[i]
+        end
+    end
+    local total = #listedUnits
+    if total == 0 then
+        return nil, nil, 0
+    end
+    local wanted, renewChoices, classes = state.wanted, state.renewChoices, state.classes
     wipe(inRange)
     local anyInRange = false
-    for i = 1, #units do
-        local unitInRange = CastRange(units[i]) == true
-        inRange[units[i]] = unitInRange
+    for i = 1, total do
+        local unit = listedUnits[i]
+        local unitInRange = CastRange(unit) == true
+        inRange[unit] = unitInRange
         anyInRange = anyInRange or unitInRange
     end
-    local bestUnit, bestCount = nil, 0
-    for i = 1, #units do
-        local unit = units[i]
+    local bestUnit, bestChoice, bestCount = nil, nil, 0
+    for i = 1, total do
+        local unit = listedUnits[i]
         if inRange[unit] or not anyInRange then
+            local choice = wanted[unit] or renewChoices[unit]
             local count = 0
-            for j = 1, #units do
-                local other = units[j]
+            for j = 1, total do
+                local other = listedUnits[j]
                 if
                     (inRange[other] or not anyInRange)
-                    and wanted[other] == wanted[unit]
+                    and (wanted[other] or renewChoices[other]) == choice
                     and classes[other] == classes[unit]
                 then
                     count = count + 1
                 end
             end
             if count > bestCount then
-                bestUnit, bestCount = unit, count
+                bestUnit, bestChoice, bestCount = unit, choice, count
             end
         end
     end
-    return bestUnit, bestUnit and wanted[bestUnit], bestCount
+    return bestUnit, bestChoice, bestCount
 end
 
 ---Single-target cast of a click on a classChoices buff: the picked choice and its
@@ -262,7 +282,7 @@ function ClickActions.GetChoiceCast(buff)
     if not state then
         return nil
     end
-    local unit, choice = PickChoiceTarget(buff.key)
+    local unit, choice = PickChoiceTarget(buff.key, false)
     if unit and choice then
         return buff.classChoices.castID(choice), unit
     end
@@ -281,7 +301,7 @@ function ClickActions.GetChoiceCast(buff)
 end
 
 ---Highest group rank of the buff that the player knows and can cast, and
----its target, when the user turned on the group cast and enough members that the rank
+---its target, when the group cast mode allows it and enough members that the rank
 ---reaches lack the buff or need a renewal. A classChoices buff casts the Greater rank of the picked choice
 ---on a member of its class, because that rank reaches the whole class. Every counted
 ---member of the class must want the choice, because the Greater rank replaces the
@@ -296,28 +316,22 @@ function ClickActions.GetGroupCast(buff)
         return nil
     end
     if buff.classChoices then
-        local minCount = GroupCastMin(buff)
-        if not minCount or #missingUnits < minCount then
-            return nil
-        end
-        local unit, choice, count = PickChoiceTarget(buff.key)
+        local minCount = GroupCastMin()
         local state = GetChoiceState(buff.key)
-        if
-            not unit
-            or not choice
-            or count < minCount
-            or not state
-            or state.classWant[state.classes[unit]] ~= choice
-        then
+        if not minCount or not state or #missingUnits + #state.renewUnits < minCount then
             return nil
         end
-        local spellID = GroupCastRank(buff, choice.groupCast)
+        local unit, choice, count = PickChoiceTarget(buff.key, true)
+        if not unit or not choice or count < minCount or state.classWant[state.classes[unit]] ~= choice then
+            return nil
+        end
+        local spellID = GroupCastRank(choice.groupCast)
         if not spellID then
             return nil
         end
         return spellID, unit
     end
-    local spellID, minCount = GroupCastRank(buff, buff.groupCast)
+    local spellID, minCount = GroupCastRank(buff.groupCast)
     if not spellID or not minCount then
         return nil
     end
@@ -652,9 +666,9 @@ end
 ---@type table<string, number[]>
 local singleRanksByKey = {}
 local variantChoices = {}
--- One reused table per buff, so a sync pass does not allocate.
----@type table<string, SubChoiceSpell>
-local groupRankByKey = {}
+-- One reused table per list of group ranks, so a sync pass does not allocate.
+---@type table<GroupCastRank[], SubChoiceSpell>
+local groupChoiceByRanks = {}
 
 ---@param def RaidBuff
 ---@return number[]
@@ -682,6 +696,32 @@ local function SingleRanks(def)
     return ranks
 end
 
+---The version of a buff that the main click does not cast: the single ranks after a group rank, else the
+---group rank that the player can cast.
+---@param groupRanks GroupCastRank[]
+---@param singleRanks number[] Highest rank first
+---@param spellID number The cast of the main click
+---@return SubChoice?
+function ClickActions.OtherVersion(groupRanks, singleRanks, spellID)
+    for _, rank in ipairs(groupRanks) do
+        if rank.spellID == spellID then
+            return singleRanks
+        end
+    end
+    local groupID = Reach.GroupRank(groupRanks)
+    if not groupID then
+        return nil
+    end
+    local choice = groupChoiceByRanks[groupRanks]
+    if choice then
+        choice.spellID = groupID
+    else
+        choice = { spellID = groupID }
+        groupChoiceByRanks[groupRanks] = choice
+    end
+    return choice
+end
+
 -- A raid buff with a group version offers the variant that the main click does not
 -- cast, on a member who lacks the buff.
 ---@type SubChoiceRow
@@ -699,25 +739,7 @@ local GROUP_VARIANT_ROW = {
     end,
     others = function(def, _, spellID)
         wipe(variantChoices)
-        local isGroup = false
-        for _, rank in ipairs(def.groupCast) do
-            isGroup = isGroup or rank.spellID == spellID
-        end
-        if isGroup then
-            variantChoices[1] = SingleRanks(def)
-        else
-            local groupID = Reach.GroupRank(def.groupCast)
-            if groupID then
-                local choice = groupRankByKey[def.key]
-                if choice then
-                    choice.spellID = groupID
-                else
-                    choice = { spellID = groupID }
-                    groupRankByKey[def.key] = choice
-                end
-                variantChoices[1] = choice
-            end
-        end
+        variantChoices[1] = ClickActions.OtherVersion(def.groupCast, SingleRanks(def), spellID)
         return variantChoices
     end,
 }
@@ -852,6 +874,20 @@ function ClickActions.PickDefCast(pickDef, spellID)
         return nil, nil, true
     end
     return spellID, unit
+end
+
+---The cast that a click on a castOnMissing raid buff picks now.
+---@param def RaidBuff
+---@return number? spellID nil casts nothing
+---@return string? unit
+---@return boolean? blocked No member who needs the buff is in range
+function ClickActions.RaidPickCast(def)
+    local storedID = ClickActions.GetCastableSpell(def)
+    if not storedID then
+        return nil
+    end
+    local spellID, unit, blocked = ClickActions.PickDefCast(def, storedID)
+    return spellID, unit, blocked
 end
 
 local FEL_DOMINATION_ID = BR.BuffData.petSpells.felDomination
