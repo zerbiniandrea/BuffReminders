@@ -555,6 +555,7 @@
 ---@field itemLabels boolean
 ---@field delveFood boolean
 ---@field legacyItems boolean
+---@field placedItems boolean
 
 ---An effect that a stacking consumable raises. Two auras that take the same slot do not stack.
 ---@alias ConsumableStackSlot "agility"|"strength"|"stamina"|"intellect"|"spirit"|"crit"|"maxHealth"|"armor"|"resistance"|"dodge"|"healing"|"healthRegen"|"manaRegen"|"physicalDamage"|"arcaneDamage"|"fireDamage"|"frostDamage"|"natureDamage"|"shadowDamage"|"holyDamage"

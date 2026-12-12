@@ -270,5 +270,5 @@ BR.ConsumableData = {
         },
     },
     -- Forever items have no crafted quality, stat labels, Delve food or legacy tier.
-    features = { itemLabels = false, delveFood = false, legacyItems = false },
+    features = { itemLabels = false, delveFood = false, legacyItems = false, placedItems = false },
 }

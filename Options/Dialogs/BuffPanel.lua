@@ -1480,13 +1480,11 @@ local SPECIAL_SECTIONS = {
     },
 
     food = {
-        drawer = AddPlaceAtPlayerCheckbox,
+        drawer = BR.ConsumableData.features.placedItems and AddPlaceAtPlayerCheckbox or nil,
         editor = "FoodMacro",
     },
 
-    flask = {
-        build = AddPlaceAtPlayerCheckbox,
-    },
+    flask = BR.ConsumableData.features.placedItems and { build = AddPlaceAtPlayerCheckbox } or nil,
 
     delveFood = {
         build = function(layout)
