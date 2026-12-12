@@ -241,9 +241,15 @@ local function CreateKeepBar(scrollFrame, level)
             return
         end
         if #followers > 0 then
-            local pattern, scopes = Helpers.ScopesText("Keep.Message", followers)
-            message:SetText(pattern:format(unit.label, unit.format(readNew), scopes))
-            keepButton:SetText(L["Keep.Button"]:format(unit.format(readOld)))
+            if unit.list then
+                local pattern, scopes = Helpers.ScopesText("Keep.Changed", followers)
+                message:SetText(pattern:format(unit.label, scopes))
+                keepButton:SetText(L["Keep.Button.Old"])
+            else
+                local pattern, scopes = Helpers.ScopesText("Keep.Message", followers)
+                message:SetText(pattern:format(unit.label, unit.format(readNew), scopes))
+                keepButton:SetText(L["Keep.Button"]:format(unit.format(readOld)))
+            end
         end
         if #owners > 0 then
             ownMessage:SetText(L["Keep.Own.Bar"]:format(unit.label, Helpers.KeepOwnText(owners)))

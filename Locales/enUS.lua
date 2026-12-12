@@ -1104,6 +1104,11 @@ english["Keep.Message"] = "%s is now %s in %d categories."
 english["Keep.Message.Trackers"] = "%s is now %s in %d categories and trackers."
 english["Keep.Message.One"] = "%s is now %s in %s."
 english["Keep.Button"] = "Keep %s for:"
+-- For a setting whose value is too long for the keep bar.
+english["Keep.Changed"] = "%s changed in %d categories."
+english["Keep.Changed.Trackers"] = "%s changed in %d categories and trackers."
+english["Keep.Changed.One"] = "%s changed in %s."
+english["Keep.Button.Old"] = "Keep old value for:"
 -- The scopes that keep their own value of a setting.
 english["Keep.Own"] = "%s keep their own value."
 english["Keep.Own.One"] = "%s keeps its own value."

@@ -680,6 +680,7 @@ end
 ---@field label string
 ---@field format CascadeFormat
 ---@field setting? string Names the setting of a control with no name: the setting of its row. Absent for a control that is its own setting
+---@field list? boolean True for a format that prints one value per line, too long for the keep bar
 
 ---@type table<string, CascadeUnit>
 local unitByKey = {}
@@ -730,8 +731,9 @@ end
 ---@param label string Names the unit in the text that follows an edit
 ---@param format CascadeFormat The value of the unit as the control shows it
 ---@param setting? string The name of the row, for a control with no name
-function Helpers.CascadeUnit(keys, label, format, setting)
-    local unit = { keys = keys, label = label, format = format, setting = setting }
+---@param list? boolean
+function Helpers.CascadeUnit(keys, label, format, setting, list)
+    local unit = { keys = keys, label = label, format = format, setting = setting, list = list }
     for _, key in ipairs(keys) do
         unitByKey[key] = unit
     end
@@ -781,7 +783,7 @@ function Helpers.SectionScope(category)
             if category then
                 return Helpers.MarkOverride(category, keys, text)
             end
-            Helpers.CascadeUnit(keys, name, text.format, setting)
+            Helpers.CascadeUnit(keys, name, text.format, setting, text.list)
         end,
     }
 end
