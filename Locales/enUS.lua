@@ -1533,8 +1533,6 @@ english["Content.LFR"] = "Looking for Raid"
 english["Content.NormalRaids"] = "Normal Raids"
 english["Content.HeroicRaids"] = "Heroic Raids"
 english["Content.MythicRaids"] = "Mythic Raids"
-english["Content.Raids40"] = "40-Player Raids"
-english["Content.Raids20"] = "20-Player Raids"
 
 -- PvP types
 english["Content.Arena"] = "Arena"

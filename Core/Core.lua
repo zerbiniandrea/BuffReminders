@@ -32,8 +32,6 @@ local BR = ns
 ---@field normal? boolean
 ---@field heroic? boolean
 ---@field mythic? boolean
----@field raid40? boolean
----@field raid20? boolean
 
 ---@class ScenarioDifficulty
 ---@field delves? boolean

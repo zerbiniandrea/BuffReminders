@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 91
+BR.Migrations.DB_VERSION = 92
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1682,6 +1682,31 @@ function BR.Migrations.RunProfile(profile, isImport)
             local mode = profileDefaults and profileDefaults.healthstoneVisibility
             if mode == "always" or mode == "casterOnly" then
                 profileDefaults.manaGemVisibility = "always"
+            end
+        end,
+
+        -- [92] Forever raids lost the 40 and 20 sub-toggles, so the Raid toggle alone controls each raid.
+        [92] = function()
+            ---@param parent table?
+            local function ClearRaidSizes(parent)
+                local raidDifficulty = TableAt(parent, "raidDifficulty")
+                if not raidDifficulty then
+                    return
+                end
+                raidDifficulty.raid40 = nil
+                raidDifficulty.raid20 = nil
+                if next(raidDifficulty) == nil then
+                    parent.raidDifficulty = nil
+                end
+            end
+            local profileDefaults = TableAt(profile, "defaults")
+            ClearRaidSizes(TableAt(profileDefaults, "contentVisibility"))
+            ClearRaidSizes(TableAt(profileDefaults, "freeConsumableVisibility"))
+            for _, settings in pairs(TableAt(profile, "categorySettings") or {}) do
+                ClearRaidSizes(TableAt(settings, "contentVisibility"))
+            end
+            for _, buff in pairs(TableAt(profile, "customBuffs") or {}) do
+                ClearRaidSizes(TableAt(buff, "loadConditions"))
             end
         end,
     }

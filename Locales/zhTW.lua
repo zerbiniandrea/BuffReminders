@@ -1315,8 +1315,6 @@ L["Content.LFR"] = "隨機團隊"
 L["Content.NormalRaids"] = "普通團隊副本"
 L["Content.HeroicRaids"] = "英雄團隊副本"
 L["Content.MythicRaids"] = "傳奇團隊副本"
-L["Content.Raids40"] = "40人團隊副本"
-L["Content.Raids20"] = "20人團隊副本"
 
 -- PvP types
 L["Content.Arena"] = "競技場"

@@ -3193,8 +3193,6 @@ local DIFFICULTY_DEFS = {
         normal = { key = "normal", label = "N", tooltip = { title = L["Content.NormalRaids"] } },
         heroic = { key = "heroic", label = "H", tooltip = { title = L["Content.HeroicRaids"] } },
         mythic = { key = "mythic", label = "M", tooltip = { title = L["Content.MythicRaids"] } },
-        raid40 = { key = "raid40", label = "40", tooltip = { title = L["Content.Raids40"] } },
-        raid20 = { key = "raid20", label = "20", tooltip = { title = L["Content.Raids20"] } },
     },
     pvp = {
         arena = { key = "arena", label = "A", tooltip = { title = L["Content.Arena"] } },

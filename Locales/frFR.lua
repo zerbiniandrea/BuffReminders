@@ -1280,8 +1280,6 @@ L["Content.LFR"] = "Recherche de raid"
 L["Content.NormalRaids"] = "Raids normaux"
 L["Content.HeroicRaids"] = "Raids héroïques"
 L["Content.MythicRaids"] = "Raids mythiques"
-L["Content.Raids40"] = "Raids à 40 joueurs"
-L["Content.Raids20"] = "Raids à 20 joueurs"
 
 -- PvP types
 L["Content.Arena"] = "Arène"

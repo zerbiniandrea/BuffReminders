@@ -26,23 +26,12 @@ local REPAIR_LABEL = L["Overlay.RepairLabel"]
 local REAGENT_LABEL = L["Overlay.ReagentLabel"]
 local REAGENTS_TEXT = L["Overlay.Reagents"]
 
--- Forever has no housing, scenarios or arenas, and all its dungeons have one difficulty.
--- The raid map holds the raid difficultyIDs that Forever raids use.
+-- Forever has no housing, scenarios or arenas. Each of its dungeons and raids has one difficulty.
 ---@type InstanceContent
 local INSTANCE_CONTENT = {
     contentTypes = { "openWorld", "dungeon", "raid", "pvp" },
-    difficulties = {
-        raid = { "raid40", "raid20" },
-    },
-    difficultyIDs = {
-        raid = {
-            [9] = "raid40",
-            [186] = "raid40",
-            [148] = "raid20",
-            [185] = "raid20",
-            [226] = "raid20",
-        },
-    },
+    difficulties = {},
+    difficultyIDs = {},
     titles = {
         dungeon = L["Content.AnyDungeon"],
         pvp = L["Content.Battlegrounds"],
