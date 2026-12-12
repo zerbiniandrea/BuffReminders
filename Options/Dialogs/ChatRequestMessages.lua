@@ -42,7 +42,7 @@ local Dialog = Helpers.CreateDialog({
 local function Changes()
     local lines = {}
     if BR.profile.chatRequestCooldown ~= BR.defaults.chatRequestCooldown then
-        lines[#lines + 1] = L["Options.TunedValue"]:format(L["Options.ChatRequest.Wait"], L["Options.Off"])
+        lines[#lines + 1] = L["Options.TunedValue"]:format(L["Options.ChatRequest.Wait"], L["Common.Off"])
     end
     local names = ChatRequest.CustomizedNames()
     if names then

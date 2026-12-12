@@ -57,12 +57,12 @@ BR.Options.Constants = {
 -- difficulty, including M+. Arena and Battleground are separate, because their setups differ.
 ---@type { value: string, labelKey: string }[]
 BR.Options.LoadoutScopes = {
-    { value = "openWorld", labelKey = "Loadout.Scope.OpenWorld" },
-    { value = "dungeon", labelKey = "Loadout.Scope.Dungeon" },
-    { value = "delve", labelKey = "Loadout.Scope.Delve" },
-    { value = "raid", labelKey = "Loadout.Scope.Raid" },
-    { value = "arena", labelKey = "Loadout.Scope.Arena" },
-    { value = "battleground", labelKey = "Loadout.Scope.Battleground" },
+    { value = "openWorld", labelKey = "Content.OpenWorld" },
+    { value = "dungeon", labelKey = "Content.Dungeon" },
+    { value = "delve", labelKey = "Content.Delve" },
+    { value = "raid", labelKey = "Content.Raid" },
+    { value = "arena", labelKey = "Content.Arena" },
+    { value = "battleground", labelKey = "Content.Battleground" },
 }
 
 -- Scope to locale key, for a summary line that names one scope.
@@ -671,7 +671,7 @@ end
 ---@return CascadeFormat
 function Helpers.ToggleFormat(key)
     return function(read)
-        return read(key) and L["Options.On"] or L["Options.Off"]
+        return read(key) and L["Common.On"] or L["Common.Off"]
     end
 end
 
@@ -1307,10 +1307,10 @@ local SUB_ICON_SIDE_LABEL = L["Options.SubIconSide"]
 ---The four sides of an icon, as dropdown options.
 ---@type DropdownOption[]
 Helpers.ICON_SIDE_OPTIONS = {
-    { label = L["Options.SubIconSide.Bottom"], value = "BOTTOM" },
-    { label = L["Options.SubIconSide.Top"], value = "TOP" },
-    { label = L["Options.SubIconSide.Left"], value = "LEFT" },
-    { label = L["Options.SubIconSide.Right"], value = "RIGHT" },
+    { label = L["Direction.Bottom"], value = "BOTTOM" },
+    { label = L["Direction.Top"], value = "TOP" },
+    { label = L["Direction.Left"], value = "LEFT" },
+    { label = L["Direction.Right"], value = "RIGHT" },
 }
 
 ---@return number
@@ -1686,7 +1686,7 @@ end
 ---@return string
 function Helpers.FormatMinutes(minutes)
     if minutes == 0 then
-        return L["Options.Off"]
+        return L["Common.Off"]
     end
     return string.format("%.1f", minutes):gsub("%.0$", "") .. " " .. L["Options.Min"]
 end

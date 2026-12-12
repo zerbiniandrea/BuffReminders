@@ -87,7 +87,7 @@ local function BarFormat(read)
         end
     end
     if #parts == 0 then
-        return L["Options.Off"]
+        return L["Common.Off"]
     end
     return table.concat(parts, "\n")
 end

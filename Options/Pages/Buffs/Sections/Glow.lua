@@ -60,11 +60,11 @@ local function GlowFormat(kind)
     return function(read, own)
         local on = read(enableKey)
         if not own then
-            return on and style(read) or L["Options.Off"]
+            return on and style(read) or L["Common.Off"]
         end
         local parts = {}
         if own(enableKey) then
-            parts[#parts + 1] = on and L["Options.On"] or L["Options.Off"]
+            parts[#parts + 1] = on and L["Common.On"] or L["Common.Off"]
         end
         for _, key in ipairs(styleKeys) do
             if own(key) then

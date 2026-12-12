@@ -209,8 +209,8 @@ local function BuildInteraction(parent, layout, m)
     LayoutSectionHeader(layout, parent, L["Options.Interaction"])
 
     local tooltipHolder = Components.Checkbox(parent, {
-        label = L["Tracker.ShowTooltips"],
-        tooltip = { title = L["Tracker.ShowTooltips"], desc = L["Tracker.ShowTooltips.Desc"] },
+        label = L["Common.ShowTooltips"],
+        tooltip = { title = L["Common.ShowTooltips"], desc = L["Tracker.ShowTooltips.Desc"] },
         get = function()
             return m.Setting("showTooltips")
         end,

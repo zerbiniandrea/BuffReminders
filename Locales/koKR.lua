@@ -48,7 +48,6 @@ L["Loadout.Add"] = "구성 알림 추가"
 L["Loadout.Edit"] = "구성 알림 편집"
 L["Loadout.AddButton"] = "+ 구성 알림 추가"
 L["Loadout.Empty"] = "구성 알림이 없습니다."
-L["Loadout.Name"] = "이름"
 L["Loadout.Expect"] = "요구 조건"
 L["Loadout.Applies"] = "적용 대상"
 L["Loadout.Content"] = "콘텐트"
@@ -67,12 +66,6 @@ L["Loadout.OpenTalentsFailed"] = "특성 창을 열 수 없습니다. 이 리마
 L["Loadout.Instances"] = "인스턴스 %d개"
 L["Loadout.LimitRaids"] = "특정 레이드만"
 L["Loadout.LimitDungeons"] = "특정 던전만"
-L["Loadout.Scope.OpenWorld"] = "야외"
-L["Loadout.Scope.Raid"] = "레이드"
-L["Loadout.Scope.Dungeon"] = "던전"
-L["Loadout.Scope.Delve"] = "구렁"
-L["Loadout.Scope.Arena"] = "투기장"
-L["Loadout.Scope.Battleground"] = "전장"
 -- Binding label: spec + class, e.g. "Protection Warrior" (reorder for your locale).
 L["Loadout.Require.Gear"] = "장비 구성"
 L["Loadout.Require.Talent"] = "특성"
@@ -144,7 +137,6 @@ L["Label.Stamina"] = "체력"
 L["Label.Healing"] = "치유"
 L["Label.Random"] = "무작위"
 L["Label.Speed"] = "이속"
-L["Label.PvP"] = "PvP"
 L["Label.Feast"] = "잔칫상"
 L["Label.HasteShort"] = "가"
 L["Label.VersatilityShort"] = "유"
@@ -163,14 +155,6 @@ L["Label.HighSecondary"] = "상급 2차"
 L["Label.MidPrimary"] = "중급 1차"
 L["Label.LowPrimary"] = "하급 1차"
 L["Label.LowSecondary"] = "하급 2차"
-L["Label.RevivePet"] = "야수 되살리기"
-L["Label.Felguard"] = "지옥수호병"
-L["Label.Imp"] = "임프"
-L["Label.Voidwalker"] = "공허방랑자"
-L["Label.Felhunter"] = "지옥사냥개"
-L["Label.Sayaad"] = "세이야드"
-L["Label.Ghoul"] = "구울"
-L["Label.WaterElemental"] = "물의 정령"
 L["Badge.Hearty"] = "든"
 L["Badge.Fleeting"] = "덧"
 
@@ -224,7 +208,6 @@ L["Buff.PetPassive"] = "수동적 소환수"
 L["Buff.HunterPet"] = "사냥꾼 야수"
 L["Buff.UnholyGhoul"] = "부죽 구울"
 L["Buff.WarlockDemon"] = "흑마법사 악마"
-L["Buff.WaterElemental"] = "물의 정령"
 L["Buff.WrongDemon"] = "잘못된 악마"
 L["Buff.WarriorStance"] = "전사 태세"
 -- Consumable
@@ -246,11 +229,6 @@ L["Group.ShamanImbues"] = "주술사 무기 강화"
 L["Group.PaladinRites"] = "성기사 의식"
 L["Group.Pets"] = "소환수"
 L["Group.ShamanShields"] = "주술사 보호막"
-L["Group.Flask"] = "영약"
-L["Group.Food"] = "음식"
-L["Group.DelveFood"] = "구렁 음식"
-L["Group.Healthstone"] = "생명석"
-L["Group.AugmentRune"] = "증강 룬"
 L["Group.WeaponBuff"] = "무기 버프"
 
 -- ============================================================================
@@ -352,20 +330,14 @@ L["Externals.Aggro"] = "위협 수준 이전"
 L["Externals.Augmentation"] = "증강"
 L["Tracker.Countdown"] = "초읽기"
 L["Tracker.ShowSwipe"] = "쿨타임 회전 표시"
-L["Tracker.ShowTooltips"] = "툴팁 표시"
 L["Tracker.ShowTooltips.Desc"] = "아이콘은 마우스 이동에만 반응하며 클릭은 동작하지 않습니다."
 L["Tracker.CasterName"] = "시전자 이름"
 L["Tracker.CasterName.Desc"] = "버프 시전자를 직업 색상을 입혀서 표시합니다."
 L["Externals.Sound.Claimed"] = "%s|1이;가; 이 주문 ID의 소리를 이미 사용 중입니다."
 -- Externals: the player's own entries
 L["Tracker.Custom"] = "나만의 버프"
-L["Tracker.Custom.SpellID"] = "주문 ID"
-L["Tracker.Custom.Name"] = "이름"
-L["Tracker.Custom.Add"] = "추가"
-L["Tracker.Custom.Edit"] = "수정"
 L["Tracker.Custom.Delete"] = "이 버프 삭제"
 L["Tracker.Custom.Empty"] = "등록된 나만의 버프가 없습니다."
-L["Tracker.Custom.SpellIDs"] = "주문 ID"
 L["Tracker.Custom.RemoveID"] = "이 주문 ID 제거"
 L["Tracker.Custom.Hint"] =
     "어빌리티 ID가 아닌 오라 ID를 사용하세요. 콤마로 구분해서 여러 ID를 입력하면 하나의 아이콘으로 묶입니다."
@@ -408,7 +380,6 @@ L["Options.Preview"] = "미리보기"
 L["Options.Default"] = "기본값"
 L["Options.Font"] = "글꼴"
 L["Options.TextOutline"] = "외곽선"
-L["Options.TextOutline.None"] = "없음"
 L["Options.TextOutline.Outline"] = "외곽선"
 L["Options.TextOutline.Thick"] = "두꺼운 외곽선"
 L["Options.TextOutline.Monochrome"] = "모노크롬"
@@ -467,7 +438,6 @@ L["Options.Healthstone.LowStock.Desc"] = "생명석이 없는 경우(0개)는 �
 L["Options.Healthstone.Threshold"] = "경고 기준 수량"
 L["Options.Healthstone.Threshold.Desc"] = "생명석이 이 수량 이하일 때 경고를 표시합니다."
 L["Options.Repair.Threshold"] = "경고 내구도 기준"
-L["Options.RepairHideInCombat"] = "전투 중 숨김"
 
 -- ============================================================================
 -- OPTIONS: SOULSTONE
@@ -495,6 +465,16 @@ L["Options.ShowMissingCountOnly.Desc"] =
 -- ============================================================================
 L["Options.TextPositions.Offset"] = "위치 조정"
 L["Options.TextPositions.Size"] = "크기"
+L["Options.TextPositions.Zone.AboveLeft"] = "바깥 왼쪽 위"
+L["Options.TextPositions.Zone.Above"] = "바깥 위"
+L["Options.TextPositions.Zone.AboveRight"] = "바깥 오른쪽 위"
+L["Options.TextPositions.Zone.TopLeft"] = "왼쪽 위"
+L["Options.TextPositions.Zone.TopRight"] = "오른쪽 위"
+L["Options.TextPositions.Zone.BottomLeft"] = "왼쪽 아래"
+L["Options.TextPositions.Zone.BottomRight"] = "오른쪽 아래"
+L["Options.TextPositions.Zone.BelowLeft"] = "바깥 왼쪽 아래"
+L["Options.TextPositions.Zone.Below"] = "바깥 아래"
+L["Options.TextPositions.Zone.BelowRight"] = "바깥 오른쪽 아래"
 L["Options.TextPositions.StackCount"] = "중첩 수"
 
 -- ============================================================================
@@ -548,10 +528,6 @@ L["Options.DisplayMode.Expanded"] = "확장"
 L["Options.ItemDisplay.ExpandedDesc"] = "다른 등급 아이템 아이콘을 원래 크기로 확장합니다"
 L["Options.ItemDisplay.Mode.Desc"] =
     "복수의 등급이 있는 소모품 아이템(예: 다양한 영약 등급)의 표시 방식을 설정합니다."
-L["Options.SubIconSide.Bottom"] = "아래"
-L["Options.SubIconSide.Top"] = "위"
-L["Options.SubIconSide.Left"] = "왼쪽"
-L["Options.SubIconSide.Right"] = "오른쪽"
 L["Options.DelveFoodOnly"] = "구렁에선 구렁 음식만 표시"
 L["Options.HideLegacyConsumables"] = "구 확장팩 소모품 숨기기"
 L["Options.HideLegacyConsumables.Desc"] =
@@ -563,8 +539,6 @@ L["Options.PreferReusableRunes.Desc"] =
 -- ============================================================================
 -- OPTIONS: DK RUNEFORGE PREFERENCES
 -- ============================================================================
-L["Options.RuneMainHand"] = "주장비"
-L["Options.RuneOffHand"] = "보조장비"
 L["Options.RuneTwoHanded"] = "양손 무기"
 L["Options.RuneDualWield"] = "쌍수 무기"
 
@@ -577,12 +551,10 @@ L["Options.PoisonLethal"] = "살상용"
 L["Options.PoisonNonLethal"] = "비살상용"
 L["Options.PoisonMoveUp"] = "우선순위 위로"
 L["Options.PoisonMoveDown"] = "우선순위 아래로"
-L["Options.PoisonReset"] = "기본값으로 초기화"
 
 -- ============================================================================
 -- OPTIONS: BUFF SETTINGS GEAR ICONS
 -- ============================================================================
-L["Options.BronzeHideInCombat"] = "전투 중 숨기기"
 L["Options.DruidIgnoreTravelForm"] = "날쌘 동물 변신일땐 무시"
 L["Options.DruidIgnoreTravelForm.Desc"] =
     "날쌘 동물 변신(지상, 수중, 비행, 탈것 변신)이나 탈것 탑승중엔 잘못된 변신 알림을 숨겨서 날쌘 동물 변신을 의도했을 때 알림이 귀찮게 하지 않습니다."
@@ -621,13 +593,9 @@ L["BuffPanel.Where.Raid"] = "공격대만"
 L["BuffPanel.WarlockDemon.Warn"] = "다른 악마가 나왔을 때 경고"
 L["BuffPanel.WarlockDemon.Hint"] = "줄을 비우면 모든 악마가 허용됩니다."
 L["BuffPanel.WarlockDemon.World"] = "야외"
-L["BuffPanel.WarlockDemon.Dungeon"] = "던전"
 L["BuffPanel.WarlockDemon.Dungeon.Desc"] = "시나리오와 구렁도 해당됩니다."
-L["BuffPanel.WarlockDemon.Raid"] = "공격대"
-L["BuffPanel.WarlockDemon.PvP"] = "PvP"
 L["BuffPanel.WarlockDemon.Felguard"] = "악마 전문화만 특성을 찍었을 경우 지옥수호병을 소환합니다."
 L["BuffPanel.Sound"] = "소리"
-L["BuffPanel.Sound.None"] = "없음"
 L["BuffPanel.Detached"] = "자체 프레임 (분리됨)"
 L["DisabledReason.NotDetached"] = "이 버프는 분리되지 않았습니다 - 카테고리 프레임 안에 있습니다."
 
@@ -721,8 +689,6 @@ L["Options.ExportSettings"] = "설정 내보내기"
 L["Options.ExportSettings.Desc"] = "아래 문자열을 복사해서 설정을 공유하세요."
 L["Options.ImportSettings"] = "설정 가져오기"
 L["Options.ImportSettings.Overwrite"] = "활성 프로필을 덮어씁니다."
-L["Options.Export"] = "내보내기"
-L["Options.Import"] = "가져오기"
 L["Options.ImportSuccess"] = "설정을 성공적으로 가져왔습니다!"
 L["Options.FailedExport"] = "내보내기 실패"
 L["Options.UnknownError"] = "알 수 없는 오류"
@@ -762,13 +728,11 @@ L["Options.Unlock"] = "잠금 해제"
 -- OPTIONS: CUSTOM BUFF DIALOG
 -- ============================================================================
 L["CustomBuff.Edit"] = "사용자 지정 버프 편집"
-L["CustomBuff.EditShort"] = "편집"
 L["CustomBuff.Add"] = "사용자 지정 버프 추가"
 L["CustomBuff.AddButton"] = "+ 사용자 지정 버프 추가"
 L["CustomBuff.Empty"] = "사용자 지정 버프가 없습니다."
 L["CustomBuff.RestrictedNote"] =
     "전투 중, 보스전과 신화+에선 표시되지 않습니다 - WoW가 이 때 오라를 읽지 못하게 막습니다. 액션 바 반짝임 감지는 전투 중에도 작동합니다."
-L["CustomBuff.SpellIDs"] = "주문 ID:"
 L["CustomBuff.AddSpellID"] = "+ 주문 ID 추가"
 L["CustomBuff.Text"] = "오버레이 텍스트"
 L["CustomBuff.LineBreakHint"] = "(\\n을 사용해서 줄바꿈)"
@@ -812,7 +776,6 @@ L["Class.Warrior"] = "전사"
 
 -- Custom buff fields
 L["CustomBuff.Spec"] = "전문화:"
-L["CustomBuff.Class"] = "직업:"
 L["CustomBuff.ItemCooldown"] = "쿨타임:"
 L["CustomBuff.ItemCooldown.Any"] = "모두"
 L["CustomBuff.ItemCooldown.OffCooldown"] = "쿨타임 아님"
@@ -838,7 +801,6 @@ L["CustomBuff.Action.Item"] = "아이템"
 L["CustomBuff.Action.Macro"] = "매크로"
 L["CustomBuff.Action.OnClick"] = "클릭 시:"
 L["CustomBuff.Action.MacroHint"] = "예: /사용 item:12345\n/사용 13"
-L["CustomBuff.Action.SpellID"] = "주문 ID"
 L["CustomBuff.Action.MacroText"] = "매크로"
 L["CustomBuff.Action.SpellHint"] = "추적한 주문과 다를 수 있습니다."
 
@@ -847,10 +809,8 @@ L["CustomBuff.Save"] = "저장"
 L["CustomBuff.ValidateError"] = "저장하려면 올바른 주문 ID를 하나 추가하세요."
 
 -- Share one custom buff
-L["CustomBuff.Share.Export"] = "내보내기"
 L["CustomBuff.Share.ExportTitle"] = "사용자 지정 버프 내보내기"
 L["CustomBuff.Share.ExportDesc"] = "아래 문자열을 복사해서 다른 사람에게 보내주세요."
-L["CustomBuff.Share.Import"] = "가져오기"
 L["CustomBuff.Share.ImportTitle"] = "사용자 지정 버프 가져오기"
 L["CustomBuff.Share.ImportDesc"] = "아래에 사용자 지정 버프 문자열을 붙여넣으세요. 가져온 것들은 새 항목으로 추가됩니다."
 L["CustomBuff.Share.Invalid"] = "사용자 지정 버프 문자열이 아닙니다."
@@ -879,14 +839,12 @@ L["Options.SupportKofi"] = "Ko-fi에서 후원하기"
 -- ============================================================================
 L["Options.CustomAnchorFrames.Desc"] =
     "앵커 드롭다운에 전역 프레임 이름을 추가합니다. (예: MyAddon_PlayerFrame)\n게임 내에 존재하지 않는 프레임은 자동으로 건너뜁니다."
-L["Options.Add"] = "추가"
 L["Options.New"] = "새로 제작"
 L["Options.ResetToDefaults"] = "기본값으로 초기화"
 
 -- ============================================================================
 -- OPTIONS: MISC
 -- ============================================================================
-L["Options.Off"] = "끄기"
 L["Options.Min"] = "분"
 
 -- ============================================================================
@@ -919,6 +877,14 @@ L["Mover.AnchorHidden"] = "(숨겨짐)"
 L["Mover.AnchorNotFound"] = "(없음)"
 
 -- Pet labels
+L["Pet.Revive"] = "야수 되살리기"
+L["Pet.Felguard"] = "지옥수호병"
+L["Pet.Imp"] = "임프"
+L["Pet.Voidwalker"] = "공허방랑자"
+L["Pet.Felhunter"] = "지옥사냥개"
+L["Pet.Sayaad"] = "세이야드"
+L["Pet.Ghoul"] = "구울"
+L["Pet.WaterElemental"] = "물의 정령"
 L["Pet.SpiritBeast"] = "야수 정령"
 
 -- Appearance grid labels
@@ -944,12 +910,31 @@ L["DisabledReason.ExpiringInCombat"] =
 L["DisabledReason.HealthstoneThreshold"] = '먼저 "수량 부족 시 경고"를 활성화하세요.'
 L["DisabledReason.ClickToCast"] = '먼저 "클릭으로 시전"을 켜세요.'
 
+-- Common words
+L["Common.Add"] = "추가"
+L["Common.Edit"] = "편집"
+L["Common.Export"] = "내보내기"
+L["Common.Import"] = "가져오기"
+L["Common.Name"] = "이름"
+L["Common.SpellID"] = "주문 ID"
+L["Common.SpellIDs"] = "주문 ID"
+L["Common.Class"] = "직업"
+L["Common.None"] = "없음"
+L["Common.Off"] = "끄기"
+L["Common.ResetToDefault"] = "기본값으로 초기화"
+L["Common.HideInCombat"] = "전투 중 숨기기"
+L["Common.ShowTooltips"] = "툴팁 표시"
+L["Common.MainHand"] = "주장비"
+L["Common.OffHand"] = "보조장비"
+
 -- Direction labels
 L["Direction.Left"] = "왼쪽"
 L["Direction.Center"] = "가운데"
 L["Direction.Right"] = "오른쪽"
 L["Direction.Up"] = "위"
 L["Direction.Down"] = "아래"
+L["Direction.Top"] = "위"
+L["Direction.Bottom"] = "아래"
 L["Direction.Label"] = "방향"
 
 -- Content visibility
@@ -960,11 +945,14 @@ L["Content.OpenWorld"] = "야외"
 L["Content.Housing"] = "하우징"
 L["Content.Scenarios"] = "시나리오 (구렁, 토르가스트 등)"
 L["Content.Dungeons"] = "던전 (신화+ 포함)"
+L["Content.Dungeon"] = "던전"
 L["Content.Raids"] = "공격대"
+L["Content.Raid"] = "공격대"
 L["Content.PvP"] = "PvP"
 
 -- Scenario difficulty
 L["Content.Delves"] = "구렁"
+L["Content.Delve"] = "구렁"
 L["Content.OtherScenarios"] = "기타 시나리오 (토르가스트 등)"
 
 -- Dungeon difficulty
@@ -983,4 +971,5 @@ L["Content.MythicRaids"] = "신화 공격대"
 
 -- PvP types
 L["Content.Arena"] = "투기장"
+L["Content.Battleground"] = "전장"
 L["Content.Battlegrounds"] = "전장"

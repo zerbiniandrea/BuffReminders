@@ -300,8 +300,8 @@ local FILTERS = {
 }
 
 local TABLE_COLUMNS = {
-    { key = "AuraPicker.SpellID", right = true },
-    { key = "AuraPicker.Name" },
+    { key = "Common.SpellID", right = true },
+    { key = "Common.Name" },
     { key = "AuraPicker.Stacks", right = true },
     { key = "AuraPicker.Source" },
     { key = "AuraPicker.Time", right = true },
@@ -515,8 +515,8 @@ local function EnsureShell()
     title:SetPoint("TOP", 0, -12)
     BR.AddCloseButton(shell)
 
-    ColumnHeader(shell, "AuraPicker.SpellID"):SetPoint("TOPLEFT", MARGIN + ID_X, -COLUMNS_TOP)
-    ColumnHeader(shell, "AuraPicker.Name"):SetPoint("TOPLEFT", MARGIN + NAME_X, -COLUMNS_TOP)
+    ColumnHeader(shell, "Common.SpellID"):SetPoint("TOPLEFT", MARGIN + ID_X, -COLUMNS_TOP)
+    ColumnHeader(shell, "Common.Name"):SetPoint("TOPLEFT", MARGIN + NAME_X, -COLUMNS_TOP)
     timeColumn = ColumnHeader(shell, "AuraPicker.Time", TIME_W)
     local sourceColumn = ColumnHeader(shell, "AuraPicker.Source", SOURCE_W)
     sourceColumn:SetPoint("RIGHT", timeColumn, "LEFT", -COLUMN_GAP, 0)

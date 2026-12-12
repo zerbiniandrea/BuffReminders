@@ -100,7 +100,7 @@ local function FillRowBody(body, key, rule, onEdit, onDelete)
     deleteBtn:SetSize(ACTION_BUTTON_WIDTH, ACTION_BUTTON_HEIGHT)
     deleteBtn:SetPoint("RIGHT", 0, 0)
 
-    local editBtn = CreateButton(body, L["CustomBuff.EditShort"], onEdit)
+    local editBtn = CreateButton(body, L["Common.Edit"], onEdit)
     editBtn:SetSize(ACTION_BUTTON_WIDTH, ACTION_BUTTON_HEIGHT)
     editBtn:SetPoint("RIGHT", deleteBtn, "LEFT", -ACTION_BUTTON_GAP, 0)
 

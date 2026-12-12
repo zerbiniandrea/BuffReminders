@@ -75,7 +75,7 @@ local function Show(category, title, icon)
 
     local innerW = DIALOG_W - MARGIN * 2
     local search = Dialog:Track(Components.TextInput(body, {
-        label = L["ConsumableItems.Search"],
+        label = L["Common.Search"],
         width = innerW - 80 - 5,
     }))
     search:SetPoint("TOPLEFT", MARGIN, -SEARCH_TOP)

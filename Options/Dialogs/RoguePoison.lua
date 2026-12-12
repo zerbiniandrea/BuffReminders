@@ -243,7 +243,7 @@ local function BuildInline(parent, opts)
     local rowsBottom = rowsTop - maxRows * ROW_HEIGHT
 
     -- CreateButton sizes itself to its text, at the height RESET_HEIGHT.
-    local resetBtn = CreateButton(parent, L["Options.PoisonReset"], ResetToDefaults)
+    local resetBtn = CreateButton(parent, L["Common.ResetToDefault"], ResetToDefaults)
     resetBtn:SetPoint("TOPLEFT", x, rowsBottom - RESET_GAP)
 
     local finalY = rowsBottom - RESET_GAP - RESET_HEIGHT

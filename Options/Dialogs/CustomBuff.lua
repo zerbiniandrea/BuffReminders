@@ -414,7 +414,7 @@ local function BuildBuffTab(ctx, frame)
     trackBlock:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -trackTop)
 
     local spellList = CreateIdList(ctx, trackBlock, {
-        label = L["CustomBuff.SpellIDs"],
+        label = L["Common.SpellIDs"],
         addLabel = L["CustomBuff.AddSpellID"],
         notFoundText = L["CustomBuff.NotFound"],
         validate = ValidateSpellID,
@@ -514,7 +514,7 @@ local function BuildBuffTab(ctx, frame)
                     return draft.expiration
                 end,
                 formatValue = function(val)
-                    return val == 0 and L["Options.Off"] or (val .. " " .. L["Options.Min"])
+                    return val == 0 and L["Common.Off"] or (val .. " " .. L["Options.Min"])
                 end,
                 enabled = function()
                     return draft.trigger == "missing"
@@ -572,7 +572,7 @@ local function BuildWhenTab(ctx, frame)
     local classDropdown = Track(
         ctx,
         Components.Dropdown(classRow, {
-            label = L["CustomBuff.Class"],
+            label = L["Common.Class"],
             labelWidth = LABEL_W,
             width = FIELD_W,
             maxItems = 10,
@@ -794,7 +794,7 @@ local function BuildUseTab(ctx, frame)
     spellLabel:SetPoint("LEFT", 0, 0)
     spellLabel:SetWidth(LABEL_W)
     spellLabel:SetJustifyH("LEFT")
-    spellLabel:SetText(L["CustomBuff.Action.SpellID"])
+    spellLabel:SetText(L["Common.SpellID"])
 
     local spellContainer, spellEditBox = IdField(ctx, spellRow, ID_FIELD_W, ctx.editing and ctx.editing.castSpellID)
     spellContainer:SetPoint("LEFT", FIELD_X, 0)
@@ -1279,7 +1279,7 @@ local function Show(existingKey, refreshPanelCallback)
         deleteBtn:SetPoint("BOTTOMLEFT", MARGIN, FOOTER_INSET)
 
         -- Exports what is saved, not what the open dialog holds.
-        local exportBtn = CreateButton(body, L["CustomBuff.Share.Export"], function()
+        local exportBtn = CreateButton(body, L["Common.Export"], function()
             BR.Options.Dialogs.CustomBuffShare.ShowExport(existingKey)
         end)
         exportBtn:SetPoint("LEFT", deleteBtn, "RIGHT", 8, 0)

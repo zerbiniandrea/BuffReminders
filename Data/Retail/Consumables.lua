@@ -234,8 +234,8 @@ local ITEMS = {
         [241325] = { label = L["Label.Haste"] }, -- Flask of the Blood Knights (quality 2)
         [241326] = { label = L["Label.Crit"] }, -- Flask of the Shattered Sun
         [241327] = { label = L["Label.Crit"] }, -- Flask of the Shattered Sun (quality 2)
-        [241334] = { label = L["Label.PvP"] }, -- Vicious Thalassian Flask of Honor
-        [241335] = { label = L["Label.PvP"] }, -- Vicious Thalassian Flask of Honor (quality 2)
+        [241334] = { label = L["Content.PvP"] }, -- Vicious Thalassian Flask of Honor
+        [241335] = { label = L["Content.PvP"] }, -- Vicious Thalassian Flask of Honor (quality 2)
         -- Midnight 12.0.0 (fleeting, 2 quality tiers)
         [245926] = { label = L["Label.Versatility"], badge = L["Badge.Fleeting"], priority = 1 }, -- Fleeting Flask of Thalassian Resistance (quality 2)
         [245927] = { label = L["Label.Versatility"], badge = L["Badge.Fleeting"], priority = 1 }, -- Fleeting Flask of Thalassian Resistance

@@ -43,7 +43,7 @@ local LINE_SPACING_MAX = 64
 ---@param value IconsPerRow
 ---@return string
 local function FormatIconsPerRow(value)
-    return value == "off" and L["Options.Off"] or tostring(value)
+    return value == "off" and L["Common.Off"] or tostring(value)
 end
 
 ---The wrap directions of a frame, as dropdown options named along its growth axis.

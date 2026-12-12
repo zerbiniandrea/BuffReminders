@@ -60,7 +60,7 @@ local function BuildFilters(ctx, layout)
         labelWidth = ctx.columns:LabelWidth(),
         width = ctx.columns:FieldWidth(),
         options = {
-            { label = L["Options.MissingItems.Always"], value = "always" },
+            { label = L["Common.Always"], value = "always" },
             { label = L["Options.MissingItems.ReadyCheck"], value = "readyCheck" },
             { label = L["Options.MissingItems.Never"], value = "never" },
         },
@@ -106,7 +106,7 @@ local function FiltersColumns()
     return {
         name = Components.DropdownLabelWidth(L["Options.MissingItems"]),
         field = Components.DropdownWidth({
-            L["Options.MissingItems.Always"],
+            L["Common.Always"],
             L["Options.MissingItems.ReadyCheck"],
             L["Options.MissingItems.Never"],
         }, 60),

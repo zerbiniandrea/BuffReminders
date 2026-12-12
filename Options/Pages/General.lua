@@ -142,7 +142,7 @@ local function Build(content, scrollFrame)
         label = L["Options.TextOutline"],
         labelWidth = labelWidth,
         options = {
-            { label = L["Options.TextOutline.None"], value = "NONE" },
+            { label = L["Common.None"], value = "NONE" },
             { label = L["Options.TextOutline.Outline"], value = "OUTLINE" },
             { label = L["Options.TextOutline.Thick"], value = "THICKOUTLINE" },
             { label = L["Options.TextOutline.Monochrome"], value = "MONOCHROME" },
@@ -341,7 +341,7 @@ local function Build(content, scrollFrame)
         tooltip = { title = L["Options.SubIconReveal"], desc = L["Options.SubIconReveal.Desc"] },
         options = {
             { label = L["Options.SubIconReveal.Hover"], value = "hover" },
-            { label = L["Options.SubIconReveal.Always"], value = "always" },
+            { label = L["Common.Always"], value = "always" },
         },
         width = fieldWidth,
         get = MakeDefaultsGetter("subIconReveal"),

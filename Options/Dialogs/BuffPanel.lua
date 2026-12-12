@@ -177,11 +177,11 @@ local GRID_ROWS = {
     { key = "world", label = L["BuffPanel.WarlockDemon.World"] },
     {
         key = "dungeon",
-        label = L["BuffPanel.WarlockDemon.Dungeon"],
+        label = L["Content.Dungeon"],
         desc = BR.ByClient({ retail = L["BuffPanel.WarlockDemon.Dungeon.Desc"], forever = BR.NONE }),
     },
-    { key = "raid", label = L["BuffPanel.WarlockDemon.Raid"] },
-    { key = "pvp", label = L["BuffPanel.WarlockDemon.PvP"] },
+    { key = "raid", label = L["Content.Raid"] },
+    { key = "pvp", label = L["Content.PvP"] },
 }
 local TALENT_GROUP_ROWS = {
     { key = "spec1", label = L["Core.TalentGroup.Primary"] },
@@ -978,7 +978,7 @@ local function AddChoiceOrderGrid(layout, grid, spec)
             row.slots[s] = slot
         end
 
-        row.reset = Components.ResetButton(row, CHOICE_RESET_W, L["BuffPanel.Blessing.ResetRow"], nil, function()
+        row.reset = Components.ResetButton(row, CHOICE_RESET_W, L["Common.ResetToDefault"], nil, function()
             WriteRowOrder(grid, rowKey, DefaultChoiceOrder(grid, rowKey))
         end, function()
             UpdateRowHover(row)
@@ -1148,7 +1148,7 @@ local SPECIAL_SECTIONS = {
             trackHolder(thresholdHolder)
             layout:Add(thresholdHolder, nil, COMPONENT_GAP)
             AddSpecialCheckbox(layout, {
-                label = L["Options.RepairHideInCombat"],
+                label = L["Common.HideInCombat"],
                 get = function()
                     return BR.Config.Get("defaults.repairHideInCombat")
                 end,
@@ -1273,7 +1273,7 @@ local SPECIAL_SECTIONS = {
     bronze = {
         build = function(layout)
             AddSpecialCheckbox(layout, {
-                label = L["Options.BronzeHideInCombat"],
+                label = L["Common.HideInCombat"],
                 get = function()
                     return BR.profile.bronzeHideInCombat == true
                 end,
@@ -1365,7 +1365,7 @@ local SPECIAL_SECTIONS = {
                 width = DRAWER_FIELD_W,
                 options = {
                     { label = L["BuffPanel.RighteousFuryShow.Tank"], value = "tank" },
-                    { label = L["BuffPanel.RighteousFuryShow.Always"], value = "always" },
+                    { label = L["Common.Always"], value = "always" },
                 },
                 get = function()
                     return BR.Config.Get("defaults.righteousFuryShow", "tank")
@@ -1671,7 +1671,7 @@ local SPECIAL_SECTIONS = {
             local rows = {
                 { key = "profession", label = L["BuffPanel.Tracking.Profession"], choices = {} },
                 { key = "racial", label = L["BuffPanel.Tracking.Racial"], choices = {} },
-                { key = "class", label = L["BuffPanel.Tracking.Class"], choices = {} },
+                { key = "class", label = L["Common.Class"], choices = {} },
             }
             local rowByKind = {}
             for _, row in ipairs(rows) do

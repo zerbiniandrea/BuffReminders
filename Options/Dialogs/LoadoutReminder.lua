@@ -175,7 +175,7 @@ local function Show(existingKey, refreshPanelCallback)
     local layout = Components.VerticalLayout(body, { x = CONTENT_LEFT, y = -44 })
 
     local nameHolder = Components.TextInput(body, {
-        label = L["Loadout.Name"],
+        label = L["Common.Name"],
         value = editingRule and editingRule.name or "",
         width = 260,
         labelWidth = LABEL_W,

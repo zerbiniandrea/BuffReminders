@@ -209,7 +209,7 @@ local function Build(content, scrollFrame)
     })
     layout:Add(exportTextArea, 50, COMPONENT_GAP)
 
-    local exportButton = CreateButton(content, L["Options.Export"], function()
+    local exportButton = CreateButton(content, L["Common.Export"], function()
         local exportString, err = BuffReminders:Export()
         if exportString then
             exportTextArea:SetText(exportString)
@@ -235,7 +235,7 @@ local function Build(content, scrollFrame)
     importStatus:SetJustifyH("LEFT")
     importStatus:SetText("")
 
-    local importButton = CreateButton(content, L["Options.Import"], function()
+    local importButton = CreateButton(content, L["Common.Import"], function()
         local importString = importTextArea:GetText()
         local success, err = BuffReminders:Import(importString)
         if success then

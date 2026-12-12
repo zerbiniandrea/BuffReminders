@@ -17,7 +17,7 @@ local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local DEPENDENT_INDENT = BR.Options.Constants.DEPENDENT_INDENT
 
 local GROUP_CAST_OPTIONS = {
-    { label = L["Options.Off"], value = "off" },
+    { label = L["Common.Off"], value = "off" },
     { label = L["Options.GroupCast.Free"], value = "free" },
     { label = L["Options.GroupCast.Always"], value = "always" },
 }
@@ -138,13 +138,13 @@ local function Build(ctx, layout)
     -- The hover tooltip works on the icon frame itself, not on the click overlay.
     -- Thus click to cast does not gate it.
     local tooltipsHolder = Components.Checkbox(parent, {
-        label = L["Options.ShowDescriptionTooltips"],
-        override = scope.markToggle("showDescriptionTooltips", L["Options.ShowDescriptionTooltips"]),
+        label = L["Common.ShowTooltips"],
+        override = scope.markToggle("showDescriptionTooltips", L["Common.ShowTooltips"]),
         get = function()
             return scope.read("showDescriptionTooltips")
         end,
         tooltip = {
-            title = L["Options.ShowDescriptionTooltips"],
+            title = L["Common.ShowTooltips"],
             desc = L["Options.ShowDescriptionTooltips.Desc"],
         },
         onChange = function(checked)

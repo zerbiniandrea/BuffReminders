@@ -303,7 +303,7 @@ local function EnsureImportUI()
         BR.ApplyPanelScale(shell)
     end
 
-    local importBtn = CreateButton(body, L["CustomBuff.Share.Import"], function()
+    local importBtn = CreateButton(body, L["Common.Import"], function()
         local key = ImportExport.ImportCustomBuff(textArea:GetText())
         if not key then
             preview:Hide()

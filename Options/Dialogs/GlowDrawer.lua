@@ -141,7 +141,7 @@ end
 ---@return string
 local function ValueText(field, value)
     if IsToggle(field) then
-        return value and L["Options.On"] or L["Options.Off"]
+        return value and L["Common.On"] or L["Common.Off"]
     end
     if field.fmt then
         return field.fmt:format(value)

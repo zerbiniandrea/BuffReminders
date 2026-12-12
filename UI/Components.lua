@@ -2897,7 +2897,7 @@ local function CreateDropdownCore(parent, width, createField, options, initialVa
     local function BuildSearchBox()
         local box = Components.SearchBox(menu, {
             width = menuWidth - MENU_ITEM.padding * 2,
-            placeholder = L["Component.Dropdown.Search"],
+            placeholder = L["Common.Search"],
         })
         box:ClearAllPoints()
         box:SetPoint("TOPLEFT", MENU_ITEM.padding, -MENU_ITEM.padding)

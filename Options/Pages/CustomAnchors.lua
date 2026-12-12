@@ -116,7 +116,7 @@ local function BuildTab(frame, contentWidth, onResize)
         onResize()
     end
 
-    addBtn = CreateButton(addRow, L["Options.Add"], function()
+    addBtn = CreateButton(addRow, L["Common.Add"], function()
         local name = strtrim(addBox:GetText())
         if name == "" then
             return

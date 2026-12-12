@@ -80,7 +80,7 @@ end
 ---sound that a patch removes disappears from the list.
 ---@return table[]
 function Sounds.BuildOptions()
-    local options = { { label = L["BuffPanel.Sound.None"], value = NO_SOUND } }
+    local options = { { label = L["Common.None"], value = NO_SOUND } }
 
     for _, name in ipairs(LSM:List("sound")) do
         if name ~= NONE then

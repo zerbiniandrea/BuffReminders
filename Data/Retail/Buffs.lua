@@ -676,7 +676,7 @@ local BUFF_TABLES = {
         {
             icons = { textures = { 135862 } }, -- Summon Water Elemental
             key = "frostMagePet",
-            name = L["Buff.WaterElemental"],
+            name = L["Pet.WaterElemental"],
             class = "MAGE",
             overlayText = L["Overlay.NoPet"],
             requireSpecId = Spec.MageFrost,

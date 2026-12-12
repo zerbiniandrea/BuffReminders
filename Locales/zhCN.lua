@@ -49,7 +49,6 @@ L["Loadout.Add"] = "添加配装提示"
 L["Loadout.Edit"] = "编辑配装提示"
 L["Loadout.AddButton"] = "+ 添加配装提示"
 L["Loadout.Empty"] = "暂无配装提示。"
-L["Loadout.Name"] = "名称"
 L["Loadout.Expect"] = "预期要求"
 L["Loadout.Applies"] = "应用于"
 L["Loadout.Content"] = "内容环境"
@@ -66,12 +65,6 @@ L["Loadout.CombatBlocked"] = "战斗中无法更换装备或天赋。"
 L["Loadout.Instances"] = "%d 个副本"
 L["Loadout.LimitRaids"] = "仅限特定团队副本"
 L["Loadout.LimitDungeons"] = "仅限特定地下城"
-L["Loadout.Scope.OpenWorld"] = "野外"
-L["Loadout.Scope.Raid"] = "团队副本"
-L["Loadout.Scope.Dungeon"] = "地下城"
-L["Loadout.Scope.Delve"] = "地下堡"
-L["Loadout.Scope.Arena"] = "竞技场"
-L["Loadout.Scope.Battleground"] = "战场"
 L["Loadout.SpecClass"] = "%s%s"
 L["Loadout.Require.Gear"] = "装备方案"
 L["Loadout.Require.Talent"] = "天赋"
@@ -141,7 +134,6 @@ L["Label.Stamina"] = "耐力"
 L["Label.Healing"] = "治疗"
 L["Label.Random"] = "随机"
 L["Label.Speed"] = "加速"
-L["Label.PvP"] = "PvP"
 L["Label.Feast"] = "大餐"
 L["Label.HasteShort"] = "急"
 L["Label.VersatilityShort"] = "全"
@@ -160,8 +152,6 @@ L["Label.HighSecondary"] = "高副属性"
 L["Label.MidPrimary"] = "中主属性"
 L["Label.LowPrimary"] = "低主属性"
 L["Label.LowSecondary"] = "低副属性"
-L["Label.RevivePet"] = "复活宠物"
-L["Label.Felguard"] = "恶魔卫士"
 L["Badge.Hearty"] = "丰盛"
 L["Badge.Fleeting"] = "飞逝"
 
@@ -215,7 +205,6 @@ L["Buff.PetPassive"] = "宠物被动"
 L["Buff.HunterPet"] = "猎人宠物"
 L["Buff.UnholyGhoul"] = "食尸鬼"
 L["Buff.WarlockDemon"] = "术士恶魔"
-L["Buff.WaterElemental"] = "水元素"
 L["Buff.WrongDemon"] = "恶魔不对"
 L["Buff.WarriorStance"] = "战士姿态"
 -- Consumable
@@ -237,11 +226,6 @@ L["Group.ShamanImbues"] = "萨满武器注能"
 L["Group.PaladinRites"] = "圣骑士祭礼"
 L["Group.Pets"] = "宠物"
 L["Group.ShamanShields"] = "萨满护盾"
-L["Group.Flask"] = "合剂"
-L["Group.Food"] = "食物"
-L["Group.DelveFood"] = "地下堡食物"
-L["Group.Healthstone"] = "治疗石"
-L["Group.AugmentRune"] = "强化符文"
 L["Group.WeaponBuff"] = "武器增益"
 
 -- ============================================================================
@@ -348,7 +332,6 @@ L["Options.Preview"] = "预览"
 L["Options.Default"] = "默认"
 L["Options.Font"] = "字体"
 L["Options.TextOutline"] = "描边"
-L["Options.TextOutline.None"] = "无"
 L["Options.TextOutline.Outline"] = "描边"
 L["Options.TextOutline.Thick"] = "粗描边"
 L["Options.TextOutline.Monochrome"] = "单色"
@@ -404,7 +387,6 @@ L["Options.Healthstone.LowStock.Desc"] = "没有治疗石（0个）时都会被�
 L["Options.Healthstone.Threshold"] = "警告阈值"
 L["Options.Healthstone.Threshold.Desc"] = "当治疗石等于或低于此数量时显示警告。"
 L["Options.Repair.Threshold"] = "警告阈值（耐久度低于）"
-L["Options.RepairHideInCombat"] = "战斗中隐藏"
 
 -- ============================================================================
 -- OPTIONS: SOULSTONE
@@ -426,6 +408,16 @@ L["Options.Icons"] = "图标"
 L["Options.ShowMissingCountOnly"] = "仅显示缺失数量"
 L["Options.ShowMissingCountOnly.Desc"] =
     "仅显示缺失增益的数量（例如：”1“），而不是完整的分数形式（例如：”19/20“）。"
+L["Options.TextPositions.Zone.AboveLeft"] = "上方左侧"
+L["Options.TextPositions.Zone.Above"] = "上方"
+L["Options.TextPositions.Zone.AboveRight"] = "上方右侧"
+L["Options.TextPositions.Zone.TopLeft"] = "顶部左侧"
+L["Options.TextPositions.Zone.TopRight"] = "顶部右侧"
+L["Options.TextPositions.Zone.BottomLeft"] = "底部左侧"
+L["Options.TextPositions.Zone.BottomRight"] = "底部右侧"
+L["Options.TextPositions.Zone.BelowLeft"] = "下方左侧"
+L["Options.TextPositions.Zone.Below"] = "下方"
+L["Options.TextPositions.Zone.BelowRight"] = "下方右侧"
 
 -- ============================================================================
 -- OPTIONS: TEXT POSITIONS
@@ -478,10 +470,6 @@ L["Options.DisplayMode.Expanded"] = "展开"
 L["Options.ItemDisplay.ExpandedDesc"] = "将每个物品变体显示为全尺寸图标"
 L["Options.ItemDisplay.Mode.Desc"] =
     "设置具有多个变体的消耗品物品（例如各种合剂类型）的显示方式。"
-L["Options.SubIconSide.Bottom"] = "底部"
-L["Options.SubIconSide.Top"] = "顶部"
-L["Options.SubIconSide.Left"] = "左侧"
-L["Options.SubIconSide.Right"] = "右侧"
 L["Options.DelveFoodOnly"] = "在地下堡中仅显示地下堡食物"
 L["Options.HideLegacyConsumables"] = "隐藏旧版本消耗品"
 L["Options.HideLegacyConsumables.Desc"] =
@@ -490,8 +478,6 @@ L["Options.HideLegacyConsumables.Desc"] =
 -- ============================================================================
 -- OPTIONS: DK RUNEFORGE PREFERENCES
 -- ============================================================================
-L["Options.RuneMainHand"] = "主手"
-L["Options.RuneOffHand"] = "副手"
 L["Options.RuneTwoHanded"] = "双手"
 L["Options.RuneDualWield"] = "双持"
 
@@ -504,12 +490,10 @@ L["Options.PoisonLethal"] = "致命"
 L["Options.PoisonNonLethal"] = "非致命"
 L["Options.PoisonMoveUp"] = "提高优先级"
 L["Options.PoisonMoveDown"] = "降低优先级"
-L["Options.PoisonReset"] = "重置为默认"
 
 -- ============================================================================
 -- OPTIONS: BUFF SETTINGS GEAR ICONS
 -- ============================================================================
-L["Options.BronzeHideInCombat"] = "战斗中隐藏"
 L["Options.DruidIgnoreTravelForm"] = "在旅行途中忽略"
 L["Options.DruidIgnoreTravelForm.Desc"] =
     "在处于旅行形态（陆地、水生、飞行或坐骑形态）或骑乘坐骑时隐藏形态错误提示，以免在跑路时打扰你。"
@@ -543,7 +527,6 @@ L["BuffPanel.Where"] = "显示地点"
 L["BuffPanel.Where.Dungeon"] = "仅地下城"
 L["BuffPanel.Where.Raid"] = "仅团队副本"
 L["BuffPanel.Sound"] = "声音"
-L["BuffPanel.Sound.None"] = "无"
 L["BuffPanel.Detached"] = "独立框体 (分离)"
 L["DisabledReason.NotDetached"] = "该增益未被分离 - 它位于其所属类别的框体内部。"
 
@@ -632,8 +615,6 @@ L["Options.ExportSettings"] = "导出设置"
 L["Options.ExportSettings.Desc"] = "复制下方字符串以分享你的设置。"
 L["Options.ImportSettings"] = "导入设置"
 L["Options.ImportSettings.Overwrite"] = "将覆盖当前激活的配置文件。"
-L["Options.Export"] = "导出"
-L["Options.Import"] = "导入"
 L["Options.ImportSuccess"] = "设置导入成功！"
 L["Options.FailedExport"] = "导出失败"
 L["Options.UnknownError"] = "未知错误"
@@ -671,13 +652,11 @@ L["Options.Unlock"] = "解锁"
 -- OPTIONS: CUSTOM BUFF DIALOG
 -- ============================================================================
 L["CustomBuff.Edit"] = "编辑自定义增益"
-L["CustomBuff.EditShort"] = "编辑"
 L["CustomBuff.Add"] = "添加自定义增益"
 L["CustomBuff.AddButton"] = "+ 添加自定义增益"
 L["CustomBuff.Empty"] = "暂无自定义增益。"
 L["CustomBuff.RestrictedNote"] =
     "在战斗、首领战和大秘境中隐藏——魔兽API在这些环境下限制了光环读取。动作条发光检测在战斗中依然有效。"
-L["CustomBuff.SpellIDs"] = "法术ID:"
 L["CustomBuff.AddSpellID"] = "+ 添加法术ID"
 L["CustomBuff.LineBreakHint"] = "（使用 \\n 换行）"
 
@@ -704,7 +683,6 @@ L["Class.Warrior"] = "战士"
 
 -- Custom buff fields
 L["CustomBuff.Spec"] = "专精:"
-L["CustomBuff.Class"] = "职业:"
 L["CustomBuff.ItemCooldown"] = "冷却："
 L["CustomBuff.ItemCooldown.Any"] = "任意"
 L["CustomBuff.ItemCooldown.OffCooldown"] = "冷却完毕"
@@ -751,14 +729,12 @@ L["Options.SupportKofi"] = "在 Ko-fi 上赞助"
 -- ============================================================================
 L["Options.CustomAnchorFrames.Desc"] =
     "在锚点下拉菜单中添加全局框体名称（例：MyAddon_PlayerFrame）。\n游戏中不存在的框体会自动跳过。"
-L["Options.Add"] = "添加"
 L["Options.New"] = "新建"
 L["Options.ResetToDefaults"] = "重置为默认值"
 
 -- ============================================================================
 -- OPTIONS: MISC
 -- ============================================================================
-L["Options.Off"] = "关闭"
 L["Options.Min"] = "分钟"
 
 -- ============================================================================
@@ -772,6 +748,9 @@ L["Mover.AnchorGrowth"] = "锚点 \194\183 增长方向 %s"
 L["Mover.AnchorGrowthFrame"] = "锚点 \194\183 增长方向 %s \194\183 > %s"
 
 -- Pet labels
+L["Pet.Revive"] = "复活宠物"
+L["Pet.Felguard"] = "恶魔卫士"
+L["Pet.WaterElemental"] = "水元素"
 L["Pet.SpiritBeast"] = "灵魂兽"
 
 -- Appearance grid labels
@@ -798,12 +777,29 @@ L["DisabledReason.ExpiringInCombat"] =
     '已开启“战斗中隐藏”，战斗中所有提示都将被隐藏。'
 L["DisabledReason.HealthstoneThreshold"] = '请先启用“治疗石不足警告”。'
 
+-- Common words
+L["Common.Add"] = "添加"
+L["Common.Edit"] = "编辑"
+L["Common.Export"] = "导出"
+L["Common.Import"] = "导入"
+L["Common.Name"] = "名称"
+L["Common.SpellIDs"] = "法术ID"
+L["Common.Class"] = "职业"
+L["Common.None"] = "无"
+L["Common.Off"] = "关闭"
+L["Common.ResetToDefault"] = "重置为默认"
+L["Common.HideInCombat"] = "战斗中隐藏"
+L["Common.MainHand"] = "主手"
+L["Common.OffHand"] = "副手"
+
 -- Direction labels
 L["Direction.Left"] = "左侧"
 L["Direction.Center"] = "中心"
 L["Direction.Right"] = "右侧"
 L["Direction.Up"] = "上方"
 L["Direction.Down"] = "下方"
+L["Direction.Top"] = "顶部"
+L["Direction.Bottom"] = "底部"
 L["Direction.Label"] = "方向"
 
 -- Content visibility
@@ -814,11 +810,14 @@ L["Content.OpenWorld"] = "野外"
 L["Content.Housing"] = "家园"
 L["Content.Scenarios"] = "场景战役（地下堡、托加斯特等）"
 L["Content.Dungeons"] = "地下城（含大秘境）"
+L["Content.Dungeon"] = "地下城"
 L["Content.Raids"] = "团队副本"
+L["Content.Raid"] = "团队副本"
 L["Content.PvP"] = "PvP"
 
 -- Scenario difficulty
 L["Content.Delves"] = "地下堡"
+L["Content.Delve"] = "地下堡"
 L["Content.OtherScenarios"] = "其他场景战役（托加斯特等）"
 
 -- Dungeon difficulty
@@ -837,4 +836,5 @@ L["Content.MythicRaids"] = "史诗团队副本"
 
 -- PvP types
 L["Content.Arena"] = "竞技场"
+L["Content.Battleground"] = "战场"
 L["Content.Battlegrounds"] = "战场"

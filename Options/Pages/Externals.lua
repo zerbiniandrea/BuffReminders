@@ -945,7 +945,7 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
 
     Drawer.Open(BR.GetTrackerLabel(def), C_Spell.GetSpellTexture(def.spellIDs[1]), anchor, function(layout, body, width)
         local caption = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        caption:SetText(L["Tracker.Custom.SpellIDs"])
+        caption:SetText(L["Common.SpellIDs"])
         layout:AddText(caption, LINK_HEIGHT, ENTRY_ROW_GAP)
 
         -- The last ID is what makes the entry an entry, so it keeps no remove
@@ -983,7 +983,7 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
         end
 
         local nameHolder = Components.TextInput(body, {
-            label = L["Tracker.Custom.Name"],
+            label = L["Common.Name"],
             labelWidth = Drawer.LABEL_WIDTH,
             width = Drawer.FIELD_WIDTH,
             value = def.name or "",
@@ -1051,13 +1051,13 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
     header:SetText(L["Tracker.Custom"])
 
     local idInput = Components.TextInput(frame, {
-        label = L["Tracker.Custom.SpellID"],
+        label = L["Common.SpellID"],
         labelWidth = EDITOR_LABEL_WIDTH,
         width = EDITOR_INPUT_WIDTH,
     })
     local idBox = idInput.editBox
 
-    local actionBtn = CreateButton(frame, L["Tracker.Custom.Add"], function()
+    local actionBtn = CreateButton(frame, L["Common.Add"], function()
         Commit()
     end)
     actionBtn:SetSize(ACTION_BUTTON_WIDTH, EDITOR_ROW_HEIGHT)
@@ -1102,7 +1102,7 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
                 OpenEntryDrawer(scope, row.entry.key, self, EntriesChanged)
             end
         end)
-        editLink:SetLabel(L["Tracker.Custom.Edit"])
+        editLink:SetLabel(L["Common.Edit"])
 
         if hasSounds then
             -- The card holds the name, the spell IDs and the sound, so the sound has no

@@ -59,8 +59,8 @@ local DEFAULT_POISON_PREFERENCES = {
 
 ---@type PoisonColumn[]
 local POISON_COLUMNS = {
-    { key = "mainHand", label = L["Options.PoisonMainHand"] },
-    { key = "offHand", label = L["Options.PoisonOffHand"] },
+    { key = "mainHand", label = L["Common.MainHand"] },
+    { key = "offHand", label = L["Common.OffHand"] },
 }
 
 local DEMONS = BR.WarlockDemons

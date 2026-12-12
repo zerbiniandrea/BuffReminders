@@ -112,7 +112,7 @@ local function BuildInline(parent, opts)
     local colWidth = (width - COLUMN_GAP) / 2
     local columnY = { gridTop, gridTop }
     -- The fields end on the right of their column.
-    local fieldRoom = Components.NumberFieldWidth(0, { L["Options.Reagent.Off"], tostring(COUNT_MAX) })
+    local fieldRoom = Components.NumberFieldWidth(0, { L["Common.Off"], tostring(COUNT_MAX) })
     local labelWidth = colWidth - fieldRoom - Components.LABEL_GAP
 
     for _, group in ipairs(ClassGroups()) do
@@ -137,7 +137,7 @@ local function BuildInline(parent, opts)
                 max = COUNT_MAX,
                 step = 1,
                 formatValue = function(val)
-                    return val == 0 and L["Options.Reagent.Off"] or tostring(val)
+                    return val == 0 and L["Common.Off"] or tostring(val)
                 end,
                 get = function()
                     return BR.Config.Get(ThresholdPath(reagent)) or reagent.warnBelow
@@ -163,7 +163,7 @@ local function BuildInline(parent, opts)
 
     local gridBottom = math.min(columnY[1], columnY[2]) + GROUP_GAP
 
-    local resetBtn = CreateButton(parent, L["Options.Reagent.Reset"], function()
+    local resetBtn = CreateButton(parent, L["Common.ResetToDefault"], function()
         for _, reagent in ipairs(BR.REAGENTS) do
             if BR.Config.Get(ThresholdPath(reagent)) ~= nil then
                 BR.Config.Set(ThresholdPath(reagent), nil)

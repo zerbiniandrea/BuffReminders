@@ -136,10 +136,10 @@ BR.BuffGroups = {
     pets = { displayName = L["Group.Pets"] },
     shamanShields = { displayName = L["Group.ShamanShields"] },
     -- Consumable groups
-    flask = { displayName = L["Group.Flask"] },
-    food = { displayName = L["Group.Food"] },
-    delveFood = { displayName = L["Group.DelveFood"] },
-    healthstone = { displayName = L["Group.Healthstone"] },
-    rune = { displayName = L["Group.AugmentRune"] },
+    flask = { displayName = L["Buff.Flask"] },
+    food = { displayName = L["Buff.Food"] },
+    delveFood = { displayName = L["Buff.DelveFood"] },
+    healthstone = { displayName = L["Buff.Healthstone"] },
+    rune = { displayName = L["Buff.AugmentRune"] },
     weaponBuff = { displayName = L["Group.WeaponBuff"] },
 }
