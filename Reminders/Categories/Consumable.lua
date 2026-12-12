@@ -24,7 +24,7 @@ local GetBagItems = ConsumableMemory.GetBagItems
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
 local HandSlot = BR.HandSlot
 local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
-local GetContentRow = BR.Visibility.GetContentRow
+local GetContentType = GameContext.GetContentType
 local NarrowedContent = BR.NarrowedContent
 local ChargeCountText = BR.ChargeCountText
 local Auras = BR.Auras
@@ -235,18 +235,19 @@ end
 ---@field visibleNoReadyCheck boolean
 ---@field freeVisible boolean
 ---@field delveFoodOnly? boolean
----@field contentRow ContentGridRow
+---@field contentType ContentType
 ---@field narrowed? table<string, ConsumableContent>
 
 ---@type ConsumableRefresh
-local refresh = { visible = false, visibleNoReadyCheck = false, freeVisible = false, contentRow = "world" }
+local refresh = { visible = false, visibleNoReadyCheck = false, freeVisible = false, contentType = "openWorld" }
 
----@type table<ConsumableContent, table<ContentGridRow, true>>
-local NARROWED_ROWS = {}
+-- A scenario reads the dungeon row of a grid, so the narrowing matches the content type, not the row.
+---@type table<ConsumableContent, table<ContentType, true>>
+local NARROWED_CONTENT = {}
 for content, rows in pairs(BR.CONSUMABLE_CONTENT_ROWS) do
-    NARROWED_ROWS[content] = {}
+    NARROWED_CONTENT[content] = {}
     for _, row in ipairs(rows) do
-        NARROWED_ROWS[content][row] = true
+        NARROWED_CONTENT[content][row] = true
     end
 end
 
@@ -260,7 +261,7 @@ local handler = {
         local visibleNoReadyCheck = IsCategoryVisibleForContent("consumable", true)
         refresh.visibleNoReadyCheck = visibleNoReadyCheck
         refresh.delveFoodOnly = db.defaults.delveFoodOnly and GameContext.IsInDelve()
-        refresh.contentRow = GetContentRow()
+        refresh.contentType = GetContentType()
         refresh.narrowed = db.consumableContent
         if db.defaults.freeConsumableMode == "override" then
             refresh.freeVisible = IsFreeConsumableVisible(db)
@@ -276,7 +277,7 @@ local handler = {
         else
             visible = buff.ignoresReadyCheckFilter and refresh.visibleNoReadyCheck or refresh.visible
             local content = NarrowedContent(refresh.narrowed, buff.groupId or buff.key)
-            if content and not NARROWED_ROWS[content][refresh.contentRow] then
+            if content and not NARROWED_CONTENT[content][refresh.contentType] then
                 return false
             end
         end
