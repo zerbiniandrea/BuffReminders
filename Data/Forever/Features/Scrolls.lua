@@ -99,7 +99,6 @@ local SCROLL = {
     key = "scroll",
     name = L["Buff.Scroll"],
     overlayText = L["Overlay.UseScroll"],
-    infoTooltip = { title = L["Buff.Scroll"], desc = L["Tooltip.Scroll.Desc"] },
     icons = {
         textures = { 134938 },
         dynamic = function()
@@ -107,7 +106,6 @@ local SCROLL = {
             return itemID and C_Item.GetItemIconByID(itemID)
         end,
     },
-    defaultEnabled = false,
     visibilityCondition = function(isAuraRestricted)
         return not isAuraRestricted
     end,

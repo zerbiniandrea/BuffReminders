@@ -333,8 +333,6 @@ L["Tooltip.DriveBy.Desc"] =
     "Hors combat, s'affiche quand votre cible est un joueur amical hors de votre groupe à qui il manque un de vos buffs. Cliquez pour lui lancer le meilleur rang."
 L["Tooltip.SleepingBag.Desc"] =
     "S'affiche seulement sous le niveau maximum. Masqué en combat, dans les villes et dans les auberges. Avertit avant la fin de Bien reposé. Pendant que vous vous reposez dans le sac, l'icône décompte jusqu'au prochain cumul de Bien reposé. À 3 cumuls, elle décompte jusqu'au prochain rafraîchissement."
-L["Tooltip.Scroll.Desc"] =
-    "S'affiche quand vos sacs contiennent un parchemin que votre classe utilise et qu'il vous manque son buff. Un buff de classe qui remplace le parchemin, comme Intelligence des Arcanes, le masque."
 L["Tooltip.InstanceEntryReminder"] = "Rappel à l'entrée d'instance"
 L["Tooltip.InstanceEntryReminder.Desc"] =
     "S'affiche brièvement à l'entrée d'un donjon pour rappeler de poser un puits des âmes. Disparaît après le lancement ou après 30 secondes."

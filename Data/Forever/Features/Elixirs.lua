@@ -130,7 +130,6 @@ local ELIXIR_BUFF = {
     overlayText = L["Overlay.NoElixir"],
     consumableCategory = "elixir",
     stackSlots = ELIXIR.stackSlots,
-    defaultEnabled = false,
     disabledInCompetitivePvP = true,
 }
 Define(ELIXIR_BUFF)
