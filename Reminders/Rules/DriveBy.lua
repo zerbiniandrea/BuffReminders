@@ -16,7 +16,7 @@ local IsBuffEnabled = BR.Config.IsBuffEnabled
 local AsSpellList = GameContext.Spells.AsList
 local Plain = BR.Secret.Plain
 local AuraField = BR.Secret.AuraField
-local BuffBeneficiaries = BR.BuffBeneficiaries
+local ClassBenefits = BR.ClassBenefits
 local ClassChoices = BR.ClassChoices
 local ChoiceCopy = ClassChoices.Copy
 local FindAura = BR.Auras.Find
@@ -168,14 +168,6 @@ local function ReadTargetCopy(_, choice)
     return ChoiceCopy.None
 end
 
----@param beneficiaryKey string
----@param class string
----@return boolean
-local function TargetBenefits(beneficiaryKey, class)
-    local classes = BuffBeneficiaries[beneficiaryKey]
-    return not classes or classes[class] == true
-end
-
 ---The rank to cast on the target, or nil when no reminder shows. Safe to call every render.
 ---@return number? spellID
 local function Pick()
@@ -199,7 +191,7 @@ local function Pick()
             if choice and not has then
                 spellID = FitRank(choice.spellIDs, current.level)
             end
-        elseif TargetBenefits(buff.key, current.class) and TargetCanTake(buff) then
+        elseif ClassBenefits(buff.key, current.class) and TargetCanTake(buff) then
             spellID = FitRank(AsSpellList(buff.spellID), current.level)
         end
         if spellID then

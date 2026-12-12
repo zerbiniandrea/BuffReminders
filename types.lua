@@ -83,7 +83,8 @@
 -- also: the entry window also lifts the ready-check gate. only: the reminder shows only in the entry window.
 ---@alias EntryMode "also"|"only"
 ---@alias EntryWindow "dungeon"|"delve"
----@alias BuffBeneficiaries table<string, table<ClassName, boolean>>
+---@alias BeneficiaryKey "intellect"|"attackPower"|"spirit"
+---@alias BuffBeneficiaries table<BeneficiaryKey, table<ClassName, boolean>>
 ---@alias SpecBeneficiaries table<string, table<SpecId, boolean>>
 
 -- ============================================================================
@@ -562,6 +563,7 @@
 ---@field permanent? boolean A use does not consume the item. The icon shows no stack count
 ---@field placed? boolean A feast or cauldron placed on the ground. The placeAtPlayer setting drops it at the player
 ---@field weaponClass? "edged"|"blunt" The weapon item fits only this class of weapon. nil: any weapon
+---@field beneficiaries? BeneficiaryKey Key in BR.BuffBeneficiaries of the classes that the item helps. nil: every class
 
 ---What the Battle Shout reminder does while the player lacks the rage to cast it. combat: shows only in combat.
 ---@alias BattleShoutWithoutRage "hide"|"combat"|"show"

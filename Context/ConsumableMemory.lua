@@ -232,6 +232,13 @@ BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
 end)
 BR.CallbackRegistry:RegisterCallback("ProfileChanged", OnIgnoredItemsChanged)
 
+---@param entry ConsumableItemInfo|boolean
+---@return boolean
+local function PlayerBenefits(entry)
+    local key = type(entry) == "table" and entry.beneficiaries
+    return not key or BR.ClassBenefits(key, BR.GameContext.PLAYER_CLASS)
+end
+
 local function ScanBags()
     if not C_Container or not C_Container.GetContainerNumSlots then
         bagBuckets = {}
@@ -247,7 +254,11 @@ local function ScanBags()
             if itemID and not IsItemIgnored(itemID) then
                 for category, allowedSet in pairs(itemSets) do
                     local allowedEntry = allowedSet[itemID]
-                    if allowedEntry and not (buckets[category] and buckets[category][itemID]) then
+                    if
+                        allowedEntry
+                        and PlayerBenefits(allowedEntry)
+                        and not (buckets[category] and buckets[category][itemID])
+                    then
                         if not buckets[category] then
                             buckets[category] = {}
                         end

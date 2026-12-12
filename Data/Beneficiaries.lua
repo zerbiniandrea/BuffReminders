@@ -6,6 +6,7 @@ local Spec = BR.Spec
 
 -- Classes that benefit from each buff, for a unit with no known spec. A buff with no
 -- entry benefits every class.
+---@type BuffBeneficiaries
 BR.BuffBeneficiaries = {
     intellect = {
         MAGE = true,
@@ -82,3 +83,11 @@ BR.SpecBeneficiaries = {
         [Spec.PaladinRetribution] = true,
     },
 }
+
+---@param key string Key in BuffBeneficiaries
+---@param class string
+---@return boolean
+function BR.ClassBenefits(key, class)
+    local classes = BR.BuffBeneficiaries[key]
+    return not classes or classes[class] == true
+end

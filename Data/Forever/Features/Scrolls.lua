@@ -22,7 +22,7 @@ local Define = BR.BuffCatalog.Define
 ---@field items number[] Highest rank first
 ---@field auras number[] The aura of each rank
 ---@field blocks? ScrollBlock
----@field beneficiaries? string Key in BR.BuffBeneficiaries. Absent: every class benefits
+---@field beneficiaries? BeneficiaryKey Key in BR.BuffBeneficiaries. Absent: every class benefits
 
 local PickScroll
 do
@@ -74,8 +74,8 @@ do
     function PickScroll()
         local getCount = BR.GameContext.Items.Count
         for _, stat in ipairs(SCROLLS) do
-            local classes = stat.beneficiaries and BR.BuffBeneficiaries[stat.beneficiaries]
-            if not classes or classes[BR.GameContext.PLAYER_CLASS] then
+            local key = stat.beneficiaries
+            if not key or BR.ClassBenefits(key, BR.GameContext.PLAYER_CLASS) then
                 for _, itemID in ipairs(stat.items) do
                     if getCount(itemID) > 0 and C_Item.IsUsableItem(itemID) then
                         local blocks = stat.blocks
