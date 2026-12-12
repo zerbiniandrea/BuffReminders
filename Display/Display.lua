@@ -103,7 +103,6 @@ local BR = ns
 ---@field driveByEmote? string Emote token for DoEmote, or "CUSTOM" for driveByEmoteText
 ---@field driveByEmoteText? string Custom greeting emote. nil = the localized default
 ---@field driveByAllowPvP? boolean Drive-by buffs also offer PvP-flagged targets
----@field mageFoodContent? "all"|"dungeon"|"raid"
 ---@field shamanImbues? table<string, table<string, boolean>> Talent group row -> the imbue that the click casts, at
 ---most one (WoW Forever)
 ---@field placeAtPlayer? boolean

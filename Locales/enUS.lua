@@ -664,6 +664,7 @@ english["Options.FreeConsumables.Separate.Desc"] =
     "Off: they follow Show in above, also outside a ready check.\nOn: the bar on this row replaces Show in for them."
 english["Options.FreeConsumables.Items"] = "Healthstones and permanent augment runes."
 english["Options.FreeConsumables.Items.Forever"] = "Healthstones and mana gems."
+english["Options.ConsumableWhere.Note"] = "Narrowed on All Buffs. %s"
 
 -- ============================================================================
 -- OPTIONS: ICONS
@@ -965,10 +966,14 @@ english["ConsumableItems.Search"] = "Search"
 english["ConsumableItems.Note"] = "The addon never suggests, uses or counts an unchecked item."
 english["ConsumableItems.NoMatch"] = "No item matches the search."
 english["BuffPanel.Show"] = "Show"
-english["BuffPanel.MageFoodContent"] = "Where"
-english["BuffPanel.MageFoodContent.All"] = "All instances"
-english["BuffPanel.MageFoodContent.Dungeon"] = "Dungeons only"
-english["BuffPanel.MageFoodContent.Raid"] = "Raids only"
+english["BuffPanel.Where"] = "Where"
+english["BuffPanel.Where.Category"] = "Same as category"
+english["BuffPanel.Where.Instances"] = "Dungeons and raids"
+english["BuffPanel.Where.Dungeon"] = "Dungeons only"
+english["BuffPanel.Where.Raid"] = "Raids only"
+english["BuffPanel.Where.Desc"] = "Limits this reminder to the content that you pick. Show in of the Consumables category still applies, difficulties included, so this can only narrow it."
+english["BuffPanel.Where.Current"] = "Show in of Consumables now: %s"
+english["BuffPanel.Where.Empty"] = "Never shows: Show in of Consumables hides this content."
 english["BuffPanel.ShamanImbue.Hint"] =
     "A click casts the selected imbue. An empty row casts the first known imbue."
 english["BuffPanel.WarlockStone.Hint"] = "An empty row accepts either stone."

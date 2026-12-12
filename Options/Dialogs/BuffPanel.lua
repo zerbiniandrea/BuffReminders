@@ -17,6 +17,7 @@ local CreateButton = BR.CreateButton
 local Classes = BR.Classes
 local Sounds = BR.Sounds
 local Drawer = BR.Options.Dialogs.Drawer
+local GetCategoryVisibility = BR.Config.GetCategoryVisibility
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
@@ -126,6 +127,41 @@ local SHOW_MODELS = {
         return model
     end,
 }
+
+-- ============================================================================
+-- WHERE (content of a consumable)
+-- ============================================================================
+
+-- The value of "Same as category" in the dropdown. The setting stores nil for it.
+local WHERE_CATEGORY = "category"
+
+---@type DropdownOption[]
+local WHERE_OPTIONS = {
+    { label = L["BuffPanel.Where.Category"], value = WHERE_CATEGORY },
+    { label = L["BuffPanel.Where.Instances"], value = "instance" },
+    { label = L["BuffPanel.Where.Dungeon"], value = "dungeon" },
+    { label = L["BuffPanel.Where.Raid"], value = "raid" },
+}
+
+---The content that a consumable narrows to, and whether the Show in bar of Consumables hides all of it.
+---@param key string
+---@return ConsumableContent? content
+---@return boolean empty
+local function GetWhere(key)
+    local content = BR.NarrowedContent(BR.profile.consumableContent, key)
+    if not content then
+        return nil, false
+    end
+    for _, row in ipairs(BR.CONSUMABLE_CONTENT_ROWS[content]) do
+        for _, leaf in ipairs(Components.CONTENT_BAR_LEAVES) do
+            local inRow = not leaf.diffKey and BR.CONTENT_GRID_ROWS[leaf.key] == row
+            if inRow and GetCategoryVisibility("consumable", leaf.key) then
+                return content, false
+            end
+        end
+    end
+    return content, true
+end
 
 local DRAWER_LABEL_W = Drawer.LABEL_WIDTH
 local DRAWER_FIELD_W = Drawer.FIELD_WIDTH
@@ -1467,30 +1503,6 @@ local SPECIAL_SECTIONS = {
         end,
     },
 
-    mageFood = {
-        build = function(layout)
-            local drop = Components.Dropdown(body, {
-                label = L["BuffPanel.MageFoodContent"],
-                labelWidth = DRAWER_LABEL_W,
-                width = DRAWER_FIELD_W,
-                options = {
-                    { label = L["BuffPanel.MageFoodContent.All"], value = "all" },
-                    { label = L["BuffPanel.MageFoodContent.Dungeon"], value = "dungeon" },
-                    { label = L["BuffPanel.MageFoodContent.Raid"], value = "raid" },
-                },
-                get = function()
-                    return BR.Config.Get("defaults.mageFoodContent", "all")
-                end,
-                onChange = function(val)
-                    BR.Config.Set("defaults.mageFoodContent", val)
-                    Components.RefreshAll()
-                end,
-            })
-            trackHolder(drop)
-            layout:Add(drop, 26, COMPONENT_GAP)
-        end,
-    },
-
     shamanImbue = {
         build = function(layout)
             local choices = {}
@@ -1860,6 +1872,15 @@ local function MakeBuffSoundModel(key)
     }
 end
 
+---A note under the field of a drawer dropdown, hidden while getText returns nil.
+---@param layout table
+---@param getText fun(): string?
+---@param relayout? fun()
+local function AddFieldNote(layout, getText, relayout)
+    local x = DRAWER_LABEL_W + 4
+    trackHolder(BR.Options.Helpers.LayoutDynamicNote(layout, body, x, bodyW - x, getText, relayout))
+end
+
 local function AddShowRow(layout, info)
     local key = info.key
     local showModelFactory = SHOW_MODELS[key]
@@ -1892,14 +1913,51 @@ local function AddShowRow(layout, info)
     layout:Add(drop, 26, COMPONENT_GAP)
 
     if showModel.note then
-        local note = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-        note:SetWidth(bodyW - DRAWER_LABEL_W - 4)
-        note:SetJustifyH("LEFT")
-        note:SetText(showModel.note)
-        layout:SetX(DRAWER_LABEL_W + 4)
-        layout:AddText(note, math.max(12, math.ceil(note:GetStringHeight())), COMPONENT_GAP)
-        layout:SetX(0)
+        local note = showModel.note
+        AddFieldNote(layout, function()
+            return note
+        end)
     end
+end
+
+---@param layout table
+---@param key string
+---@param relayout fun()
+local function AddWhereRow(layout, key, relayout)
+    if not BR.NARROWABLE_CONSUMABLES[key] then
+        return
+    end
+    local drop = Components.Dropdown(body, {
+        label = L["BuffPanel.Where"],
+        labelWidth = DRAWER_LABEL_W,
+        width = DRAWER_FIELD_W,
+        options = WHERE_OPTIONS,
+        get = function()
+            return GetWhere(key) or WHERE_CATEGORY
+        end,
+        tooltip = {
+            title = L["BuffPanel.Where"],
+            desc = function()
+                return L["BuffPanel.Where.Desc"]
+                    .. "\n\n"
+                    .. L["BuffPanel.Where.Current"]:format(BR.Options.BuffSections.VisibilityFormat("consumable"))
+            end,
+        },
+        onChange = function(value)
+            local content
+            if value ~= WHERE_CATEGORY then
+                content = value
+            end
+            BR.Config.Set("consumableContent." .. key, content)
+            Components.RefreshAll()
+        end,
+    })
+    trackHolder(drop)
+    layout:Add(drop, 26, COMPONENT_GAP)
+    AddFieldNote(layout, function()
+        local _, empty = GetWhere(key)
+        return empty and L["BuffPanel.Where.Empty"] or nil
+    end, relayout)
 end
 
 ---One sound control. `model.override` is optional: with it the row gains an
@@ -2090,6 +2148,7 @@ local function Show(info, anchor)
             end
 
             AddShowRow(layout, info)
+            AddWhereRow(layout, key, relayout)
             AddSoundRow(layout, MakeBuffSoundModel(key))
             AddDetachRow(layout, key)
         end
@@ -2118,6 +2177,9 @@ BR.Options.Dialogs.BuffPanel = {
         UseDrawerSurface(drawerBody, width)
         AddSoundRow(layout, model)
     end,
+    GetWhere = GetWhere,
+    -- The values of the Where dropdown in menu order, "Same as category" first.
+    WHERE_OPTIONS = WHERE_OPTIONS,
     ---Whether a buff has its own options (a special section), and whether that
     ---option still needs setup. Drives the All Buffs row trailing link: a gold
     ---"Extras" (orange when isWarning) against the plain gray "Settings".

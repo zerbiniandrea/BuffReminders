@@ -12,6 +12,9 @@ local Spec = BR.Spec
 
 ---@alias BuffTrackingMode "all"|"my_buffs"|"personal"|"self_only"|"smart"
 
+---Content that a consumable narrows its category bar to. "instance": dungeons and raids.
+---@alias ConsumableContent "instance"|"dungeon"|"raid"
+
 ---@class TrackerSettings
 ---@field position CategoryPosition
 ---@field anchorFrame? string Frame name; nil = screen placement, as for the categories
@@ -104,6 +107,7 @@ end
 ---@field detachedIcons? DetachedIcons
 ---@field buffSounds? table<string, string>
 ---@field readyCheckOnlyOverrides? table<string, boolean>
+---@field consumableContent? table<string, ConsumableContent>
 ---@field rememberedConsumables? table<number, table<string, number>> Memory key -> category -> spell ID
 ---@field rememberedPets? table<number, number> Memory key -> summon spell of the last pet out
 ---@field customAnchorFrames? string[]
@@ -221,7 +225,6 @@ BR.defaults = {
         missingItems = "readyCheck",
         delveFoodOnly = true,
         delveFoodTimer = false,
-        mageFoodContent = "all", -- "all" | "dungeon" | "raid"
         freeConsumableMode = "override",
         freeConsumableVisibility = {
             openWorld = false,

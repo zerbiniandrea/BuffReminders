@@ -106,6 +106,17 @@ BR.Options.Groups = {
 -- ============================================================================
 
 local ceil = math.ceil
+
+---The layout height of a text row: the string height, at least 12.
+---@param fontString FontString
+---@return number
+local function TextHeight(fontString)
+    local h = ceil(fontString:GetStringHeight())
+    if h < 12 then
+        return 12
+    end
+    return h
+end
 local L = BR.L
 local Components = BR.Components
 local Helpers = BR.Options.Helpers
@@ -270,10 +281,7 @@ function Helpers.LayoutBandHeader(layout, parent, text)
     local label = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     BR.ApplyNoteColor(label)
     label:SetText(text:upper())
-    local h = ceil(label:GetStringHeight())
-    if h < 12 then
-        h = 12
-    end
+    local h = TextHeight(label)
     layout:AddText(label, h, COMPONENT_GAP)
     return label
 end
@@ -284,10 +292,7 @@ function Helpers.LayoutSubsectionHeader(layout, parent, text)
     layout:Space(SECTION_GAP)
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     header:SetText(TITLE_COLOR_CODE .. text .. "|r")
-    local h = ceil(header:GetStringHeight())
-    if h < 12 then
-        h = 12
-    end
+    local h = TextHeight(header)
     layout:AddText(header, h, COMPONENT_GAP)
     return header
 end
@@ -305,10 +310,7 @@ function Helpers.LayoutSubsectionNote(layout, parent, text)
     end
     note:SetWidth(noteWidth)
     note:SetText(text)
-    local h = ceil(note:GetStringHeight())
-    if h < 12 then
-        h = 12
-    end
+    local h = TextHeight(note)
     layout:AddText(note, h, COMPONENT_GAP)
     return note
 end
@@ -328,16 +330,60 @@ function Helpers.LayoutSectionNote(layout, parent, text)
     note:SetWidth(noteWidth)
     note:SetText(text)
 
-    local h = ceil(note:GetStringHeight())
-    if h < 12 then
-        h = 12
-    end
+    local h = TextHeight(note)
 
     local prevX = layout:GetX()
     layout:SetX(COL_PADDING)
     layout:AddText(note, h, COMPONENT_GAP)
     layout:SetX(prevX)
     return note
+end
+
+---A note at x with the text of getText. While the text is nil, the note hides and takes no height.
+---@param layout table
+---@param parent table
+---@param x number
+---@param width number
+---@param getText fun(): string?
+---@param relayout? fun() Called when :Refresh changes the text
+---@return table holder Registered in BR.RefreshableComponents, with :Refresh
+function Helpers.LayoutDynamicNote(layout, parent, x, width, getText, relayout)
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(width, 1)
+    local note = holder:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    note:SetPoint("TOPLEFT")
+    note:SetWidth(width)
+    note:SetJustifyH("LEFT")
+    BR.ApplyNoteColor(note)
+    local text = getText()
+    local height = 0
+    local function Paint()
+        note:SetText(text or "")
+        height = 0
+        if text then
+            height = TextHeight(note) + COMPONENT_GAP
+        end
+        holder:SetShown(text ~= nil)
+    end
+    Paint()
+    local prevX = layout:GetX()
+    layout:SetX(x)
+    layout:AddDynamic(holder, function()
+        return height
+    end, 0)
+    layout:SetX(prevX)
+    function holder:Refresh()
+        local now = getText()
+        if now ~= text then
+            text = now
+            Paint()
+            if relayout then
+                relayout()
+            end
+        end
+    end
+    table.insert(BR.RefreshableComponents, holder)
+    return holder
 end
 
 ---The override state of keys that form one unit in one scope: own while the scope stores any

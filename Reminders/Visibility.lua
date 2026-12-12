@@ -25,11 +25,10 @@ for contentType, diffDbKey in pairs({
     end
 end
 
--- Content type -> row of a per-content grid setting. Other content uses the world row.
-local CONTENT_GRID_ROWS = { dungeon = "dungeon", scenario = "dungeon", raid = "raid", pvp = "pvp" }
+local CONTENT_GRID_ROWS = BR.CONTENT_GRID_ROWS
 
 ---Row of the per-content grid settings for the current content.
----@return string
+---@return ContentGridRow
 local function GetContentRow()
     return CONTENT_GRID_ROWS[GetCurrentContentType()] or "world"
 end

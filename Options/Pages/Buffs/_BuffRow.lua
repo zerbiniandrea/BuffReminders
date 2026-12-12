@@ -7,7 +7,7 @@ local BR = ns
 -- ============================================================================
 -- One row per tracked buff, at a single fixed height (ITEM_HEIGHT):
 --
---   [x] icon(s)  Buff Name .............. [sound][pin]  <trailing link>
+--   [x] icon(s)  Buff Name ....... [where][sound][pin]  <trailing link>
 --
 -- Buffs that share a `groupId` collapse into one row. Its spell list and icon
 -- set are the union of the group members.
@@ -51,6 +51,26 @@ local MATCH_HINT_PREFIX = "\194\183 "
 local SOUND_ATLAS = "chatframe-button-icon-voicechat"
 local PIN_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\detach.tga"
 
+---@type table<string, string>
+local WHERE_LABELS = {}
+for _, option in ipairs(BR.Options.Dialogs.BuffPanel.WHERE_OPTIONS) do
+    WHERE_LABELS[option.value] = option.label
+end
+
+---The tooltip text of the content that a consumable narrows to, or nil when it does not narrow.
+---@param content? ConsumableContent
+---@param empty boolean
+---@return string?
+local function WhereDesc(content, empty)
+    if not content then
+        return nil
+    end
+    if empty then
+        return WHERE_LABELS[content] .. "\n" .. L["BuffPanel.Where.Empty"]
+    end
+    return WHERE_LABELS[content]
+end
+
 -- The drawer opener of each row, by setting key.
 ---@type table<string, fun()>
 local openersByKey = {}
@@ -65,26 +85,55 @@ local function OpenPanel(key, displayName, icons, readyCheckOnly, freeConsumable
     }, anchor)
 end
 
--- One state glyph in the trailing cluster. It starts hidden, and the sync pass shows it.
-local function CreateGlyph(parent, applyTexture, tooltipTitle, tooltipDesc)
+---A glyph face of one texture.
+---@param applyTexture fun(tex: table)
+---@return fun(btn: table): fun(hovered: boolean)
+local function TextureFace(applyTexture)
+    return function(btn)
+        local tex = btn:CreateTexture(nil, "ARTWORK")
+        tex:SetAllPoints()
+        applyTexture(tex)
+        return function(hovered)
+            tex:SetVertexColor(unpack(hovered and GLYPH_HOVER or GLYPH_IDLE))
+        end
+    end
+end
+
+-- One state glyph in the trailing cluster. buildFace draws on the button and returns its painter.
+-- The glyph starts hidden, and the sync pass shows it.
+---@param buildFace fun(btn: table): fun(hovered: boolean)
+local function CreateGlyph(parent, buildFace, tooltipTitle, tooltipDesc)
     local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(GLYPH_SIZE, GLYPH_SIZE)
     btn:SetFrameLevel(parent:GetFrameLevel() + 5)
-    local tex = btn:CreateTexture(nil, "ARTWORK")
-    tex:SetAllPoints()
-    applyTexture(tex)
-    tex:SetVertexColor(unpack(GLYPH_IDLE))
-    btn.tex = tex
+    local paint = buildFace(btn)
+    paint(false)
+    btn.paint = paint
     btn:SetScript("OnEnter", function(self)
-        tex:SetVertexColor(unpack(GLYPH_HOVER))
+        paint(true)
         BR.ShowTooltip(self, tooltipTitle, self.dynamicDesc or tooltipDesc, "ANCHOR_RIGHT")
     end)
     btn:SetScript("OnLeave", function()
-        tex:SetVertexColor(unpack(GLYPH_IDLE))
+        paint(false)
         BR.HideTooltip()
     end)
     btn:Hide()
     return btn
+end
+
+-- The narrowed content of a consumable, as segments of the content bar.
+---@param btn table
+---@return fun(hovered: boolean)
+local function WhereFace(btn)
+    local chip = Components.ContentChip(btn, GLYPH_SIZE)
+    chip:SetPoint("RIGHT")
+    return function(hovered)
+        local content = btn.content
+        if content then
+            chip:Paint(BR.CONSUMABLE_CONTENT_ROWS[content], btn.empty and "disabled" or "on", hovered)
+            btn:SetWidth(chip:GetWidth())
+        end
+    end
 end
 
 local function CreateBuffRow(
@@ -129,12 +178,23 @@ local function CreateBuffRow(
     settingsText:SetPoint("RIGHT", 0, 0)
     settingsBtn:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
 
-    local pinGlyph = CreateGlyph(holder, function(t)
-        t:SetTexture(PIN_TEXTURE)
-    end, L["BuffRow.Glyph.Detached"], L["BuffRow.Glyph.Detached.Desc"])
-    local soundGlyph = CreateGlyph(holder, function(t)
-        t:SetAtlas(SOUND_ATLAS)
-    end, L["BuffRow.Glyph.Sound"], nil)
+    local pinGlyph = CreateGlyph(
+        holder,
+        TextureFace(function(t)
+            t:SetTexture(PIN_TEXTURE)
+        end),
+        L["BuffRow.Glyph.Detached"],
+        L["BuffRow.Glyph.Detached.Desc"]
+    )
+    local soundGlyph = CreateGlyph(
+        holder,
+        TextureFace(function(t)
+            t:SetAtlas(SOUND_ATLAS)
+        end),
+        L["BuffRow.Glyph.Sound"],
+        nil
+    )
+    local whereGlyph = CreateGlyph(holder, WhereFace, L["BuffPanel.Where"], nil)
 
     local labelEnd = holder.infoIcon or holder.label
     local newTag = Components.NewTag(holder)
@@ -152,7 +212,8 @@ local function CreateBuffRow(
     -- Repaints the trailing cluster from the buff's live state. Registered as a
     -- refreshable below, because the drawer edits these values and calls RefreshAll.
     local function syncTrailing()
-        local isSpecial, warn = BR.Options.Dialogs.BuffPanel.GetSpecialState(key)
+        local BuffPanel = BR.Options.Dialogs.BuffPanel
+        local isSpecial, warn = BuffPanel.GetSpecialState(key)
         local idle, hover
         if isSpecial then
             idle = warn and WARN_IDLE or GOLD_IDLE
@@ -169,22 +230,26 @@ local function CreateBuffRow(
         settingsText:SetTextColor(unpack(idle))
         settingsBtn:SetSize(settingsText:GetStringWidth() + 4, 16)
 
-        -- Lay visible glyphs out right-to-left: [sound][pin] <link>.
+        -- Lay visible glyphs out right-to-left: [where][sound][pin] <link>.
         local sounds = BR.profile.buffSounds
         local sound = sounds and sounds[key]
         local hasSound = sound ~= nil
         local hasPin = IsIconDetached(key)
         soundGlyph.dynamicDesc = sound and BR.Sounds.Label(sound) or nil
+        local content, empty = BuffPanel.GetWhere(key)
+        whereGlyph.content, whereGlyph.empty = content, empty
+        whereGlyph.dynamicDesc = WhereDesc(content, empty)
+        whereGlyph.paint(false)
 
         local anchor, anchorGap = settingsBtn, GLYPH_TO_LINK_GAP
         local trailingW = settingsBtn:GetWidth()
-        for _, g in ipairs({ { pinGlyph, hasPin }, { soundGlyph, hasSound } }) do
+        for _, g in ipairs({ { pinGlyph, hasPin }, { soundGlyph, hasSound }, { whereGlyph, content ~= nil } }) do
             local glyph, active = g[1], g[2]
             if active then
                 glyph:ClearAllPoints()
                 glyph:SetPoint("RIGHT", anchor, "LEFT", -anchorGap, 0)
                 glyph:Show()
-                trailingW = trailingW + anchorGap + GLYPH_SIZE
+                trailingW = trailingW + anchorGap + glyph:GetWidth()
                 anchor, anchorGap = glyph, GLYPH_GAP
             else
                 glyph:Hide()

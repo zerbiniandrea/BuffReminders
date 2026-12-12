@@ -76,6 +76,9 @@
 -- or a short buff. inCombat: also under the combat hide, for a buff that gets recast in combat. nil: the expiration
 -- settings decide.
 ---@alias ExpiryWarning "never"|"inCombat"
+-- A gate of a consumable on its own content, so the Where choice of the drawer does not apply. delve: it shows only
+-- in delves. reusable: a permanent item makes it a free consumable.
+---@alias OwnContentGate "delve"|"reusable"
 -- A key of the profile defaults that holds a warning lead in seconds. A nil value: the expiration settings decide.
 ---@alias LeadSettingKey "battleShoutSeconds"|"sleepingBagSeconds"
 -- Action bar glow fallback while auras are restricted. nil: no fallback.
@@ -276,6 +279,7 @@
 ---@field stackSlots? table<number, ConsumableStackSlot[]> Aura spell ID to the slots that the aura takes. Set: the
 ---items of the category stack, and the reminder shows while the bags hold an item whose slots no active aura takes
 ---@field freeConsumable? boolean Gated by the free consumable filters, not by the consumable filters
+---@field ownContentGate? OwnContentGate nil: the Where choice of the drawer can narrow the content
 ---@field suppressedByEntry? string Hide while the entry with this key is visible, also while it is snoozed
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
 ---@field entryMode? EntryMode|fun(): EntryMode?

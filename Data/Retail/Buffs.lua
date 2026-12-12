@@ -728,6 +728,7 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoRune"],
             groupId = "rune",
             consumableCategory = "rune",
+            ownContentGate = "reusable",
             disabledInCompetitivePvP = true,
         },
         -- Delve food, from Brann or Valeera inside a delve
@@ -742,6 +743,7 @@ local BUFF_TABLES = {
                 return defaults and defaults.delveFoodTimer and "only" or nil
             end,
             entryWindow = "delve",
+            ownContentGate = "delve",
             expiryWarning = "never", -- The 10-minute buff is too short for the expiration thresholds.
             visibilityCondition = function()
                 return BR.GameContext.IsInDelve()
@@ -838,12 +840,6 @@ local BUFF_TABLES = {
             visibilityCondition = function()
                 local ct = BR.GameContext.GetContentType()
                 if ct == "openWorld" or ct == "housing" then
-                    return false
-                end
-                local filter = BR.Config.Get("defaults.mageFoodContent", "all")
-                if filter == "dungeon" and ct ~= "dungeon" then
-                    return false
-                elseif filter == "raid" and ct ~= "raid" then
                     return false
                 end
                 return BR.GameContext.GetPlayerRole() == "HEALER"

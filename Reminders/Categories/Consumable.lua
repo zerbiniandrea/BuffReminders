@@ -24,6 +24,8 @@ local GetBagItems = ConsumableMemory.GetBagItems
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
 local HandSlot = BR.HandSlot
 local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
+local GetContentRow = BR.Visibility.GetContentRow
+local NarrowedContent = BR.NarrowedContent
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
 local PlayerAuraByIcon = Auras.PlayerAuraByIcon
@@ -232,9 +234,20 @@ end
 ---@field visibleNoReadyCheck boolean
 ---@field freeVisible boolean
 ---@field delveFoodOnly? boolean
+---@field contentRow ContentGridRow
+---@field narrowed? table<string, ConsumableContent>
 
 ---@type ConsumableRefresh
-local refresh = { visible = false, visibleNoReadyCheck = false, freeVisible = false }
+local refresh = { visible = false, visibleNoReadyCheck = false, freeVisible = false, contentRow = "world" }
+
+---@type table<ConsumableContent, table<ContentGridRow, true>>
+local NARROWED_ROWS = {}
+for content, rows in pairs(BR.CONSUMABLE_CONTENT_ROWS) do
+    NARROWED_ROWS[content] = {}
+    for _, row in ipairs(rows) do
+        NARROWED_ROWS[content][row] = true
+    end
+end
 
 ---@type CategoryHandler
 local handler = {
@@ -246,6 +259,8 @@ local handler = {
         local visibleNoReadyCheck = IsCategoryVisibleForContent("consumable", true)
         refresh.visibleNoReadyCheck = visibleNoReadyCheck
         refresh.delveFoodOnly = db.defaults.delveFoodOnly and GameContext.IsInDelve()
+        refresh.contentRow = GetContentRow()
+        refresh.narrowed = db.consumableContent
         if db.defaults.freeConsumableMode == "override" then
             refresh.freeVisible = IsFreeConsumableVisible(db)
         else
@@ -259,6 +274,10 @@ local handler = {
             visible = refresh.freeVisible
         else
             visible = buff.ignoresReadyCheckFilter and refresh.visibleNoReadyCheck or refresh.visible
+            local content = NarrowedContent(refresh.narrowed, buff.groupId or buff.key)
+            if content and not NARROWED_ROWS[content][refresh.contentRow] then
+                return false
+            end
         end
         if not visible then
             return false

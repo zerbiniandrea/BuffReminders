@@ -24,6 +24,7 @@ local EXTRA_PROFILE_KEYS = {
     "detachedIcons",
     "buffSounds",
     "readyCheckOnlyOverrides",
+    "consumableContent",
     "customAnchorFrames",
     "textScalePending",
 }

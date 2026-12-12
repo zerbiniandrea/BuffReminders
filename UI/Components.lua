@@ -3321,6 +3321,25 @@ local function PaintSegment(btn, style, c)
     SetTextColor(btn.label, colors.text)
 end
 
+---Give a segment its parts. The caller places `.bg`, and the sheen and the label follow it.
+---@param target table Receives .bg, .sheen, .label
+---@param owner table The frame that holds the regions
+---@param layer DrawLayer
+---@param font string
+---@param labelY number
+---@return table target
+local function AddSegmentParts(target, owner, layer, font, labelY)
+    local bg = owner:CreateTexture(nil, layer)
+    local sheen = owner:CreateTexture(nil, layer, nil, 1)
+    sheen:SetPoint("TOPLEFT", bg, "TOPLEFT")
+    sheen:SetPoint("TOPRIGHT", bg, "TOPRIGHT")
+    sheen:SetHeight(1)
+    local label = owner:CreateFontString(nil, "OVERLAY", font)
+    label:SetPoint("CENTER", bg, "CENTER", 0, labelY)
+    target.bg, target.sheen, target.label = bg, sheen, label
+    return target
+end
+
 -- A segment has no name to follow, so its own-value dot sits in its corner, smaller than the
 -- dot after a name.
 local SEGMENT_DOT_SIZE = 4
@@ -3346,21 +3365,9 @@ local function CreateSegmentedBar(parent, barConfig)
         local xOff = 1 + (i - 1) * (segW + DIVIDER_W)
         btn:SetPoint("TOPLEFT", container, "TOPLEFT", xOff, -1)
 
-        local bg = btn:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints()
-
-        local btnLabel = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        btnLabel:SetPoint("CENTER", 0, -1)
-        btnLabel:SetText(toggle.label)
-
-        local sheen = btn:CreateTexture(nil, "BACKGROUND", nil, 1)
-        sheen:SetPoint("TOPLEFT", 0, 0)
-        sheen:SetPoint("TOPRIGHT", 0, 0)
-        sheen:SetHeight(1)
-
-        btn.bg = bg
-        btn.label = btnLabel
-        btn.sheen = sheen
+        AddSegmentParts(btn, btn, "BACKGROUND", "GameFontHighlightSmall", -1)
+        btn.bg:SetAllPoints()
+        btn.label:SetText(toggle.label)
 
         local ownMark
         if barConfig.isOwn then
@@ -3421,6 +3428,67 @@ local function CreateSegmentedBar(parent, barConfig)
     end
 
     return container, toggleButtons
+end
+
+---Content segments in the look of the content bar, sized for a state glyph. It takes no clicks.
+---@param parent table
+---@param size number The height, and the width of one segment with the edge
+---@return table chip With :Paint(keys, state, hovered)
+function Components.ContentChip(parent, size)
+    local chip = CreateFrame("Frame", nil, parent)
+    chip:SetHeight(size)
+    local surface = CreateSurface(chip)
+    local segW = size - 2
+    local segments, dividers = {}, {}
+
+    ---@param keys string[] Content type keys, in the order of the bar
+    ---@param state "on"|"disabled"
+    ---@param hovered boolean
+    function chip:Paint(keys, state, hovered)
+        PaintSurface(surface, Theme.segmentBar)
+        if hovered then
+            PaintRing(surface.edge, Theme.dropdown.hover.edge)
+        end
+        for i, key in ipairs(keys) do
+            local seg = segments[i]
+            if not seg then
+                seg = AddSegmentParts({}, chip, "BORDER", "GameFontNormalTiny", 0)
+                seg.bg:SetSize(segW, segW)
+                seg.bg:SetPoint("TOPLEFT", 1 + (i - 1) * (segW + DIVIDER_W), -1)
+                segments[i] = seg
+            end
+            seg.label:SetText(CONTENT_DEFS[key].label)
+            PaintSegment(seg, Theme.segment[state])
+            if hovered then
+                SetTextColor(seg.label, Theme.title)
+            end
+            if i > 1 then
+                local divider = dividers[i - 1]
+                if not divider then
+                    divider = chip:CreateTexture(nil, "ARTWORK")
+                    divider:SetSize(DIVIDER_W, segW)
+                    divider:SetPoint("LEFT", seg.bg, "LEFT", -DIVIDER_W, 0)
+                    dividers[i - 1] = divider
+                end
+                SetColorTexture(divider, Theme.segmentDivider)
+                divider:Show()
+            end
+            seg.bg:Show()
+            seg.sheen:Show()
+            seg.label:Show()
+        end
+        for i = #keys + 1, #segments do
+            segments[i].bg:Hide()
+            segments[i].sheen:Hide()
+            segments[i].label:Hide()
+        end
+        for i = #keys, #dividers do
+            dividers[i]:Hide()
+        end
+        chip:SetWidth(ComputeBarWidth(#keys, segW))
+    end
+
+    return chip
 end
 
 ---@class SegmentedChoiceConfig : ComponentConfig

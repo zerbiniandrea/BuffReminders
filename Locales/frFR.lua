@@ -784,10 +784,9 @@ L["Options.SearchEmpty"] = "Aucun rappel ne correspond à cette recherche."
 -- %s is the option name
 L["BuffPanel.EditOption"] = "Modifier %s"
 L["BuffPanel.Show"] = "Afficher"
-L["BuffPanel.MageFoodContent"] = "Où"
-L["BuffPanel.MageFoodContent.All"] = "Toutes les instances"
-L["BuffPanel.MageFoodContent.Dungeon"] = "Donjons uniquement"
-L["BuffPanel.MageFoodContent.Raid"] = "Raids uniquement"
+L["BuffPanel.Where"] = "Où"
+L["BuffPanel.Where.Dungeon"] = "Donjons uniquement"
+L["BuffPanel.Where.Raid"] = "Raids uniquement"
 L["BuffPanel.ShamanImbue.Hint"] =
     "Choisissez l'imprégnation qu'un clic lance dans chaque groupe de talents. Dans une ligne vide, un clic lance la première imprégnation connue."
 L["BuffPanel.WarlockStone.Hint"] = "Dans une ligne vide, l'une ou l'autre pierre compte."

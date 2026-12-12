@@ -12,6 +12,37 @@ for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
 end
 BR.BUFF_KEY_TO_CATEGORY = buffKeyToCategory
 
+-- A group is narrowable only while each of its members is.
+---@type table<string, true>
+local narrowableConsumables = {}
+do
+    local fixed = {}
+    for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
+        if buff.freeConsumable or buff.ownContentGate then
+            fixed[buff.groupId or buff.key] = true
+        end
+    end
+    for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
+        local key = buff.groupId or buff.key
+        if not fixed[key] then
+            narrowableConsumables[key] = true
+        end
+    end
+end
+---The setting keys of the consumables that a Where choice in consumableContent narrows.
+BR.NARROWABLE_CONSUMABLES = narrowableConsumables
+
+---The content that a consumable narrows its category bar to. nil while it follows the bar.
+---@param narrowed table<string, ConsumableContent>? The consumableContent table of the profile
+---@param key string The setting key of the consumable
+---@return ConsumableContent?
+function BR.NarrowedContent(narrowed, key)
+    if narrowed and narrowableConsumables[key] then
+        return narrowed[key]
+    end
+    return nil
+end
+
 ---Whether a buff offers a row of choice icons: its own subChoices, or the variant of a group-cast
 ---buff that the main click does not cast.
 ---@param def BuffDef

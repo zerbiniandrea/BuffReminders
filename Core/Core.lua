@@ -582,7 +582,6 @@ local DefaultSettingKeys = {
     showOnlyOnReadyCheck = "DisplayRefresh",
     delveFoodOnly = "DisplayRefresh",
     delveFoodTimer = "DisplayRefresh",
-    mageFoodContent = "DisplayRefresh",
     freeConsumableMode = "DisplayRefresh",
     freeConsumableVisibility = "DisplayRefresh",
     healthstoneVisibility = "DisplayRefresh",
@@ -692,6 +691,7 @@ end
 local DynamicRoots = {
     enabledBuffs = "DisplayRefresh",
     readyCheckOnlyOverrides = "DisplayRefresh",
+    consumableContent = "DisplayRefresh",
     detachedIcons = "FramesReparent",
     loadoutReminders = "LoadoutRulesChanged",
     customBuffs = "CustomBuffsChanged",
@@ -1094,6 +1094,16 @@ end
 -- The display mode setting of each category whose icons hold an item row.
 ---@type table<CategoryName, string>
 BR.ITEM_ROW_MODE_KEYS = { consumable = "consumableDisplayMode", pet = "petDisplayMode" }
+
+---@alias ContentGridRow "world"|"dungeon"|"raid"|"pvp"
+
+-- Content type -> row of a per-content grid setting. Other content uses the world row.
+---@type table<ContentType, ContentGridRow>
+BR.CONTENT_GRID_ROWS = { dungeon = "dungeon", scenario = "dungeon", raid = "raid", pvp = "pvp" }
+
+-- The grid rows that a narrowed consumable shows in, in the order of the content bar.
+---@type table<ConsumableContent, ContentGridRow[]>
+BR.CONSUMABLE_CONTENT_ROWS = { instance = { "dungeon", "raid" }, dungeon = { "dungeon" }, raid = { "raid" } }
 
 ---Whether the display mode of a category shows its items as a row of sub-icons.
 ---@param category string

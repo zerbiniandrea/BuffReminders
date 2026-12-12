@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 89
+BR.Migrations.DB_VERSION = 90
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1656,6 +1656,23 @@ function BR.Migrations.RunProfile(profile, isImport)
                 end
             end
             profileDefaults.subIconSide = nil
+        end,
+
+        -- [90] Mage food takes its content from the Where choice of each consumable. "all" was the old
+        -- "Same as category".
+        [90] = function()
+            local profileDefaults = TableAt(profile, "defaults")
+            local content = profileDefaults and profileDefaults.mageFoodContent
+            if content == nil then
+                return
+            end
+            if content == "dungeon" or content == "raid" then
+                local consumableContent = EnsureTableAt(profile, "consumableContent")
+                if consumableContent.mageFood == nil then
+                    consumableContent.mageFood = content
+                end
+            end
+            profileDefaults.mageFoodContent = nil
         end,
     }
 

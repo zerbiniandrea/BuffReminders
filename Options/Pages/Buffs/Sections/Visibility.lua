@@ -16,6 +16,7 @@ local GetCategoryVisibility = BR.Config.GetCategoryVisibility
 local VisibilityKey = BR.Config.VisibilityKey
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
+local COL_PADDING = BR.Options.Constants.COL_PADDING
 local LABEL_GAP = Components.LABEL_GAP
 local SECTION_GAP = BR.Options.Constants.SECTION_GAP
 
@@ -145,6 +146,36 @@ local FREE_STORE = {
     end,
 }
 
+---The note on the consumables that narrow the bar on All Buffs, or nil while none narrows.
+---@return string?
+local function NarrowedNote()
+    if not BR.profile.consumableContent then
+        return nil
+    end
+    local names, seen = {}, {}
+    for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
+        local key = buff.groupId or buff.key
+        local content = BR.Options.Dialogs.BuffPanel.GetWhere(key)
+        if content and not seen[key] then
+            seen[key] = true
+            local group = buff.groupId and BR.BuffGroups[buff.groupId]
+            names[content] = names[content] or {}
+            table.insert(names[content], group and group.displayName or buff.name)
+        end
+    end
+    local clauses = {}
+    for _, option in ipairs(BR.Options.Dialogs.BuffPanel.WHERE_OPTIONS) do
+        local list = names[option.value]
+        if list then
+            clauses[#clauses + 1] = L["Content.WithDifficulties"]:format(option.label, table.concat(list, ", ")) .. "."
+        end
+    end
+    if #clauses == 0 then
+        return nil
+    end
+    return L["Options.ConsumableWhere.Note"]:format(table.concat(clauses, " "))
+end
+
 local function IsFreeSeparate()
     return BR.Config.Get("defaults.freeConsumableMode") == "override"
 end
@@ -206,6 +237,14 @@ local function Build(ctx, layout)
     })
     if category == "consumable" then
         layout:Add(visToggles, nil, COMPONENT_GAP)
+        Helpers.LayoutDynamicNote(
+            layout,
+            parent,
+            COL_PADDING,
+            parent:GetWidth() - COL_PADDING * 2,
+            NarrowedNote,
+            ctx.relayout
+        )
         AddFreeConsumablesRow(parent, layout)
     else
         layout:Add(visToggles, nil, SECTION_GAP)
@@ -249,3 +288,12 @@ local function Build(ctx, layout)
 end
 
 BR.Options.BuffSections.Visibility = Build
+
+---The content types that a category shows in, one per line, each with the difficulties that it shows in.
+---@param category CategoryName
+---@return string
+function BR.Options.BuffSections.VisibilityFormat(category)
+    return BarFormat(function(key)
+        return BR.Config.GetScopeSetting(category, key)
+    end)
+end
