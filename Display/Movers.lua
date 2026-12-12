@@ -23,6 +23,7 @@ local Plain = BR.Secret.Plain
 local ResolveAnchorFrame = BR.ResolveAnchorFrame
 
 local GetCategorySettings = BR.Helpers.GetCategorySettings
+local ContainerAnchor = BR.Display.ContainerAnchor
 local IsCategorySplit = BR.Helpers.IsCategorySplit
 local IsIconDetached = BR.Helpers.IsIconDetached
 
@@ -108,7 +109,6 @@ local ANCHOR_TO_CENTER = {
 
 -- InitializeMovers sets these at runtime.
 local ResolveAnchorParent
-local EXT_DIRECTION_ANCHORS
 
 local EDIT_MODE_DIM_ALPHA = 0.3
 
@@ -171,17 +171,7 @@ local function SavePosition(catKey, x, y)
 
     local container = catKey == "main" and BR.Display.mainFrame or BR.Display.categoryFrames[catKey]
     if container then
-        local settings = GetCategorySettings(catKey)
-        local direction = settings.growDirection
-        local anchor = DIRECTION_ANCHORS[direction]
-        container:ClearAllPoints()
-        local extFrame, extPoint = ResolveAnchorParent(catKey)
-        if extFrame then
-            local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][direction] or anchor
-            container:SetPoint(extAnchor, extFrame, extPoint, x, y)
-        else
-            container:SetPoint(anchor, UIParent, "CENTER", x, y)
-        end
+        BR.Display.AnchorContainer(container, catKey, x, y)
     end
 
     PositionMoverFrame(catKey)
@@ -286,17 +276,14 @@ end
 ---@return Frame relativeTo
 ---@return string relativePoint
 local function CategoryMoverOffsets(mover, catKey)
-    local direction = GetCategorySettings(catKey).growDirection
-    local anchor = DIRECTION_ANCHORS[direction]
-
-    local extFrame, extPoint = ResolveAnchorParent(catKey)
-    if extFrame then
-        local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][direction] or anchor
+    local extAnchor, extFrame, extPoint = ContainerAnchor(catKey)
+    if extFrame and extPoint then
         local x, y = AnchoredOffsets(mover, extAnchor, extFrame, extPoint)
         if x and y then
             return x, y, extAnchor, extFrame, extPoint
         end
     end
+    local anchor = DIRECTION_ANCHORS[GetCategorySettings(catKey).growDirection]
 
     -- With no anchor frame, or one with no rect, the offsets are relative to UIParent.
     local px, py = UIParent:GetCenter()
@@ -1345,16 +1332,8 @@ local function CreateMoverFrame(catKey, displayName)
     end
 
     local pos = GetSavedPosition(catKey)
-    local initDirection = GetCategorySettings(catKey).growDirection
-    local initAnchor = DIRECTION_ANCHORS[initDirection]
-    local extFrame, extPoint = ResolveAnchorParent(catKey)
-    if extFrame then
-        local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][initDirection]
-            or initAnchor
-        mover:SetPoint(extAnchor, extFrame, extPoint, pos.x, pos.y)
-    else
-        mover:SetPoint(initAnchor, UIParent, "CENTER", pos.x, pos.y)
-    end
+    local point, extFrame, extPoint = ContainerAnchor(catKey)
+    mover:SetPoint(point, extFrame or UIParent, extPoint or "CENTER", pos.x, pos.y)
 
     BR.SetupTooltip(mover, L["Mover.BuffAnchor"], L["Mover.DragTooltip"])
 
@@ -1405,17 +1384,9 @@ PositionMoverFrame = function(catKey)
         return
     end
     local pos = GetSavedPosition(catKey)
-    local settings = GetCategorySettings(catKey)
-    local direction = settings.growDirection
-    local anchor = DIRECTION_ANCHORS[direction]
+    local point, extFrame, extPoint = ContainerAnchor(catKey)
     mover:ClearAllPoints()
-    local extFrame, extPoint = ResolveAnchorParent(catKey)
-    if extFrame then
-        local extAnchor = EXT_DIRECTION_ANCHORS[extPoint] and EXT_DIRECTION_ANCHORS[extPoint][direction] or anchor
-        mover:SetPoint(extAnchor, extFrame, extPoint, pos.x, pos.y)
-    else
-        mover:SetPoint(anchor, UIParent, "CENTER", pos.x, pos.y)
-    end
+    mover:SetPoint(point, extFrame or UIParent, extPoint or "CENTER", pos.x, pos.y)
     if coordPopup and not coordPopup.xEdit:HasFocus() and not coordPopup.yEdit:HasFocus() then
         -- Keep the text that the user edits.
         SyncPopupCoords(catKey, pos.x, pos.y)
@@ -1591,7 +1562,6 @@ end
 
 local function InitializeMovers()
     ResolveAnchorParent = BR.Display.ResolveAnchorParent
-    EXT_DIRECTION_ANCHORS = BR.EXT_DIRECTION_ANCHORS
 
     moverFrames["main"] = CreateMoverFrame("main", GetMainFrameLabel())
     lastDirection["main"] = GetCategorySettings("main").growDirection

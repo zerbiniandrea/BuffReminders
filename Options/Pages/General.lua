@@ -175,6 +175,45 @@ local function Build(content, scrollFrame)
 
     LayoutSectionHeader(layout, content, L["Options.ExpirationReminder"])
 
+    if hasKeystones then
+        local preKeyThresholdHolder = Components.Slider(content, {
+            label = L["Options.PreKeyThreshold"],
+            labelWidth = labelWidth,
+            width = columns:RowWidth(),
+            sliderWidth = fieldWidth,
+            tooltip = { title = L["Options.PreKeyThreshold"], desc = L["Options.PreKeyThreshold.Desc"] },
+            min = 0,
+            max = 60,
+            step = 5,
+            get = MakeDefaultsGetter("preKeyThreshold"),
+            formatValue = FormatMinutes,
+            onChange = MakeDefaultsSetter("preKeyThreshold"),
+        })
+        layout:Add(preKeyThresholdHolder, nil, COMPONENT_GAP)
+    end
+
+    local countdownStyleHolder = Components.Dropdown(content, {
+        label = L["Options.CountdownStyle"],
+        labelWidth = labelWidth,
+        tooltip = { title = L["Options.CountdownStyle"], desc = L["Options.CountdownStyle.Desc"] },
+        options = {
+            { label = L["Options.CountdownStyle.Minutes"], value = "minutes" },
+            { label = L["Options.CountdownStyle.Seconds"], value = "seconds" },
+        },
+        width = fieldWidth,
+        get = MakeDefaultsGetter("countdownStyle"),
+        onChange = MakeDefaultsSetter("countdownStyle"),
+    })
+    layout:Add(countdownStyleHolder, nil, COMPONENT_GAP)
+
+    local roundMinutesHolder = Components.Checkbox(content, {
+        label = L["Options.RoundMinutesUp"],
+        tooltip = { title = L["Options.RoundMinutesUp"], desc = L["Options.RoundMinutesUp.Desc"] },
+        get = MakeDefaultsGetter("roundMinutesUp"),
+        onChange = MakeDefaultsSetter("roundMinutesUp"),
+    })
+    layout:Add(roundMinutesHolder, nil, COMPONENT_GAP)
+
     local setShare = MakeDefaultsSetter("expirationShare")
     local shareNote
     local advancedOpen = false
@@ -248,45 +287,6 @@ local function Build(content, scrollFrame)
             advanced:SetShown(advancedOpen)
         end)
     end
-
-    if hasKeystones then
-        local preKeyThresholdHolder = Components.Slider(content, {
-            label = L["Options.PreKeyThreshold"],
-            labelWidth = labelWidth,
-            width = columns:RowWidth(),
-            sliderWidth = fieldWidth,
-            tooltip = { title = L["Options.PreKeyThreshold"], desc = L["Options.PreKeyThreshold.Desc"] },
-            min = 0,
-            max = 60,
-            step = 5,
-            get = MakeDefaultsGetter("preKeyThreshold"),
-            formatValue = FormatMinutes,
-            onChange = MakeDefaultsSetter("preKeyThreshold"),
-        })
-        layout:Add(preKeyThresholdHolder, nil, COMPONENT_GAP)
-    end
-
-    local countdownStyleHolder = Components.Dropdown(content, {
-        label = L["Options.CountdownStyle"],
-        labelWidth = labelWidth,
-        tooltip = { title = L["Options.CountdownStyle"], desc = L["Options.CountdownStyle.Desc"] },
-        options = {
-            { label = L["Options.CountdownStyle.Minutes"], value = "minutes" },
-            { label = L["Options.CountdownStyle.Seconds"], value = "seconds" },
-        },
-        width = fieldWidth,
-        get = MakeDefaultsGetter("countdownStyle"),
-        onChange = MakeDefaultsSetter("countdownStyle"),
-    })
-    layout:Add(countdownStyleHolder, nil, COMPONENT_GAP)
-
-    local roundMinutesHolder = Components.Checkbox(content, {
-        label = L["Options.RoundMinutesUp"],
-        tooltip = { title = L["Options.RoundMinutesUp"], desc = L["Options.RoundMinutesUp.Desc"] },
-        get = MakeDefaultsGetter("roundMinutesUp"),
-        onChange = MakeDefaultsSetter("roundMinutesUp"),
-    })
-    layout:Add(roundMinutesHolder, nil, COMPONENT_GAP)
 
     LayoutSectionHeader(layout, content, L["Options.Interaction"])
 

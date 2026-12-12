@@ -10,11 +10,50 @@ local L = BR.L
 local Components = BR.Components
 local Helpers = BR.Options.Helpers
 
+local FormatMinutes = Helpers.FormatMinutes
+local AuraLead = BR.Auras.Lead.Of
+
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
+local PREVIEW_MINUTES = { 10, 15, 30, 60, 120 }
+
+---The threshold rule, then the warning time of sample buff durations at the threshold.
+---@param threshold number Minutes
+---@return string
+local function DescribeThreshold(threshold)
+    local share = BR.profile.defaults.expirationShare / 100
+    local lines = { L["Options.ExpirationWarning.Desc"] }
+    if threshold == 0 then
+        return lines[1]
+    end
+    tinsert(lines, "")
+    tinsert(lines, L["Options.ExpirationPreview.Header"])
+    for _, minutes in ipairs(PREVIEW_MINUTES) do
+        local lead = AuraLead(minutes * 60, threshold * 60, 0, share) / 60
+        local capped = lead >= threshold
+        local lasts = minutes .. " " .. L["Options.Min"]
+        if capped then
+            lasts = string.format(L["Options.ExpirationPreview.OrMore"], lasts)
+        end
+        tinsert(lines, string.format(L["Options.ExpirationPreview.Line"], lasts, FormatMinutes(lead)))
+        if capped then
+            break
+        end
+    end
+    return table.concat(lines, "\n")
+end
+
+---@param read CascadeRead
+---@return string
+local function ThresholdFormat(read)
+    return FormatMinutes(read("expirationThreshold"))
+end
+
+---@param ctx table
+---@param layout table
 local function Build(ctx, layout)
-    local category = ctx.category
     local parent = ctx.content
+    local scope = Helpers.SectionScope(ctx.category)
 
     Helpers.LayoutSubsectionHeader(layout, parent, L["Options.Expiration"])
 
@@ -26,17 +65,19 @@ local function Build(ctx, layout)
         min = 0,
         max = 45,
         step = 1,
-        formatValue = Helpers.FormatMinutes,
-        get = function()
-            return BR.Config.GetCategorySetting(category, "expirationThreshold")
-        end,
-        override = Helpers.MarkOverride(category, { "expirationThreshold" }, {
-            format = function(read)
-                return Helpers.FormatMinutes(read("expirationThreshold"))
+        formatValue = FormatMinutes,
+        tooltip = {
+            title = L["Options.ExpirationWarning"],
+            desc = function()
+                return DescribeThreshold(scope.read("expirationThreshold"))
             end,
-        }),
+        },
+        get = function()
+            return scope.read("expirationThreshold")
+        end,
+        override = scope.mark({ "expirationThreshold" }, L["Options.ExpirationWarning"], { format = ThresholdFormat }),
         onChange = function(val)
-            BR.Config.Set("categorySettings." .. category .. ".expirationThreshold", val)
+            scope.set("expirationThreshold", val)
         end,
     })
     layout:Add(thresholdHolder, nil, COMPONENT_GAP)

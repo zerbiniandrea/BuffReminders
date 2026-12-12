@@ -57,12 +57,7 @@ local function BuildLayout(parent, layout, m, columns)
         label = L["Direction.Label"],
         labelWidth = columns:LabelWidth(),
         width = columns:FieldWidth(),
-        options = {
-            { label = L["Direction.Right"], value = "RIGHT" },
-            { label = L["Direction.Left"], value = "LEFT" },
-            { label = L["Direction.Up"], value = "UP" },
-            { label = L["Direction.Down"], value = "DOWN" },
-        },
+        options = Helpers.DirectionOptions(false),
         get = function()
             return m.Setting("growDirection")
         end,
@@ -235,9 +230,12 @@ local function Build(ctx, layout)
     local parent = ctx.content
     local m = NewModel(ctx.scope)
 
-    BuildLayout(parent, layout, m, ctx.columns)
+    Helpers.LayoutBandHeader(layout, parent, L["Band.Look"])
     BuildAppearance(parent, layout, m, ctx.columns)
+    BuildLayout(parent, layout, m, ctx.columns)
     BuildOverlays(parent, layout, m)
+
+    Helpers.LayoutBandHeader(layout, parent, L["Band.Behavior"])
     BuildInteraction(parent, layout, m)
 end
 

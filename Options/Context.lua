@@ -246,15 +246,17 @@ function Helpers.LayoutSectionHeader(layout, parent, text, opts)
 end
 
 ---The growth directions of a frame, as dropdown options.
+---@param withCenter boolean False for a flow layout, which has no centered growth
 ---@return DropdownOption[]
-function Helpers.DirectionOptions()
-    return {
-        { label = L["Direction.Left"], value = "LEFT" },
-        { label = L["Direction.Center"], value = "CENTER" },
-        { label = L["Direction.Right"], value = "RIGHT" },
-        { label = L["Direction.Up"], value = "UP" },
-        { label = L["Direction.Down"], value = "DOWN" },
-    }
+function Helpers.DirectionOptions(withCenter)
+    local options = { { label = L["Direction.Left"], value = "LEFT" } }
+    if withCenter then
+        options[#options + 1] = { label = L["Direction.Center"], value = "CENTER" }
+    end
+    options[#options + 1] = { label = L["Direction.Right"], value = "RIGHT" }
+    options[#options + 1] = { label = L["Direction.Up"], value = "UP" }
+    options[#options + 1] = { label = L["Direction.Down"], value = "DOWN" }
+    return options
 end
 
 -- A band groups the sections above one question, for example how the icons look. Its
@@ -567,15 +569,36 @@ local function UnitOverride(entry, keys)
     return ScopeOverride(entry.settings, entry.path, inherited)
 end
 
+---False for a frame layout key of a category that shows in the main frame: the main frame lays out
+---its icons, so the value of the category stays stored but does not show.
+---@param entry InheritingScope
+---@param key string
+---@return boolean
+local function ShowsKey(entry, key)
+    return entry.tracker ~= nil or not BR.Config.IsFrameLayoutKey(key) or BR.Helpers.IsCategorySplit(entry.scope)
+end
+
+---@param entry InheritingScope
+---@param keys string[]
+---@return boolean
+local function ShowsUnit(entry, keys)
+    for _, key in ipairs(keys) do
+        if not ShowsKey(entry, key) then
+            return false
+        end
+    end
+    return true
+end
+
 ---The scopes that inherit a key of the unit, split by whether they store their own value of it.
 ---@param keys string[]
----@param own boolean True for the scopes with an own value, false for the scopes that follow
+---@param own boolean True for the scopes with an own value, false for the scopes that follow it
 ---@return InheritingScope[]
 function Helpers.InheritingScopes(keys, own)
     local result = {}
     for _, entry in ipairs(Helpers.INHERITING_SCOPES) do
         local override = UnitOverride(entry, keys)
-        if override and override.isOwn() == own then
+        if override and override.isOwn() == own and ShowsUnit(entry, keys) then
             result[#result + 1] = entry
         end
     end
@@ -674,6 +697,8 @@ end
 ---@field read fun(key: string): any The value that the scope uses, own or inherited
 ---@field settings fun(): table? The table that stores the own values of the scope
 ---@field write fun(key: string, value: any) Stores the value, then refreshes the panel
+---@field set fun(key: string, value: any) Stores the value with no panel refresh, for a slider that writes on each drag
+---step. Only for a control whose value no other control reads
 ---@field mark fun(keys: string[], name: string, text: MarkText, setting?: string): OverrideState? The mark of a control. In All categories, it registers the cascade unit and returns nil
 
 ---The reads, writes and marks of a section body in a category or in All categories.
@@ -685,9 +710,7 @@ function Helpers.SectionScope(category)
         local entry = Helpers.InheritingScopeOf(category)
         path, read, settings = entry.path, entry.read, entry.settings
     else
-        path = function(key)
-            return "defaults." .. key
-        end
+        path = BR.Config.AllSettingPath
         read = function(key)
             return BR.Config.GetScopeSetting(nil, key)
         end
@@ -704,6 +727,9 @@ function Helpers.SectionScope(category)
         write = function(key, value)
             BR.Config.Set(path(key), value)
             Components.RefreshAll()
+        end,
+        set = function(key, value)
+            BR.Config.Set(path(key), value)
         end,
         mark = function(keys, name, text, setting)
             if category then
@@ -726,7 +752,7 @@ function Helpers.OwnUnits(entry, keys)
         return units
     end
     for _, key in ipairs(keys) do
-        if entry.inherits(key) and BR.Config.ValueAt(settings, key) ~= nil then
+        if entry.inherits(key) and ShowsKey(entry, key) and BR.Config.ValueAt(settings, key) ~= nil then
             local unit = unitByKey[key]
             if unit and not seen[unit] then
                 seen[unit] = true

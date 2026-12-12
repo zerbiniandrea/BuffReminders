@@ -23,6 +23,7 @@ local GetCategorySetting = Helpers.GetCategorySetting
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local COL_PADDING = BR.Options.Constants.COL_PADDING
+local SECTION_GAP = BR.Options.Constants.SECTION_GAP
 local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 local SCROLLBAR_WIDTH = BR.Options.Constants.SCROLLBAR_WIDTH
 
@@ -212,21 +213,8 @@ local TAB_BOTTOM_PADDING = 16
 local TAB_IDS = { "main", "detached", "anchors" }
 
 local function BuildMainTab(frame, contentWidth)
-    local layout = Components.VerticalLayout(frame, { x = COL_PADDING, y = PAGE_TOP_PADDING })
-    local direction = Components.Dropdown(frame, {
-        label = L["Direction.Label"],
-        width = 110,
-        options = Helpers.DirectionOptions(),
-        tooltip = { title = L["Direction.Label"], desc = L["Frames.MainDirection.Desc"] },
-        get = function()
-            return BR.profile.categorySettings.main.layoutDirection
-        end,
-        onChange = function(dir)
-            BR.Config.Set("categorySettings.main.layoutDirection", dir)
-        end,
-    })
-    layout:Add(direction, nil, COMPONENT_GAP)
-
+    -- The subsection header opens with a gap, which the first header of a tab does not need.
+    local layout = Components.VerticalLayout(frame, { x = COL_PADDING, y = PAGE_TOP_PADDING + SECTION_GAP })
     Helpers.LayoutSubsectionHeader(layout, frame, L["Options.DisplayOrder"])
     LayoutSectionNote(layout, frame, L["Options.DisplayOrder.Note"])
 

@@ -15,6 +15,7 @@ local Components = BR.Components
 local Helpers = BR.Options.Helpers
 
 local GetScopeSetting = BR.Config.GetScopeSetting
+local AllSettingKey = BR.Config.AllSettingKey
 
 local COL_PADDING = BR.Options.Constants.COL_PADDING
 local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
@@ -252,7 +253,7 @@ local function CreateKeepBar(scrollFrame, level)
         bar:Show()
     end
 
-    ---Follow a write to defaults. The first write of a unit takes the snapshot of its old values,
+    ---Follow a write to a value of All categories. The first write of a unit takes the snapshot of its old values,
     ---so a slider drag or a write of several keys keeps the values from before the edit.
     ---@param key string
     ---@param oldValue any
@@ -494,7 +495,7 @@ local function Build(content, scrollFrame)
     end)
 
     BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path, _, oldValue)
-        local key = activeScope == ALL_SCOPE and scrollFrame:IsVisible() and path:match("^defaults%.(.+)$")
+        local key = activeScope == ALL_SCOPE and scrollFrame:IsVisible() and AllSettingKey(path)
         if key then
             keepBar:Track(key, oldValue)
             return

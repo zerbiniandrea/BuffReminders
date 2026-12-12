@@ -506,7 +506,6 @@ english["Page.Frames"] = "Frames"
 english["Page.Categories"] = "Categories"
 english["Band.Look"] = "Look"
 english["Band.Behavior"] = "Behavior"
-english["Band.Frame"] = "Frame"
 english["Scope.AllCategories"] = "All categories"
 english["Scope.Status.All"] = "Every category follows these values"
 english["Scope.Status.Follows"] = "Follows All categories"
@@ -753,8 +752,15 @@ english["Options.TextPositions.Badge.Desc"] = 'The quality letter of the item in
 english["Options.Interaction"] = "Interaction"
 english["Options.TextOverlays"] = "Text & overlays"
 english["Options.ItemFilters"] = "Items"
-english["Frames.MainDirection.Desc"] = "A category in its own frame follows this until you set its own direction."
+english["Options.Direction.Desc"] = "Sets the main frame, and each own frame that has no direction of its own."
 english["Frames.MainFrame"] = "Main frame"
+english["Options.IconsPerRow"] = "Icons per row"
+english["Options.IconsPerRow.Desc"] = "A full line of icons starts a new line. Off keeps all icons on one line."
+english["Options.WrapDirection"] = "Wrap direction"
+english["Options.WrapDirection.Desc"] = "Where each new line of icons goes."
+english["Options.LineSpacing"] = "Line spacing"
+english["Options.LineSpacing.Desc"] = "Extra space between lines of icons, on top of the room for labels."
+english["DisabledReason.IconsPerRowOff"] = 'Set "Icons per row" to a number first.'
 english["Options.ClickToCast"] = "Click to cast"
 english["Options.ClickToCast.DescFull"] = "A click casts the spell or uses the item. Out of combat only."
 english["Options.HoverHighlight"] = "Hover highlight"
@@ -1082,8 +1088,6 @@ english["Override.Mark"] = "Own value"
 english["Override.Mark.Follow"] = "Click to follow %s (%s)."
 -- The arguments are the scope that the click follows, then a list with one value per line.
 english["Override.Mark.FollowList"] = "Click to follow %s:\n%s"
--- The scope that the direction of a category frame follows.
-english["Override.Mark.MainFrame"] = "the main frame"
 -- The values that a reset removes, in the words of the control.
 english["Override.Mark.OwnValues"] = "Own values: %s"
 -- The section count on hover. The argument is the wider scope.

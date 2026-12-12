@@ -8,8 +8,7 @@ local BR = ns
 -- The only builder of a category body, so every category body gets the same top padding
 -- and section rhythm. The template picks the sections of a category. A per-category branch goes in
 -- the section file.
--- Three bands group the sections: how the reminder looks, how it behaves, and where its
--- frame sits.
+-- Two bands group the sections: how the reminder looks and how it behaves.
 -- Each section is a separate file, because Lua 5.1 caps a closure at 60 upvalues.
 
 local Components = BR.Components
@@ -105,7 +104,7 @@ function Template.Build(content, scrollFrame, category, opts)
     local Sections = BR.Options.BuffSections
     local userAuthored = BR.VIRTUAL_CATEGORIES[category] == true
 
-    -- Look: what the reminder shows and how it is drawn.
+    -- Look: what the reminder shows, how it is drawn, and where its icons sit.
     Helpers.LayoutBandHeader(layout, content, L["Band.Look"])
     if category == "pet" then
         Sections.PetDisplay(ctx, layout)
@@ -114,6 +113,7 @@ function Template.Build(content, scrollFrame, category, opts)
         Sections.ItemDisplay(ctx, layout)
     end
     Sections.Appearance(ctx, layout)
+    Sections.Layout(ctx, layout)
     Sections.Labels(ctx, layout)
     Sections.Glow(ctx, layout)
 
@@ -135,10 +135,6 @@ function Template.Build(content, scrollFrame, category, opts)
     if hasClick then
         Sections.ClickToCast(ctx, layout)
     end
-
-    -- Frame: where the icons sit.
-    Helpers.LayoutBandHeader(layout, content, L["Band.Frame"])
-    Sections.Layout(ctx, layout)
 
     FitHeight()
 end

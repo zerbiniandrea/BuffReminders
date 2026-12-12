@@ -371,8 +371,11 @@ BR.defaults = {
     categorySettings = {
         main = {
             position = { point = "CENTER", x = 0, y = 200 },
-            -- An own frame without a direction grows like the main frame.
+            -- An own frame without a value of these keys lays out like the main frame.
             layoutDirection = "CENTER",
+            iconsPerRow = "off",
+            wrapDirection = "forward",
+            lineSpacing = 0,
             -- The main frame always uses the global defaults for appearance and behavior.
         },
         raid = {

@@ -418,6 +418,9 @@ local CategorySettingKeys = {
     expirationThreshold = "DisplayRefresh",
     spacing = "LayoutRefresh",
     layoutDirection = "LayoutRefresh",
+    iconsPerRow = "LayoutRefresh",
+    wrapDirection = "LayoutRefresh",
+    lineSpacing = "LayoutRefresh",
     anchorFrame = "LayoutRefresh",
     anchorPoint = "LayoutRefresh",
     -- Layout
@@ -1021,8 +1024,41 @@ function BR.Config.ParseVisibilityKey(key)
     return nil
 end
 
+---@alias FrameLayoutKey "layoutDirection"|"iconsPerRow"|"wrapDirection"|"lineSpacing"
+
+---@type table<FrameLayoutKey, true>
+local FRAME_LAYOUT_KEYS = { layoutDirection = true, iconsPerRow = true, wrapDirection = true, lineSpacing = true }
+
+---True for a key that All categories stores on the main frame, not in defaults.
+---@param key string
+---@return boolean
+function BR.Config.IsFrameLayoutKey(key)
+    return FRAME_LAYOUT_KEYS[key] ~= nil
+end
+
+---The saved path of the value of All categories for a key.
+---@param key string A setting key, or a key from BR.Config.VisibilityKey
+---@return string
+function BR.Config.AllSettingPath(key)
+    if FRAME_LAYOUT_KEYS[key] then
+        return "categorySettings.main." .. key
+    end
+    return "defaults." .. key
+end
+
+---The key whose value of All categories the path stores, or nil for another path.
+---@param path string
+---@return string?
+function BR.Config.AllSettingKey(path)
+    local key = path:match("^defaults%.(.+)$") or path:match("^categorySettings%.main%.(.+)$")
+    if key and BR.Config.AllSettingPath(key) == path then
+        return key
+    end
+    return nil
+end
+
 ---True when a category value of the key falls back to a shared value: the global default,
----or the main frame direction for layoutDirection. The custom and loadout categories have no
+---or the main frame value for a frame layout key. The custom and loadout categories have no
 ---content visibility and no ready check choice. A category inherits no key of a label that
 ---its icons never draw.
 ---@param category CategoryName
@@ -1035,7 +1071,7 @@ function BR.Config.IsInheritedKey(category, key)
     if not BR.TextPositions.UsesKey(category, key) then
         return false
     end
-    return key == "layoutDirection" or (CategorySettingKeys[key] ~= nil and DefaultSettingKeys[key] ~= nil)
+    return FRAME_LAYOUT_KEYS[key] ~= nil or (CategorySettingKeys[key] ~= nil and DefaultSettingKeys[key] ~= nil)
 end
 
 ---The value of a category, or the global default where the category stores none.
@@ -1131,13 +1167,16 @@ function BR.Config.GetScopeSetting(category, key)
     if leaf then
         return BR.Config.GetCategoryVisibility(category, leaf, diffKey)
     end
+    if FRAME_LAYOUT_KEYS[key] then
+        return BR.Config.GetFrameLayoutSetting(category or "main", key)
+    end
     if category then
         return BR.Config.GetCategorySetting(category, key)
     end
     return BR.profile.defaults[key]
 end
 
----The value that All categories uses for a key, from the value that it stores at defaults.<key>.
+---The value that All categories uses for a key, from the value that it stores at its path.
 ---@param key string A setting key, or a key from BR.Config.VisibilityKey
 ---@param stored any
 ---@return any
@@ -1148,17 +1187,25 @@ function BR.Config.AllSettingFromStored(key, stored)
     return stored
 end
 
----The growth direction of a category frame. An own frame follows the main frame until it stores its own.
+---A frame layout value of a category frame. An own frame follows the main frame until it stores its own.
 ---@param category string
----@return string
-function BR.Config.GetCategoryDirection(category)
+---@param key FrameLayoutKey
+---@return any
+function BR.Config.GetFrameLayoutSetting(category, key)
     local categorySettings = BR.profile.categorySettings
     local stored = categorySettings[category]
-    local own = stored and stored.layoutDirection
-    if own then
+    local own = stored and stored[key]
+    if own ~= nil then
         return own
     end
-    return categorySettings.main.layoutDirection
+    return categorySettings.main[key]
+end
+
+---True for a direction that grows the icons along the vertical axis.
+---@param direction LayoutDirection
+---@return boolean
+function BR.Config.IsVerticalDirection(direction)
+    return direction == "UP" or direction == "DOWN"
 end
 
 -- ============================================================================

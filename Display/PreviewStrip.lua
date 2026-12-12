@@ -19,7 +19,7 @@ local RenderVisibleEntry = Internals.RenderVisibleEntry
 local UpdatePetLabels = Internals.UpdatePetLabels
 local ApplyConsumableDisplayMode = Internals.ApplyConsumableDisplayMode
 local ApplyPetDisplayMode = Internals.ApplyPetDisplayMode
-local PositionFramesVariable = Internals.PositionFramesVariable
+local PositionFrames = Internals.PositionFrames
 local GetCategorySettings = Internals.GetCategorySettings
 local SampleExpiringLead = Internals.SampleExpiringLead
 local FillSampleEntry = Internals.FillSampleEntry
@@ -205,19 +205,19 @@ local function SubIconReach(frame, width, height)
     return -minX, maxX - width, maxY - height, -minY
 end
 
----Place the frames along the growth direction of the display, then fit the canvas around them,
+---Place the frames like the display frame of a layout category, then fit the canvas around them,
 ---with the labels and the sub-icons outside the frames.
 ---@param strip PreviewStrip
 ---@param frames BuffFrame[]
----@param direction string
+---@param layoutCategory string
 ---@return number width Canvas units
 ---@return number height Canvas units. 0 for no frame
-local function LayoutIcons(strip, frames, direction)
+local function LayoutIcons(strip, frames, layoutCategory)
     if #frames == 0 then
         return 0, 0
     end
     local canvas, row = strip.canvas, strip.row
-    PositionFramesVariable(row, frames, direction)
+    PositionFrames(row, frames, layoutCategory)
     local rowWidth, rowHeight = row:GetSize()
     local minX, minY, maxX, maxY = 0, 0, rowWidth, rowHeight
     for _, frame in ipairs(frames) do
@@ -310,13 +310,11 @@ local function ShowSamples(strip, samples, frames)
     return restartIn
 end
 
----The growth direction of the icons of a scope: the direction of a split category, or else the
----direction of the main display.
+---The category whose frame layout the icons of a scope take: a split category, or else the main display.
 ---@param scope PreviewScope
 ---@return string
-local function ScopeDirection(scope)
-    local category = scope ~= "all" and IsCategorySplit(scope) and scope or "main"
-    return GetCategorySettings(category).growDirection
+local function ScopeLayoutCategory(scope)
+    return scope ~= "all" and IsCategorySplit(scope) and scope or "main"
 end
 
 ---Show and place the samples of the scope of a strip.
@@ -333,7 +331,7 @@ local function DrawStrip(strip, samples, tracker)
     if tracker then
         restartIn = trackerRestart
     else
-        width, height = LayoutIcons(strip, frames, ScopeDirection(strip.scope))
+        width, height = LayoutIcons(strip, frames, ScopeLayoutCategory(strip.scope))
     end
     width, height = PlaceCanvas(strip, width, height)
     return width, height, restartIn
