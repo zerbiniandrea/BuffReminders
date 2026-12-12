@@ -547,7 +547,7 @@
 ---@field previewItems ConsumablePreviewItems Sample bag items of the previews in the options, in click order
 ---@field features ConsumableFeatures
 
----@alias ConsumableCategory "flask"|"food"|"weapon"|"rune"|"elixir"
+---@alias ConsumableCategory "flask"|"food"|"weapon"|"rune"|"elixir"|"misc"
 
 ---@alias ConsumablePreviewItems table<ConsumableCategory, BagItem[]>
 
@@ -557,8 +557,8 @@
 ---@field legacyItems boolean
 ---@field placedItems boolean
 
----An effect that a stacking consumable raises. Two auras that take the same slot do not stack.
----@alias ConsumableStackSlot "agility"|"strength"|"stamina"|"intellect"|"spirit"|"crit"|"maxHealth"|"armor"|"resistance"|"dodge"|"healing"|"healthRegen"|"manaRegen"|"physicalDamage"|"arcaneDamage"|"fireDamage"|"frostDamage"|"natureDamage"|"shadowDamage"|"holyDamage"
+---A stacking group of consumable auras: a stat, or a named group. Two auras that take the same slot do not stack.
+---@alias ConsumableStackSlot "agility"|"strength"|"stamina"|"intellect"|"spirit"|"crit"|"maxHealth"|"armor"|"resistance"|"dodge"|"healing"|"healthRegen"|"manaRegen"|"physicalDamage"|"arcaneDamage"|"fireDamage"|"frostDamage"|"natureDamage"|"shadowDamage"|"holyDamage"|"firewater"|"jujuPower"|"zanza"|"alcohol"|"giftOfArthas"
 
 ---@class ConsumableItemInfo
 ---@field label? string Stat abbreviation drawn on the icon

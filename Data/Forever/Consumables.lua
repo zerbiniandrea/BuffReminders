@@ -239,11 +239,34 @@ local ELIXIRS_BEST_FIRST = {
     { 22193 }, -- Bloodkelp Elixir of Resistance
 }
 
-local elixirs = {}
-for rank, entry in ipairs(ELIXIRS_BEST_FIRST) do
-    elixirs[entry[1]] = { priority = rank, beneficiaries = entry[2] }
+---@param bestFirst { [1]: number, [2]?: BeneficiaryKey }[]
+---@return table<number, ConsumableItemInfo>
+local function RankItems(bestFirst)
+    local items = {}
+    for rank, entry in ipairs(bestFirst) do
+        items[entry[1]] = { priority = rank, beneficiaries = entry[2] }
+    end
+    return items
 end
-ITEMS.elixir = elixirs
+
+ITEMS.elixir = RankItems(ELIXIRS_BEST_FIRST)
+
+---@type { [1]: number, [2]?: BeneficiaryKey }[]
+local MISC_BEST_FIRST = {
+    { 20079 }, -- Spirit of Zanza
+    { 12451, "attackPower" }, -- Juju Power
+    { 12460, "attackPower" }, -- Juju Might
+    { 12820, "attackPower" }, -- Winterfall Firewater
+    { 246948, "attackPower" }, -- Distilled Firewater
+    { 9088 }, -- Gift of Arthas
+    { 21151 }, -- Rumsey Rum Black Label
+    { 21114 }, -- Rumsey Rum Dark
+    { 287972 }, -- Rumsey Rum Dark
+    { 17048 }, -- Rumsey Rum
+    { 18269 }, -- Gordok Green Grog
+    { 20709 }, -- Rumsey Rum Light
+}
+ITEMS.misc = RankItems(MISC_BEST_FIRST)
 
 -- Petrification is a short stun shield, not the flask that the player runs.
 local UNREMEMBERED_FLASKS = {

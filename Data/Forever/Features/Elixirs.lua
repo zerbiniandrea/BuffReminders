@@ -6,7 +6,7 @@ if BR.CLIENT ~= BR.ClientType.Forever then
     return
 end
 
--- Elixir reminder: the stack slot of each elixir and of the class buffs that block one.
+-- Elixir reminder: the stack slot of each elixir and of each other aura that blocks one.
 
 local L = BR.L
 local Lib = BR.ForeverLib
@@ -55,7 +55,7 @@ do
         { 24363, { "manaRegen" } }, -- Mageblood Elixir
         { 1310077, { "holyDamage" } }, -- Elixir of Holy Power
         { 11334, { "agility" } }, -- Elixir of Greater Agility
-        { 11405, { "strength" } }, -- Elixir of Greater Strength
+        { 11405, { "strength", "jujuPower" } }, -- Elixir of Greater Strength
         { 11390, ALL_SCHOOLS }, -- Arcane Elixir
         { 11396, { "intellect" }, 25 }, -- Elixir of Greater Intellect
         { 1250925, { "healing" } }, -- Cleric's Elixir
@@ -120,6 +120,7 @@ end
 for _, id in ipairs(SHADOW_PROTECTION) do
     ELIXIR.stackSlots[id] = { "resistance" }
 end
+ELIXIR.stackSlots[16323] = { "jujuPower" } -- Juju Power
 
 ---@type ConsumableBuff
 local ELIXIR_BUFF = {

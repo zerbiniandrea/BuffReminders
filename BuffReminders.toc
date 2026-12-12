@@ -74,6 +74,7 @@ Data\Forever\Features\Scrolls.lua
 Data\Forever\Features\SleepingBag.lua
 Data\Forever\Features\Camp.lua
 Data\Forever\Features\Elixirs.lua
+Data\Forever\Features\MiscConsumables.lua
 Data\Forever\Buffs.lua
 Data\Forever\Externals.lua
 Context\GameContext.lua

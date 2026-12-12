@@ -984,6 +984,7 @@ local BUFF_TABLES = {
                 return CastHighestKnownMacro(CONJURE_MANA_GEM)
             end,
         },
+        Take("misc"),
         Take("scroll"),
         -- Create Soulstone has no cooldown, so a stone can wait in the bags while the last one is on a target.
         {
