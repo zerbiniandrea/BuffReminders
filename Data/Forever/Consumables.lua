@@ -7,6 +7,7 @@ if BR.CLIENT ~= BR.ClientType.Forever then
 end
 
 -- The food list holds every food of any level that gives a food buff.
+-- Dragonbreath Chili is absent: its aura stacks with Well Fed.
 ---@type table<string, table<number, ConsumableItemInfo|boolean>>
 local ITEMS = {
     food = {
@@ -66,7 +67,6 @@ local ITEMS = {
         [12214] = true, -- Mystery Stew
         [12215] = true, -- Heavy Kodo Stew
         [12216] = true, -- Spiced Chili Crab
-        [12217] = true, -- Dragonbreath Chili
         [12218] = true, -- Monster Omelet
         [12224] = true, -- Crispy Bat Wing
         [13810] = true, -- Blessed Sunfruit

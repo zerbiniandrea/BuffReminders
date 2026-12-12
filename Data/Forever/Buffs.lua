@@ -920,7 +920,6 @@ local BUFF_TABLES = {
                 18191, -- Increased Stamina (Windblossom Berries)
                 18125, -- Blessed Sunfruit
                 18141, -- Blessed Sunfruit Juice
-                15852, -- Dragonbreath Chili
             },
             buffIconID = 136000,
             icons = { textures = { 133943 } },
