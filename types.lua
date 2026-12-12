@@ -64,11 +64,12 @@
 -- Which copies satisfy the caster: the copy of any caster, or only the copy of the player.
 -- A viewer of another class always counts any copy. The category gives the default.
 ---@alias BuffCopies "any"|"own"
--- A buff field of type ReadyCheckMode, CombatVisibility, or EntryMode can hold a function that reads a user
+-- A buff field of type CombatVisibility or EntryMode can hold a function that reads a user
 -- setting. nil: the gate does not apply.
 -- When a ready-check reminder shows. readyCheckSolo: also while solo. casterOnly: also for a player of the caster
 -- class.
 ---@alias ReadyCheckMode "readyCheck"|"readyCheckSolo"|"casterOnly"|"always"
+---@alias ReadyCheckSettingKey "healthstoneVisibility"|"soulstoneVisibility"|"manaGemVisibility"
 -- When a consumable shows while the bags hold none of its items.
 ---@alias MissingItemsMode "always"|"readyCheck"|"never"
 ---@alias CombatVisibility "hideInCombat"|"onlyInCombat"
@@ -157,7 +158,8 @@
 ---@field icons? IconSpec
 ---@field infoTooltip? TooltipText
 ---@field expiryWarning? ExpiryWarning
----@field readyCheckMode? ReadyCheckMode|fun(): ReadyCheckMode
+---@field readyCheckMode? ReadyCheckMode
+---@field readyCheckSetting? ReadyCheckSettingKey The setting in defaults that gives the mode, in place of readyCheckMode
 ---@field entryMode? EntryMode|fun(): EntryMode?
 ---@field entryWindow? EntryWindow
 ---@field target? BuffTarget Default "anyone"
@@ -269,7 +271,8 @@
 ---@field itemID? number|number[] Item that the player must carry. The reminder shows while the bags hold none
 ---@field itemHasCharges? boolean Count charges live: charges change with no bag event to invalidate a cache
 ---@field itemMaxCharges? number Charges on a full item, for the low-stock count text
----@field readyCheckMode? ReadyCheckMode|fun(): ReadyCheckMode
+---@field readyCheckMode? ReadyCheckMode
+---@field readyCheckSetting? ReadyCheckSettingKey The setting in defaults that gives the mode, in place of readyCheckMode
 ---@field casterClass? ClassName The group must hold a member of this class. Every player sees the reminder
 ---@field infoTooltip? TooltipText
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff

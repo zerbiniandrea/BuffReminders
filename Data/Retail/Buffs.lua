@@ -285,7 +285,7 @@ local BUFF_TABLES = {
             levelRequired = 13,
             overlayText = L["Overlay.NoSoulstone"],
             chatRequestable = true,
-            readyCheckMode = BR.BuffGateSettings.SoulstoneReadyCheck,
+            readyCheckSetting = "soulstoneVisibility",
             target = "ally",
             copies = "own",
             expiryWarning = "never",
@@ -811,7 +811,7 @@ local BUFF_TABLES = {
             groupId = "healthstone",
             icons = { textures = { 538745 } }, -- Healthstone icon
             freeConsumable = true,
-            readyCheckMode = BR.BuffGateSettings.HealthstoneReadyCheck,
+            readyCheckSetting = "healthstoneVisibility",
             chatRequestable = true,
             clickMacro = function()
                 local spellID = (GetNumGroupMembers() > 0 and IsInInstance()) and 29893 or 6201

@@ -172,11 +172,11 @@ end
 ---@param db BRProfile
 ---@return boolean
 function BuffGates.PassesReadyCheck(buff, db)
-    local mode = buff.readyCheckMode
+    local settingKey = buff.readyCheckSetting
+    local mode = settingKey and db.defaults[settingKey] or buff.readyCheckMode
     if not mode or GameContext.IsInReadyCheck() then
         return true
     end
-    mode = BuffGates.Resolve(mode)
     if mode == "always" then
         return true
     end

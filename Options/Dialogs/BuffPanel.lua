@@ -57,7 +57,6 @@ local trackHolder = TrackEditorHolder
 ---@field options ShowOption[]
 ---@field get fun(): string
 ---@field set fun(value: string)
----@field note? string
 
 local SHOW_READY_CHECK = { value = "readyCheck", label = L["BuffPanel.Show.ReadyCheck"] }
 local SHOW_READY_CHECK_SOLO = { value = "readyCheckSolo", label = L["BuffPanel.Show.ReadyCheckSolo"] }
@@ -110,21 +109,8 @@ local SHOW_MODELS = {
             or { SHOW_READY_CHECK, SHOW_READY_CHECK_SOLO, SHOW_CASTER, SHOW_ALWAYS }
         return MakeModeShowModel("soulstoneVisibility", options)
     end,
-    -- The mana gem shares the Healthstone value. Its own list has no caster value,
-    -- so a caster value reads as a ready check and survives a ready check choice.
     manaGem = function()
-        local model = MakeModeShowModel("healthstoneVisibility", { SHOW_READY_CHECK, SHOW_ALWAYS })
-        local get, set = model.get, model.set
-        model.get = function()
-            return get() == "always" and "always" or "readyCheck"
-        end
-        model.set = function(value)
-            if value ~= model.get() then
-                set(value)
-            end
-        end
-        model.note = L["BuffPanel.ShowSharedWithHealthstone"]
-        return model
+        return MakeModeShowModel("manaGemVisibility", { SHOW_READY_CHECK, SHOW_ALWAYS })
     end,
 }
 
@@ -1909,13 +1895,6 @@ local function AddShowRow(layout, info)
     })
     trackHolder(drop)
     layout:Add(drop, 26, COMPONENT_GAP)
-
-    if showModel.note then
-        local note = showModel.note
-        AddFieldNote(layout, function()
-            return note
-        end)
-    end
 end
 
 ---@param layout table

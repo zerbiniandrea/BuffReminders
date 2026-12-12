@@ -374,7 +374,7 @@ local function RenderBuffArray(parent, x, y, buffArray, rowWidth, rows)
                 local terms, seen = {}, {}
                 AddSearchTerm(terms, seen, displayName)
                 for _, m in ipairs(members) do
-                    if m.readyCheckMode then
+                    if m.readyCheckMode or m.readyCheckSetting then
                         readyCheckOnly = true
                     end
                     if m.freeConsumable then
@@ -409,7 +409,7 @@ local function RenderBuffArray(parent, x, y, buffArray, rowWidth, rows)
                 buff.key,
                 buff.name,
                 buff.infoTooltip,
-                buff.readyCheckMode ~= nil,
+                (buff.readyCheckMode or buff.readyCheckSetting) ~= nil,
                 buff.freeConsumable,
                 rowWidth
             )

@@ -529,7 +529,7 @@ local BUFF_TABLES = {
             levelRequired = 18, -- Create Soulstone (Minor)
             overlayText = L["Overlay.NoSoulstone"],
             chatRequestable = true,
-            readyCheckMode = BR.BuffGateSettings.SoulstoneReadyCheck,
+            readyCheckSetting = "soulstoneVisibility",
             target = "allyOrSelf", -- solo, a warlock stones itself
             copies = "own",
             castSpellID = CREATE_SOULSTONE,
@@ -956,7 +956,7 @@ local BUFF_TABLES = {
             groupId = "healthstone",
             icons = { textures = { 135230 } },
             freeConsumable = true,
-            readyCheckMode = BR.BuffGateSettings.HealthstoneReadyCheck,
+            readyCheckSetting = "healthstoneVisibility",
             chatRequestable = true,
             clickMacro = function()
                 return CastHighestKnownMacro(CREATE_HEALTHSTONE)
@@ -975,7 +975,7 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoGem"],
             icons = { textures = { 134128 } },
             freeConsumable = true,
-            readyCheckMode = BR.BuffGateSettings.HealthstoneReadyCheck,
+            readyCheckSetting = "manaGemVisibility",
             visibilityCondition = function()
                 return BR.GameContext.PLAYER_CLASS == "MAGE"
                     and BR.GameContext.Spells.FirstKnown(CONJURE_MANA_GEM) ~= nil

@@ -237,6 +237,7 @@ BR.defaults = {
         healthstoneVisibility = "readyCheck",
         healthstoneThreshold = 1,
         healthstoneLowStock = false,
+        manaGemVisibility = "readyCheck", -- WoW Forever
         repairThreshold = 20, -- percent: the repair reminder shows below this durability
         repairHideInCombat = true,
         reagentThresholds = {}, -- WoW Forever
@@ -250,7 +251,7 @@ BR.defaults = {
         -- driveByWhisper and driveByEmoteText are absent: nil means the localized default text.
         driveByEmote = "WAVE",
         driveByAllowPvP = false,
-        soulstoneVisibility = BR.SOULSTONE_DEFAULT_VISIBILITY,
+        soulstoneVisibility = BR.ByClient({ retail = "readyCheck", forever = "readyCheckSolo" }),
         soulstoneHideCooldown = BR.ByClient({ retail = false, forever = true }),
         -- soulstonePinnedTarget is absent: nil means no pin.
         consumableDisplayMode = "sub_icons",

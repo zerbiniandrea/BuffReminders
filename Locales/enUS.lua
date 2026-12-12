@@ -1071,7 +1071,6 @@ english["BuffPanel.Sound.None"] = "None"
 english["BuffPanel.Detached"] = "Own frame (detached)"
 english["BuffPanel.Detached.Desc"] =
     "Move it on the Frames page or with frames unlocked."
-english["BuffPanel.ShowSharedWithHealthstone"] = "Healthstones use this setting too."
 english["BuffPanel.Show.ReadyCheck"] = "Only at ready checks"
 english["BuffPanel.Show.ReadyCheckSolo"] = "Ready checks, and when solo"
 english["BuffPanel.Show.Caster"] = "Always for warlocks"

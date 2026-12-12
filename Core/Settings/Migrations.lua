@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 90
+BR.Migrations.DB_VERSION = 91
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1673,6 +1673,16 @@ function BR.Migrations.RunProfile(profile, isImport)
                 end
             end
             profileDefaults.mageFoodContent = nil
+        end,
+
+        -- [91] The mana gem takes its Show value from its own key, no longer from the Healthstone key. Only a mage
+        -- sees the gem, so "casterOnly" showed it always.
+        [91] = function()
+            local profileDefaults = TableAt(profile, "defaults")
+            local mode = profileDefaults and profileDefaults.healthstoneVisibility
+            if mode == "always" or mode == "casterOnly" then
+                profileDefaults.manaGemVisibility = "always"
+            end
         end,
     }
 
