@@ -40,8 +40,22 @@ if [ -n "$concat_prefixes" ]; then
     done <<< "$concat_prefixes"
 fi
 
-# A defined key is "used" when it appears as a literal or is covered by a prefix.
-used=$(printf '%s\n%s\n' "$(comm -12 <(echo "$literals") <(echo "$defined"))" "$prefix_used" | grep -v '^$' | sort -u)
+# Concatenation suffixes: L[base .. ".One"]. A defined key counts as used when it
+# is a suffix appended to a dotted literal, which the code passes in as the base.
+concat_suffixes=$(grep -rhoP 'L\[[^"\]]+\.\.\s*"\.[A-Za-z0-9.]+"\]' "$ROOT" --include='*.lua' --exclude-dir=Locales --exclude-dir=Libs --exclude-dir=.ignored | grep -oP '"\.[^"]+"' | tr -d '"' | sort -u)
+suffix_used=""
+if [ -n "$concat_suffixes" ]; then
+    while IFS= read -r suffix; do
+        [ -z "$suffix" ] && continue
+        match=$(awk -v s="$suffix" 'NR == FNR { lit[$0] = 1; next }
+            length($0) > length(s) && substr($0, length($0) - length(s) + 1) == s && (substr($0, 1, length($0) - length(s)) in lit)' \
+            <(echo "$literals") <(echo "$defined") || true)
+        [ -n "$match" ] && suffix_used="$suffix_used"$'\n'"$match"
+    done <<< "$concat_suffixes"
+fi
+
+# A defined key is "used" when it appears as a literal or is covered by a prefix or a suffix.
+used=$(printf '%s\n%s\n%s\n' "$(comm -12 <(echo "$literals") <(echo "$defined"))" "$prefix_used" "$suffix_used" | grep -v '^$' | sort -u)
 
 # Direct L["..."] references - the only reliable signal for "referenced a key that
 # doesn't exist" (a bare dotted literal could just be a config path, not a typo).
