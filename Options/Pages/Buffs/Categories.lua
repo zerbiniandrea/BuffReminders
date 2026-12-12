@@ -287,13 +287,23 @@ local function Build(content, scrollFrame)
     local scopeFrames = {}
     local activeScope ---@type PreviewScope?
     local previewHeader ---@type PreviewHeader
+    local keepBar = CreateKeepBar(scrollFrame, scrollFrame:GetPinnedLevel())
 
     local function UpdatePageHeight()
         local frame = activeScope and scopeFrames[activeScope]
-        if frame then
-            content:SetHeight(previewHeader:GetHeight() + frame:GetHeight())
+        if not frame then
+            return
         end
+        local height = previewHeader:GetHeight() + frame:GetHeight()
+        -- The keep bar covers the bottom of the viewport, so the body can scroll its last row above it.
+        if activeScope == ALL_SCOPE and keepBar:IsShown() then
+            height = height + keepBar:GetHeight()
+        end
+        content:SetHeight(height)
     end
+    keepBar:HookScript("OnShow", UpdatePageHeight)
+    keepBar:HookScript("OnHide", UpdatePageHeight)
+    keepBar:HookScript("OnSizeChanged", UpdatePageHeight)
 
     ---@param scope PreviewScope
     local function BuildScopeContent(scope)
@@ -312,14 +322,8 @@ local function Build(content, scrollFrame)
         end
 
         if scope == ALL_SCOPE then
-            -- The keep bar covers the bottom of the viewport, so the body can scroll its last row above it.
-            local ctx, layout, fitHeight = BR.Options.Pages.BuffTemplate.NewContext(
-                frame,
-                scrollFrame,
-                nil,
-                APPEARANCE_PADDING + KEEP_BAR_MAX_H,
-                UpdatePageHeight
-            )
+            local ctx, layout, fitHeight =
+                BR.Options.Pages.BuffTemplate.NewContext(frame, scrollFrame, nil, APPEARANCE_PADDING, UpdatePageHeight)
             BR.Options.BuffSections.AllCategories(ctx, layout)
             fitHeight()
             return frame
@@ -335,7 +339,6 @@ local function Build(content, scrollFrame)
 
     local scopeDropdown
     local UpdateStatus ---@type fun()
-    local keepBar = CreateKeepBar(scrollFrame, scrollFrame:GetPinnedLevel())
 
     ---@param scope PreviewScope
     local function Activate(scope)
@@ -490,8 +493,10 @@ local function Build(content, scrollFrame)
     BR.CallbackRegistry:RegisterCallback("SettingChanged", RefreshScopeCounts)
     BR.CallbackRegistry:RegisterCallback("ProfileChanged", RefreshScopeCounts)
 
+    -- The bar hides with the hidden viewport, so its OnHide does not fire on this dismiss.
     scrollFrame:HookScript("OnHide", function()
         keepBar:Dismiss()
+        UpdatePageHeight()
     end)
 
     BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path, _, oldValue)
