@@ -815,7 +815,7 @@ L["Content.Housing"] = "家园"
 L["Content.Scenarios"] = "场景战役（地下堡、托加斯特等）"
 L["Content.Dungeons"] = "地下城（含大秘境）"
 L["Content.Raids"] = "团队副本"
-L["Content.PvP"] = "PvP（竞技场与战场）"
+L["Content.PvP"] = "PvP"
 
 -- Scenario difficulty
 L["Content.Delves"] = "地下堡"

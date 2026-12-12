@@ -1514,7 +1514,7 @@ english["Content.Scenarios"] = "Scenarios (Delves, Torghast, etc.)"
 english["Content.Dungeons"] = "Dungeons (including M+)"
 english["Content.AnyDungeon"] = "Dungeons"
 english["Content.Raids"] = "Raids"
-english["Content.PvP"] = "PvP (Arena & Battlegrounds)"
+english["Content.PvP"] = "PvP"
 
 -- Scenario difficulty
 english["Content.Delves"] = "Delves"

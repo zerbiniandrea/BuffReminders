@@ -1296,7 +1296,7 @@ L["Content.Scenarios"] = "場景戰役(探究、挑戰等)"
 L["Content.Dungeons"] = "地下城(包含M+)"
 L["Content.AnyDungeon"] = "地下城"
 L["Content.Raids"] = "團隊副本"
-L["Content.PvP"] = "PvP(競技場與戰場)"
+L["Content.PvP"] = "PvP"
 
 -- Scenario difficulty
 L["Content.Delves"] = "探究"

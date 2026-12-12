@@ -961,7 +961,7 @@ L["Content.Housing"] = "하우징"
 L["Content.Scenarios"] = "시나리오 (구렁, 토르가스트 등)"
 L["Content.Dungeons"] = "던전 (신화+ 포함)"
 L["Content.Raids"] = "공격대"
-L["Content.PvP"] = "PvP (투기장과 전장)"
+L["Content.PvP"] = "PvP"
 
 -- Scenario difficulty
 L["Content.Delves"] = "구렁"

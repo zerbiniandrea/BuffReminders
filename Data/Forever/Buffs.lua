@@ -34,7 +34,6 @@ local INSTANCE_CONTENT = {
     difficultyIDs = {},
     titles = {
         dungeon = L["Content.AnyDungeon"],
-        pvp = L["Content.Battlegrounds"],
     },
     legacyLoot = false,
     keystones = false,

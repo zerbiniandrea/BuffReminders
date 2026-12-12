@@ -1261,7 +1261,7 @@ L["Content.Scenarios"] = "Scénarios (gouffres, Tourment, etc.)"
 L["Content.Dungeons"] = "Donjons (M+ compris)"
 L["Content.AnyDungeon"] = "Donjons"
 L["Content.Raids"] = "Raids"
-L["Content.PvP"] = "JcJ (arène et champs de bataille)"
+L["Content.PvP"] = "JcJ"
 
 -- Scenario difficulty
 L["Content.Delves"] = "Gouffres"
