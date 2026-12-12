@@ -154,13 +154,16 @@ function BR.Client.GetSpecID()
     return GetSpecializationInfo(specIndex), specIndex
 end
 
----The specializations of the player class, in spec index order. Empty on WoW Forever.
+---The specializations of the player class, in spec index order. On WoW Forever, the two talent groups.
 ---@return { index: number, name: string }[]
 function BR.Client.ListPlayerSpecs()
-    local specs = {}
     if BR.CLIENT == BR.ClientType.Forever then
-        return specs
+        return {
+            { index = 1, name = BR.L["Core.TalentGroup.Primary"] },
+            { index = 2, name = BR.L["Core.TalentGroup.Secondary"] },
+        }
     end
+    local specs = {}
     for i = 1, GetNumSpecializations() do
         local _, name = GetSpecializationInfo(i)
         if name then

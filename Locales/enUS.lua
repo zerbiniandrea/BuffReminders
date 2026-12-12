@@ -384,6 +384,8 @@ english["Glow.Proc"] = "Proc"
 -- CORE
 -- ============================================================================
 english["Core.Any"] = "Any"
+english["Core.TalentGroup.Primary"] = "Primary"
+english["Core.TalentGroup.Secondary"] = "Secondary"
 
 -- ============================================================================
 -- PROFILES
@@ -965,8 +967,6 @@ english["BuffPanel.MageFoodContent.Raid"] = "Raids only"
 english["BuffPanel.ShamanImbue.Hint"] =
     "A click casts the selected imbue. An empty row casts the first known imbue."
 english["BuffPanel.WarlockStone.Hint"] = "An empty row accepts either stone."
-english["BuffPanel.TalentGroup.Primary"] = "Primary"
-english["BuffPanel.TalentGroup.Secondary"] = "Secondary"
 english["BuffPanel.DriveBy.AllowPvP"] = "Allow PvP-flagged targets"
 english["BuffPanel.DriveBy.AllowPvP.Desc"] =
     "Buffing a PvP-flagged player flags you too. When off, flagged players are ignored unless you are flagged."

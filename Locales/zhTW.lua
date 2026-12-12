@@ -363,6 +363,8 @@ L["Glow.Proc"] = "觸發"
 -- CORE
 -- ============================================================================
 L["Core.Any"] = "任意"
+L["Core.TalentGroup.Primary"] = "主要"
+L["Core.TalentGroup.Secondary"] = "次要"
 
 -- ============================================================================
 -- PROFILES
@@ -818,8 +820,6 @@ L["BuffPanel.MageFoodContent.Raid"] = "僅限團隊副本"
 L["BuffPanel.ShamanImbue.Hint"] =
     "選擇每個天賦組中點擊施放的灌魔。在空白行中，點選施放第一個已知的灌魔。"
 L["BuffPanel.WarlockStone.Hint"] = "如果行中沒有石頭，則兩塊石頭都可以。"
-L["BuffPanel.TalentGroup.Primary"] = "主要"
-L["BuffPanel.TalentGroup.Secondary"] = "次要"
 L["BuffPanel.DriveBy.AllowPvP"] = "允許 PvP 標記的目標"
 L["BuffPanel.DriveBy.AllowPvP.Desc"] =
     "給已開啟 PvP 模式的玩家加增益效果也會使你被標記為 PvP 玩家。關閉此功能後，除非你也被標記為 PvP 玩家，否則其他已標記的玩家將被忽略。"

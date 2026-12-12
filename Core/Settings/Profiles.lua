@@ -153,12 +153,11 @@ end
 -- PER-SPEC PROFILES (LibDualSpec)
 -- ============================================================================
 
+---The saved choice. IsDualSpecEnabled reads false while the character has no spec or no second talent group.
 ---@return boolean
 function BR.Profiles.IsPerSpecEnabled()
-    if not BR.aceDB or not BR.aceDB.IsDualSpecEnabled then
-        return false
-    end
-    return BR.aceDB:IsDualSpecEnabled()
+    local namespace = BR.aceDB and BR.aceDB:GetNamespace("LibDualSpec-1.0", true)
+    return namespace ~= nil and namespace.char.enabled == true
 end
 
 ---@param enabled boolean

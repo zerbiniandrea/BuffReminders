@@ -364,6 +364,8 @@ L["Glow.Proc"] = "Proc"
 -- CORE
 -- ============================================================================
 L["Core.Any"] = "Tous"
+L["Core.TalentGroup.Primary"] = "Principal"
+L["Core.TalentGroup.Secondary"] = "Secondaire"
 
 -- ============================================================================
 -- PROFILES
@@ -791,8 +793,6 @@ L["BuffPanel.MageFoodContent.Raid"] = "Raids uniquement"
 L["BuffPanel.ShamanImbue.Hint"] =
     "Choisissez l'imprégnation qu'un clic lance dans chaque groupe de talents. Dans une ligne vide, un clic lance la première imprégnation connue."
 L["BuffPanel.WarlockStone.Hint"] = "Dans une ligne vide, l'une ou l'autre pierre compte."
-L["BuffPanel.TalentGroup.Primary"] = "Principal"
-L["BuffPanel.TalentGroup.Secondary"] = "Secondaire"
 L["BuffPanel.DriveBy.AllowPvP"] = "Autoriser les cibles JcJ"
 L["BuffPanel.DriveBy.AllowPvP.Desc"] =
     "Buffer un joueur marqué JcJ vous marque aussi. Si désactivé, les joueurs marqués sont ignorés, sauf si vous êtes marqué."

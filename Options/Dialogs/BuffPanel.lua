@@ -162,8 +162,8 @@ local GRID_ROWS = {
     { key = "pvp", label = L["BuffPanel.WarlockDemon.PvP"] },
 }
 local TALENT_GROUP_ROWS = {
-    { key = "spec1", label = L["BuffPanel.TalentGroup.Primary"] },
-    { key = "spec2", label = L["BuffPanel.TalentGroup.Secondary"] },
+    { key = "spec1", label = L["Core.TalentGroup.Primary"] },
+    { key = "spec2", label = L["Core.TalentGroup.Secondary"] },
 }
 local GRID_CELL = 24
 local GRID_GAP = 4
