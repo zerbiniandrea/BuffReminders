@@ -876,6 +876,10 @@ local BUFF_TABLES = {
                 17627, -- Distilled Wisdom
                 17628, -- Supreme Power
                 17629, -- Chromatic Resistance
+                1293740, -- Natural Accuracy
+                1293741, -- Natural Aggression
+                1293742, -- Natural Precision
+                1293743, -- Natural Swiftness
                 17624, -- Petrification
             },
             icons = { spells = { 17626, 17627, 17628, 17629 } },

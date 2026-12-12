@@ -139,6 +139,10 @@ local ITEMS = {
         [13511] = true, -- Flask of Distilled Wisdom
         [13512] = true, -- Flask of Supreme Power
         [13513] = true, -- Flask of Chromatic Resistance
+        [274273] = true, -- Flask of Natural Accuracy
+        [274274] = true, -- Flask of Natural Aggression
+        [274275] = true, -- Flask of Natural Precision
+        [274276] = true, -- Flask of Natural Swiftness
     },
     weapon = {
         -- Sharpening stones. Elemental and Consecrated fit any melee weapon.
