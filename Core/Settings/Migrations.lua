@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 88
+BR.Migrations.DB_VERSION = 89
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1635,6 +1635,27 @@ function BR.Migrations.RunProfile(profile, isImport)
             end
             profile.groupCast = nil
             ClearKeys(profile.defaults, "groupCastMin")
+        end,
+        -- [89] Each category that can open a row of alternatives stores its own side. A category
+        -- without a side takes the old global side.
+        [89] = function()
+            local profileDefaults = TableAt(profile, "defaults")
+            local side = profileDefaults and profileDefaults.subIconSide
+            if side == nil then
+                return
+            end
+            local categories = BR.ByClient({
+                retail = { "consumable", "pet" },
+                forever = { "consumable", "pet", "raid", "utility" },
+            })
+            local categorySettings = EnsureTableAt(profile, "categorySettings")
+            for _, category in ipairs(categories) do
+                local settings = EnsureTableAt(categorySettings, category)
+                if settings.subIconSide == nil then
+                    settings.subIconSide = side
+                end
+            end
+            profileDefaults.subIconSide = nil
         end,
     }
 

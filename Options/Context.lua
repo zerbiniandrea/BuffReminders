@@ -1258,9 +1258,75 @@ function Helpers.LayoutTextRow(layout, parent, opts)
     return row, last
 end
 
----@class IconDisplayModeDropdownOpts
+local SUB_ICON_SIDE_LABEL = L["Options.SubIconSide"]
+---The four sides of an icon, as dropdown options.
+---@type DropdownOption[]
+Helpers.ICON_SIDE_OPTIONS = {
+    { label = L["Options.SubIconSide.Bottom"], value = "BOTTOM" },
+    { label = L["Options.SubIconSide.Top"], value = "TOP" },
+    { label = L["Options.SubIconSide.Left"], value = "LEFT" },
+    { label = L["Options.SubIconSide.Right"], value = "RIGHT" },
+}
+
+---@return number
+local function SubIconSideFieldWidth()
+    local names = {}
+    for i, option in ipairs(Helpers.ICON_SIDE_OPTIONS) do
+        names[i] = option.label
+    end
+    return Components.DropdownWidth(names, 60)
+end
+
+---The track demands of Helpers.SubIconSideDropdown, indented under its gate.
+---@return ColumnTracks
+function Helpers.SubIconSideColumns()
+    return {
+        name = BR.Options.Constants.DEPENDENT_INDENT + Components.DropdownLabelWidth(SUB_ICON_SIDE_LABEL),
+        field = SubIconSideFieldWidth(),
+    }
+end
+
+---@alias GatedStyle "dim"|"hide"
+
+---A dropdown of the side where the row of alternatives of a category opens.
+---@param parent table
+---@param category CategoryName
+---@param labelWidth number
+---@param width number
+---@param gate GatedStyle How the dropdown shows while the row cannot open
+---@param disabledReason? string The reason of a dimmed dropdown
+---@return table holder
+function Helpers.SubIconSideDropdown(parent, category, labelWidth, width, gate, disabledReason)
+    local function canOpen()
+        return BR.Config.CanOpenRow(category)
+    end
+    local enabled, shown
+    if gate == "dim" then
+        enabled = canOpen
+    else
+        shown = canOpen
+    end
+    return Components.Dropdown(parent, {
+        label = SUB_ICON_SIDE_LABEL,
+        labelWidth = labelWidth,
+        width = width,
+        options = Helpers.ICON_SIDE_OPTIONS,
+        get = function()
+            return BR.profile.categorySettings[category].subIconSide
+        end,
+        enabled = enabled,
+        disabledReason = disabledReason,
+        shown = shown,
+        onChange = function(value)
+            BR.Config.Set("categorySettings." .. category .. ".subIconSide", value)
+        end,
+    })
+end
+
+---@class IconDisplayModeRowOpts
 ---@field tooltipDesc? string
 ---@field setting string Path of the IconDisplayMode setting under BR.Config
+---@field category CategoryName Owns the side of the alternatives
 ---@field descs table<IconDisplayMode, string>
 ---@field columns ColumnGrid
 
@@ -1274,32 +1340,39 @@ local DISPLAY_MODE_FIELD_W = 130
 
 local DISPLAY_MODE_LABEL = L["Options.DisplayMode"]
 
----The track demands of Helpers.IconDisplayModeDropdown.
----@return ColumnTracks
-function Helpers.IconDisplayModeColumns()
+---@return number
+local function DisplayModeFieldWidth()
     local names = {}
     for i, mode in ipairs(DISPLAY_MODE_LABELS) do
         names[i] = L[mode.key]
     end
+    return Components.DropdownWidth(names, DISPLAY_MODE_FIELD_W)
+end
+
+---The track demands of Helpers.LayoutIconDisplayModeRow.
+---@return ColumnTracks
+function Helpers.IconDisplayModeColumns()
     return {
         name = Components.DropdownLabelWidth(DISPLAY_MODE_LABEL),
-        field = Components.DropdownWidth(names, DISPLAY_MODE_FIELD_W),
+        mid1 = Components.DropdownHolderWidth(0, DisplayModeFieldWidth()),
+        name2 = Components.MeasureSharedLabelWidth({ SUB_ICON_SIDE_LABEL }, "GameFontHighlightSmall", 0),
     }
 end
 
----A dropdown of the icon display modes.
+---The row of the icon display mode, with the side of the alternatives on line 2.
+---@param layout table
 ---@param parent table
----@param opts IconDisplayModeDropdownOpts
----@return table holder
-function Helpers.IconDisplayModeDropdown(parent, opts)
+---@param opts IconDisplayModeRowOpts
+function Helpers.LayoutIconDisplayModeRow(layout, parent, opts)
+    local columns = opts.columns
     local options = {}
     for i, mode in ipairs(DISPLAY_MODE_LABELS) do
         options[i] = { value = mode.value, label = L[mode.key], desc = opts.descs[mode.value] }
     end
-    return Components.Dropdown(parent, {
+    local modeHolder = Components.Dropdown(parent, {
         label = DISPLAY_MODE_LABEL,
-        labelWidth = opts.columns:LabelWidth(),
-        width = opts.columns:FieldWidth(),
+        labelWidth = columns:LabelWidth(),
+        width = DisplayModeFieldWidth(),
         get = function()
             return BR.Config.Get(opts.setting)
         end,
@@ -1310,6 +1383,10 @@ function Helpers.IconDisplayModeDropdown(parent, opts)
             Components.RefreshAll()
         end,
     })
+    local sideHolder =
+        Helpers.SubIconSideDropdown(parent, opts.category, columns:Line2LabelWidth(), SubIconSideFieldWidth(), "hide")
+    local x = layout:GetX()
+    layout:AddRow({ { modeHolder, x }, { sideHolder, x + columns:X(2) } }, COMPONENT_GAP)
 end
 
 ---A small speaker button that plays the current sound.

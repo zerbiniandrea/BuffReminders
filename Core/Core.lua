@@ -502,6 +502,7 @@ local CategorySettingKeys = {
     clickable = "VisualsRefresh",
     clickableHighlight = false,
     showOnlyOnReadyCheck = "DisplayRefresh",
+    subIconSide = "LayoutRefresh",
 }
 
 -- Defaults settings (path = defaults.{key})
@@ -610,7 +611,6 @@ local DefaultSettingKeys = {
     tooltipModifier = false, -- Read at hover time
     rightClickMenu = "DisplayRefresh", -- Re-wires the type2 attribute of the click overlays
     subIconReveal = "DisplayRefresh",
-    subIconSide = "LayoutRefresh",
     hideLegacyConsumables = "DisplayRefresh",
     preferReusableRunes = "DisplayRefresh",
     ignoredConsumableItems = "DisplayRefresh",
@@ -1092,14 +1092,14 @@ function BR.Config.GetCategorySetting(category, key)
 end
 
 -- The display mode setting of each category whose icons hold an item row.
----@type table<string, string>
-local ITEM_ROW_MODE_KEYS = { consumable = "consumableDisplayMode", pet = "petDisplayMode" }
+---@type table<CategoryName, string>
+BR.ITEM_ROW_MODE_KEYS = { consumable = "consumableDisplayMode", pet = "petDisplayMode" }
 
 ---Whether the display mode of a category shows its items as a row of sub-icons.
 ---@param category string
 ---@return boolean
 function BR.Config.ItemRowOpens(category)
-    local modeKey = ITEM_ROW_MODE_KEYS[category]
+    local modeKey = BR.ITEM_ROW_MODE_KEYS[category]
     return modeKey ~= nil and BR.profile.defaults[modeKey] == "sub_icons"
 end
 

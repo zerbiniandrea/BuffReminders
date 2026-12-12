@@ -149,12 +149,7 @@ local function BuildOverlays(parent, layout, m)
                 Components.RefreshAll()
             end,
             kinds = {
-                options = {
-                    { label = L["Options.SubIconSide.Bottom"], value = "BOTTOM" },
-                    { label = L["Options.SubIconSide.Top"], value = "TOP" },
-                    { label = L["Options.SubIconSide.Left"], value = "LEFT" },
-                    { label = L["Options.SubIconSide.Right"], value = "RIGHT" },
-                },
+                options = Helpers.ICON_SIDE_OPTIONS,
                 get = function()
                     return m.Setting("casterNamePosition")
                 end,

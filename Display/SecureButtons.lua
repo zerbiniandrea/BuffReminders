@@ -1686,7 +1686,7 @@ local function SyncSecureButtons(entry)
                     local size, btnSpacing = SubIcons.Metrics(baseIconSize)
                     size = Pixels.Snap(size, frame)
                     btnSpacing = Pixels.Snap(btnSpacing, frame)
-                    local subIconSide = BR.profile.defaults.subIconSide
+                    local subIconSide = catSettings.subIconSide
                     local visibleCount = 0
                     for _, btn in ipairs(frame.actionButtons) do
                         if btn._br_visible then

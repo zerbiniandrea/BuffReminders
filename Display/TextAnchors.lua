@@ -100,8 +100,8 @@ BR.TextAnchors.CountLabel = CountLabel
 ---@param text FontString
 ---@param label IconLabel
 local function Cover(frame, text, label)
-    local covered = frame._br_rowOpen
-        and BR.TextPositions.RowCovers((BR.TextPositions.Get(frame.buffCategory or "main", label)))
+    local category = frame.buffCategory or "main"
+    local covered = frame._br_rowOpen and BR.TextPositions.RowCovers(category, (BR.TextPositions.Get(category, label)))
     text:SetAlpha(covered and 0 or 1)
 end
 

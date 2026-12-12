@@ -22,8 +22,9 @@ local function Build(ctx, layout)
     LayoutSectionHeader(layout, parent, L["Options.PetDisplay"] or L["Tab.DisplayBehavior"])
     layout:Space(COMPONENT_GAP)
 
-    local petDisplayModeHolder = Helpers.IconDisplayModeDropdown(parent, {
+    Helpers.LayoutIconDisplayModeRow(layout, parent, {
         setting = "defaults.petDisplayMode",
+        category = "pet",
         columns = ctx.columns,
         descs = {
             icon_only = L["Options.PetDisplay.IconOnlyDesc"],
@@ -31,7 +32,6 @@ local function Build(ctx, layout)
             expanded = L["Options.PetDisplay.ExpandedDesc"],
         },
     })
-    layout:Add(petDisplayModeHolder, nil, COMPONENT_GAP)
 end
 
 ---The pet class checkboxes under the Caption row of the Labels section. They wrap to a second line

@@ -117,7 +117,6 @@ local BR = ns
 ---@field tooltipModifier? "SHIFT"|"CTRL"|"ALT" Key that hover tooltips wait for. nil: no key
 ---@field rightClickMenu? boolean false: the right click does the left-click action
 ---@field subIconReveal? SubIconReveal
----@field subIconSide IconSide
 ---@field hideLegacyConsumables? boolean
 ---@field preferReusableRunes? boolean
 ---@field ignoredConsumableItems? table<number, true> Item ID -> true. The bag scan skips the item
@@ -244,6 +243,7 @@ local BR = ns
 ---@field contentVisibility? ContentVisibility The leaves that differ from All categories
 ---@field showDescriptionTooltips? boolean Loadout ignores it
 ---@field priority? number
+---@field subIconSide? IconSide The side where a row of alternatives opens
 
 ---@class RaidCategorySetting: CategorySetting
 ---@field captionContent CaptionContent
@@ -598,6 +598,7 @@ local function BuildCategorySettings(category)
     result.labels = labels
     result.shownCaption = TextPositions.ShownCaption(category)
     result.showQualityIcon = category == "consumable" and BR.profile.categorySettings.consumable.showQualityIcon
+    result.subIconSide = catSettings.subIconSide
 
     result.expiringGlowOn = GetSetting(category, "showExpirationGlow")
     result.missingGlowOn = GetSetting(category, "showMissingGlow")
@@ -2390,7 +2391,7 @@ end
 local function ShowPlainSubIcons(frame, first, count, fill)
     local size, spacing = BR.SubIcons.Metrics(ArtSize(frame))
     size, spacing = Pixels.Snap(size, frame), Pixels.Snap(spacing, frame)
-    local side = BR.profile.defaults.subIconSide
+    local side = GetCategorySettings(GetStyleCategory(frame)).subIconSide
     local width, height = frame:GetWidth(), frame:GetHeight()
     local hostInset = frame._br_borderInset or 0
     for i = 1, count do

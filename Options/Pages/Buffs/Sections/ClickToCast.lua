@@ -22,6 +22,13 @@ local GROUP_CAST_OPTIONS = {
     { label = L["Options.GroupCast.Always"], value = "always" },
 }
 
+---A category with an item row sets the side of its alternatives in its display section instead.
+---@param category CategoryName
+---@return boolean
+local function SetsSideHere(category)
+    return BR.CHOICE_ROW_CATEGORIES[category] == true and not BR.ITEM_ROW_MODE_KEYS[category]
+end
+
 ---@return boolean
 local function HasGroupRanks()
     for _, buff in ipairs(BR.BuffData.buffTables.raid) do
@@ -126,6 +133,17 @@ local function Build(ctx, layout)
         })
         layout:Add(groupCastHolder, nil, COMPONENT_GAP)
     end
+    if SetsSideHere(category) then
+        local sideHolder = Helpers.SubIconSideDropdown(
+            parent,
+            category,
+            ctx.columns:LabelWidth(DEPENDENT_INDENT),
+            ctx.columns:FieldWidth(),
+            "dim",
+            L["DisabledReason.ClickToCast"]
+        )
+        layout:Add(sideHolder, nil, COMPONENT_GAP)
+    end
     layout:SetX(baseX)
 
     -- The hover tooltip works on the icon frame itself, not on the click overlay.
@@ -149,17 +167,27 @@ end
 
 ---@return ColumnTracks
 local function Columns()
+    local side = { name = 0, field = 0 }
+    for category in pairs(BR.CHOICE_ROW_CATEGORIES) do
+        if SetsSideHere(category) then
+            side = Helpers.SubIconSideColumns()
+            break
+        end
+    end
     if not HasGroupRanks() then
-        return {}
+        return side
     end
     local labels = {}
     for i, option in ipairs(GROUP_CAST_OPTIONS) do
         labels[i] = option.label
     end
     return {
-        name = DEPENDENT_INDENT
-            + Components.MeasureSharedLabelWidth({ L["Options.GroupCast"] }, "GameFontHighlightSmall", 0),
-        field = Components.DropdownWidth(labels, 60),
+        name = math.max(
+            side.name,
+            DEPENDENT_INDENT
+                + Components.MeasureSharedLabelWidth({ L["Options.GroupCast"] }, "GameFontHighlightSmall", 0)
+        ),
+        field = math.max(side.field, Components.DropdownWidth(labels, 60)),
     }
 end
 

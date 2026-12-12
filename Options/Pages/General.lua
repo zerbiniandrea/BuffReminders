@@ -79,7 +79,6 @@ local function Columns(contentWidth)
         L["Options.TextOutline"],
         L["Options.CountdownStyle"],
         L["Options.SubIconReveal"],
-        L["Options.SubIconSide"],
         L["Options.TooltipModifier"],
     }
     if hasKeystones then
@@ -349,21 +348,6 @@ local function Build(content, scrollFrame)
         onChange = MakeDefaultsSetter("subIconReveal"),
     })
     layout:Add(revealHolder, nil, COMPONENT_GAP)
-
-    local sideHolder = Components.Dropdown(content, {
-        label = L["Options.SubIconSide"],
-        labelWidth = labelWidth,
-        options = {
-            { label = L["Options.SubIconSide.Bottom"], value = "BOTTOM" },
-            { label = L["Options.SubIconSide.Top"], value = "TOP" },
-            { label = L["Options.SubIconSide.Left"], value = "LEFT" },
-            { label = L["Options.SubIconSide.Right"], value = "RIGHT" },
-        },
-        width = fieldWidth,
-        get = MakeDefaultsGetter("subIconSide"),
-        onChange = MakeDefaultsSetter("subIconSide"),
-    })
-    layout:Add(sideHolder, nil, COMPONENT_GAP)
 
     local tooltipModifierHolder = Components.Dropdown(content, {
         label = L["Options.TooltipModifier"],

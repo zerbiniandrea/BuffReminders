@@ -29,6 +29,17 @@ for category, buffs in pairs(BR.BuffData.buffTables) do
         end
     end
 end
+
+---The categories whose icons can open a row of alternatives: an item row or a choice row.
+---@type table<CategoryName, true>
+local subIconCategories = {}
+for category in pairs(BR.ITEM_ROW_MODE_KEYS) do
+    subIconCategories[category] = true
+end
+for category in pairs(choiceRowCategories) do
+    subIconCategories[category] = true
+end
+
 ---The status word that a buff shows while it is missing.
 ---@param def BuffDef
 ---@return string?
@@ -63,6 +74,7 @@ BR.GroupCountText = GroupCountText
 BR.OverlayTextOf = OverlayTextOf
 BR.IsMissingPetReminder = IsMissingPetReminder
 BR.CHOICE_ROW_CATEGORIES = choiceRowCategories
+BR.SUB_ICON_CATEGORIES = subIconCategories
 
 ---@type table<string, BuffGroup>
 BR.BuffGroups = {

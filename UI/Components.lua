@@ -3757,6 +3757,7 @@ end
 ---@field selected? any Deprecated, use get
 ---@field get? fun(): any Read at build and on Refresh()
 ---@field enabled? fun(): boolean Read on Refresh()
+---@field shown? fun(): boolean Read at build and on Refresh()
 ---@field width? number The least width of the menu
 ---@field onChange fun(value: any)
 
@@ -3825,9 +3826,15 @@ local function AttachDropdownCore(holder, config, width, createField)
         if config.enabled then
             holder:SetEnabled(config.enabled())
         end
+        if config.shown then
+            holder:SetShown(config.shown())
+        end
     end
 
-    if config.get or config.enabled then
+    if config.shown then
+        holder:SetShown(config.shown())
+    end
+    if config.get or config.enabled or config.shown then
         tinsert(RefreshableComponents, holder)
     end
 

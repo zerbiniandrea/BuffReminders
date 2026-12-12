@@ -257,7 +257,6 @@ BR.defaults = {
         showDescriptionTooltips = false,
         rightClickMenu = true,
         subIconReveal = "hover",
-        subIconSide = "BOTTOM",
         hideLegacyConsumables = true,
         preferReusableRunes = false,
         ignoredConsumableItems = {},
@@ -446,6 +445,10 @@ for label, categories in pairs(BR.TextPositions.CATEGORY_LABELS) do
         settings[keys.x] = 0
         settings[keys.y] = 0
     end
+end
+
+for category in pairs(BR.SUB_ICON_CATEGORIES) do
+    BR.defaults.categorySettings[category].subIconSide = "BOTTOM"
 end
 
 ---@class CategorySeed

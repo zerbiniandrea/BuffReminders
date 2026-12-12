@@ -22,9 +22,10 @@ local function Build(ctx, layout)
     LayoutSectionHeader(layout, parent, L["Options.ItemDisplay"])
     layout:Space(COMPONENT_GAP)
 
-    local displayModeHolder = Helpers.IconDisplayModeDropdown(parent, {
+    Helpers.LayoutIconDisplayModeRow(layout, parent, {
         tooltipDesc = L["Options.ItemDisplay.Mode.Desc"],
         setting = "defaults.consumableDisplayMode",
+        category = "consumable",
         columns = ctx.columns,
         descs = {
             icon_only = L["Options.ItemDisplay.IconOnlyDesc"],
@@ -32,7 +33,6 @@ local function Build(ctx, layout)
             expanded = L["Options.ItemDisplay.ExpandedDesc"],
         },
     })
-    layout:Add(displayModeHolder, nil, COMPONENT_GAP)
 
     if BR.ConsumableData.features.itemLabels then
         local qualityIconHolder = Components.Checkbox(parent, {
