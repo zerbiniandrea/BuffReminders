@@ -675,9 +675,10 @@ function Helpers.ToggleFormat(key)
     end
 end
 
+---The keys that a control of All categories edits as one unit. The keep bar finds the unit by any of its keys.
 ---@class CascadeUnit
 ---@field keys string[]
----@field label string
+---@field label string Names the unit in the text that follows an edit
 ---@field format CascadeFormat
 ---@field setting? string Names the setting of a control with no name: the setting of its row. Absent for a control that is its own setting
 ---@field list? boolean True for a format that prints one value per line, too long for the keep bar
@@ -726,19 +727,6 @@ function Helpers.KeepOwnText(owners)
     return pattern:format(JoinScopeNames(owners))
 end
 
----Registers the keys that a control of All categories edits as one unit. The keep bar finds the unit by any of its keys.
----@param keys string[]
----@param label string Names the unit in the text that follows an edit
----@param format CascadeFormat The value of the unit as the control shows it
----@param setting? string The name of the row, for a control with no name
----@param list? boolean
-function Helpers.CascadeUnit(keys, label, format, setting, list)
-    local unit = { keys = keys, label = label, format = format, setting = setting, list = list }
-    for _, key in ipairs(keys) do
-        unitByKey[key] = unit
-    end
-end
-
 ---@class SectionScope
 ---@field category? CategoryName nil is All categories
 ---@field path fun(key: string): string The saved path of the key in the scope
@@ -748,6 +736,7 @@ end
 ---@field set fun(key: string, value: any) Stores the value with no panel refresh, for a slider that writes on each drag
 ---step. Only for a control whose value no other control reads
 ---@field mark fun(keys: string[], name: string, text: MarkText, setting?: string): OverrideState? The mark of a control. In All categories, it registers the cascade unit and returns nil
+---@field markToggle fun(key: string, name: string): OverrideState? The mark of a checkbox of one key
 
 ---The reads, writes and marks of a section body in a category or in All categories.
 ---@param category? CategoryName nil is All categories
@@ -766,6 +755,16 @@ function Helpers.SectionScope(category)
             return BR.profile.defaults
         end
     end
+    local function mark(keys, name, text, setting)
+        if category then
+            return Helpers.MarkOverride(category, keys, text)
+        end
+        ---@type CascadeUnit
+        local unit = { keys = keys, label = name, format = text.format, setting = setting, list = text.list }
+        for _, key in ipairs(keys) do
+            unitByKey[key] = unit
+        end
+    end
     ---@type SectionScope
     return {
         category = category,
@@ -779,11 +778,9 @@ function Helpers.SectionScope(category)
         set = function(key, value)
             BR.Config.Set(path(key), value)
         end,
-        mark = function(keys, name, text, setting)
-            if category then
-                return Helpers.MarkOverride(category, keys, text)
-            end
-            Helpers.CascadeUnit(keys, name, text.format, setting, text.list)
+        mark = mark,
+        markToggle = function(key, name)
+            return mark({ key }, name, { format = Helpers.ToggleFormat(key) })
         end,
     }
 end

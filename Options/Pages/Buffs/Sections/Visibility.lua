@@ -218,14 +218,6 @@ local function Build(ctx, layout)
     local parent = ctx.content
     local scope = Helpers.SectionScope(category)
 
-    ---The mark of a checkbox.
-    ---@param key string
-    ---@param label string
-    ---@return OverrideState?
-    local function ToggleOverride(key, label)
-        return scope.mark({ key }, label, { format = Helpers.ToggleFormat(key) })
-    end
-
     Helpers.LayoutSectionHeader(layout, parent, L["Options.Visibility"])
 
     local barOverride = scope.mark(LEAF_KEYS, L["Options.Visibility"], { format = BarFormat, list = true })
@@ -255,7 +247,7 @@ local function Build(ctx, layout)
         get = function()
             return scope.read("showOnlyOnReadyCheck")
         end,
-        override = ToggleOverride("showOnlyOnReadyCheck", L["Options.ReadyCheckOnly"]),
+        override = scope.markToggle("showOnlyOnReadyCheck", L["Options.ReadyCheckOnly"]),
         tooltip = {
             title = L["Options.ReadyCheckOnly"],
             desc = L["Options.ReadyCheckOnly.Desc"],
@@ -274,7 +266,7 @@ local function Build(ctx, layout)
         enabled = function()
             return GetCategoryVisibility(category, "pvp")
         end,
-        override = ToggleOverride(PVP_MATCH_KEY, L["Options.HidePvPMatchStart"]),
+        override = scope.markToggle(PVP_MATCH_KEY, L["Options.HidePvPMatchStart"]),
         disabledReason = L["DisabledReason.PvPDisabled"],
         tooltip = {
             title = L["Options.HidePvPMatchStart"],
