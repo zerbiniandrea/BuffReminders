@@ -12,14 +12,41 @@ end
 local L = BR.L
 local Define = BR.BuffCatalog.Define
 -- A poison sits in the imbue slot of a weapon, beside an oil in the temporary slot.
--- Poison items per type, highest rank first. The rank 1 spell names the type.
-local POISON_ITEMS = {
-    [8679] = { 8928, 8927, 8926, 6950, 6949, 6947 }, -- Instant Poison
-    [2823] = { 20844, 8985, 8984, 2893, 2892 }, -- Deadly Poison
-    [13219] = { 10922, 10921, 10920, 10918 }, -- Wound Poison
-    [3408] = { 3776, 3775 }, -- Crippling Poison
-    [5761] = { 9186, 6951, 5237 }, -- Mind-numbing Poison
+---@class PoisonType
+---@field items number[] highest rank first
+---@field enchants number[] the weapon enchant of each rank
+
+-- The rank 1 spell names the type.
+---@type table<number, PoisonType>
+local POISONS = {
+    [8679] = { -- Instant Poison
+        items = { 8928, 8927, 8926, 6950, 6949, 6947 },
+        enchants = { 323, 324, 325, 623, 624, 625 },
+    },
+    [2823] = { -- Deadly Poison
+        items = { 20844, 8985, 8984, 2893, 2892 },
+        enchants = { 7, 8, 626, 627, 2630 },
+    },
+    [13219] = { -- Wound Poison
+        items = { 10922, 10921, 10920, 10918 },
+        enchants = { 703, 704, 705, 706 },
+    },
+    [3408] = { -- Crippling Poison
+        items = { 3776, 3775 },
+        enchants = { 22, 603 },
+    },
+    [5761] = { -- Mind-numbing Poison
+        items = { 9186, 6951, 5237 },
+        enchants = { 35, 23, 643 },
+    },
 }
+---@type table<number, number> enchant ID -> rank 1 spell of its poison type
+local POISON_TYPE_BY_ENCHANT = {}
+for spellID, poison in pairs(POISONS) do
+    for _, enchantID in ipairs(poison.enchants) do
+        POISON_TYPE_BY_ENCHANT[enchantID] = spellID
+    end
+end
 local POISONS_SKILL = 2842
 
 ---@class PoisonHand
@@ -37,8 +64,8 @@ local POISON_HANDS =
 local function PickPoison(column)
     local FirstOwned = BR.GameContext.Items.FirstOwned
     for _, entry in ipairs(BR.PoisonPreferences.List(column)) do
-        local items = entry.enabled and POISON_ITEMS[entry.spellID]
-        local itemID = items and FirstOwned(items)
+        local poison = entry.enabled and POISONS[entry.spellID]
+        local itemID = poison and FirstOwned(poison.items)
         if itemID then
             return itemID, entry.spellID
         end
@@ -50,21 +77,42 @@ end
 ---@return boolean
 local function HasEnabledPoison(column)
     for _, entry in ipairs(BR.PoisonPreferences.List(column)) do
-        if entry.enabled and POISON_ITEMS[entry.spellID] then
+        if entry.enabled and POISONS[entry.spellID] then
             return true
         end
     end
     return false
 end
 
----First hand with a weapon, no imbue, and an enabled poison.
+---Whether the imbue of the hand is a poison that its column enables.
+---@param hand PoisonHand
+---@return boolean
+local function HoldsEnabledPoison(hand)
+    local imbueID = BR.GameContext.Weapons.GetImbue(hand.slot)
+    if not imbueID then
+        return false
+    end
+    local poisonType = POISON_TYPE_BY_ENCHANT[imbueID]
+    -- An imbue that no poison type maps to cannot be turned off, so it counts as applied.
+    if not poisonType then
+        return true
+    end
+    for _, entry in ipairs(BR.PoisonPreferences.List(hand.column)) do
+        if entry.spellID == poisonType then
+            return entry.enabled
+        end
+    end
+    return false
+end
+
+---First hand with a weapon, an enabled poison, and no enabled poison applied.
 ---@return PoisonHand?
 local function HandMissingPoison()
     for _, hand in ipairs(POISON_HANDS) do
         if
             BR.GameContext.Equipment.HoldsWeapon(hand.slot)
-            and not BR.GameContext.Weapons.GetImbue(hand.slot)
             and HasEnabledPoison(hand.column)
+            and not HoldsEnabledPoison(hand)
         then
             return hand
         end
