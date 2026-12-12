@@ -289,7 +289,7 @@ BR.ConsumableData = {
             { itemID = 20452, count = 4, icon = 134020 }, -- Smoked Desert Dumplings
         },
         weapon = {
-            { itemID = 20749, count = 2, icon = 134727 }, -- Brilliant Wizard Oil
+            { itemID = 12404, count = 2, icon = 135252 }, -- Dense Sharpening Stone
         },
     },
     -- Forever items have no crafted quality, stat labels, Delve food or legacy tier.

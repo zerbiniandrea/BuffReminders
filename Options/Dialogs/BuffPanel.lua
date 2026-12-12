@@ -1802,11 +1802,9 @@ for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
     end
 end
 
--- The low-stock warning counts charges, so a healthstone without charges has no section.
-for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
-    if buff.key == "healthstone" and not buff.itemMaxCharges then
-        SPECIAL_SECTIONS.healthstone = nil
-    end
+-- The low-stock warning counts charges, so a client without a charged consumable has no section.
+if not BR.CHARGED_CONSUMABLE then
+    SPECIAL_SECTIONS.healthstone = nil
 end
 
 ---Editor module of a section, or nil when the section builds inline or the

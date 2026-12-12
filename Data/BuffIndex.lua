@@ -71,6 +71,16 @@ for category in pairs(choiceRowCategories) do
     subIconCategories[category] = true
 end
 
+---The consumable whose icon counts its charges. nil when no consumable of the client has charges.
+---@type BuffDef?
+local chargedConsumable
+for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
+    if buff.itemMaxCharges then
+        chargedConsumable = buff
+        break
+    end
+end
+
 ---The status word that a buff shows while it is missing.
 ---@param def BuffDef
 ---@return string?
@@ -100,12 +110,22 @@ local function GroupCountText(missing, total, missingOnly)
     return (total - missing) .. "/" .. total
 end
 
+---The count of a charged item on its icon: its charges of a full item.
+---@param charges number
+---@param maxCharges number
+---@return string
+local function ChargeCountText(charges, maxCharges)
+    return charges .. "/" .. maxCharges
+end
+
 BR.HasChoiceRow = HasChoiceRow
 BR.GroupCountText = GroupCountText
+BR.ChargeCountText = ChargeCountText
 BR.OverlayTextOf = OverlayTextOf
 BR.IsMissingPetReminder = IsMissingPetReminder
 BR.CHOICE_ROW_CATEGORIES = choiceRowCategories
 BR.SUB_ICON_CATEGORIES = subIconCategories
+BR.CHARGED_CONSUMABLE = chargedConsumable
 
 ---@type table<string, BuffGroup>
 BR.BuffGroups = {

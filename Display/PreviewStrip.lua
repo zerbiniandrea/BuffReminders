@@ -73,8 +73,8 @@ local strips = {} ---@type PreviewStrip[]
 local skinnedWidths = {} ---@type table<BuffFrame, number>
 local skinnedHeights = {} ---@type table<BuffFrame, number>
 
----The states of a missing buff that a category can show with its current label settings, main
----state first.
+---The states of a missing buff that a category can show on its main samples with its current label
+---settings, main state first.
 ---@param category CategoryName
 ---@return PreviewSampleState[]
 local function SampleStates(category)
@@ -83,7 +83,7 @@ local function SampleStates(category)
     if TextPositions.HasLabel(category, "statusWord") then
         states[#states + 1] = "missing"
     end
-    if TextPositions.IsShown(category, "count") then
+    if TextPositions.IsShown(category, "count") and not BR.PreviewSamples.HasOwnCountSample(category) then
         states[#states + 1] = "count"
     end
     if #states == 0 then
@@ -146,6 +146,7 @@ local function ShowSample(strip, icon, entry, sample, frames)
     entry.expiresAt = nil
     entry.dynamicIcon = nil
     entry.subLabel = nil
+    entry.glowKindOverride = nil
     entry.petActions = BR.PreviewSamples.PetActions(def)
     local countdown
     local lead = state == "expiring" and SampleExpiringLead(category) or 0
@@ -158,6 +159,10 @@ local function ShowSample(strip, icon, entry, sample, frames)
     if state == "count" then
         entry.displayType = "count"
         entry.countText = BR.PreviewSamples.Count(category)
+        -- An own count sample shows a low stock.
+        if BR.PreviewSamples.HasOwnCountSample(category) then
+            entry.glowKindOverride = BR.Reminders.LOW_STOCK_GLOW
+        end
     end
     if RenderVisibleEntry(icon, entry) then
         frames[#frames + 1] = icon
@@ -366,6 +371,10 @@ local function RefreshStrip(strip, cause)
             for _, state in ipairs(states) do
                 samples[#samples + 1] = { category = category, def = def, state = state }
             end
+        end
+        local countBuff = BR.PreviewSamples.CountBuff(category)
+        if countBuff and TextPositions.IsShown(category, "count") then
+            samples[#samples + 1] = { category = category, def = countBuff, state = "count" }
         end
         local others = BR.PreviewSamples.OthersBuff(category)
         if others and ShowsOwnBuff(category) then

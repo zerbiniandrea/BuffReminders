@@ -4,6 +4,7 @@ local BR = ns
 
 local L = BR.L
 local IsMissingPetReminder = BR.IsMissingPetReminder
+local ChargeCountText = BR.ChargeCountText
 
 -- ============================================================================
 -- PREVIEW SAMPLES
@@ -14,13 +15,15 @@ BR.PreviewSamples = {}
 
 -- The members of the sample group, and those that miss the buff.
 local SAMPLE_TOTAL, SAMPLE_MISSING = 20, 3
----@type table<CategoryName, string>
-local SAMPLE_COUNTS = { consumable = "2/3" }
 
--- The keys of the sample buffs of a category that does not show its first buff. Both clients
--- have these buffs.
+-- The keys of the sample buffs of a category that does not show its first buff.
 ---@type table<CategoryName, string[]>
-local SAMPLE_KEYS = { pet = { "warlockPet", "petPassive" }, consumable = { "flask", "food" } }
+local SAMPLE_KEYS = {
+    pet = { "warlockPet", "petPassive" },
+    consumable = { "flask", BR.ByClient({ retail = "food", forever = "weaponBuff" }) },
+    self = BR.ByClient({ retail = BR.NONE, forever = { "roguePoisons" } }),
+    targeted = BR.ByClient({ retail = BR.NONE, forever = { "thorns" } }),
+}
 
 -- The samples of the categories whose buffs the user defines, so that the preview stays the same
 -- whatever the user adds.
@@ -44,12 +47,19 @@ local FIXED_SAMPLES = {
     }),
 }
 
--- The keys of the sample buffs that other players give, first the missing one, then the expiring
--- one. Both clients have these buffs.
+-- The key of the missing sample buff that other players give. Both clients have these buffs.
 ---@type table<CategoryName, string>
 local OTHERS_KEYS = { raid = "stamina" }
+
+-- The key of the expiring sample buff of a category that does not show its main sample buff.
 ---@type table<CategoryName, string>
-local OTHERS_EXPIRING_KEYS = { raid = "versatility" }
+local EXPIRING_KEYS = {
+    raid = "versatility",
+    presence = BR.ByClient({ retail = BR.NONE, forever = "soulstone" }),
+}
+-- The categories whose expiring sample buff other players give.
+---@type table<CategoryName, true>
+local EXPIRING_OTHERS = { raid = true }
 
 ---@type WarlockDemon
 local SAMPLE_PET = BR.WarlockDemons.imp
@@ -66,13 +76,34 @@ local function FindBuff(category, key)
     return nil
 end
 
+---Whether a category shows its count on a sample icon of its own, not on its other samples.
+---@param category? CategoryName nil is All categories
+---@return boolean
+function BR.PreviewSamples.HasOwnCountSample(category)
+    return category == "consumable" and BR.CHARGED_CONSUMABLE ~= nil
+end
+
+---The buff of the own count sample icon of a category.
+---@param category CategoryName
+---@return BuffDef? nil when the category has no own count sample, or its count never shows
+function BR.PreviewSamples.CountBuff(category)
+    if not BR.PreviewSamples.HasOwnCountSample(category) or not BR.profile.defaults.healthstoneLowStock then
+        return nil
+    end
+    return BR.CHARGED_CONSUMABLE
+end
+
 ---The count that a sample icon of a category shows, in the preview and in the options.
 ---@param category? CategoryName nil is All categories
----@return string
+---@return string? nil when the count of the category never shows
 function BR.PreviewSamples.Count(category)
-    local fixed = SAMPLE_COUNTS[category]
-    if fixed then
-        return fixed
+    if category and BR.PreviewSamples.HasOwnCountSample(category) then
+        local def = BR.PreviewSamples.CountBuff(category)
+        local charges = def and def.itemMaxCharges
+        if not charges then
+            return nil
+        end
+        return ChargeCountText(BR.profile.defaults.healthstoneThreshold, charges)
     end
     return BR.GroupCountText(SAMPLE_MISSING, SAMPLE_TOTAL, category == "raid" and BR.profile.showMissingCountOnly)
 end
@@ -119,7 +150,7 @@ end
 ---@param category CategoryName
 ---@return boolean
 function BR.PreviewSamples.IsExpiringOthers(category)
-    return OTHERS_EXPIRING_KEYS[category] ~= nil
+    return EXPIRING_OTHERS[category] == true
 end
 
 ---The pet that the caption of a sample icon names.
@@ -140,9 +171,9 @@ function BR.PreviewSamples.ExpiringBuff(category)
     if category == "pet" or category == "loadout" then
         return nil
     end
-    local othersKey = OTHERS_EXPIRING_KEYS[category]
-    if othersKey then
-        return FindBuff(category, othersKey)
+    local key = EXPIRING_KEYS[category]
+    if key then
+        return FindBuff(category, key)
     end
     if category ~= "utility" then
         return BR.PreviewSamples.Buff(category)

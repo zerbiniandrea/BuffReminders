@@ -26,6 +26,7 @@ local HandSlot = BR.HandSlot
 local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
 local GetContentRow = BR.Visibility.GetContentRow
 local NarrowedContent = BR.NarrowedContent
+local ChargeCountText = BR.ChargeCountText
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
 local PlayerAuraByIcon = Auras.PlayerAuraByIcon
@@ -294,15 +295,9 @@ local handler = {
         end
         if shouldShow then
             out.state = "missing"
-        elseif
-            buff.key == "healthstone"
-            and buff.itemMaxCharges
-            and itemCount
-            and db.defaults
-            and db.defaults.healthstoneLowStock
-        then
-            if itemCount <= (db.defaults.healthstoneThreshold or 1) then
-                out.state, out.text = "lowStock", itemCount .. "/" .. buff.itemMaxCharges
+        elseif buff == BR.CHARGED_CONSUMABLE and itemCount and db.defaults.healthstoneLowStock then
+            if itemCount <= db.defaults.healthstoneThreshold then
+                out.state, out.text = "lowStock", ChargeCountText(itemCount, buff.itemMaxCharges)
             end
         else
             out.state, out.remaining = "present", remainingTime
