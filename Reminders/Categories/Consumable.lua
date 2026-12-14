@@ -16,7 +16,6 @@ local HasCasterForBuff = GameContext.Roster.HasCasterForBuff
 local GetPlayerSpecId = GameContext.GetPlayerSpecId
 local EatingCountdown = GameContext.Eating.Countdown
 local ConsumableMemory = BR.ConsumableMemory
-local GetRememberedConsumable = ConsumableMemory.GetRemembered
 local RememberConsumable = ConsumableMemory.Remember
 local IsCountTracked = ConsumableMemory.IsCountTracked
 local IsUnrememberedSpell = ConsumableMemory.IsUnrememberedSpell
@@ -304,13 +303,8 @@ local handler = {
             out.state, out.remaining = "present", remainingTime
             if ExpiryWanted(buff) then
                 out.lead = LeadOf(auraDuration or buff.enchantDuration, ctx.threshold, ctx.floor, ctx.share)
-                local iconSpellID = type(buff.spellID) == "table" and activeSpellID or nil
-                -- A temporary enchant names no item, so the icon shows the last item used.
-                if not iconSpellID and (buff.checkWeaponEnchant or buff.checkWeaponEnchantOH) then
-                    iconSpellID = GetRememberedConsumable(GetPlayerSpecId(), buff.consumableCategory)
-                end
-                if iconSpellID then
-                    out.icon = BR.Icons.GetBuffTexture(iconSpellID)
+                if type(buff.spellID) == "table" and activeSpellID then
+                    out.icon = BR.Icons.GetBuffTexture(activeSpellID)
                 end
             end
         end
