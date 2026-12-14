@@ -437,7 +437,7 @@ BR.defaults = {
 local CATEGORY_LABEL_LOOKS = {
     count = { size = BR.ByClient({ retail = 20, forever = 20 }), zone = "INSIDE_C" },
     stackCount = { size = BR.ByClient({ retail = 15, forever = 16 }), zone = "INSIDE_BR" },
-    itemDetails = { size = BR.ByClient({ retail = 15, forever = 16 }), zone = "INSIDE_TL" },
+    itemDetails = { size = 14, zone = "INSIDE_TL" },
     badge = { size = BR.ByClient({ retail = 15, forever = 16 }), zone = "INSIDE_L" },
 }
 for label, categories in pairs(BR.TextPositions.CATEGORY_LABELS) do
