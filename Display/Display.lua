@@ -2443,7 +2443,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
 
     local displayMode = BR.profile.defaults.consumableDisplayMode
     if expiring and items then
-        items = BR.ClickActions.GetRefreshItems(items)
+        items = BR.ClickActions.GetRefreshItems(frame.key, items)
     end
 
     if BR.Config.ItemRowOpens("consumable") then

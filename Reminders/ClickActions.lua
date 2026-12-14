@@ -581,18 +581,19 @@ function ClickActions.GetConsumableItems(buff)
     return items and #items > 0 and items or nil
 end
 
--- Refresh list per click-order list. A new click order makes new lists, so old keys fall away.
----@type table<BagItem[], BagItem[]>
-local refreshItemsCache = setmetatable({}, { __mode = "k" })
+-- Refresh item list per buff, rebuilt when its source list changes.
+---@type table<string, { source: BagItem[], list: BagItem[] }>
+local refreshItemsCache = {}
 
 ---The items that refresh an expiring consumable: items[1] and the other items that cast its use spell,
 ---in click order.
+---@param buffKey string
 ---@param items BagItem[]
 ---@return BagItem[]
-function ClickActions.GetRefreshItems(items)
-    local cached = refreshItemsCache[items]
-    if cached then
-        return cached
+function ClickActions.GetRefreshItems(buffKey, items)
+    local cached = refreshItemsCache[buffKey]
+    if cached and cached.source == items then
+        return cached.list
     end
     local first = items[1]
     local list = { first }
@@ -604,7 +605,7 @@ function ClickActions.GetRefreshItems(items)
             end
         end
     end
-    refreshItemsCache[items] = list
+    refreshItemsCache[buffKey] = { source = items, list = list }
     return list
 end
 
