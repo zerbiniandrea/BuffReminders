@@ -70,10 +70,13 @@ end
 -- Stack slots that the active auras take, per buff key.
 ---@type table<string, table<ConsumableStackSlot, true>>
 local coveredSlots = {}
+-- Item use spells that an active aura outranks, per buff key.
+---@type table<string, table<number, true>>
+local outrankedSpells = {}
 
 ---@param buff ConsumableBuff
 ---@param stackSlots table<number, ConsumableStackSlot[]>
-local function UpdateCoveredSlots(buff, stackSlots)
+local function UpdateStackBlocks(buff, stackSlots)
     local covered = {}
     for spellID, slots in pairs(stackSlots) do
         if UnitHasBuff("player", spellID) then
@@ -83,17 +86,34 @@ local function UpdateCoveredSlots(buff, stackSlots)
         end
     end
     coveredSlots[buff.key] = covered
+    local outranked = {}
+    local outrankedBy = buff.outrankedBy
+    if outrankedBy then
+        for useSpellID, auras in pairs(outrankedBy) do
+            for _, id in ipairs(auras) do
+                if UnitHasBuff("player", id) then
+                    outranked[useSpellID] = true
+                    break
+                end
+            end
+        end
+    end
+    outrankedSpells[buff.key] = outranked
 end
 
----True when an active aura takes a slot of the item. An item with no slots is never blocked.
+---True when an active aura takes a slot of the item or outranks it. An item with no slots is never blocked.
 ---@param buffKey string
 ---@param stackSlots table<number, ConsumableStackSlot[]>
 ---@param item BagItem
 ---@return boolean
 local function IsStackBlocked(buffKey, stackSlots, item)
     local covered = coveredSlots[buffKey]
-    local slots = covered and item.useSpellID and stackSlots[item.useSpellID]
+    local useSpellID = item.useSpellID
+    local slots = covered and useSpellID and stackSlots[useSpellID]
     if slots then
+        if outrankedSpells[buffKey][useSpellID] then
+            return true
+        end
         for _, slot in ipairs(slots) do
             if covered[slot] then
                 return true
@@ -137,7 +157,7 @@ local function ShouldShowConsumableBuff(buff)
         local category = buff.consumableCategory
         local stackSlots = buff.stackSlots
         if stackSlots then
-            UpdateCoveredSlots(buff, stackSlots)
+            UpdateStackBlocks(buff, stackSlots)
         end
         for _, id in ipairs(AsSpellList(buff.spellID)) do
             local hasBuff, remaining, _, duration = UnitHasBuff("player", id)

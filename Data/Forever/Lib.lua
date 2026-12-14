@@ -126,6 +126,20 @@ local function AddBlocker(buff, auraID, points)
     buff.blockers[#buff.blockers + 1] = { auraID, points }
 end
 
+---Each aura ID of the buff, single-target or group rank, with at least the points.
+---@param buff RankedBuff
+---@param points number
+---@return number[]
+local function RanksAtLeast(buff, points)
+    local ids = {}
+    for _, id in ipairs(buff.auraIDs) do
+        if RANK_POINTS[id] >= points then
+            ids[#ids + 1] = id
+        end
+    end
+    return ids
+end
+
 -- Single-target rank data from the SpellLevels and SpellEffect DB2 tables.
 local ARCANE_INTELLECT = Ranked({
     key = "intellect",
@@ -239,4 +253,5 @@ BR.ForeverLib = {
     DEMONIC_SACRIFICE = DEMONIC_SACRIFICE,
     CastHighestKnownMacro = CastHighestKnownMacro,
     AddBlocker = AddBlocker,
+    RanksAtLeast = RanksAtLeast,
 }
