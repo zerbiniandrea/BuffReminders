@@ -291,7 +291,7 @@ local BR = ns
 ---@field _br_visibility_hooked? boolean
 ---@field spellIDs SpellID
 ---@field displayName string
----@field buffDef table
+---@field buffDef BuffDef? nil on an extra frame
 ---@field icon Texture
 ---@field border Texture
 ---@field count FontString
@@ -2205,13 +2205,14 @@ local function ClickCastTexture(frame, entry)
         or IsPlainFrame(frame)
         or entry.noClick
         or frame.buffCategory ~= "raid"
+        or not def
         or not def.castOnMissing
         or not BR.ClickActions.RowOf(def)
         or not BR.Config.CanOpenRow("raid")
     then
         return nil
     end
-    local spellID = BR.ClickActions.RaidPickCast(def)
+    local spellID = BR.ClickActions.RaidPickCast(def --[[@as RaidBuff]])
     return spellID and GetBuffTexture(spellID) or nil
 end
 

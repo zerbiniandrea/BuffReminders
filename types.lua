@@ -297,6 +297,7 @@
 ---@field newTagExpires? string Last day of the what's-new tag on the row, as YYYY-MM-DD
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field customCheck? fun(): boolean Replaces the aura and item checks. true: the reminder shows
+---@field castSpellID? number Spell that the click casts, when the bags hold no item of the category
 ---@field clickMacro? fun(spellID: number?): string Macro text of the click, when the bags hold no item of the category
 ---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
 

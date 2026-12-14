@@ -39,7 +39,7 @@ end
 ---Whether the frames of a category can resolve a click action. A category with click-to-cast
 ---off still resolves when it can host a chat request: only the resolver knows whether a given
 ---frame lands on one. A custom buff resolves its own click action.
----@param category string
+---@param category CategoryName
 ---@return boolean
 local function MayResolveAction(category)
     return IsCategoryClickable(category) or category == "custom" or ChatRequest.WantsCategory(category)
@@ -66,33 +66,6 @@ local function GetFelDomPetMacro(petSpell)
     local macro = "/cast " .. felDomName .. "\n/cast " .. spellName
     felDomMacroCache[petSpell] = macro
     return macro
-end
-
----@param buff CustomBuff?
----@return ClickAction? actionType
----@return any actionValue The spell ID, item ID, or macro text
-local function ResolveCustomClickAction(buff)
-    if not buff then
-        return nil, nil
-    end
-    local action = buff.clickAction
-    if action == "macro" then
-        if buff.castMacro and buff.castMacro ~= "" then
-            return "macro", buff.castMacro
-        end
-        return nil, nil
-    end
-    if action == "item" then
-        if buff.itemIDs then
-            return "item", ClickActions.GetCustomItem(buff)
-        end
-        return nil, nil
-    end
-    local spellID = ClickActions.GetCustomSpell(buff)
-    if spellID then
-        return "spell", spellID
-    end
-    return nil, nil
 end
 
 -- ============================================================================
@@ -518,7 +491,7 @@ local function ApplyAction(button, action)
     SetRightClickMode(button)
 end
 
----@param itemID number
+---@param itemID number? nil gives an item action that uses nothing
 ---@param slot HandSlot? nil for a buff that is not a weapon buff
 ---@param tag string? Overrides the dirty-gate namespace
 ---@param unit string? Use target (nil = default targeting)
@@ -708,6 +681,9 @@ local function ShowNextPick(overlay, frame)
         return false
     end
     local def = frame.buffDef
+    if not def then
+        return false
+    end
     local spellID, unit = ClickActions.CurrentPick(def)
     if not spellID or not unit then
         return false
@@ -840,6 +816,7 @@ local function ShowOverlayTooltip(overlay, frame)
     -- The tooltip names the unit that the click casts on. Only the caster class
     -- casts, and a self cast names nobody unless the user pinned it.
     local def = frame.buffDef
+    local pickDef = overlay._br_pickDef
     local name, class, hint
     if def and ClickActions.PicksMember(def, frame.buffCategory) and not (def.class and def.class ~= playerClass) then
         local pinned = def.pinnedTarget and def.pinnedTarget()
@@ -850,9 +827,9 @@ local function ShowOverlayTooltip(overlay, frame)
             local _, unitClass = UnitClass(unit)
             name, class, hint = Plain(GetUnitName(unit, true)), Plain(unitClass), def.targetHint
         end
-    elseif def and def.castOnMissing and overlay._br_action_type ~= "none" then
+    elseif pickDef and overlay._br_action_type ~= "none" then
         local stored = overlay._br_action
-        local _, unit, blocked, group = ClickActions.PickDefCast(def, stored and stored.spellID)
+        local _, unit, blocked, group = ClickActions.PickDefCast(pickDef, stored and stored.spellID)
         if blocked then
             name = L["Tooltip.NoneInRange"]
         elseif unit and (group or Plain(UnitIsUnit(unit, "player")) ~= true) then
@@ -1307,14 +1284,16 @@ local function CreateChoiceButton(frame)
     btn._br_buff_frame = frame
     btn._br_choice = true
     btn:SetScript("PreClick", function(self, button)
+        local def = frame.buffDef
         if
             InCombatLockdown()
+            or not def
             or not (self._br_ranks or self._br_spell)
             or (button == "RightButton" and self._br_rightClick == "menu")
         then
             return
         end
-        local unit = ClickActions.ChoiceUnit(frame.buffDef) or "player"
+        local unit = ClickActions.ChoiceUnit(def) or "player"
         local castID = ChoiceCast(self, unit)
         WriteSpellCast(self, castID, unit)
     end)
@@ -1330,14 +1309,15 @@ local function CreateChoiceButton(frame)
             BR.SecureButtons.ShowDescriptionTooltip(btn, frame, { itemID = itemID })
             return
         end
-        if not (btn._br_ranks or btn._br_spell) then
+        local def = frame.buffDef
+        if not def or not (btn._br_ranks or btn._br_spell) then
             return
         end
-        local pickSpellID, pickUnit = ClickActions.CurrentPick(frame.buffDef)
+        local pickSpellID, pickUnit = ClickActions.CurrentPick(def)
         if not pickSpellID or not pickUnit then
             return
         end
-        local unit = ClickActions.ChoiceUnit(frame.buffDef)
+        local unit = ClickActions.ChoiceUnit(def)
         local castID = unit and ChoiceCast(btn, unit)
         if unit and castID then
             ShowPickTooltip(btn, unit, castID)
@@ -1362,8 +1342,8 @@ end
 local function UpdateChoiceRow(frame, active, shown)
     local buttons = frame.actionButtons
     local others, unit
-    if active then
-        local def = frame.buffDef
+    local def = frame.buffDef
+    if active and def then
         local spellID, pickUnit = ClickActions.CurrentPick(def)
         others = spellID and pickUnit and ClickActions.RowOf(def).others(def, pickUnit, spellID)
         unit = others and ClickActions.ChoiceUnit(def)
@@ -2070,45 +2050,48 @@ end
 -- UPDATE ACTION BUTTONS (CLICK-TO-CAST WIRING)
 -- ============================================================================
 
----Resolve the click action for a buff frame. Reads buff data and config only:
----no frame writes, no secure API. The branch order is the action priority.
+---The cast of a resolved spell, else a chat request. The branch order is the action priority.
 ---@param frame BuffFrame The buff frame
----@param category string
+---@param def BuffDef
+---@param category CategoryName
 ---@param db BRProfile
+---@param castableID number?
+---@param petSpell string? Pet summon spell name, in place of castableID
 ---@return BRSecureAction? action nil when the frame has no click action
----@return table[]? actionItems Consumable items behind the action (consumable category only)
-local function ResolveAction(frame, category, db)
-    local def = frame.buffDef
-
-    -- A click must not spend again the item that started the countdown.
-    local entry = BR.Reminders.entries[frame.key]
-    if entry and IsCountdownEntry(entry) then
-        return nil
-    end
-
-    if category == "consumable" then
-        local actionItems = ClickActions.GetConsumableItems(def)
-        if actionItems then
-            return ConsumableItemAction(actionItems[1], frame), actionItems
+local function ResolveCastAction(frame, def, category, db, castableID, petSpell)
+    if (castableID or petSpell) and not def.noClickToCast then
+        if petSpell then
+            return PetAction(petSpell)
         end
-        -- Nothing in the bags. Cast the creation spell if the player knows one.
-        if def and (not def.casterClass or def.casterClass == playerClass) then
-            local castableID = def.castSpellID or def.spellID
+        if castableID then
             if def.clickMacro then
-                return ClickMacroAction(def.clickMacro, castableID), actionItems
+                return ClickMacroAction(def.clickMacro, castableID)
             end
-            if def.castSpellID then
-                return SpellAction(def.castSpellID), actionItems
+            if def.clickSpell then
+                local action = SpellAction(castableID, def.castUnit)
+                action.spellFn = def.clickSpell
+                return action
             end
+            -- A pin blocks only a cast that takes a target, so Create Soulstone still casts.
+            local unit, blocked = ClickActions.GetTarget(def, category)
+            if blocked and C_Spell.SpellHasRange(castableID) then
+                return NewAction("none", "pinblocked", true)
+            end
+            return SpellAction(castableID, unit)
         end
-        -- The player cannot create the consumable and carries none. Ask the
-        -- provider class in chat, as raid and presence buffs do.
-        if def and def.chatRequestable and db.requestBuffInChat then
-            return ChatAction(frame), actionItems
-        end
-        return nil, actionItems
     end
 
+    if db.requestBuffInChat and def.chatRequestable and not frame.isPlayerBuff then
+        return ChatAction(frame)
+    end
+    return nil
+end
+
+---@alias ClickResolver fun(frame: BuffFrame, def: BuffDef, category: CategoryName, db: BRProfile): BRSecureAction?, BagItem[]?
+
+---The click resolver of a category with no entry in CLICK_RESOLVERS.
+---@type ClickResolver
+local function ResolveBuffAction(frame, def, category, db)
     if frame.key == "petPassive" then
         return MacroAction("petassist", "/petassist")
     end
@@ -2147,12 +2130,12 @@ local function ResolveAction(frame, category, db)
         return action
     end
 
-    if def and def.clickMacroText then
+    if def.clickMacroText then
         local macrotext = def.clickMacroText()
         return macrotext and MacroAction("clickmacrotext", macrotext) or nil
     end
 
-    local clickItem = def and def.clickItem
+    local clickItem = def.clickItem
     if clickItem then
         local itemID = clickItem()
         if itemID then
@@ -2165,54 +2148,87 @@ local function ResolveAction(frame, category, db)
     end
 
     local petSpell = frame._br_pet_action and frame._br_pet_action.spellName
-    local castableID
     if petSpell then
-        castableID = petSpell
-    elseif category == "custom" then
-        local customType, customValue = ResolveCustomClickAction(def)
-        if customType == "spell" then
-            castableID = customValue
-        elseif customType == "macro" then
-            return MacroAction("custommacro", customValue)
-        elseif customType == "item" then
-            return ItemAction(customValue, nil, "customitem")
-        end
-    else
-        castableID = GetCastableSpell(def)
+        return ResolveCastAction(frame, def, category, db, nil, petSpell)
     end
+    return ResolveCastAction(frame, def, category, db, GetCastableSpell(def))
+end
 
-    if castableID and not (def and def.noClickToCast) then
-        if def and def.clickMacro then
-            return ClickMacroAction(def.clickMacro, castableID)
+---@type table<CategoryName, ClickResolver>
+local CLICK_RESOLVERS = {
+    ---@param def ConsumableBuff
+    consumable = function(frame, def, _, db)
+        local actionItems = ClickActions.GetConsumableItems(def)
+        if actionItems then
+            return ConsumableItemAction(actionItems[1], frame), actionItems
         end
-        if petSpell then
-            return PetAction(castableID)
+        -- Nothing in the bags. Cast the creation spell if the player knows one.
+        if not def.casterClass or def.casterClass == playerClass then
+            if def.clickMacro then
+                return ClickMacroAction(def.clickMacro, def.castSpellID)
+            end
+            if def.castSpellID then
+                return SpellAction(def.castSpellID)
+            end
         end
+        -- The player cannot create the consumable and carries none. Ask the
+        -- provider class in chat, as raid and presence buffs do.
+        if def.chatRequestable and db.requestBuffInChat then
+            return ChatAction(frame)
+        end
+        return nil
+    end,
+    ---@param def CustomBuff
+    custom = function(frame, def, category, db)
+        local clickAction = def.clickAction
+        if clickAction == "macro" then
+            local castMacro = def.castMacro
+            if castMacro and castMacro ~= "" then
+                return MacroAction("custommacro", castMacro)
+            end
+            return nil
+        end
+        if clickAction == "item" then
+            if def.itemIDs then
+                return ItemAction(ClickActions.GetCustomItem(def), nil, "customitem")
+            end
+            return nil
+        end
+        return ResolveCastAction(frame, def, category, db, ClickActions.GetCustomSpell(def))
+    end,
+    ---@param def RaidBuff
+    raid = function(frame, def, category, db)
+        local castableID = GetCastableSpell(def)
         -- The stored unit is the current pick, for the hover highlight. PreClick
         -- picks again at click time, because the group can change in between.
-        if category == "raid" and def and def.castOnMissing then
+        if castableID and def.castOnMissing then
             local _, pickUnit, blocked = ClickActions.RaidPickCast(def)
             local action = SpellAction(castableID, not blocked and (pickUnit or "player") or nil)
             action.pickDef = def
             return action
         end
-        if def and def.clickSpell then
-            local action = SpellAction(castableID, def.castUnit)
-            action.spellFn = def.clickSpell
-            return action
-        end
-        -- A pin blocks only a cast that takes a target, so Create Soulstone still casts.
-        local unit, blocked = ClickActions.GetTarget(def, category)
-        if blocked and C_Spell.SpellHasRange(castableID) then
-            return NewAction("none", "pinblocked", true)
-        end
-        return SpellAction(castableID, unit)
-    end
+        return ResolveCastAction(frame, def, category, db, castableID)
+    end,
+}
 
-    if db.requestBuffInChat and def and def.chatRequestable and not frame.isPlayerBuff then
-        return ChatAction(frame)
+---Resolve the click action for a buff frame. Reads buff data and config only:
+---no frame writes, no secure API.
+---@param frame BuffFrame The buff frame
+---@param category CategoryName
+---@param db BRProfile
+---@return BRSecureAction? action nil when the frame has no click action
+---@return BagItem[]? actionItems Consumable items behind the action (consumable category only)
+local function ResolveAction(frame, category, db)
+    -- A click must not spend again the item that started the countdown.
+    local entry = BR.Reminders.entries[frame.key]
+    if entry and IsCountdownEntry(entry) then
+        return nil
     end
-    return nil
+    local def = frame.buffDef
+    if not def then
+        return nil
+    end
+    return (CLICK_RESOLVERS[category] or ResolveBuffAction)(frame, def, category, db)
 end
 
 -- ============================================================================
@@ -2273,7 +2289,15 @@ local function ResolveDescriptionSubject(frame)
             return "spell", spellID
         end
     end
-    local spellID = GetCastableSpell(def) or (type(def.spellID) == "table" and def.spellID[1] or def.spellID)
+    local spellID = GetCastableSpell(def)
+    if not spellID then
+        local shown = def.spellID
+        if type(shown) == "table" then
+            spellID = shown[1]
+        else
+            spellID = shown
+        end
+    end
     if spellID then
         return "spell", spellID
     end
@@ -2360,7 +2384,7 @@ local function ShowDescriptionTooltip(owner, frame, opts)
     return true
 end
 
----@param category string
+---@param category CategoryName
 local function UpdateActionButtons(category)
     if InCombatLockdown() or BR.Display.IsTestMode() then
         return

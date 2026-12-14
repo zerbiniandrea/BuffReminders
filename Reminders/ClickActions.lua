@@ -555,7 +555,7 @@ local function FilterStackBlocked(buffKey, stackSlots, items)
 end
 
 ---The bag items that a click on the consumable buff uses, in click order.
----@param buff BuffDef
+---@param buff BuffDef?
 ---@return BagItem[]? items nil when the bags hold none
 function ClickActions.GetConsumableItems(buff)
     if not buff then
@@ -793,7 +793,7 @@ end
 ---The remembered pick, while its unit is the same player and still lacks or
 ---renews the buff, is in range and is not phased. Only a classChoices buff keeps
 ---a pick, because its pick can change with range.
----@param def RaidBuff|UtilityBuff
+---@param def BuffDef
 ---@return number? spellID
 ---@return string? unit
 local function RememberedPick(def)
@@ -813,7 +813,7 @@ local function RememberedPick(def)
 end
 
 ---The cast of the main icon: the remembered pick, else a new pick. A held buff records the new pick.
----@param def RaidBuff|UtilityBuff A buff with a choice row
+---@param def BuffDef A buff with a choice row
 ---@return number? spellID
 ---@return string? unit
 function ClickActions.CurrentPick(def)
@@ -834,7 +834,7 @@ function ClickActions.CurrentPick(def)
 end
 
 ---The target of the choice buttons of a buff.
----@param def RaidBuff|UtilityBuff A buff with a choice row
+---@param def BuffDef A buff with a choice row
 ---@return string? unit
 function ClickActions.ChoiceUnit(def)
     local row = ClickActions.RowOf(def)
