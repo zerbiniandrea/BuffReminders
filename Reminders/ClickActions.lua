@@ -407,9 +407,9 @@ end)
 local function BuildClickOrder(buckets)
     local specId = GetPlayerSpecId()
     local itemSets = BR.ConsumableData.items
-    local defs = BR.profile and BR.profile.defaults or {}
-    local hideLegacy = defs.hideLegacyConsumables ~= false
-    local preferReusableRunes = defs.preferReusableRunes == true
+    local defs = BR.profile.defaults
+    local hideLegacy = defs.hideLegacyConsumables
+    local preferReusableRunes = defs.preferReusableRunes
     wipe(clickOrder)
     for category, entries in pairs(buckets) do
         ---@type BagItem[]
@@ -434,28 +434,7 @@ local function BuildClickOrder(buckets)
         if #items > 0 then
             local rememberedSpell = GetRemembered(specId, category)
             local activeSpell = GetConsumableSpell(category)
-            -- The stat label spans the regular and fleeting forms of one consumable. An
-            -- unlabeled category, such as runes, keeps its priority order: every rune
-            -- grants the same effect, so no item is "the same" one to refresh.
-            local activeLabel
-            if activeSpell then
-                for _, item in ipairs(items) do
-                    if item.useSpellID == activeSpell then
-                        activeLabel = item.statLabel
-                        break
-                    end
-                end
-            end
             tsort(items, function(a, b)
-                -- The stat of the running aura sorts first, so a refresh keeps the stat
-                -- and the main icon shows the aura it extends.
-                if activeLabel then
-                    local aAct = a.statLabel == activeLabel
-                    local bAct = b.statLabel == activeLabel
-                    if aAct ~= bAct then
-                        return aAct
-                    end
-                end
                 -- A lower priority value sorts first.
                 local aPri = allowedSet and allowedSet[a.itemID]
                 local bPri = allowedSet and allowedSet[b.itemID]
@@ -466,6 +445,14 @@ local function BuildClickOrder(buckets)
                 end
                 if aNum and bNum and aNum ~= bNum then
                     return aNum < bNum
+                end
+                -- Within a priority, the item of the running aura sorts first, so a refresh extends it.
+                if activeSpell then
+                    local aAct = a.useSpellID == activeSpell
+                    local bAct = b.useSpellID == activeSpell
+                    if aAct ~= bAct then
+                        return aAct
+                    end
                 end
                 if rememberedSpell then
                     local aRem = a.useSpellID == rememberedSpell

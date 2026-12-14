@@ -54,8 +54,7 @@ local function IsFreeConsumable(buff)
     return false
 end
 
--- Aura spell of the consumable the player runs now, per consumable category. The
--- bag sort puts the matching item first, so a refresh drinks the same consumable.
+-- Aura spell of the consumable the player runs now, per consumable category.
 ---@type table<string, number>
 local activeConsumableSpells = {}
 

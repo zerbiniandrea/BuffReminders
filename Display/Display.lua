@@ -318,7 +318,7 @@ local BR = ns
 ---@field _br_pet_family_text? FontString  -- Pet spec label below name
 ---@field _br_pet_extra_text? FontString   -- Spirit Beast label below spec
 ---@field _cachedItems? table|false
----@field _sameStatItems? table
+---@field _sameSpellItems? table
 ---@field countdown? Cooldown
 ---@field countdownTextHost? Frame Keeps the texts above countdown
 ---@field iconFrameArt? Texture
@@ -2144,24 +2144,24 @@ local function GetCachedItems(frame)
     return items
 end
 
--- items[1] followed by the other bag items that share its stat label, in bag sort
--- order. An unlabeled item has no "same" variant. The list is reused per frame.
+-- items[1] followed by the other bag items that cast its use spell, in bag sort order.
+-- The list is reused per frame.
 ---@param frame BuffFrame
 ---@param items table[]
 ---@return table[]
-local function GetSameStatItems(frame, items)
-    local list = frame._sameStatItems
+local function GetSameSpellItems(frame, items)
+    local list = frame._sameSpellItems
     if not list then
         list = {}
-        frame._sameStatItems = list
+        frame._sameSpellItems = list
     end
     wipe(list)
     local first = items[1]
     list[1] = first
-    local label = first and first.statLabel
-    if label then
+    local spellID = first and first.useSpellID
+    if spellID then
         for i = 2, #items do
-            if items[i].statLabel == label then
+            if items[i].useSpellID == spellID then
                 list[#list + 1] = items[i]
             end
         end
@@ -2474,7 +2474,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
     end
 
     -- Every variant fans out when the buff is fully gone. An expiring buff fans out
-    -- only the other qualities of the stat it refreshes. A meal in progress keeps one icon.
+    -- only the other forms of the consumable it refreshes. A meal in progress keeps one icon.
     local expiring = entry.displayType == "expiring"
     if (entry.displayType ~= "text" and not expiring) or entry.countdownExpirationTime then
         BR.SecureButtons.SetItemRow(frame, nil)
@@ -2487,7 +2487,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
 
     local displayMode = BR.profile.defaults.consumableDisplayMode
     if expiring and items then
-        items = GetSameStatItems(frame, items)
+        items = GetSameSpellItems(frame, items)
     end
 
     if BR.Config.ItemRowOpens("consumable") then
