@@ -234,10 +234,10 @@ BR.defaults = {
             housing = false,
             pvp = true,
         },
-        healthstoneVisibility = "readyCheck",
+        healthstoneVisibility = BR.ByClient({ retail = "readyCheck", forever = "casterOnly" }),
         healthstoneThreshold = 1,
         healthstoneLowStock = false,
-        manaGemVisibility = "readyCheck", -- WoW Forever
+        manaGemVisibility = BR.ByClient({ retail = "readyCheck", forever = "always" }),
         repairThreshold = 20, -- percent: the repair reminder shows below this durability
         repairHideInCombat = true,
         reagentThresholds = {}, -- WoW Forever
