@@ -950,8 +950,6 @@ L["Options.PerSpecProfiles.Enable"] = "Activer les profils par spécialisation"
 L["Options.ExportSettings"] = "Exporter les paramètres"
 L["Options.ExportSettings.Desc"] = "Copiez la chaîne ci-dessous pour partager vos paramètres."
 L["Options.ImportSettings"] = "Importer des paramètres"
-L["Options.ImportSettings.Overwrite"] = "Ceci écrasera le profil actif."
-L["Options.ImportSuccess"] = "Paramètres importés avec succès !"
 L["Options.FailedExport"] = "Échec de l'exportation"
 L["Options.UnknownError"] = "Erreur inconnue"
 
@@ -965,7 +963,6 @@ L["Dialog.DeleteLoadout"] = "Supprimer le rappel de configuration « %s » ?"
 L["Dialog.ResetProfile"] =
     "Réinitialiser le profil actif ?\n\nCela effacera toutes les personnalisations\ndu profil actuel et rechargera l'interface."
 L["Dialog.Reset"] = "Réinitialiser"
-L["Dialog.ReloadPrompt"] = "Paramètres importés avec succès !\nRecharger l'interface pour appliquer ?"
 L["Dialog.Reload"] = "Recharger"
 L["Dialog.ReloadLanguage"] =
     "La nouvelle langue s'applique après un rechargement de l'interface.\nRecharger maintenant ?"

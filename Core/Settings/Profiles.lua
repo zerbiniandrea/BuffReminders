@@ -6,7 +6,10 @@ local BR = ns
 -- PROFILE SYSTEM (AceDB-3.0 + LibDualSpec-1.0)
 -- ============================================================================
 
-BR.Profiles = {}
+BR.Profiles = {
+    -- AceDB rejects a longer profile name.
+    MAX_NAME_LENGTH = 50,
+}
 
 local pendingSwitch = nil
 
@@ -110,6 +113,17 @@ function BR.Profiles.ListProfiles()
     BR.aceDB:GetProfiles(profiles)
     table.sort(profiles)
     return profiles
+end
+
+---@param name string
+---@return boolean
+function BR.Profiles.Exists(name)
+    for _, profile in ipairs(BR.Profiles.ListProfiles()) do
+        if profile == name then
+            return true
+        end
+    end
+    return false
 end
 
 ---In combat, the switch waits until combat ends.

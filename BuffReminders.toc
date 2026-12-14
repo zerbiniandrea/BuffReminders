@@ -153,6 +153,7 @@ Options\Dialogs\Drawer.lua
 Options\Dialogs\GlowDrawer.lua
 Options\Dialogs\CustomBuff.lua
 Options\Dialogs\CustomBuffShare.lua
+Options\Dialogs\ProfileImport.lua
 Options\Dialogs\AuraPicker.lua
 Options\Dialogs\LoadoutReminder.lua
 Options\Dialogs\RoguePoison.lua

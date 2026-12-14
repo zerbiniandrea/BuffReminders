@@ -721,8 +721,6 @@ L["Options.PerSpecProfiles.Enable"] = "전문화별 프로필 활성화"
 L["Options.ExportSettings"] = "설정 내보내기"
 L["Options.ExportSettings.Desc"] = "아래 문자열을 복사해서 설정을 공유하세요."
 L["Options.ImportSettings"] = "설정 가져오기"
-L["Options.ImportSettings.Overwrite"] = "활성 프로필을 덮어씁니다."
-L["Options.ImportSuccess"] = "설정을 성공적으로 가져왔습니다!"
 L["Options.FailedExport"] = "내보내기 실패"
 L["Options.UnknownError"] = "알 수 없는 오류"
 
@@ -735,7 +733,6 @@ L["Dialog.DeleteLoadout"] = '구성 알림 "%s"|1을;를; 삭제할까요?'
 L["Dialog.ResetProfile"] =
     "활성 프로필을 기본값으로 초기화할까요?\n\n현재 프로필의 모든 사용자 지정\n설정이 삭제되고 UI가 재시작됩니다."
 L["Dialog.Reset"] = "초기화"
-L["Dialog.ReloadPrompt"] = "설정을 성공적으로 가져왔습니다!\nUI를 재시작해서 변경 사항을 적용할까요?"
 L["Dialog.Reload"] = "재시작"
 L["Dialog.ReloadLanguage"] = "새로 선택한 언어는 UI 재시작 후에 적용됩니다.\n재시작할까요?"
 L["Dialog.NewProfilePrompt"] = "새 프로필의 이름을 입력하세요:"

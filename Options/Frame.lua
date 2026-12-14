@@ -69,19 +69,6 @@ StaticPopupDialogs["BUFFREMINDERS_RESET_DEFAULTS"] = {
     preferredIndex = 3,
 }
 
-StaticPopupDialogs["BUFFREMINDERS_RELOAD_UI"] = {
-    text = L["Dialog.ReloadPrompt"],
-    button1 = L["Dialog.Reload"],
-    button2 = L["Dialog.Cancel"],
-    OnAccept = function()
-        ReloadUI()
-    end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = true,
-    preferredIndex = 3,
-}
-
 local function CreateNewProfile(name)
     if name == "" then
         return
@@ -100,8 +87,7 @@ StaticPopupDialogs["BUFFREMINDERS_NEW_PROFILE"] = {
     button2 = L["Dialog.Cancel"],
     hasEditBox = true,
     editBoxWidth = 200,
-    -- AceDB rejects a profile name longer than 50 characters.
-    maxLetters = 50,
+    maxLetters = BR.Profiles.MAX_NAME_LENGTH,
     OnAccept = function(self)
         CreateNewProfile(self.EditBox:GetText():trim())
     end,

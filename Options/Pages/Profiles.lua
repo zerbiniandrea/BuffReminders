@@ -222,7 +222,6 @@ local function Build(content, scrollFrame)
     layout:Add(exportButton, 22, SECTION_GAP)
 
     LayoutSectionHeader(layout, content, L["Options.ImportSettings"])
-    LayoutSectionNote(layout, content, "|cffff6600" .. L["Options.ImportSettings.Overwrite"] .. "|r")
 
     local importTextArea = Components.TextArea(content, {
         width = contentWidth - COL_PADDING * 2,
@@ -237,10 +236,10 @@ local function Build(content, scrollFrame)
 
     local importButton = CreateButton(content, L["Common.Import"], function()
         local importString = importTextArea:GetText()
-        local success, err = BuffReminders:Import(importString)
-        if success then
-            importStatus:SetText("|cff00ff00" .. L["Options.ImportSuccess"] .. "|r")
-            StaticPopup_Show("BUFFREMINDERS_RELOAD_UI")
+        local data, err = BR.ImportExport.DecodeProfile(importString)
+        if data then
+            importStatus:SetText("")
+            BR.Options.Dialogs.ProfileImport.Show(importString)
         else
             importStatus:SetText(
                 "|cffff0000" .. L["CustomBuff.Error"] .. " " .. (err or L["Options.UnknownError"]) .. "|r"

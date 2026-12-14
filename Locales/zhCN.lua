@@ -647,8 +647,6 @@ L["Options.PerSpecProfiles.Enable"] = "启用按专精配置文件"
 L["Options.ExportSettings"] = "导出设置"
 L["Options.ExportSettings.Desc"] = "复制下方字符串以分享你的设置。"
 L["Options.ImportSettings"] = "导入设置"
-L["Options.ImportSettings.Overwrite"] = "将覆盖当前激活的配置文件。"
-L["Options.ImportSuccess"] = "设置导入成功！"
 L["Options.FailedExport"] = "导出失败"
 L["Options.UnknownError"] = "未知错误"
 
@@ -661,7 +659,6 @@ L["Dialog.DeleteLoadout"] = '是否删除配装方案提示 "%s"？'
 L["Dialog.ResetProfile"] =
     "是否将当前配置文件重置为默认值？\n\n当前配置文件的所有自定义设置将被删除并重载UI。"
 L["Dialog.Reset"] = "重置"
-L["Dialog.ReloadPrompt"] = "设置导入成功！\n是否重载UI以应用更改？"
 L["Dialog.Reload"] = "重载"
 L["Dialog.NewProfilePrompt"] = "请输入新配置文件的名称："
 L["Dialog.Create"] = "创建"

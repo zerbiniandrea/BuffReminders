@@ -143,11 +143,11 @@ local function ExportSettings(sourceProfile)
     return COMPRESSED_PREFIX .. result
 end
 
-local function ImportSettings(prefixedStr)
-    local defaults = BR.defaults
+-- Returns the migrated settings of a profile string, or nil and the error text. Writes no profile.
+local function DecodeProfile(prefixedStr)
     local data, err = DeserializeTable(prefixedStr, "profile")
     if not data then
-        return false, err
+        return nil, err
     end
 
     -- Strings from before the stamp carry no version.
@@ -156,11 +156,14 @@ local function ImportSettings(prefixedStr)
 
     local ok, migrateErr = pcall(BR.Migrations.RunImport, data, exportVersion)
     if not ok then
-        return false, "Invalid data: migration failed (" .. tostring(migrateErr) .. ")"
+        return nil, "Invalid data: migration failed (" .. tostring(migrateErr) .. ")"
     end
+    return data
+end
 
+local function ApplyProfile(data)
     -- An import is a full replacement, so a key that the string leaves out is cleared.
-    for key in pairs(defaults) do
+    for key in pairs(BR.defaults) do
         if key ~= "minimap" then
             BR.profile[key] = nil
         end
@@ -172,8 +175,6 @@ local function ImportSettings(prefixedStr)
     for k, v in pairs(data) do
         BR.profile[k] = DeepCopy(v)
     end
-
-    return true
 end
 
 -- ============================================================================
@@ -468,29 +469,20 @@ function BuffReminders:Import(importString, profileKey)
         return false, "Invalid import string"
     end
 
-    -- The prefix check runs first, so a malformed or custom-buff string cannot create or switch a profile.
-    local _, tag = StripPrefix(importString)
-    local spec = tag and TAGS[tag]
-    if not spec then
-        return false, "Invalid import string (missing prefix)"
-    end
-    if spec.kind ~= "profile" then
-        return false, "Wrong string type: expected profile, got " .. spec.kind
+    -- The decode runs first, so a string that fails cannot create or switch a profile.
+    local data, err = DecodeProfile(importString)
+    if not data then
+        return false, err
     end
 
     -- BatchOperation suppresses the refresh of SetProfile, so one refresh runs after the import.
-    local importSuccess, importErr
     BR.Profiles.BatchOperation(function()
         -- AceDB:SetProfile creates the profile if it does not exist.
         if profileKey and type(profileKey) == "string" and BR.aceDB then
             BR.aceDB:SetProfile(profileKey)
         end
-        importSuccess, importErr = ImportSettings(importString)
+        ApplyProfile(data)
     end)
-
-    if not importSuccess then
-        return false, importErr
-    end
     return true
 end
 
@@ -577,6 +569,7 @@ BuffRemindersAPI = BuffReminders
 
 BR.ImportExport = {
     Export = ExportSettings,
+    DecodeProfile = DecodeProfile,
     ExportCustomBuff = ExportCustomBuff,
     ImportCustomBuff = ImportCustomBuff,
     DecodeCustomBuff = DecodeCustomBuff,

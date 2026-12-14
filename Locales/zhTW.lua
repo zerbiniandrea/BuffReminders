@@ -1166,8 +1166,6 @@ L["Options.PerSpecProfiles.Enable"] = "啟用按專精設定檔"
 L["Options.ExportSettings"] = "導出設置"
 L["Options.ExportSettings.Desc"] = "複製下方字符串以分享你的設置。"
 L["Options.ImportSettings"] = "導入設置"
-L["Options.ImportSettings.Overwrite"] = "將覆蓋當前啟用的設定檔。"
-L["Options.ImportSuccess"] = "設置導入成功！"
 L["Options.FailedExport"] = "導出失敗"
 L["Options.UnknownError"] = "未知錯誤"
 
@@ -1181,7 +1179,6 @@ L["Dialog.DeleteLoadout"] = '是否刪除天賦構建提醒 "%s"？'
 L["Dialog.ResetProfile"] =
     "是否將當前設定檔重置為預設值？\n\n當前設定檔的所有自訂設置將被刪除並重載UI。"
 L["Dialog.Reset"] = "重置"
-L["Dialog.ReloadPrompt"] = "設置導入成功！\n是否重載UI以套用更改？"
 L["Dialog.Reload"] = "重載"
 L["Dialog.ReloadLanguage"] = "新語言將在使用者介面重新載入後生效。\n現在重載嗎？"
 L["Dialog.NewProfilePrompt"] = "請輸入新設定檔的名稱："
