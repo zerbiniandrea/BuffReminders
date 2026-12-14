@@ -184,10 +184,6 @@ end
 ---@param layout table
 local function AddFreeConsumablesRow(parent, layout)
     local label = L["Options.FreeConsumables.Separate"]
-    local items = BR.ByClient({
-        retail = L["Options.FreeConsumables.Items"],
-        forever = L["Options.FreeConsumables.Items.Forever"],
-    })
     local checkbox = Components.Checkbox(parent, {
         label = label,
         holderWidth = Components.CHECKBOX_LABEL_X
@@ -195,7 +191,7 @@ local function AddFreeConsumablesRow(parent, layout)
         get = IsFreeSeparate,
         tooltip = {
             title = L["Options.FreeConsumables"],
-            desc = items .. "\n\n" .. L["Options.FreeConsumables.Separate.Desc"],
+            desc = L["Options.FreeConsumables.Items"] .. "\n\n" .. L["Options.FreeConsumables.Separate.Desc"],
         },
         onChange = function(checked)
             BR.Config.Set("defaults.freeConsumableMode", checked and "override" or "follow")
@@ -237,7 +233,9 @@ local function Build(ctx, layout)
             NarrowedNote,
             ctx.relayout
         )
-        AddFreeConsumablesRow(parent, layout)
+        if BR.Visibility.HAS_FREE_CONSUMABLE_FILTER then
+            AddFreeConsumablesRow(parent, layout)
+        end
     else
         layout:Add(visToggles, nil, SECTION_GAP)
     end

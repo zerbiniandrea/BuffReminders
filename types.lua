@@ -283,7 +283,7 @@
 ---items of the category stack, and the reminder shows while the bags hold an item whose slots no active aura takes
 ---@field outrankedBy? table<number, number[]> Item use spell ID to the auras that leave the item with no effect. The
 ---aura stays up beside the item, so it takes no stack slot
----@field freeConsumable? boolean Gated by the free consumable filters, not by the consumable filters
+---@field freeConsumable? boolean Gated by the free consumable filters where the client has them
 ---@field ownContentGate? OwnContentGate nil: the Where choice of the drawer can narrow the content
 ---@field suppressedByEntry? string Hide while the entry with this key is visible, also while it is snoozed
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in

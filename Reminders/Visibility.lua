@@ -195,6 +195,8 @@ local function IsLoadoutRuleVisibleForContent(rule)
     return true
 end
 
+local HAS_FREE_CONSUMABLE_FILTER = BR.ByClient({ retail = true, forever = false })
+
 ---Whether a free consumable is visible under its override visibility settings
 ---@param db BRProfile
 ---@return boolean
@@ -234,4 +236,5 @@ BR.Visibility = {
     IsCustomBuffVisibleForContent = IsCustomBuffVisibleForContent,
     IsLoadoutRuleVisibleForContent = IsLoadoutRuleVisibleForContent,
     IsFreeConsumableVisible = IsFreeConsumableVisible,
+    HAS_FREE_CONSUMABLE_FILTER = HAS_FREE_CONSUMABLE_FILTER,
 }

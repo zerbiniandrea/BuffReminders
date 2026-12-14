@@ -664,7 +664,6 @@ english["Options.FreeConsumables.Separate"] = "Separate filters for free consuma
 english["Options.FreeConsumables.Separate.Desc"] =
     "Off: they follow Show in above, also outside a ready check.\nOn: the bar on this row replaces Show in for them."
 english["Options.FreeConsumables.Items"] = "Healthstones and permanent augment runes."
-english["Options.FreeConsumables.Items.Forever"] = "Healthstones and mana gems."
 english["Options.ConsumableWhere.Note"] = "Narrowed on All Buffs. %s"
 
 -- ============================================================================

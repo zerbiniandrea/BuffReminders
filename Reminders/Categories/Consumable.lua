@@ -23,6 +23,7 @@ local GetBagItems = ConsumableMemory.GetBagItems
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
 local HandSlot = BR.HandSlot
 local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
+local HAS_FREE_CONSUMABLE_FILTER = BR.Visibility.HAS_FREE_CONSUMABLE_FILTER
 local GetContentType = GameContext.GetContentType
 local NarrowedContent = BR.NarrowedContent
 local ChargeCountText = BR.ChargeCountText
@@ -293,7 +294,7 @@ local handler = {
         refresh.delveFoodOnly = db.defaults.delveFoodOnly and GameContext.IsInDelve()
         refresh.contentType = GetContentType()
         refresh.narrowed = db.consumableContent
-        if db.defaults.freeConsumableMode == "override" then
+        if HAS_FREE_CONSUMABLE_FILTER and db.defaults.freeConsumableMode == "override" then
             refresh.freeVisible = IsFreeConsumableVisible(db)
         else
             refresh.freeVisible = visibleNoReadyCheck
