@@ -602,6 +602,7 @@ local BUFF_TABLES = {
                 end,
             },
         },
+        Take("headmastersCharge"),
         {
             spellID = {
                 11735, -- Demon Armor

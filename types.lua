@@ -225,6 +225,7 @@
 ---@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known
 ---spell
 ---@field clickMacro? fun(spellID: number?): string Macro text of the click. Receives the castable spell ID
+---@field clickItem? fun(): number? Item that the click uses. nil: the click casts
 ---@field buffIdOverride? number|number[]
 ---@field requireSpecId? number Show only when the spec of the player has this spec ID
 ---@field requiresSpellID? SpellID Show only when the player knows any of these spells
