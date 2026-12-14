@@ -269,6 +269,18 @@ for content, rows in pairs(BR.CONSUMABLE_CONTENT_ROWS) do
     end
 end
 
+---Whether the Missing items choice hides the reminder of a bag-item consumable that the bags lack.
+---@param buff ConsumableBuff
+---@param db BRProfile
+---@return boolean
+local function HiddenWithoutItems(buff, db)
+    local mode = db.defaults.missingItems
+    if mode == "always" or (mode == "readyCheck" and GameContext.IsInReadyCheck()) then
+        return false
+    end
+    return buff.consumableCategory ~= nil and BR.ClickActions.GetConsumableItems(buff) == nil
+end
+
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.consumable,
@@ -313,7 +325,9 @@ local handler = {
             out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = EatingCountdown()
         end
         if shouldShow then
-            out.state = "missing"
+            if out.countdownEnd or not HiddenWithoutItems(buff, db) then
+                out.state = "missing"
+            end
         elseif buff == BR.CHARGED_CONSUMABLE and itemCount and db.defaults.healthstoneLowStock then
             if itemCount <= db.defaults.healthstoneThreshold then
                 out.state, out.text = "lowStock", ChargeCountText(itemCount, buff.itemMaxCharges)

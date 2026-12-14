@@ -164,9 +164,8 @@ local function ShowSample(strip, icon, entry, sample, frames)
             entry.glowKindOverride = BR.Reminders.LOW_STOCK_GLOW
         end
     end
-    if RenderVisibleEntry(icon, entry) then
-        frames[#frames + 1] = icon
-    end
+    RenderVisibleEntry(icon, entry)
+    frames[#frames + 1] = icon
     if category == "consumable" then
         ApplyConsumableDisplayMode(icon, entry, frames, strip.row)
     elseif category == "pet" then

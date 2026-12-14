@@ -877,7 +877,6 @@ end
 ---@param overlayText? string
 ---@param shouldGlow? boolean
 ---@param cachedGlow? {typeIndex: number, color: RGBA, size: number}
----@return boolean visible Always true, so anyVisible can chain the result
 local function ShowTextFrame(frame, overlayText, shouldGlow, cachedGlow)
     frame.stackCount:Hide()
     ClearConsumableOverlays(frame)
@@ -889,7 +888,6 @@ local function ShowTextFrame(frame, overlayText, shouldGlow, cachedGlow)
     end
     frame:Show()
     SetExpirationGlow(frame, shouldGlow or false, cachedGlow)
-    return true
 end
 
 ---The width of the caption of a category. 0 leaves the text its own width. A name caption
@@ -2152,7 +2150,7 @@ local function InvalidateCachedItems(frame)
 end
 
 ---@param frame BuffFrame
----@return "items"|"missing"|false result
+---@return boolean hasItems
 local function ResolveConsumableFrame(frame)
     local items = GetCachedItems(frame)
     if items and items[1] then
@@ -2166,16 +2164,12 @@ local function ResolveConsumableFrame(frame)
         frame.stackCount:Show()
         ApplyConsumableOverlays(frame, items[1], mainSize)
         ApplyItemCooldown(frame, items[1])
-        return "items"
+        return true
     end
     RestoreFallbackIcon(frame)
     ApplyItemCooldown(frame, nil)
-    local missingItems = BR.profile.defaults.missingItems
-    if missingItems == "never" or (missingItems == "readyCheck" and not GameContext.IsInReadyCheck()) then
-        return false
-    end
     SetIconDesaturated(frame.icon, true)
-    return "missing"
+    return false
 end
 
 ---Test mode and the preview icons draw plain sub-icons, with no secure row.
@@ -2264,8 +2258,6 @@ local function ApplyCaption(frame, entry)
     caption:Show()
 end
 
--- Returns false when the frame stays hidden, for example a consumable without bag items
--- that the missingItems choice hides.
 local function RenderVisibleEntry(frame, entry)
     -- The paths below apply the overlays again.
     ClearConsumableOverlays(frame)
@@ -2290,7 +2282,7 @@ local function RenderVisibleEntry(frame, entry)
         frame:Show()
         SetExpirationGlow(frame, false)
         ApplyLabels(frame)
-        return true
+        return
     end
     ApplyCountdown(frame, entry.expiresAt)
 
@@ -2331,20 +2323,9 @@ local function RenderVisibleEntry(frame, entry)
             end
         end
     else -- "text"
-        if GetCachedItems(frame) ~= nil then
-            local result = ResolveConsumableFrame(frame)
-            if result == "items" then
-                frame:Show()
-                SetExpirationGlow(frame, shouldGlow, cachedGlow)
-            elseif result == "missing" then
-                ShowTextFrame(frame, entry.overlayText, shouldGlow, cachedGlow)
-            else
-                if testMode then
-                    ShowTextFrame(frame, entry.overlayText, shouldGlow, cachedGlow)
-                else
-                    return false
-                end
-            end
+        if GetCachedItems(frame) ~= nil and ResolveConsumableFrame(frame) then
+            frame:Show()
+            SetExpirationGlow(frame, shouldGlow, cachedGlow)
         else
             ShowTextFrame(frame, entry.overlayText, shouldGlow, cachedGlow)
         end
@@ -2356,7 +2337,6 @@ local function RenderVisibleEntry(frame, entry)
     end
 
     ApplyLabels(frame)
-    return true
 end
 
 ---Draw plain sub-icon frames on a frame in test mode or in the preview, which have no secure buttons.
@@ -2457,7 +2437,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
         return
     end
     local items = GetCachedItems(frame)
-    if items == nil or not frame:IsShown() then
+    if items == nil then
         return
     end
 
@@ -2821,25 +2801,21 @@ do
                 for _, entry in ipairs(entries) do
                     local frame = buffFrames[entry.key]
                     if frame then
-                        local shown = RenderVisibleEntry(frame, entry)
-                        if shown then
-                            if buffSounds and not previouslyVisibleKeys[entry.key] then
-                                TryPlayBuffSound(entry.key, buffSounds)
-                            end
-                            if IsIconDetached(entry.key) then
-                                PositionDetachedIcon(entry.key, frame)
-                            else
-                                sink[#sink + 1] = frame
-                            end
-                            reusableVisibleKeys[entry.key] = true
+                        RenderVisibleEntry(frame, entry)
+                        if buffSounds and not previouslyVisibleKeys[entry.key] then
+                            TryPlayBuffSound(entry.key, buffSounds)
                         end
+                        if IsIconDetached(entry.key) then
+                            PositionDetachedIcon(entry.key, frame)
+                        else
+                            sink[#sink + 1] = frame
+                        end
+                        reusableVisibleKeys[entry.key] = true
                         if category == "consumable" then
                             if IsIconDetached(entry.key) then
                                 wipe(reusableDetachedSink)
                                 ApplyConsumableDisplayMode(frame, entry, reusableDetachedSink, frame:GetParent())
-                                if shown then
-                                    PositionDetachedIcon(entry.key, frame)
-                                end
+                                PositionDetachedIcon(entry.key, frame)
                             else
                                 ApplyConsumableDisplayMode(frame, entry, sink, frame:GetParent())
                             end
@@ -2848,9 +2824,7 @@ do
                                 -- The first positioning pass sees the extras of the last render.
                                 -- A second pass fits the container to the current ones.
                                 ApplyPetDisplayMode(frame, entry, nil)
-                                if shown then
-                                    PositionDetachedIcon(entry.key, frame)
-                                end
+                                PositionDetachedIcon(entry.key, frame)
                             else
                                 ApplyPetDisplayMode(frame, entry, sink)
                             end
