@@ -24,8 +24,8 @@ end
 -- ============================================================================
 -- UNREMEMBERED FLASKS
 -- ============================================================================
--- Fleeting flasks and cauldrons sort first by numeric priority. The module must
--- not remember them, because they overwrite the regular flask preference.
+-- The module must not remember fleeting flasks or cauldrons, because they overwrite
+-- the regular flask preference.
 
 ---Check if the module must not remember an item.
 ---@param itemID number

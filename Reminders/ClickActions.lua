@@ -395,7 +395,11 @@ local clickOrderDirty = false
 
 -- The sort reads these settings and the running consumable.
 BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
-    if path == "defaults.hideLegacyConsumables" or path == "defaults.preferReusableRunes" then
+    if
+        path == "defaults.hideLegacyConsumables"
+        or path == "defaults.preferReusableRunes"
+        or path == "defaults.placedItemOrder"
+    then
         clickOrderDirty = true
     end
 end)
@@ -410,6 +414,7 @@ local function BuildClickOrder(buckets)
     local defs = BR.profile.defaults
     local hideLegacy = defs.hideLegacyConsumables
     local preferReusableRunes = defs.preferReusableRunes
+    local placedFirst = defs.placedItemOrder == "first"
     wipe(clickOrder)
     for category, entries in pairs(buckets) do
         ---@type BagItem[]
@@ -435,6 +440,10 @@ local function BuildClickOrder(buckets)
             local rememberedSpell = GetRemembered(specId, category)
             local activeSpell = GetConsumableSpell(category)
             tsort(items, function(a, b)
+                local aPlaced = a.placed == true
+                if aPlaced ~= (b.placed == true) then
+                    return aPlaced == placedFirst
+                end
                 -- A lower priority value sorts first.
                 local aPri = allowedSet and allowedSet[a.itemID]
                 local bPri = allowedSet and allowedSet[b.itemID]

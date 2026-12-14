@@ -1060,7 +1060,7 @@ local function AddChoiceOrderGrid(layout, grid, spec)
     layout:Add(resetRow, 22, COMPONENT_GAP)
 end
 
-local function AddPlaceAtPlayerCheckbox(layout)
+local function AddPlacedItemControls(layout)
     AddSpecialCheckbox(layout, {
         label = L["Options.PlaceAtPlayer"],
         get = function()
@@ -1071,6 +1071,24 @@ local function AddPlaceAtPlayerCheckbox(layout)
             BR.Config.Set("defaults.placeAtPlayer", checked)
         end,
     })
+    local drop = Components.Dropdown(body, {
+        label = L["Options.PlacedItemOrder"],
+        labelWidth = DRAWER_LABEL_W,
+        width = DRAWER_FIELD_W,
+        options = {
+            { label = L["Options.PlacedItemOrder.First"], value = "first" },
+            { label = L["Options.PlacedItemOrder.Last"], value = "last" },
+        },
+        get = function()
+            return BR.profile.defaults.placedItemOrder
+        end,
+        tooltip = { title = L["Options.PlacedItemOrder"], desc = L["Options.PlacedItemOrder.Desc"] },
+        onChange = function(value)
+            BR.Config.Set("defaults.placedItemOrder", value)
+        end,
+    })
+    trackHolder(drop)
+    layout:Add(drop, 26, COMPONENT_GAP)
 end
 
 -- `build(layout)` appends this buff's extra controls to the panel body. A
@@ -1466,11 +1484,11 @@ local SPECIAL_SECTIONS = {
     },
 
     food = {
-        drawer = BR.ConsumableData.features.placedItems and AddPlaceAtPlayerCheckbox or nil,
+        drawer = BR.ConsumableData.features.placedItems and AddPlacedItemControls or nil,
         editor = "FoodMacro",
     },
 
-    flask = BR.ConsumableData.features.placedItems and { build = AddPlaceAtPlayerCheckbox } or nil,
+    flask = BR.ConsumableData.features.placedItems and { build = AddPlacedItemControls } or nil,
 
     delveFood = {
         build = function(layout)

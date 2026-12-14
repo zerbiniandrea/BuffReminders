@@ -265,6 +265,7 @@ BR.defaults = {
         preferReusableRunes = false,
         ignoredConsumableItems = {},
         placeAtPlayer = true,
+        placedItemOrder = "last",
         foodMacroBefore = "",
         foodMacroAfter = "",
         petDisplayMode = "sub_icons",

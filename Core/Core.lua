@@ -597,6 +597,7 @@ local DefaultSettingKeys = {
     preferReusableRunes = "DisplayRefresh",
     ignoredConsumableItems = "DisplayRefresh",
     placeAtPlayer = "DisplayRefresh",
+    placedItemOrder = "DisplayRefresh",
     foodMacroBefore = "DisplayRefresh",
     foodMacroAfter = "DisplayRefresh",
     -- Pet display mode

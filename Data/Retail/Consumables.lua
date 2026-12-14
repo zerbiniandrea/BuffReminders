@@ -245,9 +245,9 @@ local ITEMS = {
         [245931] = { label = L["Label.Haste"], badge = L["Badge.Fleeting"], priority = 1 }, -- Fleeting Flask of the Blood Knights
         [245932] = { label = L["Label.Mastery"], badge = L["Badge.Fleeting"], priority = 1 }, -- Fleeting Flask of the Magisters (quality 2)
         [245933] = { label = L["Label.Mastery"], badge = L["Badge.Fleeting"], priority = 1 }, -- Fleeting Flask of the Magisters
-        -- Midnight 12.0.1 (cauldron, 2 quality tiers). A held fleeting flask is free, so it spends first.
-        [241318] = { badge = L["Badge.Cauldron"], priority = 2, placed = true }, -- Cauldron of Sin'dorei Flasks (quality 2)
-        [241319] = { badge = L["Badge.Cauldron"], priority = 2, placed = true }, -- Cauldron of Sin'dorei Flasks
+        -- Midnight 12.0.1 (cauldron, 2 quality tiers)
+        [241318] = { badge = L["Badge.Cauldron"], placed = true }, -- Cauldron of Sin'dorei Flasks (quality 2)
+        [241319] = { badge = L["Badge.Cauldron"], placed = true }, -- Cauldron of Sin'dorei Flasks
     },
     rune = {
         -- Tidesworn is conjured and free, so it spends before Void-Touched

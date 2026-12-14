@@ -8,6 +8,7 @@ local BR = ns
 
 ---@alias IconStyle "modern"|"blizzard"
 ---@alias SubIconReveal "hover"|"always"
+---@alias PlacedItemOrder "first"|"last"
 ---@alias IconDisplayMode "icon_only"|"sub_icons"|"expanded"
 
 ---@class DefaultSettings
@@ -119,6 +120,7 @@ local BR = ns
 ---@field subIconReveal? SubIconReveal
 ---@field hideLegacyConsumables? boolean
 ---@field preferReusableRunes? boolean
+---@field placedItemOrder PlacedItemOrder Whether a click uses a feast or a cauldron before or after the other items
 ---@field ignoredConsumableItems? table<number, true> Item ID -> true. The bag scan skips the item
 ---@field petDisplayMode IconDisplayMode
 ---@field petSpecIconOnHover? boolean

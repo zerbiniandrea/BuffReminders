@@ -839,6 +839,10 @@ english["Options.PreferReusableRunes.Desc"] =
 english["Options.PlaceAtPlayer"] = "Drop feasts and cauldrons at your feet"
 english["Options.PlaceAtPlayer.Desc"] =
     "When off, you click the ground to place it."
+english["Options.PlacedItemOrder"] = "Feasts and cauldrons"
+english["Options.PlacedItemOrder.Desc"] = "Whether a click uses a feast or a cauldron before or after your own food and flasks."
+english["Options.PlacedItemOrder.First"] = "Use first"
+english["Options.PlacedItemOrder.Last"] = "Use last"
 
 -- ============================================================================
 -- OPTIONS: DK RUNEFORGE PREFERENCES
