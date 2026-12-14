@@ -352,5 +352,5 @@ BR.ConsumableData = {
             },
         },
     },
-    features = { itemLabels = true, delveFood = true, legacyItems = true, placedItems = true },
+    features = { itemVariants = true, delveFood = true, legacyItems = true, placedItems = true },
 }

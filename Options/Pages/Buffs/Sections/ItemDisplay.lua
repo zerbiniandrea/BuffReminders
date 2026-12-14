@@ -34,7 +34,7 @@ local function Build(ctx, layout)
         },
     })
 
-    if BR.ConsumableData.features.itemLabels then
+    if BR.ConsumableData.features.itemVariants then
         local qualityIconHolder = Components.Checkbox(parent, {
             label = L["Options.ShowQualityIcon"],
             get = function()

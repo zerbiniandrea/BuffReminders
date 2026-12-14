@@ -557,7 +557,7 @@
 ---@alias ConsumablePreviewItems table<ConsumableCategory, BagItem[]>
 
 ---@class ConsumableFeatures Consumable options that apply only to the item data of the client
----@field itemLabels boolean
+---@field itemVariants boolean The items come in crafted quality tiers and badged forms, such as fleeting
 ---@field delveFood boolean
 ---@field legacyItems boolean
 ---@field placedItems boolean

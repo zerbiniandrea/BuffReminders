@@ -238,7 +238,7 @@ local SPECS = {
     itemDetails = {
         name = L["Options.TextPositions.ItemDetails"],
         desc = L["Options.TextPositions.ItemDetails.Desc"],
-        sample = Sample(L["Label.Mastery"]),
+        sample = Sample(BR.ByClient({ retail = L["Label.Mastery"], forever = L["Label.Stamina"] })),
         sizeMax = 40,
     },
     badge = {

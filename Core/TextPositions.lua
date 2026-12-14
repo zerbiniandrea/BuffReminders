@@ -92,10 +92,6 @@ BR.TextPositions.CATEGORY_LABELS = {
 }
 local CATEGORY_LABELS = BR.TextPositions.CATEGORY_LABELS
 
--- The labels that need the item labels of the client.
----@type table<IconLabel, true>
-local ITEM_LABELS = { itemDetails = true, badge = true }
-
 ---@type CaptionContent[]
 local RAID_CAPTION_CHOICES = { "name", "ownBuff" }
 
@@ -105,7 +101,7 @@ local RAID_CAPTION_CHOICES = { "name", "ownBuff" }
 ---@param label IconLabel
 ---@return boolean
 function BR.TextPositions.HasLabel(category, label)
-    if ITEM_LABELS[label] and not BR.ConsumableData.features.itemLabels then
+    if label == "badge" and not BR.ConsumableData.features.itemVariants then
         return false
     end
     -- A consumable counts only its charges.
