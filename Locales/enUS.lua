@@ -706,6 +706,9 @@ english["Options.Labels.Unit.Offset"] = "%s offset"
 english["Options.Labels.Sample"] = 'Sample: "%s"'
 -- The name of the dropdown that picks what the caption shows.
 english["Options.Labels.Content"] = "Content"
+english["Options.Labels.Alternatives"] = "Alternatives"
+english["Options.Labels.OnAlternatives"] = "%s on alternatives"
+english["Options.Labels.Alternatives.Desc"] = "On the small icons of your other items, beside the consumable icon."
 -- A tooltip line in All categories. %s is the name of the one category whose icons lack the label.
 english["Options.Labels.NotIn"] = "Not drawn in %s."
 english["Options.Labels.OneAtATime"] = "Count, Timer and Status word never show at once, so they can share a spot."
@@ -842,8 +845,6 @@ english["Options.CaptionClasses"] = "Caption for"
 -- ============================================================================
 -- OPTIONS: CONSUMABLE DISPLAY
 -- ============================================================================
-english["Options.ConsumableBadgeOnSubIcons"] = "Show quality badge on alternatives"
-english["Options.ConsumableBadgeOnSubIcons.Desc"] = 'The quality letter, like "H" for Hearty, on each alternative too.'
 english["Options.ShowQualityIcon"] = "Show quality icon"
 english["Options.ShowQualityIcon.Desc"] = "The crafted quality tier of the item, in the bottom-left corner."
 english["Options.ItemDisplay"] = "Item display"

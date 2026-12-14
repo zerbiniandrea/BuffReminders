@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 92
+BR.Migrations.DB_VERSION = 93
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1708,6 +1708,19 @@ function BR.Migrations.RunProfile(profile, isImport)
             for _, buff in pairs(TableAt(profile, "customBuffs") or {}) do
                 ClearRaidSizes(TableAt(buff, "loadConditions"))
             end
+        end,
+
+        -- [93] The sub-icons of a consumable draw their stack count and badge with own settings. Seed them
+        -- from the main sizes and from the old badge toggle.
+        [93] = function()
+            local profileDefaults = TableAt(profile, "defaults")
+            local consumable = EnsureTableAt(EnsureTableAt(profile, "categorySettings"), "consumable")
+            if profileDefaults and profileDefaults.consumableBadgeOnSubIcons == true then
+                consumable.showSubBadge = true
+            end
+            ClearKeys(profileDefaults, "consumableBadgeOnSubIcons")
+            consumable.subStackCountTextSize = consumable.stackCountTextSize
+            consumable.subBadgeTextSize = consumable.badgeTextSize
         end,
     }
 

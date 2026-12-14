@@ -88,7 +88,6 @@ end
 ---@field _br_alphaOut Alpha
 ---@field _br_alpha number
 ---@field _br_blizzardArt? boolean
----@field _br_textInset? number
 ---@field _br_textInsetRatio? number
 ---@field _br_driver_active? boolean
 ---@field _br_x? number
@@ -108,8 +107,14 @@ end
 ---@field _br_font_size? number
 ---@field _br_badge_font_size? number
 ---@field _br_stack_shown? boolean Stack count setting the count text was last written with
+---@field _br_stack_zone? TextZone
+---@field _br_stack_x? number
+---@field _br_stack_y? number
 ---@field _br_quality_shown? boolean Quality icon setting the quality art was last drawn with
 ---@field _br_badge_shown? boolean Badge setting the quality letter was last drawn with
+---@field _br_badge_zone? TextZone
+---@field _br_badge_x? number
+---@field _br_badge_y? number
 ---@field _br_font_outline? string
 ---@field _br_cooldown? Cooldown
 
@@ -170,7 +175,6 @@ function SubIcons.ApplyStyle(btn, blizzardArt)
     btn.icon:SetTexCoord(inset, 1 - inset, inset, 1 - inset)
     BR.IconStyle.SetArt(btn, blizzardArt)
     btn._br_blizzardArt = blizzardArt
-    btn._br_textInset = SubIcons.TextInset(btn)
 end
 
 ---Stack count text for a bag item. A permanent item shows none.
@@ -197,20 +201,17 @@ function SubIcons.PlaceQualityIcon(icon, owner, size, minSize, inset)
     icon:SetSize(side, side)
 end
 
----Draw the item labels of a sub-icon as the labels of its category set them: the stack count,
+---Draw the item labels of a sub-icon as the consumable settings set them: the stack count,
 ---the crafted quality icon, and the quality letter.
 ---@param btn SubIconButton|BuffFrame
 ---@param countText FontString
 ---@param item? BagItem nil draws no label
 ---@param size number Side of the sub-icon
----@param inset number Distance of the stack count and the quality letter from their corners
----@param labels table<IconLabel, LabelStyle>
----@param showBadge boolean The sub-icons show the quality letter
+---@param labels table<SubIconLabel, LabelStyle>
 ---@param showQuality boolean The sub-icons show the crafted quality icon
-function SubIcons.ApplyItemLabels(btn, countText, item, size, inset, labels, showBadge, showQuality)
+function SubIcons.ApplyItemLabels(btn, countText, item, size, labels, showQuality)
     local stack, badge = labels.stackCount, labels.badge
-    countText:ClearAllPoints()
-    countText:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -inset, inset)
+    BR.TextAnchors.Apply(countText, btn, stack.zone, stack.x, stack.y)
     countText:SetText(stack.shown and SubIcons.FormatStackCount(item) or "")
     countText:Show()
     if stack.shown and stack.size then
@@ -234,7 +235,7 @@ function SubIcons.ApplyItemLabels(btn, countText, item, size, inset, labels, sho
         qualityIcon:Hide()
     end
     local letter = item and item.badge
-    local color = letter and showBadge and BR.ConsumableData.badgeColors[letter]
+    local color = letter and badge.shown and BR.ConsumableData.badgeColors[letter]
     local badgeLabel = btn.subBadgeLabel
     if color then
         if not badgeLabel then
@@ -242,8 +243,7 @@ function SubIcons.ApplyItemLabels(btn, countText, item, size, inset, labels, sho
             badgeLabel = btn:CreateFontString(nil, "OVERLAY", nil, 7)
             btn.subBadgeLabel = badgeLabel
         end
-        badgeLabel:ClearAllPoints()
-        badgeLabel:SetPoint("TOPLEFT", btn, "TOPLEFT", inset, -inset)
+        BR.TextAnchors.Apply(badgeLabel, btn, badge.zone, badge.x, badge.y)
         if badge.size then
             BR.DisplayFonts.ApplyPixels(badgeLabel, badge.size)
         end
@@ -253,13 +253,6 @@ function SubIcons.ApplyItemLabels(btn, countText, item, size, inset, labels, sho
     elseif badgeLabel then
         badgeLabel:Hide()
     end
-end
-
----The distance of the texts of a button from its edge, so that frame art leaves them clear.
----@param btn SubIconButton|BuffFrame
----@return number
-function SubIcons.TextInset(btn)
-    return max(1, floor(btn:GetWidth() * (btn._br_textInsetRatio or 0) + 0.5))
 end
 
 ---Match the alpha of a button to its host icon. A button is a child of UIParent, so

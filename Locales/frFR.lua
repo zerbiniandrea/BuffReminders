@@ -701,9 +701,6 @@ L["Options.PetDisplay.ExpandedDesc"] = "Chaque sort d'invocation de familier ave
 -- ============================================================================
 -- OPTIONS: CONSUMABLE DISPLAY
 -- ============================================================================
-L["Options.ConsumableBadgeOnSubIcons"] = "Afficher le badge de qualité sur les alternatives"
-L["Options.ConsumableBadgeOnSubIcons.Desc"] =
-    "Affiche la lettre de qualité de la nourriture (ex. « H » pour copieuse, « F » pour éphémère) sur chaque icône d'alternative, pas seulement sur l'icône principale."
 L["Options.ItemDisplay"] = "Affichage des objets"
 L["Options.DisplayMode.IconOnly"] = "Icône seule"
 L["Options.ItemDisplay.IconOnlyDesc"] = "Affiche l'objet que vous avez en plus grand nombre"

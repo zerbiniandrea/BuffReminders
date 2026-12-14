@@ -826,9 +826,6 @@ L["Options.CaptionClasses"] = "標題在"
 -- ============================================================================
 -- OPTIONS: CONSUMABLE DISPLAY
 -- ============================================================================
-L["Options.ConsumableBadgeOnSubIcons"] = "在子圖示上顯示品質標記"
-L["Options.ConsumableBadgeOnSubIcons.Desc"] =
-    '代表品質的字母 (例如 "澎"為澎湃，"普"為普通的)，而非只在主圖示。'
 L["Options.ShowQualityIcon"] = "顯示品質圖示"
 L["Options.ShowQualityIcon.Desc"] = "位於左下角的物品製作品質階級。"
 L["Options.ItemDisplay"] = "物品顯示"

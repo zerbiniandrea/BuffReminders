@@ -200,7 +200,7 @@ end
 
 ---Anchor a region to a zone of the icon, plus the user nudge.
 ---@param region FontString|Texture
----@param frame BuffFrame
+---@param frame BuffFrame|SubIconButton
 ---@param zone TextZone
 ---@param offsetX number?
 ---@param offsetY number?

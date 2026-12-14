@@ -1694,12 +1694,9 @@ local function SyncSecureButtons(entry)
                         end
                     end
                     if visibleCount > 0 then
-                        local stackFontSize = catSettings.labels.stackCount.size
-                        local badgeFontSize = catSettings.labels.badge.size
-                        local showStack = catSettings.labels.stackCount.shown
+                        local subLabels = catSettings.subLabels
+                        local stack, badge = subLabels.stackCount, subLabels.badge
                         local showQuality = catSettings.showQualityIcon
-                        local showBadge = catSettings.labels.badge.shown
-                            and BR.profile.defaults.consumableBadgeOnSubIcons == true
                         local blizzardArt = BR.IconStyle.UsesBlizzardArt()
                         -- The buttons already inherit the UIParent alpha.
                         local uiAlpha = UIParent:GetEffectiveAlpha()
@@ -1726,11 +1723,17 @@ local function SyncSecureButtons(entry)
                                     or btn._br_x ~= btnX
                                     or btn._br_y ~= btnY
                                     or btn._br_size ~= size
-                                    or btn._br_font_size ~= stackFontSize
-                                    or btn._br_badge_font_size ~= badgeFontSize
-                                    or btn._br_stack_shown ~= showStack
+                                    or btn._br_font_size ~= stack.size
+                                    or btn._br_stack_shown ~= stack.shown
+                                    or btn._br_stack_zone ~= stack.zone
+                                    or btn._br_stack_x ~= stack.x
+                                    or btn._br_stack_y ~= stack.y
+                                    or btn._br_badge_font_size ~= badge.size
+                                    or btn._br_badge_shown ~= badge.shown
+                                    or btn._br_badge_zone ~= badge.zone
+                                    or btn._br_badge_x ~= badge.x
+                                    or btn._br_badge_y ~= badge.y
                                     or btn._br_quality_shown ~= showQuality
-                                    or btn._br_badge_shown ~= showBadge
                                     or btn._br_font_outline ~= outlineFlag
                                     or btn._br_blizzardArt ~= blizzardArt
                                 if needsUpdate then
@@ -1745,21 +1748,18 @@ local function SyncSecureButtons(entry)
                                     btn._br_x = btnX
                                     btn._br_y = btnY
                                     btn._br_size = size
-                                    SubIcons.ApplyItemLabels(
-                                        btn,
-                                        btn.count,
-                                        btn._br_item,
-                                        size,
-                                        btn._br_textInset,
-                                        catSettings.labels,
-                                        showBadge,
-                                        showQuality
-                                    )
-                                    btn._br_font_size = stackFontSize
-                                    btn._br_badge_font_size = badgeFontSize
-                                    btn._br_stack_shown = showStack
+                                    SubIcons.ApplyItemLabels(btn, btn.count, btn._br_item, size, subLabels, showQuality)
+                                    btn._br_font_size = stack.size
+                                    btn._br_stack_shown = stack.shown
+                                    btn._br_stack_zone = stack.zone
+                                    btn._br_stack_x = stack.x
+                                    btn._br_stack_y = stack.y
+                                    btn._br_badge_font_size = badge.size
+                                    btn._br_badge_shown = badge.shown
+                                    btn._br_badge_zone = badge.zone
+                                    btn._br_badge_x = badge.x
+                                    btn._br_badge_y = badge.y
                                     btn._br_quality_shown = showQuality
-                                    btn._br_badge_shown = showBadge
                                     btn._br_font_outline = outlineFlag
                                     btn._br_needs_sync = false
                                 end

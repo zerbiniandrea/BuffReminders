@@ -53,12 +53,12 @@ BR.TextPositions.LABELS = { "count", "timer", "statusWord", "stackCount", "itemD
 ---@field x string
 ---@field y string
 
----@param label IconLabel
+---@param prefix string The prefix of the zone and offset keys
 ---@param show string
 ---@param size string
 ---@return IconLabelKeys
-local function LabelKeys(label, show, size)
-    return { show = show, size = size, zone = label .. "Zone", x = label .. "X", y = label .. "Y" }
+local function LabelKeys(prefix, show, size)
+    return { show = show, size = size, zone = prefix .. "Zone", x = prefix .. "X", y = prefix .. "Y" }
 end
 
 ---@type table<IconLabel, IconLabelKeys>
@@ -72,6 +72,15 @@ BR.TextPositions.KEYS = {
     badge = LabelKeys("badge", "showBadge", "badgeTextSize"),
 }
 local KEYS = BR.TextPositions.KEYS
+
+---@alias SubIconLabel "stackCount"|"badge"
+
+-- The labels that the sub-icons of a consumable draw. Their keys are category keys of consumable.
+---@type table<SubIconLabel, IconLabelKeys>
+BR.TextPositions.SUB_KEYS = {
+    stackCount = LabelKeys("subStackCount", "showSubStackCount", "subStackCountTextSize"),
+    badge = LabelKeys("subBadge", "showSubBadge", "subBadgeTextSize"),
+}
 
 ---@type table<string, IconLabel>
 local LABEL_OF_KEY = {}
@@ -206,6 +215,15 @@ function BR.TextPositions.KnownZone(zone)
     return ANCHOR_POINTS[zone] and zone or "INSIDE_C"
 end
 
+---A stored zone on the icon, or the center for any other value. A sub-icon draws no label outside
+---itself, because the next sub-icon or the host sits there.
+---@param zone any
+---@return TextZone
+function BR.TextPositions.KnownInsideZone(zone)
+    local known = BR.TextPositions.KnownZone(zone)
+    return OUTSIDE_SIDES[known] and "INSIDE_C" or known
+end
+
 ---The point of the icon that a zone anchors to, for example "BOTTOMRIGHT".
 ---@param zone TextZone
 ---@return string
@@ -242,6 +260,29 @@ function BR.TextPositions.IsShown(category, label)
         return false
     end
     return BR.Config.GetScopeSetting(category, KEYS[label].show) == true
+end
+
+---The placement, size and toggle of a label on the sub-icons of a category. Only consumable
+---draws labels on its sub-icons, so any other category shows none.
+---@param category CategoryName
+---@param label SubIconLabel
+---@return TextZone zone
+---@return number offsetX
+---@return number offsetY
+---@return number? size
+---@return boolean shown
+function BR.TextPositions.GetSub(category, label)
+    if category ~= "consumable" then
+        return "INSIDE_C", 0, 0, nil, false
+    end
+    local keys = BR.TextPositions.SUB_KEYS[label]
+    local Read = BR.Config.GetCategorySetting
+    local shown = BR.TextPositions.IsShown(category, label) and Read(category, keys.show) == true
+    return BR.TextPositions.KnownInsideZone(Read(category, keys.zone)),
+        Read(category, keys.x),
+        Read(category, keys.y),
+        Read(category, keys.size),
+        shown
 end
 
 ---Whether an open row of sub-icons draws over a zone. The row opens on the side that the

@@ -111,7 +111,6 @@ local BR = ns
 ---@field foodMacroBefore string Macro lines that run before a click eats the food
 ---@field foodMacroAfter string Macro lines that run after a click eats the food
 ---@field consumableDisplayMode IconDisplayMode
----@field consumableBadgeOnSubIcons? boolean
 ---@field clickable? boolean
 ---@field clickableHighlight? boolean
 ---@field showDescriptionTooltips? boolean
@@ -195,6 +194,16 @@ local BR = ns
 ---@field badgeZone? TextZone
 ---@field badgeX? number
 ---@field badgeY? number
+---@field showSubStackCount? boolean
+---@field subStackCountTextSize? number
+---@field subStackCountZone? TextZone
+---@field subStackCountX? number
+---@field subStackCountY? number
+---@field showSubBadge? boolean
+---@field subBadgeTextSize? number
+---@field subBadgeZone? TextZone
+---@field subBadgeX? number
+---@field subBadgeY? number
 ---@field iconAlpha? number
 ---@field textAlpha? number
 ---@field textColor? RGBA
@@ -597,6 +606,12 @@ local function BuildCategorySettings(category)
         }
     end
     result.labels = labels
+    local subLabels = {} ---@type table<SubIconLabel, LabelStyle>
+    for label in pairs(TextPositions.SUB_KEYS) do
+        local zone, x, y, size, shown = TextPositions.GetSub(category, label)
+        subLabels[label] = { zone = zone, x = x, y = y, size = size, shown = shown }
+    end
+    result.subLabels = subLabels
     result.shownCaption = TextPositions.ShownCaption(category)
     result.showQualityIcon = category == "consumable" and BR.profile.categorySettings.consumable.showQualityIcon
     result.subIconSide = catSettings.subIconSide
@@ -2397,17 +2412,12 @@ local function FillItemSubIcon(extra, item)
     ClearConsumableOverlays(extra)
     ApplyItemCooldown(extra, item)
     local settings = GetCategorySettings(GetStyleCategory(extra))
-    local labels = settings.labels
-    local showBadge = labels.badge.shown and BR.profile.defaults.consumableBadgeOnSubIcons == true
-    local SubIcons = BR.SubIcons
-    SubIcons.ApplyItemLabels(
+    BR.SubIcons.ApplyItemLabels(
         extra,
         extra.stackCount,
         item,
         extra:GetWidth(),
-        SubIcons.TextInset(extra),
-        labels,
-        showBadge,
+        settings.subLabels,
         settings.showQualityIcon
     )
 end

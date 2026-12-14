@@ -443,6 +443,16 @@ local CategorySettingKeys = {
     badgeZone = "VisualsRefresh",
     badgeX = "VisualsRefresh",
     badgeY = "VisualsRefresh",
+    showSubStackCount = "VisualsRefresh",
+    subStackCountTextSize = "VisualsRefresh",
+    subStackCountZone = "VisualsRefresh",
+    subStackCountX = "VisualsRefresh",
+    subStackCountY = "VisualsRefresh",
+    showSubBadge = "VisualsRefresh",
+    subBadgeTextSize = "VisualsRefresh",
+    subBadgeZone = "VisualsRefresh",
+    subBadgeX = "VisualsRefresh",
+    subBadgeY = "VisualsRefresh",
     showQualityIcon = "VisualsRefresh",
     -- Behavior
     showDescriptionTooltips = "VisualsRefresh", -- Toggles hover capture vs click-through
@@ -589,7 +599,6 @@ local DefaultSettingKeys = {
 
     -- Consumable display mode
     consumableDisplayMode = "DisplayRefresh",
-    consumableBadgeOnSubIcons = "DisplayRefresh",
     tooltipModifier = false, -- Read at hover time
     rightClickMenu = "DisplayRefresh", -- Re-wires the type2 attribute of the click overlays
     subIconReveal = "DisplayRefresh",

@@ -255,7 +255,6 @@ BR.defaults = {
         soulstoneHideCooldown = BR.ByClient({ retail = false, forever = true }),
         -- soulstonePinnedTarget is absent: nil means no pin.
         consumableDisplayMode = "sub_icons",
-        consumableBadgeOnSubIcons = false,
         clickable = true,
         clickableHighlight = true,
         showDescriptionTooltips = false,
@@ -450,6 +449,20 @@ for label, categories in pairs(BR.TextPositions.CATEGORY_LABELS) do
         settings[keys.x] = 0
         settings[keys.y] = 0
     end
+end
+
+---@type table<SubIconLabel, { shown: boolean, zone: TextZone }>
+local SUB_LABEL_LOOKS = {
+    stackCount = { shown = true, zone = "INSIDE_BR" },
+    badge = { shown = false, zone = "INSIDE_TL" },
+}
+for label, keys in pairs(BR.TextPositions.SUB_KEYS) do
+    local settings, look = BR.defaults.categorySettings.consumable, SUB_LABEL_LOOKS[label]
+    settings[keys.show] = look.shown
+    settings[keys.size] = CATEGORY_LABEL_LOOKS[label].size
+    settings[keys.zone] = look.zone
+    settings[keys.x] = 0
+    settings[keys.y] = 0
 end
 
 for category in pairs(BR.SUB_ICON_CATEGORIES) do

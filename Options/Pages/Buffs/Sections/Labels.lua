@@ -35,8 +35,10 @@ local FONT = "GameFontHighlightSmall"
 ---@field reason string
 ---@field width number
 ---@field columns ColumnGrid
----@field write fun(key: string, value: any)
+---@field scope LabelScope
 ---@field category CategoryName
+---@field label IconLabel
+---@field spec LabelSpec
 
 ---@alias LabelExtra fun(ctx: LabelExtraContext)
 
@@ -108,152 +110,6 @@ local function CaptionOf(def)
     return pet and pet.label or def.name
 end
 
----@type table<CaptionContent, string>
-local CHOICE_NAMES = {
-    name = L["Options.CaptionContent.Name"],
-    ownBuff = L["Options.CaptionContent.OwnBuff"],
-}
-
--- A fact of a choice that its name does not tell. The toggle of a label that offers the choice states it.
----@type table<CaptionContent, string>
-local CHOICE_DESCS = {
-    ownBuff = L["Options.CaptionContent.OwnBuff.Desc"],
-}
-
----@type LabelExtra
-local function BuildCaptionContent(ctx)
-    local category = ctx.category
-    local options = {}
-    for i, choice in ipairs(TextPositions.CaptionChoices(category) or {}) do
-        options[i] = { label = CHOICE_NAMES[choice], value = choice }
-    end
-    local content = Components.Dropdown(ctx.parent, {
-        label = L["Options.Labels.Content"],
-        labelWidth = ctx.columns:LabelWidth(DEPENDENT_INDENT),
-        width = ctx.columns:FieldWidth(),
-        options = options,
-        get = function()
-            return TextPositions.CaptionContent(category)
-        end,
-        onChange = function(value)
-            ctx.write("captionContent", value)
-        end,
-        enabled = ctx.isOn,
-        disabledReason = ctx.reason,
-    })
-    ctx.layout:Add(content, nil, COMPONENT_GAP)
-end
-
----@type LabelExtra
-local function BuildMissingCountOnly(ctx)
-    local isOn = ctx.isOn
-    local missingCount = Components.Checkbox(ctx.parent, {
-        label = L["Options.ShowMissingCountOnly"],
-        get = function()
-            return BR.profile.showMissingCountOnly
-        end,
-        enabled = isOn,
-        disabledReason = ctx.reason,
-        tooltip = { title = L["Options.ShowMissingCountOnly"], desc = L["Options.ShowMissingCountOnly.Desc"] },
-        onChange = function(checked)
-            BR.Config.Set("showMissingCountOnly", checked)
-            Components.RefreshAll()
-        end,
-    })
-    ctx.layout:Add(missingCount, nil, COMPONENT_GAP)
-end
-
----@type LabelExtra
-local function BuildBadgeOnSubIcons(ctx)
-    local isOn = ctx.isOn
-    local function IsSubIcons()
-        return BR.Config.Get("defaults.consumableDisplayMode") == "sub_icons"
-    end
-    local badgeOnSubIcons = Components.Checkbox(ctx.parent, {
-        label = L["Options.ConsumableBadgeOnSubIcons"],
-        get = function()
-            return BR.profile.defaults.consumableBadgeOnSubIcons
-        end,
-        enabled = function()
-            return isOn() and IsSubIcons()
-        end,
-        disabledReason = function()
-            if not isOn() then
-                return ctx.reason
-            end
-            return L["DisabledReason.DisplayMode"]:format(L["Options.DisplayMode.SubIcons"], L["Options.ItemDisplay"])
-        end,
-        tooltip = {
-            title = L["Options.ConsumableBadgeOnSubIcons"],
-            desc = L["Options.ConsumableBadgeOnSubIcons.Desc"],
-        },
-        onChange = function(checked)
-            BR.Config.Set("defaults.consumableBadgeOnSubIcons", checked)
-        end,
-    })
-    ctx.layout:Add(badgeOnSubIcons, nil, COMPONENT_GAP)
-end
-
----@type LabelExtra
-local function BuildPetClasses(ctx)
-    -- The pet section loads after this file.
-    BR.Options.BuffSections.PetCaptionClasses(ctx)
-end
-
----@type table<IconLabel, LabelSpec>
-local SPECS = {
-    count = {
-        name = L["Options.TextPositions.Count"],
-        oneAtATime = true,
-        sample = PreviewSamples.Count,
-        sizeMax = 32,
-        extra = { raid = BuildMissingCountOnly },
-    },
-    timer = {
-        name = L["Options.TextPositions.Timer"],
-        oneAtATime = true,
-        sample = Sample(L["Overlay.MinutesFormat"]:format(12)),
-        sizeMax = 32,
-    },
-    statusWord = {
-        name = L["Options.TextPositions.StatusWord"],
-        desc = L["Options.TextPositions.StatusWord.Desc"],
-        oneAtATime = true,
-        sample = PreviewSample("statusWord", StatusWordOf),
-        sizeMax = 32,
-    },
-    caption = {
-        name = L["Options.TextPositions.Caption"],
-        desc = L["Options.TextPositions.Caption.Desc"],
-        sample = PreviewSample("caption", CaptionOf),
-        sizeMax = 40,
-        extra = { raid = BuildCaptionContent, pet = BuildPetClasses },
-    },
-    stackCount = {
-        name = L["Options.TextPositions.StackCount"],
-        desc = L["Options.TextPositions.StackCount.Desc"],
-        sample = Sample("3"),
-        sizeMax = 40,
-    },
-    itemDetails = {
-        name = L["Options.TextPositions.ItemDetails"],
-        desc = L["Options.TextPositions.ItemDetails.Desc"],
-        sample = Sample(BR.ByClient({ retail = L["Label.Mastery"], forever = L["Label.Stamina"] })),
-        sizeMax = 40,
-    },
-    badge = {
-        name = L["Options.TextPositions.Badge"],
-        desc = L["Options.TextPositions.Badge.Desc"],
-        sample = Sample(L["Badge.Hearty"]),
-        sizeMax = 40,
-        extra = { consumable = BuildBadgeOnSubIcons },
-    },
-}
-
--- The order of the rows. TextPositions.LABELS holds the stacking order on the icon instead.
----@type IconLabel[]
-local ROW_ORDER = { "count", "timer", "statusWord", "caption", "stackCount", "itemDetails", "badge" }
-
 ---@type table<TextZone, string>
 local ZONE_NAMES = {
     ABOVE_L = L["Options.TextPositions.Zone.AboveLeft"],
@@ -316,29 +172,8 @@ local function TextWidth(text)
     return Components.MeasureSharedLabelWidth({ text }, FONT, 0)
 end
 
----@param zone any
----@return string
-local function ZoneName(zone)
-    return ZONE_NAMES[TextPositions.KnownZone(zone)]
-end
-
 ---@class LabelScope : SectionScope
 ---@field unit fun(keys: string[], name: string, format: CascadeFormat, setting?: string): OverrideState? mark, but nil in a category that does not inherit the first key
-
----The names of the content choices that the caption dropdown offers.
----@return string[]
-local function ContentChoiceNames()
-    local names = {}
-    for _, choiceName in pairs(CHOICE_NAMES) do
-        names[#names + 1] = choiceName
-    end
-    return names
-end
-
----@return number
-local function ChoiceWidth()
-    return Components.DropdownWidth(ContentChoiceNames(), 60)
-end
 
 ---@return number
 local function SpotWidth()
@@ -349,24 +184,16 @@ local function SpotWidth()
     return Components.DropdownWidth(zoneNames, 90)
 end
 
----@param label IconLabel
----@param pattern string A unit name pattern of the locale, with the name of the label as its argument
----@return string
-local function UnitName(label, pattern)
-    return pattern:format(SPECS[label].name)
-end
-
 ---The link that opens the X and Y offsets of a label in the drawer. In a category, the reset clears
 ---the own offset, so the label follows All categories again.
 ---@param scope LabelScope
 ---@param parent table
----@param label IconLabel
+---@param keys IconLabelKeys
+---@param name string The name of the row
 ---@param gate OffsetLinkGate
 ---@return TextLink
-local function OffsetLink(scope, parent, label, gate)
-    local keys = TextPositions.KEYS[label]
-    local name = SPECS[label].name
-    local unit = scope.unit({ keys.x, keys.y }, UnitName(label, OFFSET_UNIT), Helpers.OffsetFormat(keys), name)
+local function OffsetLink(scope, parent, keys, name, gate)
+    local unit = scope.unit({ keys.x, keys.y }, OFFSET_UNIT:format(name), Helpers.OffsetFormat(keys), name)
     local canReset
     if unit then
         canReset = unit.isOwn
@@ -391,8 +218,298 @@ local function OffsetLink(scope, parent, label, gate)
     }, gate)
 end
 
----The row of one label: its toggle, the size, the spot, and the link that opens the offsets. Under it,
----the extra controls of the category. While the label is off, every control but the toggle is disabled.
+---@class LabelControlsConfig
+---@field keys IconLabelKeys
+---@field label string The text of the toggle
+---@field name string The name of the row, for the tooltip, the units and the drawer
+---@field desc fun(): string? The tooltip description
+---@field sizeMax number
+---@field spots DropdownEntry[]
+---@field knownZone fun(zone: any): TextZone The spot that the menu shows for a stored zone
+---@field indent number The x of the row past the x of the section rows
+---@field gate? fun(): boolean A gate outside the row, which disables the toggle too
+---@field gateReason? fun(): string Why the gate is off
+
+---A row of label controls: the toggle, the size, the spot, and the link that opens the offsets.
+---While the label is off, every control but the toggle is disabled. The controls sit on the lines
+---of the grid, whatever the indent.
+---@param scope LabelScope
+---@param parent table
+---@param layout table
+---@param columns ColumnGrid
+---@param config LabelControlsConfig
+---@return fun(): boolean isOn
+---@return string reason Why the controls of the row are disabled while its toggle is off
+local function BuildControls(scope, parent, layout, columns, config)
+    local read, write = scope.read, scope.write
+    local keys, name, gate, indent = config.keys, config.name, config.gate, config.indent
+    local function IsOn()
+        return read(keys.show) == true
+    end
+    local function Enabled()
+        return (not gate or gate()) and IsOn()
+    end
+    local ownReason = L["DisabledReason.TurnOnLabel"]:format(name)
+    local function Reason()
+        if gate and not gate() then
+            return config.gateReason()
+        end
+        return ownReason
+    end
+
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetSize(columns:Room(0) - indent, ROW_H)
+
+    local check = Components.Checkbox(row, {
+        label = config.label,
+        holderWidth = Components.CHECKBOX_LABEL_X + TextWidth(config.label),
+        tooltip = { title = name, desc = config.desc },
+        get = IsOn,
+        onChange = function(checked)
+            write(keys.show, checked)
+        end,
+        enabled = gate,
+        disabledReason = config.gateReason,
+        override = scope.unit({ keys.show }, SHOWN_UNIT:format(name), Helpers.ToggleFormat(keys.show), name),
+    })
+    check:SetPoint("LEFT", row, "LEFT", 0, 0)
+
+    local size = Components.NumberField(row, {
+        label = "",
+        labelWidth = 0,
+        min = SIZE_MIN,
+        max = config.sizeMax,
+        unit = "px",
+        get = function()
+            return read(keys.size)
+        end,
+        onChange = function(value)
+            write(keys.size, value)
+        end,
+        enabled = Enabled,
+        disabledReason = Reason,
+        override = scope.unit({ keys.size }, SIZE_UNIT:format(name), function(get)
+            return UnitText(get(keys.size), "px")
+        end, name),
+    })
+    size:SetPoint("LEFT", row, "LEFT", columns:X(1) - indent, 0)
+
+    local knownZone = config.knownZone
+    local spot = Components.Dropdown(row, {
+        label = "",
+        labelWidth = 0,
+        width = SpotWidth(),
+        options = config.spots,
+        get = function()
+            return knownZone(read(keys.zone))
+        end,
+        onChange = function(zone)
+            write(keys.zone, zone)
+        end,
+        enabled = Enabled,
+        disabledReason = Reason,
+        override = scope.unit({ keys.zone }, SPOT_UNIT:format(name), function(get)
+            return ZONE_NAMES[knownZone(get(keys.zone))]
+        end, name),
+    })
+    spot:SetPoint("LEFT", row, "LEFT", columns:X(2) - indent, 0)
+
+    local link = OffsetLink(scope, row, keys, name, { enabled = Enabled, disabledReason = Reason })
+    link:SetPoint("LEFT", row, "LEFT", columns:X(3) - indent, 0)
+
+    layout:Add(row, ROW_H, COMPONENT_GAP)
+    return IsOn, ownReason
+end
+
+---The tooltip description of a label row: the sample value of the scope, then the lines.
+---@param spec LabelSpec
+---@param category? CategoryName
+---@param lines string[]
+---@return fun(): string?
+local function TooltipDesc(spec, category, lines)
+    -- The sample follows the preview, for example the count of raid, so the tooltip reads it on hover.
+    return function()
+        local sample = spec.sample(category)
+        local parts = {}
+        if sample then
+            parts[1] = BR.ColorCode(BR.Theme.note) .. SAMPLE_FORMAT:format(sample) .. "|r"
+        end
+        for _, line in ipairs(lines) do
+            parts[#parts + 1] = line
+        end
+        if #parts > 0 then
+            return table.concat(parts, "\n")
+        end
+        return nil
+    end
+end
+
+---@type table<CaptionContent, string>
+local CHOICE_NAMES = {
+    name = L["Options.CaptionContent.Name"],
+    ownBuff = L["Options.CaptionContent.OwnBuff"],
+}
+
+-- A fact of a choice that its name does not tell. The toggle of a label that offers the choice states it.
+---@type table<CaptionContent, string>
+local CHOICE_DESCS = {
+    ownBuff = L["Options.CaptionContent.OwnBuff.Desc"],
+}
+
+---The names of the content choices that the caption dropdown offers.
+---@return string[]
+local function ContentChoiceNames()
+    local names = {}
+    for _, choiceName in pairs(CHOICE_NAMES) do
+        names[#names + 1] = choiceName
+    end
+    return names
+end
+
+---@return number
+local function ChoiceWidth()
+    return Components.DropdownWidth(ContentChoiceNames(), 60)
+end
+
+---@type LabelExtra
+local function BuildCaptionContent(ctx)
+    local category = ctx.category
+    local options = {}
+    for i, choice in ipairs(TextPositions.CaptionChoices(category) or {}) do
+        options[i] = { label = CHOICE_NAMES[choice], value = choice }
+    end
+    local content = Components.Dropdown(ctx.parent, {
+        label = L["Options.Labels.Content"],
+        labelWidth = ctx.columns:LabelWidth(DEPENDENT_INDENT),
+        width = ctx.columns:FieldWidth(),
+        options = options,
+        get = function()
+            return TextPositions.CaptionContent(category)
+        end,
+        onChange = function(value)
+            ctx.scope.write("captionContent", value)
+        end,
+        enabled = ctx.isOn,
+        disabledReason = ctx.reason,
+    })
+    ctx.layout:Add(content, nil, COMPONENT_GAP)
+end
+
+---@type LabelExtra
+local function BuildMissingCountOnly(ctx)
+    local isOn = ctx.isOn
+    local missingCount = Components.Checkbox(ctx.parent, {
+        label = L["Options.ShowMissingCountOnly"],
+        get = function()
+            return BR.profile.showMissingCountOnly
+        end,
+        enabled = isOn,
+        disabledReason = ctx.reason,
+        tooltip = { title = L["Options.ShowMissingCountOnly"], desc = L["Options.ShowMissingCountOnly.Desc"] },
+        onChange = function(checked)
+            BR.Config.Set("showMissingCountOnly", checked)
+            Components.RefreshAll()
+        end,
+    })
+    ctx.layout:Add(missingCount, nil, COMPONENT_GAP)
+end
+
+-- The spot menu of a sub-icon label: the spots on the icon.
+---@type DropdownEntry[]
+local SUB_SPOT_OPTIONS = {}
+for _, entry in ipairs(SPOT_OPTIONS) do
+    if entry ~= "divider" and TextPositions.KnownInsideZone(entry.value) == entry.value then
+        SUB_SPOT_OPTIONS[#SUB_SPOT_OPTIONS + 1] = entry
+    end
+end
+
+---@type LabelExtra
+local function BuildAlternativesRow(ctx)
+    local spec, isOn = ctx.spec, ctx.isOn
+    local function Gate()
+        return isOn() and BR.Config.ItemRowOpens("consumable")
+    end
+    BuildControls(ctx.scope, ctx.parent, ctx.layout, ctx.columns, {
+        keys = TextPositions.SUB_KEYS[ctx.label],
+        label = L["Options.Labels.Alternatives"],
+        name = L["Options.Labels.OnAlternatives"]:format(spec.name),
+        desc = TooltipDesc(spec, ctx.category, { L["Options.Labels.Alternatives.Desc"] }),
+        sizeMax = spec.sizeMax,
+        spots = SUB_SPOT_OPTIONS,
+        knownZone = TextPositions.KnownInsideZone,
+        indent = DEPENDENT_INDENT,
+        gate = Gate,
+        gateReason = function()
+            if not isOn() then
+                return ctx.reason
+            end
+            return L["DisabledReason.DisplayMode"]:format(L["Options.DisplayMode.SubIcons"], L["Options.ItemDisplay"])
+        end,
+    })
+end
+
+---@type LabelExtra
+local function BuildPetClasses(ctx)
+    -- The pet section loads after this file.
+    BR.Options.BuffSections.PetCaptionClasses(ctx)
+end
+
+---@type table<IconLabel, LabelSpec>
+local SPECS = {
+    count = {
+        name = L["Options.TextPositions.Count"],
+        oneAtATime = true,
+        sample = PreviewSamples.Count,
+        sizeMax = 32,
+        extra = { raid = BuildMissingCountOnly },
+    },
+    timer = {
+        name = L["Options.TextPositions.Timer"],
+        oneAtATime = true,
+        sample = Sample(L["Overlay.MinutesFormat"]:format(12)),
+        sizeMax = 32,
+    },
+    statusWord = {
+        name = L["Options.TextPositions.StatusWord"],
+        desc = L["Options.TextPositions.StatusWord.Desc"],
+        oneAtATime = true,
+        sample = PreviewSample("statusWord", StatusWordOf),
+        sizeMax = 32,
+    },
+    caption = {
+        name = L["Options.TextPositions.Caption"],
+        desc = L["Options.TextPositions.Caption.Desc"],
+        sample = PreviewSample("caption", CaptionOf),
+        sizeMax = 40,
+        extra = { raid = BuildCaptionContent, pet = BuildPetClasses },
+    },
+    stackCount = {
+        name = L["Options.TextPositions.StackCount"],
+        desc = L["Options.TextPositions.StackCount.Desc"],
+        sample = Sample("3"),
+        sizeMax = 40,
+        extra = { consumable = BuildAlternativesRow },
+    },
+    itemDetails = {
+        name = L["Options.TextPositions.ItemDetails"],
+        desc = L["Options.TextPositions.ItemDetails.Desc"],
+        sample = Sample(BR.ByClient({ retail = L["Label.Mastery"], forever = L["Label.Stamina"] })),
+        sizeMax = 40,
+    },
+    badge = {
+        name = L["Options.TextPositions.Badge"],
+        desc = L["Options.TextPositions.Badge.Desc"],
+        sample = Sample(L["Badge.Hearty"]),
+        sizeMax = 40,
+        extra = { consumable = BuildAlternativesRow },
+    },
+}
+
+-- The order of the rows. TextPositions.LABELS holds the stacking order on the icon instead.
+---@type IconLabel[]
+local ROW_ORDER = { "count", "timer", "statusWord", "caption", "stackCount", "itemDetails", "badge" }
+
+---The row of one label, and under it the extra controls of the category.
 ---@param scope LabelScope
 ---@param parent table
 ---@param layout table
@@ -400,14 +517,9 @@ end
 ---@param columns ColumnGrid
 ---@param lacking? CategoryName In All categories, the one category that does not draw the label
 local function BuildRow(scope, parent, layout, label, columns, lacking)
-    local category, read, write = scope.category, scope.read, scope.write
-    local keys = TextPositions.KEYS[label]
+    local category = scope.category
     local spec = SPECS[label]
     local choices = label == "caption" and TextPositions.CaptionChoices(category) or nil
-    local function IsOn()
-        return read(keys.show) == true
-    end
-    local reason = L["DisabledReason.TurnOnLabel"]:format(spec.name)
     local lines = {}
     if spec.desc then
         lines[#lines + 1] = spec.desc
@@ -422,80 +534,16 @@ local function BuildRow(scope, parent, layout, label, columns, lacking)
         lines[#lines + 1] = L["Options.Labels.NotIn"]:format(Helpers.ScopeLabel(lacking))
     end
 
-    -- The sample follows the preview, for example the count of raid, so the tooltip reads it on hover.
-    local function TooltipDesc()
-        local sample = spec.sample(category)
-        local parts = {}
-        if sample then
-            parts[1] = BR.ColorCode(BR.Theme.note) .. SAMPLE_FORMAT:format(sample) .. "|r"
-        end
-        for _, line in ipairs(lines) do
-            parts[#parts + 1] = line
-        end
-        if #parts > 0 then
-            return table.concat(parts, "\n")
-        end
-        return nil
-    end
-
-    local row = CreateFrame("Frame", nil, parent)
-    row:SetSize(columns:Room(0), ROW_H)
-
-    local check = Components.Checkbox(row, {
+    local isOn, reason = BuildControls(scope, parent, layout, columns, {
+        keys = TextPositions.KEYS[label],
         label = spec.name,
-        holderWidth = Components.CHECKBOX_LABEL_X + TextWidth(spec.name),
-        tooltip = { title = spec.name, desc = TooltipDesc },
-        get = IsOn,
-        onChange = function(checked)
-            write(keys.show, checked)
-        end,
-        override = scope.unit({ keys.show }, UnitName(label, SHOWN_UNIT), Helpers.ToggleFormat(keys.show), spec.name),
+        name = spec.name,
+        desc = TooltipDesc(spec, category, lines),
+        sizeMax = spec.sizeMax,
+        spots = SPOT_OPTIONS,
+        knownZone = TextPositions.KnownZone,
+        indent = 0,
     })
-    check:SetPoint("LEFT", row, "LEFT", 0, 0)
-
-    local size = Components.NumberField(row, {
-        label = "",
-        labelWidth = 0,
-        min = SIZE_MIN,
-        max = spec.sizeMax,
-        unit = "px",
-        get = function()
-            return read(keys.size)
-        end,
-        onChange = function(value)
-            write(keys.size, value)
-        end,
-        enabled = IsOn,
-        disabledReason = reason,
-        override = scope.unit({ keys.size }, UnitName(label, SIZE_UNIT), function(get)
-            return UnitText(get(keys.size), "px")
-        end, spec.name),
-    })
-    size:SetPoint("LEFT", row, "LEFT", columns:X(1), 0)
-
-    local spot = Components.Dropdown(row, {
-        label = "",
-        labelWidth = 0,
-        width = SpotWidth(),
-        options = SPOT_OPTIONS,
-        get = function()
-            return TextPositions.KnownZone(read(keys.zone))
-        end,
-        onChange = function(zone)
-            write(keys.zone, zone)
-        end,
-        enabled = IsOn,
-        disabledReason = reason,
-        override = scope.unit({ keys.zone }, UnitName(label, SPOT_UNIT), function(get)
-            return ZoneName(get(keys.zone))
-        end, spec.name),
-    })
-    spot:SetPoint("LEFT", row, "LEFT", columns:X(2), 0)
-
-    local link = OffsetLink(scope, row, label, { enabled = IsOn, disabledReason = reason })
-    link:SetPoint("LEFT", row, "LEFT", columns:X(3), 0)
-
-    layout:Add(row, ROW_H, COMPONENT_GAP)
 
     local extra = category and spec.extra and spec.extra[category]
     if not category or not extra then
@@ -506,12 +554,14 @@ local function BuildRow(scope, parent, layout, label, columns, lacking)
     extra({
         parent = parent,
         layout = layout,
-        isOn = IsOn,
+        isOn = isOn,
         reason = reason,
         width = columns:Room(0) - DEPENDENT_INDENT,
         columns = columns,
-        write = write,
+        scope = scope,
         category = category,
+        label = label,
+        spec = spec,
     })
     layout:SetX(x)
 end
@@ -583,7 +633,8 @@ local function Columns()
         name = max(
             TextWidth(L["Appearance.TextColor"]),
             Components.CHECKBOX_LABEL_X + Components.MeasureSharedLabelWidth(names, FONT, 0),
-            DEPENDENT_INDENT + TextWidth(L["Options.Labels.Content"])
+            DEPENDENT_INDENT + TextWidth(L["Options.Labels.Content"]),
+            DEPENDENT_INDENT + Components.CHECKBOX_LABEL_X + TextWidth(L["Options.Labels.Alternatives"])
         ),
         mid1 = sizeWidth,
         mid2 = Components.DropdownHolderWidth(0, SpotWidth()),
