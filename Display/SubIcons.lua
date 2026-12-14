@@ -171,8 +171,6 @@ function SubIcons.ApplyStyle(btn, blizzardArt)
     BR.IconStyle.SetArt(btn, blizzardArt)
     btn._br_blizzardArt = blizzardArt
     btn._br_textInset = SubIcons.TextInset(btn)
-    btn.count:ClearAllPoints()
-    btn.count:SetPoint("BOTTOMRIGHT", -btn._br_textInset, btn._br_textInset)
 end
 
 ---Stack count text for a bag item. A permanent item shows none.
@@ -205,12 +203,14 @@ end
 ---@param countText FontString
 ---@param item? BagItem nil draws no label
 ---@param size number Side of the sub-icon
----@param inset number Distance of the quality letter from the corner
+---@param inset number Distance of the stack count and the quality letter from their corners
 ---@param labels table<IconLabel, LabelStyle>
 ---@param showBadge boolean The sub-icons show the quality letter
 ---@param showQuality boolean The sub-icons show the crafted quality icon
 function SubIcons.ApplyItemLabels(btn, countText, item, size, inset, labels, showBadge, showQuality)
     local stack, badge = labels.stackCount, labels.badge
+    countText:ClearAllPoints()
+    countText:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -inset, inset)
     countText:SetText(stack.shown and SubIcons.FormatStackCount(item) or "")
     countText:Show()
     if stack.shown and stack.size then
