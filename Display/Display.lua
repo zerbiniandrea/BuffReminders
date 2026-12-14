@@ -320,7 +320,6 @@ local BR = ns
 ---@field _br_pet_family_text? FontString  -- Pet spec label below name
 ---@field _br_pet_extra_text? FontString   -- Spirit Beast label below spec
 ---@field _cachedItems? table|false
----@field _sameSpellItems? table
 ---@field countdown? Cooldown
 ---@field countdownTextHost? Frame Keeps the texts above countdown
 ---@field iconFrameArt? Texture
@@ -2146,31 +2145,6 @@ local function GetCachedItems(frame)
     return items
 end
 
--- items[1] followed by the other bag items that cast its use spell, in bag sort order.
--- The list is reused per frame.
----@param frame BuffFrame
----@param items table[]
----@return table[]
-local function GetSameSpellItems(frame, items)
-    local list = frame._sameSpellItems
-    if not list then
-        list = {}
-        frame._sameSpellItems = list
-    end
-    wipe(list)
-    local first = items[1]
-    list[1] = first
-    local spellID = first and first.useSpellID
-    if spellID then
-        for i = 2, #items do
-            if items[i].useSpellID == spellID then
-                list[#list + 1] = items[i]
-            end
-        end
-    end
-    return list
-end
-
 -- Drop the memo so the next read asks for the current click order.
 ---@param frame BuffFrame
 local function InvalidateCachedItems(frame)
@@ -2489,7 +2463,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
 
     local displayMode = BR.profile.defaults.consumableDisplayMode
     if expiring and items then
-        items = GetSameSpellItems(frame, items)
+        items = BR.ClickActions.GetRefreshItems(items)
     end
 
     if BR.Config.ItemRowOpens("consumable") then
