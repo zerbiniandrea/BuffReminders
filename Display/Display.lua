@@ -341,7 +341,6 @@ local BR = ns
 ---@field _br_rowCount? number
 ---@field _br_rowHasChoices? boolean
 ---@field _br_hoverCatcher? Frame
----@field _br_resolvedCountdown? boolean
 ---@field _br_masked? boolean
 ---@field loadoutHighlight? Texture
 
@@ -2893,24 +2892,8 @@ do
         if not testMode then
             BR.SecureButtons.ScheduleSecureSync("render")
 
-            -- Only UpdateActionButtons wires the click overlays of the expanded extra frames.
             if not groupOnly and not InCombatLockdown() then
-                local displayMode = BR.profile.defaults.consumableDisplayMode
-                local resolveConsumables = displayMode == "expanded"
-                -- The bag event that starts a meal resolves before the refresh, and the end of a meal fires none.
-                local consumables = visibleByCategory.consumable
-                if not resolveConsumables and consumables then
-                    for _, entry in ipairs(consumables) do
-                        local frame = buffFrames[entry.key]
-                        if frame and frame._br_resolvedCountdown ~= IsCountdownEntry(entry) then
-                            resolveConsumables = true
-                            break
-                        end
-                    end
-                end
-                if resolveConsumables then
-                    BR.SecureButtons.UpdateActionButtons("consumable")
-                end
+                BR.SecureButtons.UpdateActionButtons("consumable")
                 BR.SecureButtons.UpdateActionButtons("pet")
                 BR.SecureButtons.UpdateActionButtons("custom")
                 -- An aura can change the action of a utility reminder (the camp stage).

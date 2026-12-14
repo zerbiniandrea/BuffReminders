@@ -2382,9 +2382,6 @@ local function UpdateActionButtons(category)
 
     for _, frame in pairs(frames) do
         if frame.buffCategory == category then
-            local entry = BR.Reminders.entries[frame.key]
-            -- Set also where nothing resolves, so the display never asks again for the same state.
-            frame._br_resolvedCountdown = entry ~= nil and IsCountdownEntry(entry)
             local action, actionItems
             if mayOverride then
                 action, actionItems = ResolveAction(frame, category, db)
