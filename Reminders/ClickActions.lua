@@ -581,34 +581,6 @@ function ClickActions.GetConsumableItems(buff)
     return items and #items > 0 and items or nil
 end
 
--- Refresh item list per buff, rebuilt when its source list changes.
----@type table<string, { source: BagItem[], list: BagItem[] }>
-local refreshItemsCache = {}
-
----The items that refresh an expiring consumable: items[1] and the other items that cast its use spell,
----in click order.
----@param buffKey string
----@param items BagItem[]
----@return BagItem[]
-function ClickActions.GetRefreshItems(buffKey, items)
-    local cached = refreshItemsCache[buffKey]
-    if cached and cached.source == items then
-        return cached.list
-    end
-    local first = items[1]
-    local list = { first }
-    local spellID = first and first.useSpellID
-    if spellID then
-        for i = 2, #items do
-            if items[i].useSpellID == spellID then
-                list[#list + 1] = items[i]
-            end
-        end
-    end
-    refreshItemsCache[buffKey] = { source = items, list = list }
-    return list
-end
-
 ---@param spellIDs number|number[]|nil
 ---@return number?
 local function GetCastableSpellID(spellIDs)

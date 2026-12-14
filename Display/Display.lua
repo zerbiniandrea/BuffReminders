@@ -2429,10 +2429,8 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
         SetRowCover(frame, false)
     end
 
-    -- Every variant fans out when the buff is fully gone. An expiring buff fans out
-    -- only the other forms of the consumable it refreshes. A meal in progress keeps one icon.
-    local expiring = entry.displayType == "expiring"
-    if (entry.displayType ~= "text" and not expiring) or entry.countdownExpirationTime then
+    -- A meal in progress keeps one icon.
+    if entry.displayType == "count" or IsCountdownEntry(entry) then
         BR.SecureButtons.SetItemRow(frame, nil)
         return
     end
@@ -2442,9 +2440,6 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
     end
 
     local displayMode = BR.profile.defaults.consumableDisplayMode
-    if expiring and items then
-        items = BR.ClickActions.GetRefreshItems(frame.key, items)
-    end
 
     if BR.Config.ItemRowOpens("consumable") then
         if plain and items and #items > 1 then
