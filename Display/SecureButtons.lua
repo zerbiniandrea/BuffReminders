@@ -2152,11 +2152,9 @@ local function ResolveAction(frame, category, db)
         return macrotext and MacroAction("clickmacrotext", macrotext) or nil
     end
 
-    if def and def.clickItem then
-        local itemID = def.clickItem
-        if type(itemID) == "function" then
-            itemID = itemID()
-        end
+    local clickItem = def and def.clickItem
+    if clickItem then
+        local itemID = clickItem()
         if itemID then
             local unit, blocked = ClickActions.GetTarget(def, category)
             if blocked then

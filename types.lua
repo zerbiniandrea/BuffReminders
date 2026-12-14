@@ -392,7 +392,7 @@
 ---@field castSpellID? number Click-to-cast spell. nil: spellID
 ---@field castUnit? string Unit that the click casts on. nil: default targeting
 ---@field clickSpell? fun(): number? Spell that the click casts, read at click time. nil casts nothing
----@field clickItem? number Item that the click uses
+---@field clickItem? fun(): number? Item that the click uses. nil: the click casts
 ---@field clickMacroText? fun(): string? Macro that the click runs, read at each resolve. nil gives no click
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field noClickToCast? boolean Suppress the click-to-cast overlay

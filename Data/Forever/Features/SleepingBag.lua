@@ -89,7 +89,9 @@ local SLEEPING_BAG_BUFF = {
     icons = { textures = { C_Item.GetItemIconByID(SLEEPING_BAG.itemID) or 134400 } }, -- else a question mark
     overlayText = L["Overlay.SleepingBag"],
     infoTooltip = { title = L["Buff.SleepingBag"], desc = L["Tooltip.SleepingBag.Desc"] },
-    clickItem = SLEEPING_BAG.itemID,
+    clickItem = function()
+        return SLEEPING_BAG.itemID
+    end,
     countdown = SleepingBagRestEnd,
     customCheck = IsSleepingBagMissing,
     renewAuraID = SLEEPING_BAG.auraID,
