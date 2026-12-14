@@ -158,13 +158,15 @@ local function Open(title, icon, anchor, fill, width)
     drawer:Show()
 
     if anchor then
-        local restX, dy = 8, 8
+        -- The anchor can resize while the drawer is open, for example a link that prints its value.
+        -- The left edge plus the width at open keeps the drawer still.
+        local restX, dy = anchor:GetWidth() + 16, 8
         drawer:SetAlpha(0)
-        drawer:SetPoint("TOPLEFT", anchor, "TOPRIGHT", restX, dy)
+        drawer:SetPoint("TOPLEFT", anchor, "TOPLEFT", restX, dy)
         drawerTween = Components.Tween(drawer, function(e)
             drawer:SetAlpha(e)
             drawer:ClearAllPoints()
-            drawer:SetPoint("TOPLEFT", anchor, "TOPRIGHT", restX - 12 * (1 - e), dy)
+            drawer:SetPoint("TOPLEFT", anchor, "TOPLEFT", restX - 12 * (1 - e), dy)
         end)
     else
         if drawerTween then
