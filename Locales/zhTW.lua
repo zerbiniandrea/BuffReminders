@@ -89,6 +89,7 @@ L["Overlay.NoGem"] = "沒有\n寶石"
 L["Overlay.NoSoulstone"] = "沒有\n靈魂石"
 L["Overlay.NoSoulstoneInBags"] = "背包中\n無靈魂石"
 L["Overlay.UseScroll"] = "使用\n卷軸"
+L["Overlay.UseStaff"] = "使用\n法杖"
 L["Overlay.NoFaith"] = "沒有\n信標"
 L["Overlay.NoLight"] = "沒有\n信標"
 L["Overlay.NoES"] = "沒有\n大地盾"
@@ -226,7 +227,7 @@ L["Badge.Fleeting"] = "普"
 L["Badge.Cauldron"] = "鍋"
 
 -- ============================================================================
--- BUFF NAMES (used in Options panel checkboxes and sound notification list)
+-- BUFF NAMES
 -- ============================================================================
 -- Raid
 L["Buff.ArcaneIntellect"] = "祕法智力"
@@ -320,6 +321,7 @@ L["Buff.Healthstone"] = "治療石"
 L["Buff.ManaGem"] = "法力寶石"
 L["Buff.SoulstoneItem"] = "靈魂石 (背包中)"
 L["Buff.Scroll"] = "卷軸"
+L["Buff.HeadmastersCharge"] = "院長之杖"
 L["Buff.Weapon"] = "武器"
 L["Buff.WeaponOH"] = "武器(副手)"
 
@@ -340,7 +342,7 @@ L["Group.WeaponBuff"] = "武器增益"
 L["Tooltip.MayShowExtraIcon"] = "可能顯示額外圖示"
 L["Tooltip.MayShowExtraIcon.Desc"] =
     "在施放此法術之前，該提示可能會與水之護盾/閃電之盾提示同時出現。因為系統無法確定你是想對自己施放大地之盾，還是想給隊友施放大地之盾的同時給自己施放水之護盾/閃電之盾。"
-    L["Tooltip.PaladinDuplicate"] = "重複檢查"
+L["Tooltip.PaladinDuplicate"] = "重複檢查"
 L["Tooltip.PaladinAuraDuplicate.Desc"] =
     "當其他聖騎士已經給你相同類型的光環時，會發出警告。如果該光環行有備用光環，則會提示你選擇備用光環。"
 L["Tooltip.DriveBy.Desc"] =
@@ -526,7 +528,7 @@ L["Options.Preview.Scale.Desc"] = "圖示比預覽圖還大。"
 -- OPTIONS: GLOBAL DEFAULTS
 -- ============================================================================
 L["Options.Default"] = "預設"
-L["Options.Text"] = "文字"
+L["Options.Font"] = "字體"
 L["Options.TextOutline"] = "外框樣式"
 L["Options.TextOutline.Outline"] = "外框"
 L["Options.TextOutline.Thick"] = "粗外框"
@@ -606,7 +608,6 @@ L["Options.Healthstone.LowStock.Desc"] = "始終會顯示缺失的治療石。"
 L["Options.Healthstone.Threshold"] = "當有時警告"
 L["Options.Healthstone.Threshold.Desc"] =
     "當治療石等於或低於此數量時顯示不足警告。"
-
 L["Options.Repair.Threshold"] = "低於多少警告"
 L["Options.Reagent.Note"] = "低於此值發出警告。"
 L["Options.Reagent.RestedOnly"] = "只有在休息區域"
@@ -668,8 +669,7 @@ L["DisabledReason.IconStyleFrame"] = '此圖示樣式具備自有框架。若要
 L["DisabledReason.IconStyleMasque"] = "Masque負責圖示的樣式。若要使用此功能，請在 Masque 中停用 BuffReminders 群組。"
 L["DisabledReason.IconStyleNoArt"] = "此遊戲客戶端缺少按鈕圖樣，圖示仍維持「現代」風格。"
 L["Options.ShowMissingCountOnly"] = "僅顯示缺失數量"
-L["Options.ShowMissingCountOnly.Desc"] =
-    "僅顯示缺失增益的數量（例如：”1“），而不是完整的分數形式（例如：”19/20“）。"
+L["Options.ShowMissingCountOnly.Desc"] = "顯示「1」以取代「19/20」。"
 
 -- ============================================================================
 -- OPTIONS: TEXT POSITIONS
@@ -688,6 +688,9 @@ L["Options.Labels.Unit.Offset"] = "%s 偏移"
 L["Options.Labels.Sample"] = '範例："%s"'
 -- The name of the dropdown that picks what the caption shows.
 L["Options.Labels.Content"] = "內容"
+L["Options.Labels.Alternatives"] = "替代方案"
+L["Options.Labels.OnAlternatives"] = "%s 的替代方案"
+L["Options.Labels.Alternatives.Desc"] = "在您其他物品的小圖示上，位於消耗品圖示的旁邊。"
 -- A tooltip line in All categories. %s is the name of the one category whose icons lack the label.
 L["Options.Labels.NotIn"] = "未繪製於 %s。"
 L["Options.Labels.OneAtATime"] = "計數值、計時值與狀態字組不會同時顯示，因此可共用同一個位置。"
@@ -1163,9 +1166,16 @@ L["Options.PerSpecProfiles.Enable"] = "啟用按專精設定檔"
 -- ============================================================================
 -- OPTIONS: IMPORT/EXPORT
 -- ============================================================================
-L["Options.ExportSettings"] = "導出設置"
+L["Options.ExportSettings"] = "導出設定"
 L["Options.ExportSettings.Desc"] = "複製下方字符串以分享你的設置。"
-L["Options.ImportSettings"] = "導入設置"
+L["Options.ImportSettings"] = "導入設定"
+L["Options.ProfileImport.Title"] = "導入設定檔"
+L["Options.ProfileImport.Replace"] = "替代啟用的設定檔 (%s)"
+L["Options.ProfileImport.New"] = "建立新設定檔"
+L["Options.ProfileImport.NameDisabled"] = "請先選擇建立新設定檔。"
+L["Options.ProfileImport.NameRequired"] = "輸入新設定檔的名稱。"
+L["Options.ProfileImport.NameExists"] = "此名稱的設定檔已經存在。"
+L["Options.ProfileImport.Commit"] = "導入與重載"
 L["Options.FailedExport"] = "導出失敗"
 L["Options.UnknownError"] = "未知錯誤"
 
