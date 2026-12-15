@@ -1,7 +1,7 @@
 --@curseforge-project-slug: libsharedmedia-3-0@
 --[[
 Name: LibSharedMedia-3.0
-Revision: $Revision: 187 $
+Revision: $Revision: 189 $
 Author: Elkano (elkano@gmx.de)
 Inspired By: SurfaceLib by Haste/Otravi (troeks@gmail.com)
 Website: https://www.curseforge.com/wow/addons/libsharedmedia-3-0
@@ -274,10 +274,10 @@ do
                 geterrorhandler()(("%s: The media path must start with 'interface' ('%s')"):format(MAJOR, data))
                 return false
             end
-            if mediatype == lib.MediaType.SOUND and not (path:find(".ogg", nil, true) or path:find(".mp3", nil, true)) then
-                -- only ogg and mp3 are valid sounds
-                --error(("%s: Sound files must end in .ogg or .mp3 ('%s')"):format(MAJOR, data))
-                geterrorhandler()(("%s: Sound files must end in .ogg or .mp3 ('%s')"):format(MAJOR, data))
+            if mediatype == lib.MediaType.SOUND and not (path:find(".ogg", nil, true) or path:find(".mp3", nil, true) or path:find(".wav", nil, true)) then
+                -- valid sounds: .mp3, .ogg, .wav
+                --error(("%s: Sound files must end in .ogg or .mp3 or .wav ('%s')"):format(MAJOR, data))
+                geterrorhandler()(("%s: Sound files must end in .ogg or .mp3 or .wav ('%s')"):format(MAJOR, data))
                 return false
             end
         end
