@@ -70,7 +70,7 @@ local GetTime = GetTime
 local CAMP_SIT_TEXT = L["Overlay.CampSit"]
 local CAMP_KIT_TEXT = L["Overlay.CampKit"]
 -- The emote token works in every client language. The /sit command is localized.
-local CAMP_SIT_MACRO = '/run DoEmote("SIT")'
+local CAMP_SIT_MACRO = '/run if not IsFlying() then Dismount() end DoEmote("SIT")'
 local CAMP_KIT_MACROS = {}
 local CAMP_KIT_ICONS = {}
 for _, itemID in ipairs(CAMP.kits) do
