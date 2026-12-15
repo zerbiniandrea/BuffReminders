@@ -67,17 +67,6 @@ local function Build(content)
     })
     layout:Add(languageHolder, nil, COMPONENT_GAP)
 
-    local loginMsgHolder = Components.Checkbox(content, {
-        label = L["Options.ShowLoginMessages"],
-        get = function()
-            return BR.profile.showLoginMessages
-        end,
-        onChange = function(checked)
-            BR.Config.Set("showLoginMessages", checked)
-        end,
-    })
-    layout:Add(loginMsgHolder, nil, COMPONENT_GAP)
-
     local minimapHolder = Components.Checkbox(content, {
         label = L["Options.ShowMinimapButton"],
         get = function()

@@ -581,7 +581,6 @@ L["Options.MasqueNote"] = "缩放和边框设置由Masque管理。"
 -- ============================================================================
 -- OPTIONS: SETTINGS TAB
 -- ============================================================================
-L["Options.ShowLoginMessages"] = "显示登录信息"
 L["Options.ShowMinimapButton"] = "显示小地图按钮"
 
 -- Hide when section

@@ -413,10 +413,6 @@ L["Display.SnoozeChat.Rest"] =
 L["Display.UnsnoozeChat"] = "Les rappels en veille sont de nouveau affichés."
 L["Display.LoginFirstInstall"] =
     "Merci pour l'installation ! Tapez |cFFFFD100/br unlock|r pour déplacer l'affichage des buffs, ou utilisez le bouton en bas du panneau d'options |cFFFFD100/br|r."
-L["Display.LoginSnooze"] =
-    "Faites un clic droit sur une icône de rappel pour la mettre en veille ou ouvrir ses paramètres. Tapez |cFFFFD100/br snooze|r pour mettre tous les rappels en veille, ou pour mettre fin à toutes les veilles."
-L["Display.LoginCasterName"] =
-    "Les buffs externes peuvent maintenant afficher qui a lancé chaque buff. Activez-le dans |cFFFFD100/br|r > Catégories > Buffs externes."
 
 -- ============================================================================
 -- OPTIONS: NAVIGATION LABELS
@@ -877,7 +873,6 @@ L["Options.MasqueNote"] = "Le zoom et la bordure sont gérés par Masque"
 -- ============================================================================
 -- OPTIONS: SETTINGS TAB
 -- ============================================================================
-L["Options.ShowLoginMessages"] = "Afficher les messages de connexion"
 L["Options.ShowMinimapButton"] = "Afficher le bouton de la minicarte"
 L["Options.Language"] = "Langue"
 L["Options.Language.Auto"] = "Auto (client du jeu)"

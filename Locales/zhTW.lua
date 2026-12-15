@@ -418,12 +418,6 @@ L["Display.SnoozeChat.Rest"] = "%s: 提醒已自動暫停，直到您離開此�
 L["Display.UnsnoozeChat"] = "暫停提醒再次顯示。"
 L["Display.LoginFirstInstall"] =
     "感謝安裝！輸入 |cFFFFD100/br unlock|r 來移動增益顯示，或者使用 |cFFFFD100/br|r 選項面板底部的按鈕。"
-L["Display.LoginSnooze"] =
-    "消耗品關閉按鈕現在是右鍵點擊: 右鍵點選消耗品可暫停其提醒，或輸入 |cFFFFD100/br snooze|r。"
-L["Display.LoginCasterName"] =
-    "外部增益效果現在可以顯示每個增益效果的施放者。在 |cFFFFD100/br|r > 類別 > 外部增益啟用此功能。"
-L["Display.LoginSmartMode"] =
-    "智慧追蹤現已設為預設設定。它會顯示您可以對範圍內的盟友施放的增益效果。若要變更此設置，請開啟 |cFFFFD100/br|r > 可見性 > 追蹤。"
 
 -- ============================================================================
 -- OPTIONS: NAVIGATION LABELS
@@ -1090,7 +1084,6 @@ L["Options.MasqueNote"] = "Masque 負責圖示的樣式。若要更改，請在 
 -- ============================================================================
 -- OPTIONS: SETTINGS TAB
 -- ============================================================================
-L["Options.ShowLoginMessages"] = "顯示登入訊息"
 L["Options.ShowMinimapButton"] = "顯示小地圖按鈕"
 L["Options.Language"] = "語言"
 L["Options.Language.Auto"] = "自動 (遊戲客戶端)"

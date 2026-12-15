@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 93
+BR.Migrations.DB_VERSION = 94
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1721,6 +1721,11 @@ function BR.Migrations.RunProfile(profile, isImport)
             ClearKeys(profileDefaults, "consumableBadgeOnSubIcons")
             consumable.subStackCountTextSize = consumable.stackCountTextSize
             consumable.subBadgeTextSize = consumable.badgeTextSize
+        end,
+
+        -- [94] The login message toggle no longer exists.
+        [94] = function()
+            profile.showLoginMessages = nil
         end,
     }
 

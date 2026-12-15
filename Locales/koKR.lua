@@ -324,8 +324,6 @@ L["Display.MinimapLeftClick"] = "|cFFCFCFCF왼쪽 클릭|r: 옵션"
 L["Display.MinimapRightClick"] = "|cFFCFCFCF오른쪽 클릭|r: 테스트 모드"
 L["Display.LoginFirstInstall"] =
     "설치해 주셔서 감사합니다! |cFFFFD100/br unlock|r을 입력하여 버프 표시를 이동하거나, |cFFFFD100/br|r 옵션 패널 하단의 버튼을 사용하세요."
-L["Display.LoginCasterName"] =
-    "외부 버프는 이제 버프마다 시전자를 표시할 수 있습니다. |cFFFFD100/br|r > 카테고리 > 외부 버프에서 켜세요."
 
 -- ============================================================================
 -- OPTIONS: NAVIGATION LABELS
@@ -650,7 +648,6 @@ L["Options.MasqueNote"] = "확대 및 테두리 설정은 Masque에서 관리합
 -- ============================================================================
 -- OPTIONS: SETTINGS TAB
 -- ============================================================================
-L["Options.ShowLoginMessages"] = "로그인 메시지 표시"
 L["Options.ShowMinimapButton"] = "미니맵 버튼 표시"
 L["Options.Language"] = "언어"
 L["Options.Language.Auto"] = "자동 (게임 클라이언트)"
