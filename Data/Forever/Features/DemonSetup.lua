@@ -14,12 +14,10 @@ local Lib = BR.ForeverLib
 local DEMONIC_SACRIFICE = Lib.DEMONIC_SACRIFICE
 local Define = BR.BuffCatalog.Define
 local DEMONS = BR.WarlockDemons
-local SOUL_LINK = 19028
+local SOUL_LINK = Lib.SOUL_LINK
+local KnowsDemonicPact = Lib.KnowsDemonicPact
 local SOUL_LINK_AURA = 25228
 local SETUP = {
-    -- Soul Link needs a live demon, so without Demonic Pact it excludes the sacrifice.
-    -- Demonic Pact keeps the sacrifice buff through the summon of a different demon.
-    demonicPact = 425464,
     -- Sacrifice buff -> summon spells of the demons that give it.
     ---@type table<number, table<number, true>>
     sacrificedDemon = {
@@ -59,12 +57,6 @@ local function SacrificedDemon()
     return nil
 end
 
----@return boolean
-local function KnowsDemonicPact()
-    local IsKnown = BR.GameContext.Spells.IsKnown
-    return IsKnown(SOUL_LINK) and IsKnown(SETUP.demonicPact)
-end
-
 ---@alias DemonSetupStep "sacrifice"|"summon"|"link"
 
 ---Next step of the sacrifice and Soul Link setup, nil when the setup is complete or does not apply.
@@ -72,9 +64,9 @@ end
 local function DemonSetupStep()
     local link = BR.GameContext.Spells.IsKnown(SOUL_LINK)
     local keep = DEMONIC_SACRIFICE.keepsPet()
-    local pact = link and not keep and KnowsDemonicPact()
+    local pact = link and not keep
     local sacrificed = SacrificedDemon()
-    if not keep and not sacrificed and (pact or not link) then
+    if not keep and not sacrificed then
         return "sacrifice"
     end
     if not link then

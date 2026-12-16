@@ -247,7 +247,7 @@
 ---@field expiryWarning? ExpiryWarning
 
 ---A known sacrifice spell hides the reminder while a sacrifice buff is up. If a restricted
----context makes the buffs unreadable, the reminder hides.
+---context makes the buffs unreadable, the reminder hides unless keepsPet is true.
 ---@class PetSacrifice
 ---@field spellID number
 ---@field auraIDs number[] Buffs that the sacrifice gives

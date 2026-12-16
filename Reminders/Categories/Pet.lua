@@ -20,10 +20,14 @@ local ipairs = ipairs
 ---@param isAuraRestricted boolean
 ---@return boolean
 local function IsPetSacrificed(sacrifice, isAuraRestricted)
-    if not IsPlayerSpellCached(sacrifice.spellID) or sacrifice.keepsPet() then
+    if not IsPlayerSpellCached(sacrifice.spellID) then
         return false
     end
+    -- A readable aura wins over keepsPet, because the player can sacrifice by hand.
     if isAuraRestricted then
+        if sacrifice.keepsPet() then
+            return false
+        end
         for _, id in ipairs(sacrifice.auraIDs) do
             if not IsAuraSpellTrackable(id) then
                 return true
