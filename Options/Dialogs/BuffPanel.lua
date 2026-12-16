@@ -1474,7 +1474,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["BuffPanel.WarlockDemon.Warn"],
                 get = function()
-                    return BR.Config.Get("defaults.warlockWrongDemon") ~= false
+                    return BR.Config.Get("defaults.warlockWrongDemon")
                 end,
                 onChange = function(checked)
                     BR.Config.Set("defaults.warlockWrongDemon", checked)

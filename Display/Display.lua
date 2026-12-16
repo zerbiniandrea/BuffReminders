@@ -1865,11 +1865,9 @@ local function GenerateTestEntries()
                     raidIndex = raidIndex + 1
                 elseif category == "pet" then
                     FillSampleEntry(entry, buff, nil)
-                    if BR.IsMissingPetReminder(buff) and BR.PetHelpers then
-                        local actions = BR.PetHelpers.GetPetActions(playerClass)
-                        if actions and #actions > 0 then
-                            entry.petActions = actions
-                        end
+                    local actions = BR.PetHelpers.GetBuffPetActions(buff, playerClass)
+                    if actions and #actions > 0 then
+                        entry.petActions = actions
                     end
                 else
                     -- The first buff that can expire previews the expiration countdown.

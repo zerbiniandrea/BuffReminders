@@ -46,29 +46,6 @@ local function MayResolveAction(category)
 end
 
 -- ============================================================================
--- SPELL HELPERS
--- ============================================================================
-
--- Spell names never change once the client resolves them. An unresolved name at
--- login is not cached, so the next display cycle retries it.
-local felDomMacroCache = {}
-
-local function GetFelDomPetMacro(petSpell)
-    local cached = felDomMacroCache[petSpell]
-    if cached then
-        return cached
-    end
-    local felDomName = C_Spell.GetSpellName(ClickActions.FEL_DOMINATION_ID)
-    local spellName = BR.GetSpellName(petSpell)
-    if not felDomName or not spellName then
-        return nil
-    end
-    local macro = "/cast " .. felDomName .. "\n/cast " .. spellName
-    felDomMacroCache[petSpell] = macro
-    return macro
-end
-
--- ============================================================================
 -- INFO TOOLTIPS
 -- ============================================================================
 -- Addon info about a cast: the last target of a targeted buff and the next pick.
@@ -565,7 +542,7 @@ end
 ---@param spell string Pet summon spell name
 ---@return BRSecureAction
 local function PetAction(spell)
-    local felMacro = ClickActions.UsesFelDomination() and GetFelDomPetMacro(spell)
+    local felMacro = ClickActions.PetSummonMacro(spell)
     if felMacro then
         return MacroAction("petmacro", felMacro)
     end
@@ -1028,7 +1005,7 @@ local function HookPetSpecIconHover(overlay, frame)
     end
     overlay._br_pet_hover_hooked = true
     overlay:HookScript("OnEnter", function()
-        if not (BR.profile.defaults or {}).petSpecIconOnHover then
+        if not BR.profile.defaults.petSpecIconOnHover then
             return
         end
         local specIcon = frame._br_pet_action and frame._br_pet_action.petSpecIcon
@@ -1057,7 +1034,7 @@ local function ReapplyPetSpecIconIfHovered(frame)
         return
     end
     local specIcon = frame._br_pet_action and frame._br_pet_action.petSpecIcon
-    if specIcon and (BR.profile.defaults or {}).petSpecIconOnHover then
+    if specIcon and BR.profile.defaults.petSpecIconOnHover then
         overlay._br_pet_real_icon = frame.icon:GetTexture()
         frame.icon:SetTexture(specIcon)
     end

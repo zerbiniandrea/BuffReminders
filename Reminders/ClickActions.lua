@@ -887,12 +887,28 @@ function ClickActions.RaidPickCast(def)
 end
 
 local FEL_DOMINATION_ID = BR.BuffData.petSpells.felDomination
-ClickActions.FEL_DOMINATION_ID = FEL_DOMINATION_ID
+-- An unresolved spell name at login is not cached, so the next display cycle retries it.
+---@type table<string, string>
+local petSummonMacros = {}
 
----Whether a pet summon casts Fel Domination first.
----@return boolean?
-function ClickActions.UsesFelDomination()
-    return (BR.profile.defaults or {}).useFelDomination and IsSpellKnown(FEL_DOMINATION_ID)
+---The macro that casts Fel Domination before a pet summon, nil when the summon casts alone.
+---@param spellName string
+---@return string?
+function ClickActions.PetSummonMacro(spellName)
+    if not BR.profile.defaults.useFelDomination or not BR.GameContext.Spells.IsKnown(FEL_DOMINATION_ID) then
+        return nil
+    end
+    local macro = petSummonMacros[spellName]
+    if macro then
+        return macro
+    end
+    local felDomName = C_Spell.GetSpellName(FEL_DOMINATION_ID)
+    if not felDomName then
+        return nil
+    end
+    macro = "/cast " .. felDomName .. "\n/cast " .. spellName
+    petSummonMacros[spellName] = macro
+    return macro
 end
 
 ---Macro lines that run before and after a click uses the item of a buff.

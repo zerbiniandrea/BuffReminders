@@ -5,6 +5,7 @@ local L = BR.L
 local Spec = BR.Spec
 
 local IsKnown = BR.GameContext.Spells.IsKnown
+local IsMissingPetReminder = BR.IsMissingPetReminder
 local UnitExists = UnitExists
 local UnitIsDead = UnitIsDead
 local UnitName = UnitName
@@ -59,16 +60,19 @@ local SPIRIT_BEAST_FAMILY = (GetCreatureFamilyInfo and GetCreatureFamilyInfo(46)
 
 local GetStablePetInfo = C_StableInfo and C_StableInfo.GetStablePetInfo
 
+---Whether the hunter uses no pet: Marksmanship without Unbreakable Bond.
+---@return boolean
+local function IsPetlessHunter()
+    return UNBREAKABLE_BOND ~= nil
+        and BR.GameContext.GetPlayerSpecId() == Spec.HunterMarksmanship
+        and not IsKnown(UNBREAKABLE_BOND)
+end
+
 ---Build hunter pet actions. With stable slots, each Call Pet spell shows the pet in its
 ---slot. Without them, each Call Pet spell shows its own name and icon.
 ---@return PetAction[]?
 local function BuildHunterActions()
-    -- Marksmanship hunters have no pet without Unbreakable Bond.
-    if
-        UNBREAKABLE_BOND
-        and BR.GameContext.GetPlayerSpecId() == Spec.HunterMarksmanship
-        and not IsKnown(UNBREAKABLE_BOND)
-    then
+    if IsPetlessHunter() then
         return nil
     end
 
@@ -219,7 +223,7 @@ local function GetPreferredDemonSpell(actions)
 end
 
 ---Felguard on Demonology overrides the preferred demon. The result is nil when the
----player knows neither the preferred demon nor Felhunter.
+---player does not know the preferred demon.
 ---@param actions PetActionList
 ---@param preferred number
 ---@return number?
@@ -230,7 +234,7 @@ local function ResolveWarlockGenericIndex(actions, preferred)
             return idx
         end
     end
-    return IndexOfSpell(actions, preferred) or IndexOfSpell(actions, SUMMON_FELHUNTER)
+    return IndexOfSpell(actions, preferred)
 end
 
 -- These classes summon one pet with one spell. The name is the short name a
@@ -358,6 +362,24 @@ local function GetPetActions(class)
         FillChoices(class, cachedActions)
     end
     return cachedActions
+end
+
+---The pet actions of a buff: its own list, else the class list for a missing pet reminder.
+---nil for a buff of another class.
+---@param buff BuffDef
+---@param class ClassName?
+---@return PetActionList?
+local function GetBuffPetActions(buff, class)
+    if buff.class and buff.class ~= class then
+        return nil
+    end
+    if buff.getPetActions then
+        return buff.getPetActions()
+    end
+    if IsMissingPetReminder(buff) then
+        return GetPetActions(class)
+    end
+    return nil
 end
 
 ---Summon spell of the current pet. A warlock demon matches by creature family, the
@@ -490,13 +512,13 @@ BR.PetHelpers = {
     REVIVE_PET_ID = REVIVE_PET,
     FELGUARD_SPELL_ID = SUMMON_FELGUARD,
     GetPetActions = GetPetActions,
+    GetBuffPetActions = GetBuffPetActions,
+    IsPetlessHunter = IsPetlessHunter,
     ObservePet = ObservePet,
     IsPetOnPassive = IsPetOnPassive,
-    IsAllowedWarlockFamily = IsAllowedWarlockFamily,
     GetDesiredWarlockDemon = GetDesiredWarlockDemon,
     IsWrongDemonPet = IsWrongDemonPet,
     GetDesiredWarlockDemonList = GetDesiredWarlockDemonList,
-    InvalidatePetActions = InvalidatePetActions,
 }
 
 BR.GameContext.RegisterCache("petActions", InvalidatePetActions)

@@ -639,11 +639,7 @@ local BUFF_TABLES = {
             icons = { textures = { 132161 } },
             groupId = "pets",
             customCheck = function()
-                -- A Marksmanship hunter uses a pet only with Unbreakable Bond.
-                if
-                    BR.GameContext.GetPlayerSpecId() == Spec.HunterMarksmanship
-                    and not BR.GameContext.Spells.IsKnown(PET_SPELLS.unbreakableBond)
-                then
+                if BR.PetHelpers.IsPetlessHunter() then
                     return nil
                 end
                 return not UnitExists("pet") or UnitIsDead("pet") or nil
@@ -695,8 +691,7 @@ local BUFF_TABLES = {
             excludeSpellIDs = 108503, -- Grimoire of Sacrifice consumes the pet
             groupId = "pets",
             customCheck = function()
-                local defaults = BR.profile.defaults
-                if defaults and defaults.warlockWrongDemon == false then
+                if not BR.profile.defaults.warlockWrongDemon then
                     return false
                 end
                 return BR.PetHelpers.IsWrongDemonPet()
