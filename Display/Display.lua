@@ -126,8 +126,8 @@ local BR = ns
 ---@field petLabelClasses? table<ClassName, boolean>
 ---@field useFelDomination? boolean
 ---@field warlockDemons? table<string, table<WarlockDemonKey, boolean>> Content row -> allowed demon keys
----@field warlockSacrificeDemons? table<string, table<WarlockDemonKey, boolean>> Talent group row -> the demon to sacrifice, at
----most one (WoW Forever)
+---@field warlockSacrificeDemons? table<string, table<SacrificeDemonKey, boolean>> Talent group row -> the demon to
+---sacrifice, exactly one (WoW Forever)
 ---@field warlockStones? table<string, table<string, boolean>> Talent group row -> the picked stone, at most one (WoW
 ---Forever)
 ---@field warlockWrongDemon? boolean

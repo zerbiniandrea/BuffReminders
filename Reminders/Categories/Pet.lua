@@ -21,7 +21,7 @@ local IsMissingPetReminder = BR.IsMissingPetReminder
 ---@param isAuraRestricted boolean
 ---@return boolean
 local function IsPetSacrificed(sacrifice, isAuraRestricted)
-    if not IsPlayerSpellCached(sacrifice.spellID) then
+    if not IsPlayerSpellCached(sacrifice.spellID) or sacrifice.keepsPet() then
         return false
     end
     if isAuraRestricted then

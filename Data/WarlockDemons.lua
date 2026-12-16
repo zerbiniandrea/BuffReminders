@@ -5,6 +5,7 @@ local BR = ns
 local L = BR.L
 
 ---@alias WarlockDemonKey "imp"|"voidwalker"|"felhunter"|"succubus"|"incubus"|"sayaad"|"felguard"
+---@alias SacrificeDemonKey WarlockDemonKey|"none"
 
 ---@class WarlockDemon: PetLabel
 ---@field key WarlockDemonKey
@@ -43,3 +44,7 @@ BR.WarlockDemons = {
         families = { [29] = true, [104] = true },
     },
 }
+
+-- The choice of the warlockSacrificeDemons rows that keeps the demon out. Icon: ReadyCheck-NotReady.
+---@type ContentGridChoice
+BR.NoSacrificeChoice = { key = "none", label = L["BuffPanel.SacrificeDemon.None"], icon = 136813 }

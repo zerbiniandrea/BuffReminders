@@ -1533,12 +1533,14 @@ local SPECIAL_SECTIONS = {
 
     demonicSacrifice = {
         build = function(layout)
+            local choices = WarlockDemonGridChoices()
+            choices[#choices + 1] = BR.NoSacrificeChoice
             AddContentGrid(
                 layout,
                 "warlockSacrificeDemons",
                 L["BuffPanel.SacrificeDemon.Hint"],
-                WarlockDemonGridChoices(),
-                "atMostOne",
+                choices,
+                "exactlyOne",
                 TALENT_GROUP_ROWS
             )
         end,

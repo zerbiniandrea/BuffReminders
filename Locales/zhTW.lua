@@ -966,7 +966,7 @@ L["DriveBy.EmoteDefault"] = "使用{spell}強化{name}。祝你玩得開心！"
 L["BuffPanel.WarlockDemon.Warn"] = "當不同的惡魔出現時發出警告"
 L["BuffPanel.WarlockDemon.Hint"] = "空列允許任何惡魔。"
 L["BuffPanel.SacrificeDemon.Hint"] =
-    "在每個天賦組中選擇要獻祭的惡魔。如果已有其他惡魔可用，點擊會先召喚它。空白行則使用你選擇的惡魔。"
+    "在每個天賦組中選擇要獻祭的惡魔。如果已有其他惡魔可用，點擊會先召喚它。"
 L["BuffPanel.WarlockDemon.World"] = "世界"
 L["BuffPanel.WarlockDemon.Dungeon.Desc"] = "還涵蓋場景和探究。"
 L["BuffPanel.WarlockDemon.Felguard"] = "如果有天賦的話，惡魔學識總是會召喚惡魔守衛。"

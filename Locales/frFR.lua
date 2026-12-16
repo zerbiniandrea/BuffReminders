@@ -801,7 +801,7 @@ L["DriveBy.EmoteDefault"] = "donne {spell} à {name}. Amuse-toi bien !"
 L["BuffPanel.WarlockDemon.Warn"] = "Avertir quand un autre démon est invoqué"
 L["BuffPanel.WarlockDemon.Hint"] = "Une ligne vide autorise tous les démons."
 L["BuffPanel.SacrificeDemon.Hint"] =
-    "Choisissez le démon à sacrifier dans chaque groupe de talents. Si un autre démon est invoqué, le clic invoque d'abord celui-ci. Une ligne vide utilise votre démon préféré."
+    "Choisissez le démon à sacrifier dans chaque groupe de talents. Si un autre démon est invoqué, le clic invoque d'abord celui-ci."
 L["BuffPanel.WarlockDemon.World"] = "Monde"
 L["BuffPanel.WarlockDemon.Dungeon.Desc"] = "Couvre aussi les scénarios et les gouffres."
 L["BuffPanel.WarlockDemon.Felguard"] = "Démonologie invoque toujours le gangregarde si le talent est pris."

@@ -11,7 +11,17 @@ end
 
 -- Demonic Sacrifice and its buffs: Burning Shadow, Fel Stamina, Touch of Fire, Fel Energy.
 ---@type PetSacrifice
-local DEMONIC_SACRIFICE = { spellID = 18788, auraIDs = { 18789, 18790, 18791, 18792 } }
+local DEMONIC_SACRIFICE = {
+    spellID = 18788,
+    auraIDs = { 18789, 18790, 18791, 18792 },
+    keepsPet = function()
+        return BR.Visibility.IsContentChoiceAllowed(
+            "warlockSacrificeDemons",
+            BR.Visibility.GetTalentGroupRow(),
+            BR.NoSacrificeChoice.key
+        )
+    end,
+}
 
 -- The macro names the highest spell that the player knows.
 ---@param spellIDs number[] Highest rank first

@@ -291,8 +291,8 @@ BR.defaults = {
                 pvp = { succubus = true, incubus = true, felhunter = true },
             },
         }),
-        -- The demon to sacrifice in each talent group (WoW Forever), at most one.
-        -- The Imp gives +Shadow damage and costs no Soul Shard. An empty row uses the preferred demon.
+        -- The demon to sacrifice in each talent group (WoW Forever), exactly one.
+        -- The Imp gives +Shadow damage and costs no Soul Shard. A row saved empty uses the preferred demon.
         warlockSacrificeDemons = BR.ByClient({
             retail = BR.NONE,
             forever = { spec1 = { imp = true }, spec2 = { imp = true } },

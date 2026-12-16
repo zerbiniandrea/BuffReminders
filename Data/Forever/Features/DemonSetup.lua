@@ -74,9 +74,10 @@ end
 ---@return DemonSetupStep?
 local function DemonSetupStep()
     local link = BR.GameContext.Spells.IsKnown(SETUP.soulLink)
-    local pact = link and KnowsDemonicPact()
+    local keep = DEMONIC_SACRIFICE.keepsPet()
+    local pact = link and not keep and KnowsDemonicPact()
     local sacrificed = SacrificedDemon()
-    if not sacrificed and (pact or not link) then
+    if not keep and not sacrificed and (pact or not link) then
         return "sacrifice"
     end
     if not link then
@@ -153,7 +154,7 @@ local function PactSummonAction()
         or OtherDemonAction(sacrificed or {})
 end
 
----Demon that the sacrifice click summons when no demon is out and the talent group picks none.
+---Demon that the sacrifice click summons when no demon is out and the talent group row is empty.
 ---@return PetAction?
 local function FallbackSacrificeDemon()
     local actions = BR.PetHelpers.GetPetActions("WARLOCK")

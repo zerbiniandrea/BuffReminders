@@ -251,6 +251,7 @@
 ---@class PetSacrifice
 ---@field spellID number
 ---@field auraIDs number[] Buffs that the sacrifice gives
+---@field keepsPet fun(): boolean Whether the player keeps the pet out in place of the sacrifice
 
 -- Returns the end of a countdown that replaces the label, the sweep length, the progress text and an icon.
 ---@alias Countdown fun(): number?, number?, string?, number?
