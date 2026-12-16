@@ -189,16 +189,23 @@ local function IndexOfSpell(actions, spellID)
     return nil
 end
 
----@return string
-local function GetWarlockDemonRow()
-    return BR.Visibility.GetContentRow()
+---Whether the content row selects no demon, which allows every pet.
+---@param row string
+---@return boolean
+local function RowAllowsAnyPet(row)
+    for _, demon in ipairs(PET_SPELLS.demonChoices) do
+        if BR.Visibility.IsContentChoiceAllowed("warlockDemons", row, demon.key) then
+            return false
+        end
+    end
+    return true
 end
 
 ---@param row string
 ---@param key WarlockDemonKey
 ---@return boolean
-local function IsWarlockDemonAllowed(row, key)
-    return BR.Visibility.IsContentChoiceAllowed("warlockDemons", row, key)
+local function RowAllowsDemon(row, key)
+    return BR.Visibility.IsContentChoiceAllowed("warlockDemons", row, key) or RowAllowsAnyPet(row)
 end
 
 ---Summon spell ID for the current content row: the remembered demon if the row allows
@@ -206,16 +213,16 @@ end
 ---@param actions PetActionList
 ---@return number
 local function GetPreferredDemonSpell(actions)
-    local row = GetWarlockDemonRow()
+    local row = BR.Visibility.GetContentRow()
     local remembered = BR.PetMemory.GetRemembered()
     if remembered then
         local demon = DEMON_BY_SPELL[remembered]
-        if demon and IsWarlockDemonAllowed(row, demon.key) and IndexOfSpell(actions, remembered) then
+        if demon and RowAllowsDemon(row, demon.key) and IndexOfSpell(actions, remembered) then
             return remembered
         end
     end
     for _, demon in ipairs(PET_SPELLS.demonPreference) do
-        if IsWarlockDemonAllowed(row, demon.key) and IndexOfSpell(actions, demon.spellID) then
+        if RowAllowsDemon(row, demon.key) and IndexOfSpell(actions, demon.spellID) then
             return demon.spellID
         end
     end
@@ -290,20 +297,9 @@ for class, pet in pairs(SINGLE_PET) do
     end
 end
 
----@param row string
----@return boolean
-local function RowAllowsAnyDemon(row)
-    for _, demon in ipairs(PET_SPELLS.demonChoices) do
-        if IsWarlockDemonAllowed(row, demon.key) then
-            return true
-        end
-    end
-    return false
-end
-
 ---Fill the choices of a list: the actions beside the main one, without Revive Pet. A
----warlock gets only the demons that the content row allows, and a row that allows none
----allows all. The grid can change at any time, so each call fills the choices again.
+---warlock gets only the demons that the content row allows. The grid can change at any
+---time, so each call fills the choices again.
 ---@param class ClassName?
 ---@param actions PetActionList
 local function FillChoices(class, actions)
@@ -315,14 +311,11 @@ local function FillChoices(class, actions)
         actions.choices = choices
     end
     local main = actions.genericIndex or 1
-    local row = class == "WARLOCK" and GetWarlockDemonRow()
-    if row and not RowAllowsAnyDemon(row) then
-        row = false
-    end
+    local row = class == "WARLOCK" and BR.Visibility.GetContentRow()
     for i, action in ipairs(actions) do
         if i ~= main and action.spellID ~= REVIVE_PET then
             local demon = row and DEMON_BY_SPELL[action.spellID]
-            if not row or (demon and IsWarlockDemonAllowed(row, demon.key)) then
+            if not row or (demon and RowAllowsDemon(row, demon.key)) then
                 choices[#choices + 1] = action
             end
         end
@@ -445,7 +438,7 @@ local function GetDesiredWarlockDemon()
 end
 
 ---Whether a pet of this creature family is allowed for the current content row. Felguard
----on Demonology allows only Felguard. A row with no allowed demon allows all demons.
+---on Demonology allows only Felguard.
 ---@param familyID number
 ---@return boolean
 local function IsAllowedWarlockFamily(familyID)
@@ -457,17 +450,16 @@ local function IsAllowedWarlockFamily(familyID)
     if desired.spellID == SUMMON_FELGUARD then
         return false
     end
-    local row = GetWarlockDemonRow()
-    local anyAllowed = false
+    local row = BR.Visibility.GetContentRow()
+    if RowAllowsAnyPet(row) then
+        return true
+    end
     for _, demon in ipairs(PET_SPELLS.demonChoices) do
-        if IsWarlockDemonAllowed(row, demon.key) then
-            if demon.families[familyID] then
-                return true
-            end
-            anyAllowed = true
+        if demon.families[familyID] and BR.Visibility.IsContentChoiceAllowed("warlockDemons", row, demon.key) then
+            return true
         end
     end
-    return not anyAllowed
+    return false
 end
 
 ---Check whether the player's current pet is not an allowed demon. Returns false
