@@ -805,6 +805,7 @@ english["ChatRequest.mageFood"] = "Mage table pls"
 english["ChatRequest.conjuredWater"] = "Mage water pls"
 english["ChatRequest.conjuredFood"] = "Mage food pls"
 english["ChatRequest.thorns"] = "Thorns pls"
+english["ChatRequest.paladinAura"] = "Paladin aura pls"
 english["ChatRequest.paladinBlessing"] = "%s pls"
 
 -- ============================================================================

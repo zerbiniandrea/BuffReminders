@@ -220,6 +220,7 @@ local PALADIN_AURA = {
     overlayText = L["Overlay.NoAura"],
     casterCheck = CheckOwnPaladinAura,
     choiceOrder = PALADIN_AURA_GRID,
+    chatRequestable = true,
     clickMacro = function(spellID)
         local _, castID = WantedPaladinAura()
         return "/cast " .. (BR.GetSpellName(castID or spellID) or "")
