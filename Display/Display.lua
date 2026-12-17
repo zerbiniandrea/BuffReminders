@@ -1834,17 +1834,7 @@ local function GenerateTestEntries()
     assert(testModeData, "GenerateTestEntries called with nil testModeData")
 
     for _, entry in pairs(testEntries) do
-        entry.visible = false
-        entry.countText = nil
-        entry.overlayText = nil
-        entry.countdownIcon = nil
-        entry.countdownExpirationTime = nil
-        entry.countdownDuration = nil
-        entry.expiresAt = nil
-        entry.progressText = nil
-        entry.petActions = nil
-        entry.dynamicIcon = nil
-        entry.subLabel = nil
+        BR.Reminders.ResetEntry(entry)
     end
 
     local raidIndex = 1

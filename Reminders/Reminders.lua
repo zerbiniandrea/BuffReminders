@@ -667,6 +667,25 @@ local function RefreshCategory(category, handler)
     end
 end
 
+---Clears the fields that a compute pass sets, so that no value survives into the next pass.
+---@param entry ReminderEntry
+local function ResetEntry(entry)
+    entry.visible = false
+    entry.countText = nil
+    entry.overlayText = nil
+    entry.countdownIcon = nil
+    entry.countdownExpirationTime = nil
+    entry.countdownDuration = nil
+    entry.expiresAt = nil
+    entry.progressText = nil
+    entry.stackText = nil
+    entry.petActions = nil
+    entry.dynamicIcon = nil
+    entry.alertKindOverride = nil
+    entry.subLabel = nil
+    entry.noClick = nil
+end
+
 ---@param refreshMode? RefreshMode
 local function Refresh(refreshMode)
     local db = BR.profile
@@ -683,20 +702,7 @@ local function Refresh(refreshMode)
     -- Reset entries that will be recomputed this cycle.
     for _, entry in pairs(Reminders.entries) do
         if not groupOnly or CategoryHandlers[entry.category].groupRefresh then
-            entry.visible = false
-            entry.countText = nil
-            entry.overlayText = nil
-            entry.countdownIcon = nil
-            entry.countdownExpirationTime = nil
-            entry.countdownDuration = nil
-            entry.expiresAt = nil
-            entry.progressText = nil
-            entry.stackText = nil
-            entry.petActions = nil
-            entry.dynamicIcon = nil
-            entry.alertKindOverride = nil
-            entry.subLabel = nil
-            entry.noClick = nil
+            ResetEntry(entry)
         end
     end
 
@@ -869,5 +875,7 @@ end
 function Reminders.IsCountdownEntry(entry)
     return entry.countdownExpirationTime ~= nil
 end
+
+Reminders.ResetEntry = ResetEntry
 
 BR.Reminders = Reminders

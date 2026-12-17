@@ -140,13 +140,9 @@ local function ShowSample(strip, icon, entry, sample, frames)
     local settings = GetCategorySettings(category)
     icon:SetSize(Pixels.Snap(settings.iconWidth, strip.row), Pixels.Snap(settings.iconSize, strip.row))
 
+    BR.Reminders.ResetEntry(entry)
+    entry.visible = true
     entry.category = category
-    entry.countText = nil
-    entry.overlayText = nil
-    entry.expiresAt = nil
-    entry.dynamicIcon = nil
-    entry.subLabel = nil
-    entry.alertKindOverride = nil
     entry.petActions = BR.PreviewSamples.PetActions(def)
     local countdown
     local lead = state == "expiring" and SampleExpiringLead(category) or 0
