@@ -204,8 +204,8 @@ BR.defaults = {
         showMissingGlow = false,
         showExpirationBounce = false,
         showMissingBounce = false,
-        expirationThreshold = BR.ByClient({ retail = 15, forever = 5 }), -- minutes
-        expirationShare = 25, -- percent of a buff duration, capped by expirationThreshold
+        expirationThreshold = BR.ByClient({ retail = 15, forever = 3 }), -- minutes
+        expirationShare = BR.ByClient({ retail = 25, forever = 10 }), -- percent of duration, capped by the threshold
         preKeyThreshold = 0, -- minutes (0 = off), in a Mythic 0 dungeon before a keystone starts
         -- A difficulty that neither a category nor All categories stores is on, so no difficulty has a default.
         contentVisibility = {
