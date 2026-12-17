@@ -2792,6 +2792,8 @@ do
 
         if hideReason then
             HideAllDisplayFrames()
+            -- The movers stay shown while a hide reason hides the frames.
+            BR.Movers.UpdateAnchor()
             return
         end
 
