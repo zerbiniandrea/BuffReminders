@@ -579,6 +579,7 @@ local DefaultSettingKeys = {
     healthstoneLowStock = "DisplayRefresh",
     healthstoneThreshold = "DisplayRefresh",
     manaGemVisibility = "DisplayRefresh",
+    conjuredWaterVisibility = "DisplayRefresh",
     repairThreshold = "DisplayRefresh",
     repairHideInCombat = "VisibilityRefresh",
     reagentRestedOnly = "DisplayRefresh",

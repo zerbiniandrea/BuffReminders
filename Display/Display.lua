@@ -84,10 +84,11 @@ local BR = ns
 ---@field delveFoodTimer? boolean
 ---@field freeConsumableMode "follow"|"override"
 ---@field freeConsumableVisibility ContentVisibility
----@field healthstoneVisibility? "readyCheck"|"always"|"casterOnly"
+---@field healthstoneVisibility? CasterReadyCheckMode
 ---@field healthstoneThreshold? number
 ---@field healthstoneLowStock? boolean
 ---@field manaGemVisibility? "readyCheck"|"always"
+---@field conjuredWaterVisibility? CasterInstanceMode
 ---@field soulstoneVisibility? ReadyCheckMode
 ---@field soulstoneHideCooldown? boolean
 ---@field soulstonePinnedTarget? string

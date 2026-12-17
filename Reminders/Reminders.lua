@@ -168,6 +168,12 @@ function BuffGates.PassesCombat(buff)
     return true
 end
 
+---@type table<ContentType, true>
+local INSTANCE_CONTENT = {}
+for _, row in ipairs(BR.CONSUMABLE_CONTENT_ROWS.instance) do
+    INSTANCE_CONTENT[row] = true
+end
+
 ---@param buff BuffDef
 ---@param db BRProfile
 ---@return boolean
@@ -181,7 +187,10 @@ function BuffGates.PassesReadyCheck(buff, db)
         return true
     end
     local casterClass = buff.casterClass or buff.class
-    if mode == "casterOnly" and (not casterClass or casterClass == playerClass) then
+    if (mode == "casterOnly" or mode == "casterInstance") and (not casterClass or casterClass == playerClass) then
+        return true
+    end
+    if mode == "casterInstance" and INSTANCE_CONTENT[GetCurrentContentType()] then
         return true
     end
     if mode == "readyCheckSolo" and IsAlone() then

@@ -67,9 +67,15 @@
 -- A buff field of type CombatVisibility or EntryMode can hold a function that reads a user
 -- setting. nil: the gate does not apply.
 -- When a ready-check reminder shows. readyCheckSolo: also while solo. casterOnly: also for a player of the caster
--- class.
----@alias ReadyCheckMode "readyCheck"|"readyCheckSolo"|"casterOnly"|"always"
----@alias ReadyCheckSettingKey "healthstoneVisibility"|"soulstoneVisibility"|"manaGemVisibility"
+-- class. casterInstance: also for a player of the caster class, and for others in dungeons and raids.
+---@alias ReadyCheckMode "readyCheck"|"readyCheckSolo"|"casterOnly"|"casterInstance"|"always"
+---@alias CasterReadyCheckMode "readyCheck"|"casterOnly"|"always"
+---@alias CasterInstanceMode "casterOnly"|"casterInstance"|"always"
+---@alias ReadyCheckSettingKey
+---| "healthstoneVisibility"
+---| "soulstoneVisibility"
+---| "manaGemVisibility"
+---| "conjuredWaterVisibility"
 -- When a consumable shows while the bags hold none of its items.
 ---@alias MissingItemsMode "always"|"readyCheck"|"never"
 ---@alias CombatVisibility "hideInCombat"|"onlyInCombat"

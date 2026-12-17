@@ -236,6 +236,7 @@ BR.defaults = {
         healthstoneThreshold = 1,
         healthstoneLowStock = false,
         manaGemVisibility = BR.ByClient({ retail = "readyCheck", forever = "always" }),
+        conjuredWaterVisibility = BR.ByClient({ retail = BR.NONE, forever = "casterInstance" }),
         repairThreshold = 20, -- percent: the repair reminder shows below this durability
         repairHideInCombat = true,
         reagentThresholds = {}, -- WoW Forever
