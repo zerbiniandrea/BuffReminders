@@ -5,7 +5,7 @@ local BR = ns
 -- ============================================================================
 -- GLOW DRAWER
 -- ============================================================================
--- The tuning values of one glow kind in one scope, in the shared drawer.
+-- The glow tuning values of one alert kind in one scope, in the shared drawer.
 -- The stage of All categories shows no expiring icon, so the drawer keeps its own sample.
 
 local L = BR.L
@@ -26,7 +26,7 @@ local SAMPLE_PAD = 8
 local SAMPLE_KEY = "BR_drawerSample"
 local SAMPLE_SPELL = 1459
 
----A tuning value of a glow kind. A boolean default makes a checkbox, a number default a stepper.
+---A glow tuning value of an alert kind. A boolean default makes a checkbox, a number default a stepper.
 ---@class GlowField
 ---@field name string
 ---@field key string The setting key after the prefix of the kind
@@ -348,7 +348,7 @@ local function StoredTuning(scope)
     return keys
 end
 
----Open the drawer of a glow kind beside its link.
+---Open the glow drawer of an alert kind beside its link.
 ---@param scope GlowScope
 ---@param anchor table
 local function Show(scope, anchor)

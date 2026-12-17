@@ -409,7 +409,7 @@ for prefix, byType in pairs(ADVANCED_PARAM_KEYS) do
     end
 end
 
--- The keys that style one glow kind, after its enable key: type, color, size, the advanced
+-- The keys that style the glow of one alert kind, after its enable key: type, color, size, the advanced
 -- params of every type, and the offsets.
 ---@type table<GlowKeyPrefix, string[]>
 local STYLE_KEYS = {}
@@ -426,7 +426,7 @@ for prefix in pairs(ADVANCED_PARAM_KEYS) do
     STYLE_KEYS[prefix] = keys
 end
 
----The setting keys that style one glow kind. The caller must not change the list.
+---The setting keys that style the glow of one alert kind. The caller must not change the list.
 ---@param keyPrefix GlowKeyPrefix
 ---@return string[]
 function BR.Glow.GetStyleKeys(keyPrefix)

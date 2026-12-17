@@ -21,7 +21,7 @@ local function Build(ctx, layout)
     Sections.Appearance(ctx, layout)
     Sections.Layout(ctx, layout)
     Sections.Labels(ctx, layout)
-    Sections.Glow(ctx, layout)
+    Sections.Alerts(ctx, layout)
 
     Helpers.LayoutBandHeader(layout, content, L["Band.Behavior"])
 

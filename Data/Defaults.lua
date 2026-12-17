@@ -202,6 +202,8 @@ BR.defaults = {
         -- Behavior (glow settings)
         showExpirationGlow = false,
         showMissingGlow = false,
+        showExpirationBounce = false,
+        showMissingBounce = false,
         expirationThreshold = BR.ByClient({ retail = 15, forever = 5 }), -- minutes
         expirationShare = 25, -- percent of a buff duration, capped by expirationThreshold
         preKeyThreshold = 0, -- minutes (0 = off), in a Mythic 0 dungeon before a keystone starts

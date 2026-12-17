@@ -8,7 +8,6 @@ local L = BR.L
 local Pixels = BR.Pixels
 local TextPositions = BR.TextPositions
 local SetRowCover = BR.TextAnchors.SetRowCover
-local SetExpirationGlow = BR.Glow.SetExpiration
 local IsCategorySplit = BR.Helpers.IsCategorySplit
 
 local Internals = BR.Display.Internals
@@ -16,6 +15,7 @@ local masqueGroup = Internals.masqueGroup
 local CreateIconFrame = Internals.CreateIconFrame
 local StyleIconFrame = Internals.StyleIconFrame
 local RenderVisibleEntry = Internals.RenderVisibleEntry
+local ClearAlerts = Internals.ClearAlerts
 local UpdatePetLabels = Internals.UpdatePetLabels
 local ApplyConsumableDisplayMode = Internals.ApplyConsumableDisplayMode
 local ApplyPetDisplayMode = Internals.ApplyPetDisplayMode
@@ -146,7 +146,7 @@ local function ShowSample(strip, icon, entry, sample, frames)
     entry.expiresAt = nil
     entry.dynamicIcon = nil
     entry.subLabel = nil
-    entry.glowKindOverride = nil
+    entry.alertKindOverride = nil
     entry.petActions = BR.PreviewSamples.PetActions(def)
     local countdown
     local lead = state == "expiring" and SampleExpiringLead(category) or 0
@@ -161,7 +161,7 @@ local function ShowSample(strip, icon, entry, sample, frames)
         entry.countText = BR.PreviewSamples.Count(category)
         -- An own count sample shows a low stock.
         if BR.PreviewSamples.HasOwnCountSample(category) then
-            entry.glowKindOverride = BR.Reminders.LOW_STOCK_GLOW
+            entry.alertKindOverride = BR.Reminders.LOW_STOCK_ALERT
         end
     end
     RenderVisibleEntry(icon, entry)
@@ -303,11 +303,10 @@ local function ShowSamples(strip, samples, frames)
     end
     for i = #samples + 1, #strip.icons do
         local icon = strip.icons[i]
-        SetExpirationGlow(icon, false)
+        ClearAlerts(icon)
         icon:Hide()
         -- The expanded extras hang from the row, not from the icon.
         for _, extra in ipairs(icon.extraFrames or {}) do
-            SetExpirationGlow(extra, false)
             extra:Hide()
         end
     end

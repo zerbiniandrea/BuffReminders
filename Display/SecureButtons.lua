@@ -1591,6 +1591,7 @@ local function SyncSecureButtons(entry)
             local hasAction = overlay._br_has_action == true
             local result = SyncOverlay(overlay, frame, clickable and hasAction)
             rectMissing = rectMissing or result == "noRect"
+            SubIcons.SetArtBounce(overlay, result == "placed" and BR.Bounce.IsBouncing(frame))
             if result == "placed" then
                 -- The cooldown timer clears the timestamp when it expires.
                 -- The next sync run then re-enables the mouse.
@@ -1658,6 +1659,7 @@ local function SyncSecureButtons(entry)
                         -- The buttons already inherit the UIParent alpha.
                         local uiAlpha = UIParent:GetEffectiveAlpha()
                         local hostAlpha = uiAlpha > 0 and frame:GetEffectiveAlpha() / uiAlpha or 1
+                        local hostBounce = BR.Bounce.IsBouncing(frame)
                         local idx = 0
                         for _, btn in ipairs(frame.actionButtons) do
                             if btn._br_visible then
@@ -1746,6 +1748,7 @@ local function SyncSecureButtons(entry)
                                 if not btn:IsShown() then
                                     btn:Show()
                                 end
+                                SubIcons.SetArtBounce(btn, hostBounce)
                                 idx = idx + 1
                             end
                         end
@@ -1770,6 +1773,7 @@ local function SyncSecureButtons(entry)
                 if extraOverlay then
                     local result = SyncOverlay(extraOverlay, extra, clickable and extraOverlay._br_has_action == true)
                     rectMissing = rectMissing or result == "noRect"
+                    SubIcons.SetArtBounce(extraOverlay, result == "placed" and BR.Bounce.IsBouncing(extra))
                     if result == "placed" then
                         extraOverlay:EnableMouse(true)
                     end

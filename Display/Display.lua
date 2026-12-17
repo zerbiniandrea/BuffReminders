@@ -39,6 +39,8 @@ local BR = ns
 ---@field iconStyle IconStyle Global only. "blizzard" draws the action-button frame and mask
 ---@field showExpirationGlow boolean
 ---@field showMissingGlow boolean
+---@field showExpirationBounce boolean
+---@field showMissingBounce boolean
 ---@field expirationThreshold number
 ---@field expirationShare? number Percent of a buff duration
 ---@field preKeyThreshold number
@@ -218,6 +220,8 @@ local BR = ns
 ---@field borderSize? number
 ---@field showExpirationGlow? boolean
 ---@field showMissingGlow? boolean
+---@field showExpirationBounce? boolean
+---@field showMissingBounce? boolean
 ---@field expirationThreshold? number
 ---@field glowType? number
 ---@field glowColor? RGBA
@@ -353,7 +357,6 @@ local tinsert, tsort, tconcat = table.insert, table.sort, table.concat
 
 local L = BR.L
 local GameContext = BR.GameContext
-local OverlayTextOf = BR.OverlayTextOf
 
 local DEFAULT_BORDER_SIZE = BR.DEFAULT_BORDER_SIZE
 local DEFAULT_ICON_ZOOM = BR.DEFAULT_ICON_ZOOM
@@ -619,6 +622,8 @@ local function BuildCategorySettings(category)
 
     result.expiringGlowOn = GetSetting(category, "showExpirationGlow")
     result.missingGlowOn = GetSetting(category, "showMissingGlow")
+    result.expiringBounceOn = GetSetting(category, "showExpirationBounce")
+    result.missingBounceOn = GetSetting(category, "showMissingBounce")
 
     return result
 end
@@ -759,6 +764,7 @@ local sortComparator = function(a, b)
 end
 
 local SetExpirationGlow = BR.Glow.SetExpiration
+local SetBounce = BR.Bounce.Set
 
 -- The action-button art of the client: bronze on Forever, gold on retail. The
 -- ratios are relative to the icon size.
@@ -808,9 +814,9 @@ local function WipeStyleCaches()
     wipe(missingGlowCache)
 end
 
----Get the glow settings for a category and glow kind, read once per render cycle.
+---Get the glow settings for a category and alert kind, read once per render cycle.
 ---@param category string
----@param kind GlowKind
+---@param kind AlertKind
 ---@return table
 local function GetCachedGlowSettings(category, kind)
     local cache = kind == "missing" and missingGlowCache or expiringGlowCache
@@ -852,20 +858,35 @@ local function GetCachedGlowSettings(category, kind)
 end
 
 ---@param entry ReminderEntry
----@return GlowKind
-local function GlowKindOf(entry)
-    return entry.glowKindOverride or (entry.displayType == "expiring" and "expiring" or "missing")
+---@return AlertKind
+local function AlertKindOf(entry)
+    return entry.alertKindOverride or (entry.displayType == "expiring" and "expiring" or "missing")
 end
 
----Whether the glow of a shown entry is on.
+---Whether the glow and the bounce of a shown entry are on.
 ---@param entry ReminderEntry
----@return boolean
-local function IsGlowOn(entry)
+---@param frame BuffFrame The main frame of the entry
+---@return boolean glowOn
+---@return boolean bounceOn
+local function AlertsOn(entry, frame)
     local settings = GetCategorySettings(entry.category)
-    if GlowKindOf(entry) == "expiring" then
-        return settings.expiringGlowOn
+    -- The options preview stays still.
+    local still = frame._br_sample == true
+    if AlertKindOf(entry) == "expiring" then
+        return settings.expiringGlowOn, settings.expiringBounceOn and not still
     end
-    return settings.missingGlowOn
+    return settings.missingGlowOn, settings.missingBounceOn and not still
+end
+
+---Stop the glow and the bounce of a frame and of its extra frames.
+---@param frame BuffFrame
+local function ClearAlerts(frame)
+    SetExpirationGlow(frame, false)
+    SetBounce(frame, false)
+    for _, extra in ipairs(frame.extraFrames or {}) do
+        SetExpirationGlow(extra, false)
+        SetBounce(extra, false)
+    end
 end
 
 ---Clear consumable overlays from a frame.
@@ -1792,7 +1813,7 @@ end
 ---@return boolean expiring
 local function FillSampleEntry(entry, def, expiresAt)
     local category = entry.category
-    entry.overlayText = OverlayTextOf(def)
+    entry.overlayText = BR.OverlayTextOf(def)
     -- A loadout rule has no saved icon.
     if category == "loadout" then
         entry.dynamicIcon = BR.Loadouts.GetRuleIcon(def --[[@as LoadoutRule]])
@@ -1917,7 +1938,7 @@ ToggleTestMode = function()
         wipe(testVisibleByCategory)
         -- The wipe of previouslyVisibleKeys below stops the real render from hiding the test frames.
         for _, frame in pairs(buffFrames) do
-            SetExpirationGlow(frame, false)
+            ClearAlerts(frame)
             SetRowCover(frame, false)
             frame:Hide()
             if frame.extraFrames then
@@ -2295,14 +2316,14 @@ local function RenderVisibleEntry(frame, entry)
         end
         ApplyCountdown(frame, expTime, entry.countdownDuration)
         frame:Show()
-        SetExpirationGlow(frame, false)
+        ClearAlerts(frame)
         ApplyLabels(frame)
         return
     end
     ApplyCountdown(frame, entry.expiresAt)
 
-    local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, GlowKindOf(entry)) or nil
-    local shouldGlow = IsGlowOn(entry)
+    local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, AlertKindOf(entry)) or nil
+    local shouldGlow, shouldBounce = AlertsOn(entry, frame)
 
     -- The render owns the icon. The consumable and pet paths below paint over it.
     ApplyEntryTexture(frame, entry)
@@ -2345,6 +2366,7 @@ local function RenderVisibleEntry(frame, entry)
             ShowTextFrame(frame, entry.overlayText, shouldGlow, cachedGlow)
         end
     end
+    SetBounce(frame, shouldBounce)
 
     if entry.stackText then
         frame.stackCount:SetText(entry.stackText)
@@ -2371,7 +2393,8 @@ local function ShowPlainSubIcons(frame, first, count, fill)
         extra:SetParent(frame)
         extra:SetSize(size, size)
         fill(extra, i)
-        SetExpirationGlow(extra, false)
+        -- A plain sub-icon is a child of the frame, so it hops with the frame.
+        ClearAlerts(extra)
         extra:SetFrameLevel(frame:GetFrameLevel() + 4)
         local x, y = BR.SubIcons.Position(
             i - 1,
@@ -2463,9 +2486,9 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
     else
         BR.SecureButtons.SetItemRow(frame, nil)
         if displayMode == "expanded" and items and #items > 1 then
-            local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, GlowKindOf(entry)) or nil
+            local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, AlertKindOf(entry)) or nil
             local expandedSize = ArtSize(frame)
-            local shouldGlow = IsGlowOn(entry)
+            local shouldGlow, shouldBounce = AlertsOn(entry, frame)
             for i = 2, #items do
                 local extra = GetOrCreateExtraFrame(frame, i - 1)
                 extra._br_subIcon = nil
@@ -2479,6 +2502,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
                 extra.stackCount:Show()
                 extra:Show()
                 SetExpirationGlow(extra, shouldGlow, cachedGlow)
+                SetBounce(extra, shouldBounce)
                 ClearConsumableOverlays(extra)
                 ApplyConsumableOverlays(extra, items[i], expandedSize)
                 ApplyLabels(extra)
@@ -2584,7 +2608,9 @@ local function SetupPetExtraFrame(frame, index, action, entry, cachedGlow, frame
     UpdatePetLabels(extra, action)
     BR.SecureButtons.ReapplyPetSpecIconIfHovered(extra)
     extra:Show()
-    SetExpirationGlow(extra, IsGlowOn(entry), cachedGlow)
+    local shouldGlow, shouldBounce = AlertsOn(entry, frame)
+    SetExpirationGlow(extra, shouldGlow, cachedGlow)
+    SetBounce(extra, shouldBounce)
     if frameList then
         frameList[#frameList + 1] = extra
     end
@@ -2635,7 +2661,7 @@ local function ApplyPetDisplayMode(frame, entry, frameList)
     end
     BR.SecureButtons.ReapplyPetSpecIconIfHovered(frame)
 
-    local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, GlowKindOf(entry)) or nil
+    local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, AlertKindOf(entry)) or nil
     local extraIndex = 0
     for i, action in ipairs(entry.petActions) do
         local showAsExtra = (petMode == "expanded" and i >= 2)
@@ -3153,13 +3179,10 @@ end
 ---@param frame BuffFrame
 local function ReleaseBuffFrame(frame)
     ApplyCountdown(frame, nil)
-    SetExpirationGlow(frame, false)
+    ClearAlerts(frame)
     if masqueGroup then
         masqueGroup:RemoveButton(frame)
-    end
-    for _, extra in ipairs(frame.extraFrames or {}) do
-        SetExpirationGlow(extra, false)
-        if masqueGroup then
+        for _, extra in ipairs(frame.extraFrames or {}) do
             masqueGroup:RemoveButton(extra)
         end
     end
@@ -3663,4 +3686,5 @@ BR.Display.Internals = {
     FillSampleEntry = FillSampleEntry,
     ResolveDefTexture = ResolveDefTexture,
     WipeStyleCaches = WipeStyleCaches,
+    ClearAlerts = ClearAlerts,
 }

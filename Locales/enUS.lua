@@ -561,8 +561,12 @@ english["Options.GlowReminderIcons.CpuWarning"] = "Glow animates every frame, so
 english["Options.ExpiringGlow"] = "Expiring glow"
 english["Options.MissingGlow"] = "Missing glow"
 english["Options.GlowMissingPets"] = "Glow missing pets"
+english["Options.ExpiringBounce"] = "Expiring bounce"
+english["Options.MissingBounce"] = "Missing bounce"
+english["Options.BounceMissingPets"] = "Bounce missing pets"
 english["Options.Expiration"] = "Expiration"
 english["Options.Glow"] = "Glow"
+english["Options.GlowAndBounce"] = "Glow & bounce"
 english["Options.UseCustomColor"] = "Use Custom Color"
 english["Options.UseCustomColor.Desc"] =
     "Recolors the proc glow. It looks less vibrant than the default."

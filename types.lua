@@ -43,7 +43,7 @@
 ---@alias ClassName "WARRIOR"|"PALADIN"|"HUNTER"|"ROGUE"|"PRIEST"|"DEATHKNIGHT"|"SHAMAN"|"MAGE"|"WARLOCK"|"MONK"|"DRUID"|"DEMONHUNTER"|"EVOKER"
 ---@alias RoleType "TANK"|"HEALER"|"DAMAGER"
 ---@alias ContentType "openWorld"|"dungeon"|"scenario"|"raid"|"housing"|"pvp"
----@alias GlowKind "expiring"|"missing"
+---@alias AlertKind "expiring"|"missing"
 ---@alias GlowKeyPrefix "glow"|"missingGlow" Setting key prefix of the expiring glow and of the missing glow
 ---@alias IconSide "TOP"|"BOTTOM"|"LEFT"|"RIGHT"
 -- group: refresh only the entries that depend on the state of group members.

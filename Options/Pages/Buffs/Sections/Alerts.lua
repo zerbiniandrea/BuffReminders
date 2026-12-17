@@ -3,10 +3,10 @@ local _, ns = ...
 local BR = ns
 
 -- ============================================================================
--- BUFF PAGE SECTION: Glow
+-- BUFF PAGE SECTION: Alerts (glow and bounce)
 -- ============================================================================
--- One row per glow kind, in category and in All categories. The enable key and the style keys of a
--- kind form one cascade unit, which the row and the drawer edit together.
+-- One glow row and one bounce row per alert kind, in category and in All categories. The enable key
+-- and the style keys of a glow form one cascade unit, which the row and the drawer edit together.
 
 local L = BR.L
 local Components = BR.Components
@@ -23,19 +23,25 @@ local ROW_H = 26
 ---@field stored fun(key: string): boolean True while the scope stores a value of the key
 ---@field override? OverrideState The mark of the glow unit. Absent in All categories
 
----@param kind GlowKind
+---@param kind AlertKind
 ---@return GlowKeyPrefix
 local function GlowPrefix(kind)
     return kind == "missing" and "missingGlow" or "glow"
 end
 
----@param kind GlowKind
+---@param kind AlertKind
 ---@return string
 local function GlowEnableKey(kind)
     return kind == "missing" and "showMissingGlow" or "showExpirationGlow"
 end
 
----@param kind GlowKind
+---@param kind AlertKind
+---@return string
+local function BounceEnableKey(kind)
+    return kind == "missing" and "showMissingBounce" or "showExpirationBounce"
+end
+
+---@param kind AlertKind
 ---@return string[]
 local function GlowUnitKeys(kind)
     local keys = { GlowEnableKey(kind) }
@@ -46,7 +52,7 @@ local function GlowUnitKeys(kind)
 end
 
 ---The value of a glow unit: Off, or the type and the color that the row shows.
----@param kind GlowKind
+---@param kind AlertKind
 ---@return CascadeFormat
 local function GlowFormat(kind)
     local prefix = GlowPrefix(kind)
@@ -99,10 +105,17 @@ local function ColorLabelWidth()
     return Components.MeasureSharedLabelWidth({ L["Options.GlowColor"] }, "GameFontHighlightSmall", 0)
 end
 
----The track demands of the glow rows of every scope.
+---The track demands of the glow and bounce rows of every scope.
 ---@return ColumnTracks
-local function GlowColumns()
-    local names = { L["Options.ExpiringGlow"], L["Options.MissingGlow"], L["Options.GlowMissingPets"] }
+local function AlertColumns()
+    local names = {
+        L["Options.ExpiringGlow"],
+        L["Options.MissingGlow"],
+        L["Options.GlowMissingPets"],
+        L["Options.ExpiringBounce"],
+        L["Options.MissingBounce"],
+        L["Options.BounceMissingPets"],
+    }
     return {
         name = Components.CHECKBOX_LABEL_X + Components.MeasureSharedLabelWidth(names, "GameFontHighlightSmall", 0),
         mid1 = Components.DropdownHolderWidth(0, GlowTypeWidth()),
@@ -112,7 +125,7 @@ local function GlowColumns()
 end
 
 ---@param category? CategoryName nil is All categories
----@param kind GlowKind
+---@param kind AlertKind
 ---@param name string
 ---@return GlowScope
 local function NewGlowScope(category, kind, name)
@@ -131,7 +144,7 @@ end
 ---disabled.
 ---@param ctx table The section context. ctx.category nil is All categories
 ---@param layout table
----@param kind GlowKind
+---@param kind AlertKind
 ---@param name string
 local function LayoutGlowRow(ctx, layout, kind, name)
     local columns = ctx.columns
@@ -222,10 +235,31 @@ local function LayoutGlowRow(ctx, layout, kind, name)
     layout:Add(row, ROW_H, COMPONENT_GAP)
 end
 
----The Glow section of a category, and of All categories for ctx.category nil.
-local function BuildGlow(ctx, layout)
+---One bounce row, added to the layout.
+---@param ctx table The section context. ctx.category nil is All categories
+---@param layout table
+---@param kind AlertKind
+---@param name string
+local function LayoutBounceRow(ctx, layout, kind, name)
+    local scope = Helpers.SectionScope(ctx.category)
+    local key = BounceEnableKey(kind)
+    local check = Components.Checkbox(ctx.content, {
+        label = name,
+        override = scope.markToggle(key, name),
+        get = function()
+            return scope.read(key) == true
+        end,
+        onChange = function(checked)
+            scope.write(key, checked)
+        end,
+    })
+    layout:Add(check, nil, COMPONENT_GAP)
+end
+
+---The Glow & bounce section of a category, and of All categories for ctx.category nil.
+local function BuildAlerts(ctx, layout)
     local category = ctx.category ---@type CategoryName?
-    Helpers.LayoutSectionHeader(layout, ctx.content, L["Options.Glow"], {
+    Helpers.LayoutSectionHeader(layout, ctx.content, L["Options.GlowAndBounce"], {
         warningTooltip = {
             title = L["Options.Glow"],
             desc = L["Options.GlowReminderIcons.CpuWarning"],
@@ -234,11 +268,14 @@ local function BuildGlow(ctx, layout)
     if not category or Helpers.HasExpiration(category) then
         LayoutGlowRow(ctx, layout, "expiring", L["Options.ExpiringGlow"])
         LayoutGlowRow(ctx, layout, "missing", L["Options.MissingGlow"])
+        LayoutBounceRow(ctx, layout, "expiring", L["Options.ExpiringBounce"])
+        LayoutBounceRow(ctx, layout, "missing", L["Options.MissingBounce"])
     else
-        local name = category == "pet" and L["Options.GlowMissingPets"] or L["Options.MissingGlow"]
-        LayoutGlowRow(ctx, layout, "missing", name)
+        local pet = category == "pet"
+        LayoutGlowRow(ctx, layout, "missing", pet and L["Options.GlowMissingPets"] or L["Options.MissingGlow"])
+        LayoutBounceRow(ctx, layout, "missing", pet and L["Options.BounceMissingPets"] or L["Options.MissingBounce"])
     end
 end
 
-BR.Options.BuffSections.Glow = BuildGlow
-BR.Options.BuffSections.GlowColumns = GlowColumns
+BR.Options.BuffSections.Alerts = BuildAlerts
+BR.Options.BuffSections.AlertColumns = AlertColumns

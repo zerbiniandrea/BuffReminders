@@ -11,6 +11,8 @@ local BR = ns
 -- ============================================================================
 
 local floor, max, min = math.floor, math.max, math.min
+local select = select
+local SetBounce = BR.Bounce.Set
 
 local SubIcons = {}
 
@@ -271,6 +273,36 @@ function SubIcons.SetAlpha(btn, alpha)
     end
 end
 
+---@param on boolean
+---@param ... Region
+local function BounceRegions(on, ...)
+    for i = 1, select("#", ...) do
+        SetBounce((select(i, ...)), on)
+    end
+end
+
+---@param on boolean
+---@param ... Frame
+local function BounceChildren(on, ...)
+    for i = 1, select("#", ...) do
+        local child = select(i, ...)
+        if child:IsProtected() then
+            BounceRegions(on, child:GetRegions())
+        else
+            SetBounce(child, on)
+        end
+    end
+end
+
+---Make the art of a button hop with its host icon. Only the regions and the unprotected child
+---frames move, so the hit box stays still and no protected call runs. Safe to call on every sync.
+---@param btn table
+---@param on boolean
+function SubIcons.SetArtBounce(btn, on)
+    BounceRegions(on, btn:GetRegions())
+    BounceChildren(on, btn:GetChildren())
+end
+
 ---Hand the visibility of a placed button to the combat driver.
 ---@param btn table
 ---@return boolean activated True when the button was parked before this call
@@ -287,6 +319,7 @@ end
 ---Hide a button until the next Activate. An active button forgets its position.
 ---@param btn table
 function SubIcons.Park(btn)
+    SubIcons.SetArtBounce(btn, false)
     if btn._br_driver_active then
         RegisterStateDriver(btn, "visibility", "hide")
         btn._br_driver_active = false

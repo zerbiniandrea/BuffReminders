@@ -137,6 +137,7 @@ UI\Glow.lua
 Display\Fonts.lua
 Display\TextAnchors.lua
 Display\CountdownText.lua
+Display\Bounce.lua
 Display\Display.lua
 Display\PreviewStrip.lua
 Core\Settings\ImportExport.lua
@@ -180,7 +181,7 @@ Options\Pages\Buffs\Sections\ItemDisplay.lua
 Options\Pages\Buffs\Sections\Timing.lua
 Options\Pages\Buffs\Sections\Layout.lua
 Options\Pages\Buffs\Sections\CustomAppearance.lua
-Options\Pages\Buffs\Sections\Glow.lua
+Options\Pages\Buffs\Sections\Alerts.lua
 Options\Pages\Buffs\Sections\TrackerAppearance.lua
 Options\Pages\Buffs\_BuffRow.lua
 Options\Pages\Buffs\_Template.lua

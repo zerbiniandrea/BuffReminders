@@ -28,7 +28,7 @@ local BR = ns
 ---@field stackText string?                 -- Bag count of the click item, shown above 1
 ---@field petActions PetActionList?           -- Expanded pet summon actions
 ---@field dynamicIcon number|string|nil      -- Dynamic icon texture override, for example the next poison to cast
----@field glowKindOverride GlowKind?
+---@field alertKindOverride AlertKind?
 ---@field subLabel string?                    -- Wrapping label rendered below the icon
 ---@field noClick boolean?                    -- The click casts nothing
 
@@ -371,9 +371,9 @@ end
 -- Item charges change with no event of their own, so the low-stock warning looks
 -- again on this cadence while it shows.
 local CHARGE_RECHECK = 3
--- A low stock glows like a buff that runs out.
----@type GlowKind
-Reminders.LOW_STOCK_GLOW = "expiring"
+-- A low stock alerts like a buff that runs out.
+---@type AlertKind
+Reminders.LOW_STOCK_ALERT = "expiring"
 
 ---Seconds until the earliest time-driven display change found by the last
 ---refresh, or nil when nothing tracked expires.
@@ -499,7 +499,7 @@ local function EmitEntry(entry, buff)
         entry.displayType = "count"
         entry.countText = out.text
         if state == "lowStock" then
-            entry.glowKindOverride = Reminders.LOW_STOCK_GLOW
+            entry.alertKindOverride = Reminders.LOW_STOCK_ALERT
             -- A refill keeps the stone in its slot, so no bag event fires.
             NoteChangeIn(CHARGE_RECHECK)
         elseif lead then
@@ -694,7 +694,7 @@ local function Refresh(refreshMode)
             entry.stackText = nil
             entry.petActions = nil
             entry.dynamicIcon = nil
-            entry.glowKindOverride = nil
+            entry.alertKindOverride = nil
             entry.subLabel = nil
             entry.noClick = nil
         end

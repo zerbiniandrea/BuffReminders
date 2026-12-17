@@ -37,7 +37,7 @@ local function Columns(contentWidth)
         Sections.PetDisplayColumns(),
         Sections.AppearanceColumns(),
         Sections.LabelsColumns(),
-        Sections.GlowColumns(),
+        Sections.AlertColumns(),
         Sections.LayoutColumns(),
         Sections.TimingColumns(),
         Sections.ConsumableFiltersColumns(),
@@ -115,7 +115,7 @@ function Template.Build(content, scrollFrame, category, opts)
     Sections.Appearance(ctx, layout)
     Sections.Layout(ctx, layout)
     Sections.Labels(ctx, layout)
-    Sections.Glow(ctx, layout)
+    Sections.Alerts(ctx, layout)
 
     -- Behavior: when the reminder shows and what the mouse does. The user-authored
     -- categories carry styling only. Their entry lists have their own pages.
