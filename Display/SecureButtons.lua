@@ -1574,7 +1574,7 @@ local function SyncSecureButtons(entry)
         return true
     end
     -- Test mode shows frames that no real buff state backs. Unlock mode moves the frames, so a click must not cast.
-    if BR.Display.IsTestMode() or not BR.Display.IsFrameLocked() then
+    if BR.TestMode.IsOn() or not BR.Display.IsFrameLocked() then
         entry.ending = "testOrUnlocked"
         HideAllSecureFrames()
         return true
@@ -2367,7 +2367,7 @@ end
 
 ---@param category CategoryName
 local function UpdateActionButtons(category)
-    if InCombatLockdown() or BR.Display.IsTestMode() then
+    if InCombatLockdown() or BR.TestMode.IsOn() then
         return
     end
 
@@ -2463,7 +2463,7 @@ BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
 end)
 
 local function RefreshOverlaySpells()
-    if InCombatLockdown() or BR.Display.IsTestMode() then
+    if InCombatLockdown() or BR.TestMode.IsOn() then
         return
     end
 

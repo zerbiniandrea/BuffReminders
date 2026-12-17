@@ -2,13 +2,15 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Owns the main event frame and decides when Reminders.Compute runs.
+-- Owns the main event frame and decides when the state is computed.
 -- Each event runs GameContext.HandleEvent, then the listener handler, then the handler of this module.
 -- Events set the dirty flag, and a throttled OnUpdate computes it. An urgent request computes now.
--- No compute runs before the first PLAYER_ENTERING_WORLD or while test mode is on.
+-- No compute runs before the first PLAYER_ENTERING_WORLD. In test mode, TestMode.Compute
+-- publishes the sample state in place of Reminders.Compute.
 
 local GameContext = BR.GameContext
 local Reminders = BR.Reminders
+local TestMode = BR.TestMode
 local CallbackRegistry = BR.CallbackRegistry
 local HandleEvent = GameContext.HandleEvent
 local GetTime = GetTime
@@ -21,7 +23,6 @@ local lastUpdateTime = 0
 local MIN_UPDATE_INTERVAL = 0.5 -- Seconds
 local updateTicker
 local worldEntered = false
-local testModeOn = false
 
 ---@type table<string, fun(...)>?
 local listener
@@ -106,7 +107,7 @@ local reachTicker
 local ReachTick
 local function UpdateReachTicker()
     local watch = worldEntered
-        and not testModeOn
+        and not TestMode.IsOn()
         and not Reminders.hideReason
         and not GroupStateIgnored()
         and not Reminders.IsRestricted()
@@ -130,7 +131,12 @@ end
 
 ---@param refreshMode? RefreshMode
 local function ComputeNow(refreshMode)
-    if not worldEntered or testModeOn then
+    if not worldEntered then
+        return
+    end
+    if TestMode.IsOn() then
+        TestMode.Compute()
+        UpdateReachTicker()
         return
     end
     refreshMode = refreshMode or "full"
@@ -165,7 +171,7 @@ local function StartUpdates()
         end
     end)
     eventFrame:SetScript("OnUpdate", function()
-        if not dirty or testModeOn then
+        if not dirty then
             return
         end
         local now = GetTime()
@@ -335,15 +341,6 @@ CallbackRegistry:RegisterCallback("RenderRequested", function(_, urgent, reason)
     -- (delves and follower dungeons have no loading screen).
     if reason == "zoneSettled" then
         UpdateAuraEventRegistration()
-    end
-end)
-
-CallbackRegistry:RegisterCallback("TestModeChanged", function(_, enabled)
-    testModeOn = enabled
-    if enabled then
-        UpdateReachTicker()
-    else
-        ComputeAll()
     end
 end)
 

@@ -667,6 +667,53 @@ local function RefreshCategory(category, handler)
     end
 end
 
+-- A snooze and a suppression filter only the published lists. entry.visible stays true, because a
+-- "group" refresh does not recompute every entry, and a later pass must show it again.
+local anySnoozed = false
+
+---Whether a visible entry stays off the published lists. A suppressor hides its entry while its
+---own entry.visible is true, also when snoozed.
+---@param entry ReminderEntry
+---@return boolean
+local function IsWithheld(entry)
+    local suppressorKey = suppressorByKey[entry.key]
+    local suppressor = suppressorKey and Reminders.entries[suppressorKey]
+    if suppressor and suppressor.visible then
+        return true
+    end
+    return anySnoozed and Reminders.IsEntrySnoozed(entry)
+end
+
+---Publish the visible entries in visibleByCategory. Each list records whether it is in sortOrder.
+---@param entries table<string, ReminderEntry>
+---@param withheld? fun(entry: ReminderEntry): boolean Keeps a visible entry off the lists
+local function PublishVisible(entries, withheld)
+    local visibleByCategory = Reminders.visibleByCategory
+    for _, list in pairs(visibleByCategory) do
+        wipe(list)
+    end
+    for _, entry in pairs(entries) do
+        if entry.visible and not (withheld and withheld(entry)) then
+            local cat = entry.category
+            if not visibleByCategory[cat] then
+                visibleByCategory[cat] = {}
+            end
+            tinsert(visibleByCategory[cat], entry)
+        end
+    end
+    for _, list in pairs(visibleByCategory) do
+        local sorted = true
+        for j = 2, #list do
+            if list[j].sortOrder < list[j - 1].sortOrder then
+                sorted = false
+                break
+            end
+        end
+        ---@diagnostic disable-next-line: inject-field
+        list._sorted = sorted
+    end
+end
+
 ---Clears the fields that a compute pass sets, so that no value survives into the next pass.
 ---@param entry ReminderEntry
 local function ResetEntry(entry)
@@ -736,41 +783,8 @@ local function Refresh(refreshMode)
         end
     end
 
-    for _, list in pairs(Reminders.visibleByCategory) do
-        wipe(list)
-    end
-    -- A snooze and a suppression filter only this list. entry.visible stays true, because a
-    -- "group" refresh does not recompute every entry, and a later pass must show it again.
-    -- A suppressor hides its entry while its own entry.visible is true, also when snoozed.
-    local entries = Reminders.entries
-    local anySnoozed = Reminders.EndSnoozes("ended") > 0
-    for _, entry in pairs(entries) do
-        local suppressorKey = suppressorByKey[entry.key]
-        local suppressor = suppressorKey and entries[suppressorKey]
-        if
-            entry.visible
-            and not (suppressor and suppressor.visible)
-            and not (anySnoozed and Reminders.IsEntrySnoozed(entry))
-        then
-            local cat = entry.category
-            if not Reminders.visibleByCategory[cat] then
-                Reminders.visibleByCategory[cat] = {}
-            end
-            tinsert(Reminders.visibleByCategory[cat], entry)
-        end
-    end
-
-    for _, list in pairs(Reminders.visibleByCategory) do
-        local sorted = true
-        for j = 2, #list do
-            if list[j].sortOrder < list[j - 1].sortOrder then
-                sorted = false
-                break
-            end
-        end
-        ---@diagnostic disable-next-line: inject-field
-        list._sorted = sorted
-    end
+    anySnoozed = Reminders.EndSnoozes("ended") > 0
+    PublishVisible(Reminders.entries, IsWithheld)
 end
 
 ---Start a snooze. A new snooze replaces the snooze of the same scope and id.
@@ -841,6 +855,14 @@ function Reminders.Compute(refreshMode)
         Refresh(refreshMode)
     end
     BR.CallbackRegistry:TriggerEvent("StateChanged", refreshMode)
+end
+
+---Publish sample entries as the state, in place of a compute.
+---@param entries table<string, ReminderEntry>
+function Reminders.PublishSamples(entries)
+    Reminders.hideReason = nil
+    PublishVisible(entries)
+    BR.CallbackRegistry:TriggerEvent("StateChanged", "full")
 end
 
 ---Whether the UNIT_AURA payload of a group unit can change tracked buff state.

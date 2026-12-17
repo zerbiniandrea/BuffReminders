@@ -583,7 +583,7 @@ local function ShowClickDebug()
         string.format(
             "combat=%s testMode=%s locked=%s sinceEnterWorld=%s enterKind=%s sinceSync=%s syncPending=%s pendingFor=%s dropped=%s",
             ClickStr(InCombatLockdown()),
-            ClickStr(BR.Display.IsTestMode()),
+            ClickStr(BR.TestMode.IsOn()),
             ClickStr(BR.Display.IsFrameLocked()),
             lastEnterTime and ClickStr(now - lastEnterTime) or "nil",
             ClickStr(lastEnterKind),

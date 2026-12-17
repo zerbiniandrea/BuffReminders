@@ -100,7 +100,7 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
                 if button == "LeftButton" then
                     BR.Options.Toggle()
                 elseif button == "RightButton" then
-                    BR.Display.ToggleTestMode()
+                    BR.TestMode.Toggle()
                     BR.Components.RefreshAll()
                 end
             end,

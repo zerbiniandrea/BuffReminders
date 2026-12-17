@@ -9,6 +9,8 @@ local Pixels = BR.Pixels
 local TextPositions = BR.TextPositions
 local SetRowCover = BR.TextAnchors.SetRowCover
 local IsCategorySplit = BR.Helpers.IsCategorySplit
+local SampleExpiringLead = BR.TestMode.SampleExpiringLead
+local FillSampleEntry = BR.TestMode.FillSampleEntry
 
 local Internals = BR.Display.Internals
 local masqueGroup = Internals.masqueGroup
@@ -21,8 +23,6 @@ local ApplyConsumableDisplayMode = Internals.ApplyConsumableDisplayMode
 local ApplyPetDisplayMode = Internals.ApplyPetDisplayMode
 local PositionFrames = Internals.PositionFrames
 local GetCategorySettings = Internals.GetCategorySettings
-local SampleExpiringLead = Internals.SampleExpiringLead
-local FillSampleEntry = Internals.FillSampleEntry
 local ResolveDefTexture = Internals.ResolveDefTexture
 local WipeStyleCaches = Internals.WipeStyleCaches
 

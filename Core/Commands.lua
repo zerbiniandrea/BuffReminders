@@ -22,7 +22,7 @@ end
 ---@type table<string, fun(msg: string)>
 local SLASH_COMMANDS = {
     test = function()
-        BR.Display.ToggleTestMode()
+        BR.TestMode.Toggle()
         BR.Components.RefreshAll()
     end,
     snooze = SnoozeCommand,
