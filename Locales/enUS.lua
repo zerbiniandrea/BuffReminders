@@ -339,6 +339,7 @@ english["Buff.Food"] = "Food"
 english["Buff.MageFood"] = "Mage Food"
 english["Buff.Healthstone"] = "Healthstone"
 english["Buff.ManaGem"] = "Mana Gem"
+english["Buff.ConjuredFood"] = "Conjured Food"
 english["Buff.ConjuredWater"] = "Conjured Water"
 english["Buff.SoulstoneItem"] = "Soulstone (in bags)"
 english["Buff.Scroll"] = "Scrolls"
@@ -798,6 +799,7 @@ english["ChatRequest.soulstone"] = "Soulstone pls"
 english["ChatRequest.healthstone"] = "Healthstones pls"
 english["ChatRequest.mageFood"] = "Mage food pls"
 english["ChatRequest.conjuredWater"] = "Water pls"
+english["ChatRequest.conjuredFood"] = "Food pls"
 english["ChatRequest.thorns"] = "Thorns pls"
 english["ChatRequest.paladinBlessing"] = "%s pls"
 
@@ -1057,6 +1059,9 @@ english["BuffPanel.ConjuredWater.Others.Desc"] =
     "Other mana users, while a mage is in the group. A click asks the mage for water."
 english["BuffPanel.Show.Instance.Desc"] = "also shows during a ready check."
 english["BuffPanel.ConjuredWater.Hint"] = "Mages see it whenever they have no water."
+english["BuffPanel.ConjuredFood.Others.Desc"] =
+    "Other players, while a mage is in the group. A click asks the mage for food."
+english["BuffPanel.ConjuredFood.Hint"] = "Mages see it whenever they have no food."
 english["DisabledReason.NotDetached"] = 'Turn on "Own frame" first.'
 english["Options.DisplayOrder.Note"] = "Categories in their own frame are not listed."
 

@@ -858,6 +858,7 @@ local BUFF_TABLES = {
     loadout = {},
     ---@type ConsumableBuff[]
     consumable = {
+        Take("conjuredFood"),
         Take("conjuredWater"),
         Take("elixir"),
         {

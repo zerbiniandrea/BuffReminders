@@ -76,6 +76,7 @@
 ---| "soulstoneVisibility"
 ---| "manaGemVisibility"
 ---| "conjuredWaterVisibility"
+---| "conjuredFoodVisibility"
 -- When a consumable shows while the bags hold none of its items.
 ---@alias MissingItemsMode "always"|"readyCheck"|"never"
 ---@alias CombatVisibility "hideInCombat"|"onlyInCombat"

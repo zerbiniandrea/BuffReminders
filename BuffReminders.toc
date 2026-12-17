@@ -76,7 +76,7 @@ Data\Forever\Features\Camp.lua
 Data\Forever\Features\Elixirs.lua
 Data\Forever\Features\MiscConsumables.lua
 Data\Forever\Features\HeadmastersCharge.lua
-Data\Forever\Features\ConjuredWater.lua
+Data\Forever\Features\MageConjures.lua
 Data\Forever\Buffs.lua
 Data\Forever\Externals.lua
 Context\GameContext.lua

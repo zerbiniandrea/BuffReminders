@@ -65,6 +65,7 @@ local SHOW_READY_CHECK = { value = "readyCheck", label = L["BuffPanel.Show.Ready
 local SHOW_READY_CHECK_SOLO = { value = "readyCheckSolo", label = L["BuffPanel.Show.ReadyCheckSolo"] }
 local SHOW_CASTER = { value = "casterOnly", label = L["BuffPanel.Show.Caster"], desc = L["BuffPanel.Show.Caster.Desc"] }
 local SHOW_ALWAYS = { value = "always", label = L["BuffPanel.Show.Always"] }
+local SHOW_ALWAYS_PLAIN = { value = "always", label = L["Common.Always"] }
 
 -- A buff with no mode setting of its own. readyCheckOnlyOverrides[key]: nil = ready check only, false = always.
 ---@return ShowModel
@@ -106,6 +107,22 @@ local function MakeModeShowModel(configKey, options, extras)
     }
 end
 
+---@param configKey ReadyCheckSettingKey
+---@param hint string
+---@param desc string
+---@return ShowModel
+local function MakeConjureShowModel(configKey, hint, desc)
+    return MakeModeShowModel(configKey, {
+        { value = "casterOnly", label = L["BuffPanel.Show.ReadyCheck"] },
+        {
+            value = "casterInstance",
+            label = L["Content.DungeonsAndRaids"],
+            desc = L["BuffPanel.Show.Instance.Desc"],
+        },
+        SHOW_ALWAYS_PLAIN,
+    }, { label = L["BuffPanel.Show.Others"], hint = hint, desc = desc })
+end
+
 local SHOW_MODELS = {
     healthstone = function()
         return MakeModeShowModel("healthstoneVisibility", { SHOW_READY_CHECK, SHOW_CASTER, SHOW_ALWAYS })
@@ -118,25 +135,21 @@ local SHOW_MODELS = {
         return MakeModeShowModel("soulstoneVisibility", options)
     end,
     manaGem = function()
-        return MakeModeShowModel(
-            "manaGemVisibility",
-            { SHOW_READY_CHECK, { value = "always", label = L["Common.Always"] } }
+        return MakeModeShowModel("manaGemVisibility", { SHOW_READY_CHECK, SHOW_ALWAYS_PLAIN })
+    end,
+    conjuredFood = function()
+        return MakeConjureShowModel(
+            "conjuredFoodVisibility",
+            L["BuffPanel.ConjuredFood.Hint"],
+            L["BuffPanel.ConjuredFood.Others.Desc"]
         )
     end,
     conjuredWater = function()
-        return MakeModeShowModel("conjuredWaterVisibility", {
-            { value = "casterOnly", label = L["BuffPanel.Show.ReadyCheck"] },
-            {
-                value = "casterInstance",
-                label = L["Content.DungeonsAndRaids"],
-                desc = L["BuffPanel.Show.Instance.Desc"],
-            },
-            { value = "always", label = L["Common.Always"] },
-        }, {
-            label = L["BuffPanel.Show.Others"],
-            hint = L["BuffPanel.ConjuredWater.Hint"],
-            desc = L["BuffPanel.ConjuredWater.Others.Desc"],
-        })
+        return MakeConjureShowModel(
+            "conjuredWaterVisibility",
+            L["BuffPanel.ConjuredWater.Hint"],
+            L["BuffPanel.ConjuredWater.Others.Desc"]
+        )
     end,
 }
 

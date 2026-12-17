@@ -89,6 +89,7 @@ local BR = ns
 ---@field healthstoneLowStock? boolean
 ---@field manaGemVisibility? "readyCheck"|"always"
 ---@field conjuredWaterVisibility? CasterInstanceMode
+---@field conjuredFoodVisibility? CasterInstanceMode
 ---@field soulstoneVisibility? ReadyCheckMode
 ---@field soulstoneHideCooldown? boolean
 ---@field soulstonePinnedTarget? string
