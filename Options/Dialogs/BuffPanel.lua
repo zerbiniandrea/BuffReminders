@@ -110,7 +110,10 @@ local SHOW_MODELS = {
         return MakeModeShowModel("soulstoneVisibility", options)
     end,
     manaGem = function()
-        return MakeModeShowModel("manaGemVisibility", { SHOW_READY_CHECK, SHOW_ALWAYS })
+        return MakeModeShowModel(
+            "manaGemVisibility",
+            { SHOW_READY_CHECK, { value = "always", label = L["Common.Always"] } }
+        )
     end,
 }
 
