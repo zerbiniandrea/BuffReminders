@@ -947,6 +947,10 @@ english["Options.PoisonLethal"] = "Lethal"
 english["Options.PoisonNonLethal"] = "Non-Lethal"
 english["Options.PoisonMoveUp"] = "Move up in priority"
 english["Options.PoisonMoveDown"] = "Move down in priority"
+english["Options.PoisonChoiceRow"] = "Show other poisons as choices"
+english["Options.PoisonChoiceRow.Desc"] =
+    "The reminder icon opens a row with the other checked poisons in your bags. Click one to apply it to the same weapon."
+english["DisabledReason.CategoryClickToCast"] = 'Turn on "Click to cast" under %s first.'
 
 -- ============================================================================
 -- OPTIONS: BUFF SETTINGS GEAR ICONS

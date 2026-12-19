@@ -138,6 +138,7 @@ local BR = ns
 ---@field druidForms? table<string, table<string, boolean>> Talent group row -> allowed form keys (WoW Forever)
 ---@field paladinBlessingsByClass? table<string, (string|false)[]> Class token -> blessing keys in priority order
 ---@field paladinBlessingScope? "group"|"self"
+---@field poisonChoiceRow? boolean
 ---@field trackingSpells? table<TrackingKind, table<string, boolean>> Tracking kind -> allowed spell keys (WoW Forever)
 ---@field paladinAuraOrder? table<string, (string|false)[]> Content row -> aura keys in priority order. An empty row
 ---accepts any aura

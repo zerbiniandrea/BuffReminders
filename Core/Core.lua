@@ -609,6 +609,7 @@ local DefaultSettingKeys = {
     useFelDomination = "DisplayRefresh",
     warlockWrongDemon = "DisplayRefresh",
     paladinBlessingScope = "DisplayRefresh",
+    poisonChoiceRow = "DisplayRefresh",
     paladinBlessingsByClass = "DisplayRefresh",
     paladinAuraOrder = "DisplayRefresh",
     thornsRequest = "DisplayRefresh",

@@ -1764,6 +1764,27 @@ local SPECIAL_SECTIONS = {
     roguePoisons = {
         warn = PoisonNeedsSetup,
         editor = "RoguePoison",
+        drawer = function(layout)
+            local poisons = BR.Options.Helpers.BuffOfKey("roguePoisons")
+            if not poisons or not BR.HasChoiceRow(poisons.def) then
+                return
+            end
+            local category = poisons.category
+            AddSpecialCheckbox(layout, {
+                label = L["Options.PoisonChoiceRow"],
+                tooltip = { title = L["Options.PoisonChoiceRow"], desc = L["Options.PoisonChoiceRow.Desc"] },
+                get = function()
+                    return BR.Config.Get("defaults.poisonChoiceRow")
+                end,
+                enabled = function()
+                    return BR.Config.CanOpenRow(category)
+                end,
+                disabledReason = L["DisabledReason.CategoryClickToCast"]:format(BR.CATEGORY_LABELS[category]),
+                onChange = function(checked)
+                    BR.Config.Set("defaults.poisonChoiceRow", checked)
+                end,
+            })
+        end,
     },
 }
 

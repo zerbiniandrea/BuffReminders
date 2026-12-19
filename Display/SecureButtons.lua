@@ -670,7 +670,9 @@ local function ShowNextPick(overlay, frame)
         return true
     end
     -- A self pick names no person, so only the description tooltip shows it.
-    BR.SecureButtons.ShowDescriptionTooltip(overlay, frame, { spellID = spellID })
+    local pickItem = ClickActions.RowOf(def).pickItem
+    local itemID = pickItem and pickItem(def)
+    BR.SecureButtons.ShowDescriptionTooltip(overlay, frame, itemID and { itemID = itemID } or { spellID = spellID })
     return true
 end
 
@@ -1352,9 +1354,10 @@ local function UpdateChoiceRow(frame, active, shown)
                 btn._br_spell = fixedID
                 local action = btn._br_action
                 if itemID then
-                    if not action or action.itemID ~= itemID then
+                    local slot = choice.slot
+                    if not action or action.itemID ~= itemID or action.slot ~= slot then
                         btn.icon:SetTexture(C_Item.GetItemIconByID(itemID) or 134400)
-                        ApplyAction(btn, ItemAction(itemID))
+                        ApplyAction(btn, ItemAction(itemID, slot))
                     end
                 elseif castID and (not action or action.spellID ~= castID or action.unit ~= unit) then
                     btn.icon:SetTexture(BR.Icons.GetBuffTexture(castID))

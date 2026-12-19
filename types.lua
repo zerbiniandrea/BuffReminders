@@ -233,6 +233,7 @@
 ---spell
 ---@field clickMacro? fun(spellID: number?): string Macro text of the click. Receives the castable spell ID
 ---@field clickItem? fun(): number? Item that the click uses. nil: the click casts
+---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field buffIdOverride? number|number[]
 ---@field requireSpecId? number Show only when the spec of the player has this spec ID
 ---@field requiresSpellID? SpellID Show only when the player knows any of these spells
@@ -459,14 +460,16 @@
 ---reused
 
 ---@class SubChoiceRow
----@field pick fun(def: table): number?, string? Spell and unit of the main click. A clickMacroText click ignores them.
----nil: no cast and no row
+---@field pick fun(def: table): number?, string? Spell and unit of the main click. A click macro ignores them. nil: no
+---row, and no cast for a buff without a click macro
 ---@field others fun(def: table, unit: string, spellID: number): SubChoice[] The other choices for the unit. The list
 ---is reused
 ---@field choiceUnit? fun(def: table): string Target of the choice buttons. nil: the unit of the main click
+---@field pickItem? fun(def: table): number? Item that the main click uses. A self pick shows its tooltip
 
 ---@class SubChoiceItem
 ---@field itemID number Item that the choice button uses
+---@field slot? HandSlot Weapon that the item applies to
 
 ---@class SubChoiceSpell
 ---@field spellID number Spell that the choice button casts as is, with no rank fit

@@ -57,17 +57,33 @@ local POISONS_SKILL = 2842
 local POISON_HANDS =
     { { slot = BR.HandSlot.MainHand, column = "mainHand" }, { slot = BR.HandSlot.OffHand, column = "offHand" } }
 
+---@type table<HandSlot, table<number, SubChoiceItem>> slot -> item ID -> the choice that applies the item there
+local POISON_CHOICES = {}
+for _, hand in ipairs(POISON_HANDS) do
+    local choices = {}
+    for _, poison in pairs(POISONS) do
+        for _, itemID in ipairs(poison.items) do
+            choices[itemID] = { itemID = itemID, slot = hand.slot }
+        end
+    end
+    POISON_CHOICES[hand.slot] = choices
+end
+
 ---First enabled poison of the hand that the bags hold, as its highest rank item.
 ---@param column PoisonColumnKey
+---@param from? number First position in the priority list to read. nil: the top
 ---@return number? itemID
 ---@return number? spellID rank 1 spell of the poison type
-local function PickPoison(column)
+---@return number? position Position of the poison in the priority list
+local function PickPoison(column, from)
     local FirstOwned = BR.GameContext.Items.FirstOwned
-    for _, entry in ipairs(BR.PoisonPreferences.List(column)) do
+    local list = BR.PoisonPreferences.List(column)
+    for i = from or 1, #list do
+        local entry = list[i]
         local poison = entry.enabled and POISONS[entry.spellID]
         local itemID = poison and FirstOwned(poison.items)
         if itemID then
-            return itemID, entry.spellID
+            return itemID, entry.spellID, i
         end
     end
     return nil
@@ -166,6 +182,52 @@ local function PoisonMacro()
     return itemID and ("/use item:" .. itemID .. "\n/use " .. hand.slot) or ""
 end
 
+---The poison type that the click applies, while the choice row is on.
+---@return number? spellID
+---@return string? unit
+local function PickPoisonType()
+    if not BR.profile.defaults.poisonChoiceRow then
+        return nil
+    end
+    local hand = PoisonTargetHand()
+    if not hand then
+        return nil
+    end
+    local _, spellID = PickPoison(hand.column)
+    if not spellID then
+        return nil
+    end
+    return spellID, "player"
+end
+
+---@return number? itemID The poison item that the click uses
+local function PickPoisonItem()
+    local hand = PoisonTargetHand()
+    return hand and (PickPoison(hand.column)) or nil
+end
+
+local poisonChoices = {}
+
+---The other enabled poisons of the target hand that the bags hold, in priority order.
+---@param spellID number The poison type that the click applies
+---@return SubChoiceItem[]
+local function OtherPoisons(_, _, spellID)
+    wipe(poisonChoices)
+    local hand = PoisonTargetHand()
+    if not hand then
+        return poisonChoices
+    end
+    local choices = POISON_CHOICES[hand.slot]
+    local itemID, typeID, position = PickPoison(hand.column)
+    while itemID do
+        if typeID ~= spellID then
+            tinsert(poisonChoices, choices[itemID])
+        end
+        itemID, typeID, position = PickPoison(hand.column, position + 1)
+    end
+    return poisonChoices
+end
+
 ---@type SelfBuff
 local ROGUE_POISONS = {
     icons = {
@@ -191,5 +253,10 @@ local ROGUE_POISONS = {
     getExpirationInfo = PoisonRemaining,
     enchantDuration = 1800, -- seconds
     clickMacro = PoisonMacro,
+    subChoices = {
+        pick = PickPoisonType,
+        others = OtherPoisons,
+        pickItem = PickPoisonItem,
+    },
 }
 Define(ROGUE_POISONS)
