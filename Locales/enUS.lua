@@ -498,7 +498,6 @@ english["Tab.DisplayBehavior"] = "Display/Behavior"
 english["Sidebar.AddonSettings"] = "Addon Settings"
 english["Sidebar.Buffs"] = "Buffs"
 english["Sidebar.LookBehavior"] = "Look & Behavior"
-english["Sidebar.WhereWhen"] = "Where & When"
 -- Externals (present-based display)
 english["Externals.Title"] = "External Buffs"
 english["CombatBuffs.Title"] = "Combat Buffs"

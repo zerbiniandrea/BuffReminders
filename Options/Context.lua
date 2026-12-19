@@ -77,8 +77,7 @@ end
 -- A page ID must match the key that the page registers on BR.Options.Pages.
 -- Each group answers one user question:
 --   Buffs:             WHAT do I track?
---   Look & Behavior:   HOW does a reminder look and act?
---   Where & When:      WHEN and WHERE do reminders show?
+--   Look & Behavior:   HOW, WHERE and WHEN does a reminder show?
 --   Addon Settings:    WHAT does the addon itself do?
 BR.Options.Sidebar = {
     {
@@ -88,11 +87,7 @@ BR.Options.Sidebar = {
     },
     {
         titleKey = "Sidebar.LookBehavior",
-        pages = { "general", "categories" },
-    },
-    {
-        titleKey = "Sidebar.WhereWhen",
-        pages = { "visibility", "groups" },
+        pages = { "general", "groups", "categories", "visibility" },
     },
     {
         titleKey = "Sidebar.AddonSettings",

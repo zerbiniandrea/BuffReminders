@@ -424,7 +424,6 @@ L["Tab.DisplayBehavior"] = "顯示/行為"
 L["Sidebar.AddonSettings"] = "插件設定"
 L["Sidebar.Buffs"] = "增益"
 L["Sidebar.LookBehavior"] = "外觀與行為"
-L["Sidebar.WhereWhen"] = "時間與地點"
 -- Externals (present-based display)
 L["Externals.Title"] = "外來增益"
 L["CombatBuffs.Title"] = "戰鬥增益"
