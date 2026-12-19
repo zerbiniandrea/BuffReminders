@@ -5,8 +5,8 @@ local BR = ns
 -- ============================================================================
 -- BUFF PAGE SECTION: Alerts (glow and bounce)
 -- ============================================================================
--- One glow row and one bounce row per alert kind, in category and in All categories. The enable key
--- and the style keys of a glow form one cascade unit, which the row and the drawer edit together.
+-- A glow row and a bounce row under a header per alert kind, in category and in All categories. The
+-- enable key and the style keys of a glow form one cascade unit, which the row and the drawer edit together.
 
 local L = BR.L
 local Components = BR.Components
@@ -19,7 +19,7 @@ local ROW_H = 26
 
 ---@class GlowScope : SectionScope
 ---@field prefix GlowKeyPrefix
----@field name string The name of the row, which titles the drawer
+---@field name string The full unit name, which titles the drawer
 ---@field stored fun(key: string): boolean True while the scope stores a value of the key
 ---@field override? OverrideState The mark of the glow unit. Absent in All categories
 
@@ -108,14 +108,7 @@ end
 ---The track demands of the glow and bounce rows of every scope.
 ---@return ColumnTracks
 local function AlertColumns()
-    local names = {
-        L["Options.ExpiringGlow"],
-        L["Options.MissingGlow"],
-        L["Options.GlowMissingPets"],
-        L["Options.ExpiringBounce"],
-        L["Options.MissingBounce"],
-        L["Options.BounceMissingPets"],
-    }
+    local names = { L["Options.Glow"], L["Options.Bounce"] }
     return {
         name = Components.CHECKBOX_LABEL_X + Components.MeasureSharedLabelWidth(names, "GameFontHighlightSmall", 0),
         mid1 = Components.DropdownHolderWidth(0, GlowTypeWidth()),
@@ -140,19 +133,33 @@ local function NewGlowScope(category, kind, name)
     return scope
 end
 
+---Whether a row tooltip notes that the expiring alerts also fire on a low stock of consumable charges.
+---Consumables says so in its header.
+---@param category? CategoryName nil is All categories
+---@param kind AlertKind
+---@return boolean
+local function NotesLowStock(category, kind)
+    return kind == BR.LOW_STOCK_ALERT and category == nil and BR.CHARGED_CONSUMABLE ~= nil
+end
+
 ---One glow row, added to the layout. While the kind is off, every control but the checkbox is
 ---disabled.
 ---@param ctx table The section context. ctx.category nil is All categories
 ---@param layout table
 ---@param kind AlertKind
----@param name string
-local function LayoutGlowRow(ctx, layout, kind, name)
+---@param name string The unit name, which the marks and the drawer print out of the row
+---@param label string The visible name of the row
+local function LayoutGlowRow(ctx, layout, kind, name, label)
     local columns = ctx.columns
     local scope = NewGlowScope(ctx.category, kind, name)
     local read, prefix = scope.read, scope.prefix
     local enableKey = GlowEnableKey(kind)
 
-    local offReason = L["DisabledReason.TurnOnLabel"]:format(name)
+    local offReason = L["DisabledReason.TurnOnLabel"]:format(label)
+    local desc = L["Options.GlowReminderIcons.CpuWarning"]
+    if NotesLowStock(ctx.category, kind) then
+        desc = desc .. "\n\n" .. L["Options.Alerts.LowStock.Desc"]
+    end
     local function IsOn()
         return read(enableKey) == true
     end
@@ -161,9 +168,10 @@ local function LayoutGlowRow(ctx, layout, kind, name)
     row:SetSize(columns:Room(0), ROW_H)
 
     local check = Components.Checkbox(row, {
-        label = name,
+        label = label,
         holderWidth = Components.CHECKBOX_LABEL_X
-            + Components.MeasureSharedLabelWidth({ name }, "GameFontHighlightSmall", 0),
+            + Components.MeasureSharedLabelWidth({ label }, "GameFontHighlightSmall", 0),
+        tooltip = { title = label, desc = desc },
         get = IsOn,
         onChange = function(checked)
             scope.write(enableKey, checked)
@@ -239,12 +247,18 @@ end
 ---@param ctx table The section context. ctx.category nil is All categories
 ---@param layout table
 ---@param kind AlertKind
----@param name string
-local function LayoutBounceRow(ctx, layout, kind, name)
+---@param name string The unit name, which the marks print out of the row
+---@param label string The visible name of the row
+local function LayoutBounceRow(ctx, layout, kind, name, label)
     local scope = Helpers.SectionScope(ctx.category)
     local key = BounceEnableKey(kind)
+    local tooltip
+    if NotesLowStock(ctx.category, kind) then
+        tooltip = { title = label, desc = L["Options.Alerts.LowStock.Desc"] }
+    end
     local check = Components.Checkbox(ctx.content, {
-        label = name,
+        label = label,
+        tooltip = tooltip,
         override = scope.markToggle(key, name),
         get = function()
             return scope.read(key) == true
@@ -256,24 +270,25 @@ local function LayoutBounceRow(ctx, layout, kind, name)
     layout:Add(check, nil, COMPONENT_GAP)
 end
 
----The Glow & bounce section of a category, and of All categories for ctx.category nil.
+---The Alerts section of a category, and of All categories for ctx.category nil.
 local function BuildAlerts(ctx, layout)
     local category = ctx.category ---@type CategoryName?
-    Helpers.LayoutSectionHeader(layout, ctx.content, L["Options.GlowAndBounce"], {
-        warningTooltip = {
-            title = L["Options.Glow"],
-            desc = L["Options.GlowReminderIcons.CpuWarning"],
-        },
-    })
+    local glow, bounce = L["Options.Glow"], L["Options.Bounce"]
+    local pet = category == "pet"
+    local missingGlow = pet and L["Options.GlowMissingPets"] or L["Options.MissingGlow"]
+    local missingBounce = pet and L["Options.BounceMissingPets"] or L["Options.MissingBounce"]
+    Helpers.LayoutSectionHeader(layout, ctx.content, L["Options.Alerts"])
+    Helpers.LayoutSubsectionHeader(layout, ctx.content, L["Options.Alerts.WhenMissing"])
+    LayoutGlowRow(ctx, layout, "missing", missingGlow, glow)
+    LayoutBounceRow(ctx, layout, "missing", missingBounce, bounce)
     if not category or Helpers.HasExpiration(category) then
-        LayoutGlowRow(ctx, layout, "expiring", L["Options.ExpiringGlow"])
-        LayoutGlowRow(ctx, layout, "missing", L["Options.MissingGlow"])
-        LayoutBounceRow(ctx, layout, "expiring", L["Options.ExpiringBounce"])
-        LayoutBounceRow(ctx, layout, "missing", L["Options.MissingBounce"])
-    else
-        local pet = category == "pet"
-        LayoutGlowRow(ctx, layout, "missing", pet and L["Options.GlowMissingPets"] or L["Options.MissingGlow"])
-        LayoutBounceRow(ctx, layout, "missing", pet and L["Options.BounceMissingPets"] or L["Options.MissingBounce"])
+        local header = L["Options.Alerts.WhenExpiring"]
+        if category == "consumable" and BR.CHARGED_CONSUMABLE then
+            header = L["Options.Alerts.WhenExpiringOrRunningLow"]
+        end
+        Helpers.LayoutSubsectionHeader(layout, ctx.content, header)
+        LayoutGlowRow(ctx, layout, "expiring", L["Options.ExpiringGlow"], glow)
+        LayoutBounceRow(ctx, layout, "expiring", L["Options.ExpiringBounce"], bounce)
     end
 end
 

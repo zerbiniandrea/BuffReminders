@@ -126,6 +126,9 @@ BR.IsMissingPetReminder = IsMissingPetReminder
 BR.CHOICE_ROW_CATEGORIES = choiceRowCategories
 BR.SUB_ICON_CATEGORIES = subIconCategories
 BR.CHARGED_CONSUMABLE = chargedConsumable
+-- A low stock alerts like a buff that runs out.
+---@type AlertKind
+BR.LOW_STOCK_ALERT = "expiring"
 
 ---@type table<string, BuffGroup>
 BR.BuffGroups = {

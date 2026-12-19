@@ -157,7 +157,7 @@ local function ShowSample(strip, icon, entry, sample, frames)
         entry.countText = BR.PreviewSamples.Count(category)
         -- An own count sample shows a low stock.
         if BR.PreviewSamples.HasOwnCountSample(category) then
-            entry.alertKindOverride = BR.Reminders.LOW_STOCK_ALERT
+            entry.alertKindOverride = BR.LOW_STOCK_ALERT
         end
     end
     RenderVisibleEntry(icon, entry)

@@ -371,10 +371,6 @@ end
 -- Item charges change with no event of their own, so the low-stock warning looks
 -- again on this cadence while it shows.
 local CHARGE_RECHECK = 3
--- A low stock alerts like a buff that runs out.
----@type AlertKind
-Reminders.LOW_STOCK_ALERT = "expiring"
-
 ---Seconds until the earliest time-driven display change found by the last
 ---refresh, or nil when nothing tracked expires.
 ---@return number?
@@ -499,7 +495,7 @@ local function EmitEntry(entry, buff)
         entry.displayType = "count"
         entry.countText = out.text
         if state == "lowStock" then
-            entry.alertKindOverride = Reminders.LOW_STOCK_ALERT
+            entry.alertKindOverride = BR.LOW_STOCK_ALERT
             -- A refill keeps the stone in its slot, so no bag event fires.
             NoteChangeIn(CHARGE_RECHECK)
         elseif lead then

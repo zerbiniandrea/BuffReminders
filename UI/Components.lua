@@ -1807,26 +1807,18 @@ end
 local TIP_ICON_SIZE = 14
 local TIP_ICON_GAP = 4
 
----@alias TipIconKind "info"|"warning"
-
 ---An icon after a text that shows a tooltip on hover.
 ---@param parent table
 ---@param text FontString The icon sits after it
 ---@param tooltip TooltipText
----@param kind TipIconKind
 ---@return Texture icon
-function Components.TipIcon(parent, text, tooltip, kind)
+function Components.TipIcon(parent, text, tooltip)
     local icon = parent:CreateTexture(nil, "ARTWORK")
     icon:SetSize(TIP_ICON_SIZE, TIP_ICON_SIZE)
-    if kind == "warning" then
-        icon:SetAtlas("services-icon-warning")
-        icon:SetPoint("LEFT", text, "RIGHT", TIP_ICON_GAP, 0)
-    else
-        -- Unlike the QuestNormal glyph, a custom atlas sits above the text row without the -1 offset.
-        local customAtlas = tooltip.atlas
-        icon:SetAtlas(customAtlas or "QuestNormal")
-        icon:SetPoint("LEFT", text, "RIGHT", TIP_ICON_GAP, customAtlas and -1 or 0)
-    end
+    -- Unlike the QuestNormal glyph, a custom atlas sits above the text row without the -1 offset.
+    local customAtlas = tooltip.atlas
+    icon:SetAtlas(customAtlas or "QuestNormal")
+    icon:SetPoint("LEFT", text, "RIGHT", TIP_ICON_GAP, customAtlas and -1 or 0)
 
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(TIP_ICON_SIZE, TIP_ICON_SIZE)
@@ -1908,7 +1900,7 @@ function Components.Checkbox(parent, config)
     end
 
     if config.infoTooltip then
-        holder.infoIcon = Components.TipIcon(holder, label, config.infoTooltip, "info")
+        holder.infoIcon = Components.TipIcon(holder, label, config.infoTooltip)
     end
 
     if config.onRightClick then

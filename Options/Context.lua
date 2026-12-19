@@ -199,15 +199,11 @@ local function AddOwnCount(container, collect, titleH)
     count:SetPoint("RIGHT", container, "TOPRIGHT", 0, -titleH / 2)
 end
 
----@class SectionHeaderOpts
----@field warningTooltip? TooltipText A caveat for every row of the section, as an icon after the title
-
 ---@param layout table
 ---@param parent table
 ---@param text string
----@param opts? SectionHeaderOpts
 ---@return FontString header
-function Helpers.LayoutSectionHeader(layout, parent, text, opts)
+function Helpers.LayoutSectionHeader(layout, parent, text)
     layout:SetX(COL_PADDING)
 
     layout._sectionCount = layout._sectionCount or 0
@@ -222,9 +218,6 @@ function Helpers.LayoutSectionHeader(layout, parent, text, opts)
     header:SetPoint("TOPLEFT", 0, 0)
     header:SetWordWrap(false)
     header:SetText(TITLE_COLOR_CODE .. text .. "|r")
-    if opts and opts.warningTooltip then
-        Components.TipIcon(container, header, opts.warningTooltip, "warning")
-    end
 
     local headerH = ceil(header:GetStringHeight())
     if headerH < 14 then
