@@ -571,7 +571,6 @@ english["Page.CustomAnchors"] = "Custom Anchors"
 english["Section.Tracking"] = "Tracking"
 english["Section.TrackingOverrides"] = "Tracking Overrides"
 english["Section.TrackingOverrides.Desc"] = "If two apply, the strictest wins."
-english["DisabledReason.PvPDisabled"] = 'Turn on PvP in "Show in" first.'
 
 -- ============================================================================
 -- OPTIONS: SOUND ALERTS
@@ -667,8 +666,6 @@ english["Options.Glow.YOffset"] = "Y Offset"
 -- ============================================================================
 -- OPTIONS: CONTENT VISIBILITY
 -- ============================================================================
-english["Options.HidePvPMatchStart"] = "Hide when PvP match starts"
-english["Options.HidePvPMatchStart.Desc"] = "Hides once the preparation phase ends."
 english["Options.ReadyCheckOnly"] = "Show only on ready check"
 english["Options.ReadyCheckOnly.Desc"] = "For 15 seconds after a ready check starts."
 english["Options.Visibility"] = "Visibility"
@@ -1217,6 +1214,9 @@ english["Options.BuffTracking.Override.OutsideInstances.Desc"] = "Scenarios and 
 english["Options.BuffTracking.Override.Combat"] = "In combat"
 english["Options.BuffTracking.Override.Combat.Desc"] =
     "In combat, the addon tracks only buffs that the game does not hide from addons."
+english["Options.BuffTracking.Override.PvPMatch"] = "In a PvP match"
+english["Options.BuffTracking.Override.PvPMatch.Desc"] =
+    "In an arena or a battleground, after the preparation phase ends. Players spread out, so most cannot buff you or take your buffs."
 english["Options.BuffTracking.Override.Leveling"] = "While leveling"
 
 -- ============================================================================

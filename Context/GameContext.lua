@@ -13,8 +13,7 @@ local inVehicle = false
 local playerLevel = UnitLevel("player")
 local maxExpansionLevel = GetMaxLevelForPlayerExpansion()
 
--- The aura API stays restricted for the whole match, prep phase included, so this flag
--- gates only the hideInPvPMatch setting.
+-- The aura API stays restricted for the whole match, prep phase included.
 local inPvPPrepPhase = false
 
 local isMounted = IsMounted()

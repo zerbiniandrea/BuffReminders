@@ -5,8 +5,7 @@ local BR = ns
 -- ============================================================================
 -- BUFF PAGE SECTION: Visibility
 -- ============================================================================
--- The content bar, the ready check choice and the PvP match choice, for one category or for
--- All categories. The PvP choice is disabled while the PvP segment is off.
+-- The content bar and the ready check choice, for one category or for All categories.
 
 local L = BR.L
 local Components = BR.Components
@@ -25,7 +24,6 @@ local LEAF_KEYS = {}
 for i, leaf in ipairs(LEAVES) do
     LEAF_KEYS[i] = VisibilityKey(leaf.key, leaf.diffKey)
 end
-local PVP_MATCH_KEY = VisibilityKey("hideInPvPMatch")
 
 ---@class ContentLeafGroup
 ---@field title string
@@ -255,26 +253,6 @@ local function Build(ctx, layout)
         end,
     })
     layout:Add(readyCheckHolder, nil, COMPONENT_GAP)
-
-    local hideInPvPMatchHolder = Components.Checkbox(parent, {
-        label = L["Options.HidePvPMatchStart"],
-        get = function()
-            return GetCategoryVisibility(category, "hideInPvPMatch")
-        end,
-        enabled = function()
-            return GetCategoryVisibility(category, "pvp")
-        end,
-        override = scope.markToggle(PVP_MATCH_KEY, L["Options.HidePvPMatchStart"]),
-        disabledReason = L["DisabledReason.PvPDisabled"],
-        tooltip = {
-            title = L["Options.HidePvPMatchStart"],
-            desc = L["Options.HidePvPMatchStart.Desc"],
-        },
-        onChange = function(checked)
-            BR.Config.Set(scope.path(PVP_MATCH_KEY), checked)
-        end,
-    })
-    layout:Add(hideInPvPMatchHolder, nil, COMPONENT_GAP)
 end
 
 BR.Options.BuffSections.Visibility = Build

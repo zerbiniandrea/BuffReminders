@@ -496,7 +496,6 @@ L["Page.CustomAnchors"] = "自訂定位"
 L["Section.Tracking"] = "追蹤"
 L["Section.TrackingOverrides"] = "追蹤覆寫"
 L["Section.TrackingOverrides.Desc"] = "若兩者皆適用，則以最嚴格者為準。"
-L["DisabledReason.PvPDisabled"] = "請先在「顯示於」中開啟 PvP。"
 
 -- ============================================================================
 -- OPTIONS: SOUND ALERTS
@@ -583,8 +582,6 @@ L["Options.Glow.YOffset"] = "Y軸偏移"
 -- ============================================================================
 -- OPTIONS: CONTENT VISIBILITY
 -- ============================================================================
-L["Options.HidePvPMatchStart"] = "PvP比賽開始時隱藏"
-L["Options.HidePvPMatchStart.Desc"] = "準備階段結束後隱藏。"
 L["Options.ReadyCheckOnly"] = "僅在準備確認時顯示"
 L["Options.ReadyCheckOnly.Desc"] = "僅在準備確認後的15秒內顯示此類別中的增益。"
 L["Options.Visibility"] = "顯示條件"

@@ -548,9 +548,6 @@ L["Options.Glow.YOffset"] = "Décalage Y"
 -- ============================================================================
 -- OPTIONS: CONTENT VISIBILITY
 -- ============================================================================
-L["Options.HidePvPMatchStart"] = "Masquer au début du match JcJ"
-L["Options.HidePvPMatchStart.Desc"] =
-    "Masque cette catégorie dès qu'un match JcJ commence (après la phase de préparation)."
 L["Options.ReadyCheckOnly"] = "Afficher seulement lors d'un appel"
 L["Options.ReadyCheckOnly.Desc"] =
     "Affiche les buffs de cette catégorie seulement pendant 15 secondes après le début d'un appel"

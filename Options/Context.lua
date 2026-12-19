@@ -468,7 +468,7 @@ local SCOPE_LABEL_KEYS = {
 
 -- The content visibility keys with a control on this client. A category can store others, for
 -- example from an import of the other client, and they count as no own value.
-local CONTROLLED_VISIBILITY_KEYS = { [BR.Config.VisibilityKey("hideInPvPMatch")] = true }
+local CONTROLLED_VISIBILITY_KEYS = {}
 for _, leaf in ipairs(Components.CONTENT_BAR_LEAVES) do
     CONTROLLED_VISIBILITY_KEYS[BR.Config.VisibilityKey(leaf.key, leaf.diffKey)] = true
 end

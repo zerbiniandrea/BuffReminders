@@ -11,6 +11,7 @@ local Spec = BR.Spec
 -- resolves it at read time, so a new off-by-default buff needs no migration.
 
 ---@alias BuffTrackingMode "all"|"my_buffs"|"personal"|"self_only"|"smart"
+---@alias TrackingOverride BuffTrackingMode|"default"
 
 ---Content that a consumable narrows its category bar to. "instance": dungeons and raids.
 ---@alias ConsumableContent "instance"|"dungeon"|"raid"
@@ -109,9 +110,10 @@ end
 ---@field hideInCombat boolean
 ---@field hideExpiringInCombat boolean
 ---@field buffTrackingMode BuffTrackingMode
----@field outsideInstancesMode BuffTrackingMode|"default"
----@field combatMode BuffTrackingMode|"default"
----@field levelingMode BuffTrackingMode|"default"
+---@field outsideInstancesMode TrackingOverride
+---@field combatMode TrackingOverride
+---@field levelingMode TrackingOverride
+---@field pvpMatchMode TrackingOverride
 ---@field hideAllInVehicle boolean
 ---@field hideWhileMounted boolean
 ---@field hideOnTaxi boolean
@@ -156,6 +158,7 @@ BR.defaults = {
     outsideInstancesMode = BR.ByClient({ retail = "self_only", forever = "default" }),
     combatMode = "default",
     levelingMode = BR.ByClient({ retail = "my_buffs", forever = "default" }),
+    pvpMatchMode = "self_only",
     hideAllInVehicle = false,
     hideWhileMounted = false,
     hideOnTaxi = true,
@@ -243,7 +246,6 @@ BR.defaults = {
             raid = true,
             housing = false,
             pvp = true,
-            hideInPvPMatch = true,
         },
         showOnlyOnReadyCheck = false,
         countdownStyle = "seconds",
@@ -482,10 +484,7 @@ BR.CATEGORY_SEED = BR.ByClient({
         raid = { contentVisibility = { raidDifficulty = { lfr = false } }, showCaption = true },
         presence = { contentVisibility = { raidDifficulty = { lfr = false } } },
         targeted = { contentVisibility = { openWorld = false } },
-        pet = {
-            contentVisibility = { hideInPvPMatch = false },
-            showCaption = true,
-        },
+        pet = { showCaption = true },
         consumable = {
             contentVisibility = {
                 openWorld = false,
@@ -505,10 +504,7 @@ BR.CATEGORY_SEED = BR.ByClient({
     -- Forever players level in the open world with Thorns, food, stones and poisons.
     forever = {
         raid = { showCaption = true },
-        pet = {
-            contentVisibility = { hideInPvPMatch = false },
-            showCaption = true,
-        },
+        pet = { showCaption = true },
         loadout = { showCaption = true },
     },
 })

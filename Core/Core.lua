@@ -48,13 +48,12 @@ local BR = ns
 ---@field raid? boolean
 ---@field housing? boolean
 ---@field pvp? boolean
----@field hideInPvPMatch? boolean
 ---@field pvpType? PvPType
 ---@field scenarioDifficulty? ScenarioDifficulty
 ---@field dungeonDifficulty? DungeonDifficulty
 ---@field raidDifficulty? RaidDifficulty
 
----@alias ContentVisibilityLeaf ContentType|"hideInPvPMatch"
+---@alias ContentVisibilityLeaf ContentType
 ---@alias DifficultyTableKey "pvpType"|"scenarioDifficulty"|"dungeonDifficulty"|"raidDifficulty"
 
 ---@class BuffRemindersDB
@@ -365,6 +364,7 @@ local RootSettings = {
     outsideInstancesMode = "DisplayRefresh",
     combatMode = "DisplayRefresh",
     levelingMode = "DisplayRefresh",
+    pvpMatchMode = "DisplayRefresh",
     showMissingCountOnly = "DisplayRefresh",
     -- Visibility toggles
     hideInCombat = "VisibilityRefresh",
@@ -1015,7 +1015,6 @@ local CONTENT_VISIBILITY_LEAVES = {
     raid = true,
     housing = true,
     pvp = true,
-    hideInPvPMatch = true,
 }
 local DIFFICULTY_TABLE_KEYS =
     { pvpType = true, scenarioDifficulty = true, dungeonDifficulty = true, raidDifficulty = true }

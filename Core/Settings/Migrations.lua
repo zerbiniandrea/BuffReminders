@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 95
+BR.Migrations.DB_VERSION = 96
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1904,6 +1904,32 @@ function BR.Migrations.RunProfile(profile, isImport)
             end
             categorySettings.main = nil
             profile.detachedIcons = nil
+        end,
+
+        -- [96] A tracking mode override for a PvP match replaces the hide toggle of each category. A
+        -- profile that turned the hide off everywhere keeps its mode in a match.
+        [96] = function()
+            local allVisibility = TableAt(TableAt(profile, "defaults"), "contentVisibility")
+            local categorySettings = TableAt(profile, "categorySettings") or {}
+            local hidesAnywhere = not allVisibility or allVisibility.hideInPvPMatch ~= false
+            for _, settings in pairs(categorySettings) do
+                local visibility = TableAt(settings, "contentVisibility")
+                if visibility and visibility.hideInPvPMatch == true then
+                    hidesAnywhere = true
+                end
+            end
+            if not hidesAnywhere then
+                profile.pvpMatchMode = "default"
+            end
+            if allVisibility then
+                allVisibility.hideInPvPMatch = nil
+            end
+            for _, settings in pairs(categorySettings) do
+                local visibility = TableAt(settings, "contentVisibility")
+                if visibility then
+                    visibility.hideInPvPMatch = nil
+                end
+            end
         end,
     }
 

@@ -121,6 +121,7 @@ local function Columns(contentWidth)
             L["Options.BuffTracking"],
             L["Options.BuffTracking.Override.OutsideInstances"],
             L["Options.BuffTracking.Override.Combat"],
+            L["Options.BuffTracking.Override.PvPMatch"],
             L["Options.BuffTracking.Override.Leveling"],
         }),
         field = FIELD_W,
@@ -248,6 +249,15 @@ local function BuildTrackingOverridesSection(content, layout, columns)
             return BR.profile.hideInCombat ~= true
         end,
         disabledReason = L["DisabledReason.CombatOverride"],
+    })
+
+    OverrideDropdown({
+        label = L["Options.BuffTracking.Override.PvPMatch"],
+        path = "pvpMatchMode",
+        tooltip = {
+            title = L["Options.BuffTracking.Override.PvPMatch"],
+            desc = L["Options.BuffTracking.Override.PvPMatch.Desc"],
+        },
     })
 
     OverrideDropdown({

@@ -80,13 +80,6 @@ local function IsCategoryVisibleForContent(category, skipReadyCheck)
         return false
     end
     if
-        contentType == "pvp"
-        and not GameContext.IsPvPPrepPhase()
-        and GetCategoryVisibility(category, "hideInPvPMatch")
-    then
-        return false
-    end
-    if
         not skipReadyCheck
         and GetCategorySetting(category, "showOnlyOnReadyCheck")
         and not GameContext.IsInReadyCheck()
@@ -216,14 +209,6 @@ local function IsFreeConsumableVisible(db)
         if diffTable and diffTable[diffKey] == false then
             return false
         end
-    end
-    -- The PvP match toggle of the consumable category applies.
-    if
-        contentType == "pvp"
-        and not GameContext.IsPvPPrepPhase()
-        and GetCategoryVisibility("consumable", "hideInPvPMatch")
-    then
-        return false
     end
     return true
 end

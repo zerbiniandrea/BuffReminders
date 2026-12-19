@@ -42,14 +42,14 @@ local MODE_RANK = {
 }
 
 ---Apply one context override. The more restrictive mode wins.
----A nil or "default" override leaves the current mode untouched.
+---A "default" override leaves the current mode untouched.
 ---@param mode BuffTrackingMode
 ---@param rank number
----@param override? BuffTrackingMode|"default"
+---@param override TrackingOverride
 ---@return BuffTrackingMode mode
 ---@return number rank
 local function ApplyOverride(mode, rank, override)
-    if override and override ~= "default" then
+    if override ~= "default" then
         local r = MODE_RANK[override]
         if r and r > rank then
             local narrowed = override --[[@as BuffTrackingMode]]
@@ -66,13 +66,13 @@ end
 local function Effective(db)
     local mode = db.buffTrackingMode
     local rank = MODE_RANK[mode] or 1
+    local ct = GetContentType()
 
-    local outside = db.outsideInstancesMode
-    if outside and outside ~= "default" then
-        local ct = GetContentType()
-        if ct ~= "raid" and ct ~= "dungeon" and ct ~= "pvp" and ct ~= "scenario" then
-            mode, rank = ApplyOverride(mode, rank, outside)
-        end
+    if ct ~= "raid" and ct ~= "dungeon" and ct ~= "pvp" and ct ~= "scenario" then
+        mode, rank = ApplyOverride(mode, rank, db.outsideInstancesMode)
+    end
+    if ct == "pvp" and not GameContext.IsPvPPrepPhase() then
+        mode, rank = ApplyOverride(mode, rank, db.pvpMatchMode)
     end
     if GameContext.IsInCombat() then
         mode, rank = ApplyOverride(mode, rank, db.combatMode)
