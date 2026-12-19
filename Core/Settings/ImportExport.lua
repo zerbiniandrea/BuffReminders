@@ -21,7 +21,6 @@ local DEFLATE_CONFIG = { level = 9 }
 -- rememberedConsumables and rememberedPets are runtime memory and stay local.
 local EXTRA_PROFILE_KEYS = {
     "customBuffs",
-    "detachedIcons",
     "buffSounds",
     "readyCheckOnlyOverrides",
     "consumableContent",

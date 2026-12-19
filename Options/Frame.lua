@@ -583,7 +583,7 @@ local function CreateOptionsPanel()
     -- ====================================================================
     local sidebarY = -8
     local firstPageId = nil
-    for _, group in ipairs(BR.Options.Groups) do
+    for _, group in ipairs(BR.Options.Sidebar) do
         local hasAnyPage = false
         for _, pageId in ipairs(group.pages) do
             if BR.Options.Pages[pageId] then

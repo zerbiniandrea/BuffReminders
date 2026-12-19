@@ -3,22 +3,18 @@ local _, ns = ...
 local BR = ns
 
 -- ============================================================================
--- BUFF ROW FACTORY (shared)
+-- BUFF ROW
 -- ============================================================================
--- One row per tracked buff, at a single fixed height (ITEM_HEIGHT):
---
---   [x] icon(s)  Buff Name ....... [where][sound][pin]  <trailing link>
---
--- Buffs that share a `groupId` collapse into one row. Its spell list and icon
--- set are the union of the group members.
+-- Buffs that share a `groupId` collapse into one row, with the union of their spells and icons.
 
 local L = BR.L
 local Components = BR.Components
+local Helpers = BR.Options.Helpers
+local Groups = BR.Groups
 
 local BuffGroups = BR.BuffGroups
 
 local GetBuffIcons = BR.Icons.GetBuffIcons
-local IsIconDetached = BR.Helpers.IsIconDetached
 
 local ITEM_HEIGHT = BR.Options.Constants.ITEM_HEIGHT
 
@@ -26,30 +22,21 @@ local ITEM_HEIGHT = BR.Options.Constants.ITEM_HEIGHT
 -- marker stays out of the locale strings, so translators never carry it.
 local CHEVRON = " >"
 
--- Trailing link colors by state. Gold when the buff has its own options, orange
--- when that option still needs setup, gray for the generic "Settings".
-local LINK_IDLE = { 0.55, 0.55, 0.58 }
-local LINK_HOVER = BR.Colors.Accent
-local GOLD_IDLE = { 0.82, 0.68, 0.24 }
-local GOLD_HOVER = BR.Colors.Accent
-local WARN_IDLE = { 0.95, 0.48, 0.32 }
-local WARN_HOVER = { 1, 0.6, 0.42 }
+local Tokens = BR.Theme.buffRow
+local TAG_TOKENS = Tokens.groupTag
+local TAG_STYLE = { top = TAG_TOKENS.fill, bottom = TAG_TOKENS.fill, edge = TAG_TOKENS.edge, line = BR.THEME_CLEAR }
 
-local GLYPH_IDLE = { 0.62, 0.70, 0.75 }
-local GLYPH_HOVER = { 0.85, 0.92, 0.97 }
-
--- Mirrors the Checkbox factory's info-icon trailing space (INFO_ICON_GAP + INFO_ICON_W).
-local INFO_ICON_TRAILING = 18
--- Gap reserved between the label zone and the trailing cluster (link + glyphs).
 local LINK_GAP = 8
 local GLYPH_SIZE = 13
+local TAG_HEIGHT = 14
+local TAG_MAX_WIDTH = 90
+local TAG_PAD = 4
 local GLYPH_GAP = 5
 local GLYPH_TO_LINK_GAP = 7
 local MATCH_HINT_GAP = 6
 local MATCH_HINT_PREFIX = "\194\183 "
 
 local SOUND_ATLAS = "chatframe-button-icon-voicechat"
-local PIN_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\detach.tga"
 
 ---@type table<string, string>
 local WHERE_LABELS = {}
@@ -94,7 +81,7 @@ local function TextureFace(applyTexture)
         tex:SetAllPoints()
         applyTexture(tex)
         return function(hovered)
-            tex:SetVertexColor(unpack(hovered and GLYPH_HOVER or GLYPH_IDLE))
+            tex:SetVertexColor(unpack(hovered and Tokens.glyphHover or Tokens.glyph))
         end
     end
 end
@@ -111,7 +98,7 @@ local function CreateGlyph(parent, buildFace, tooltipTitle, tooltipDesc)
     btn.paint = paint
     btn:SetScript("OnEnter", function(self)
         paint(true)
-        BR.ShowTooltip(self, tooltipTitle, self.dynamicDesc or tooltipDesc, "ANCHOR_RIGHT")
+        BR.ShowTooltip(self, self.dynamicTitle or tooltipTitle, self.dynamicDesc or tooltipDesc, "ANCHOR_RIGHT")
     end)
     btn:SetScript("OnLeave", function()
         paint(false)
@@ -133,6 +120,36 @@ local function WhereFace(btn)
             chip:Paint(BR.CONSUMABLE_CONTENT_ROWS[content], btn.empty and "disabled" or "on", hovered)
             btn:SetWidth(chip:GetWidth())
         end
+    end
+end
+
+-- The name of the own group of a buff, cut at TAG_MAX_WIDTH. The tooltip title holds the whole name.
+---@param btn table
+---@return fun(hovered: boolean)
+local function GroupTagFace(btn)
+    btn:SetHeight(TAG_HEIGHT)
+    BR.PaintSurface(BR.CreateSurface(btn), TAG_STYLE)
+    local text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    text:SetPoint("LEFT", TAG_PAD, 0)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(false)
+    return function(hovered)
+        local name = btn.groupName
+        if not name then
+            return
+        end
+        text:SetWidth(0)
+        text:SetText(name)
+        local textW = math.min(math.ceil(text:GetStringWidth()), TAG_MAX_WIDTH - TAG_PAD * 2)
+        text:SetWidth(textW)
+        btn:SetWidth(textW + TAG_PAD * 2)
+        local color = Tokens.glyph
+        if btn.groupOff then
+            color = BR.Theme.textDisabled
+        elseif hovered then
+            color = Tokens.glyphHover
+        end
+        text:SetTextColor(unpack(color))
     end
 end
 
@@ -178,14 +195,6 @@ local function CreateBuffRow(
     settingsText:SetPoint("RIGHT", 0, 0)
     settingsBtn:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
 
-    local pinGlyph = CreateGlyph(
-        holder,
-        TextureFace(function(t)
-            t:SetTexture(PIN_TEXTURE)
-        end),
-        L["BuffRow.Glyph.Detached"],
-        L["BuffRow.Glyph.Detached.Desc"]
-    )
     local soundGlyph = CreateGlyph(
         holder,
         TextureFace(function(t)
@@ -195,6 +204,7 @@ local function CreateBuffRow(
         nil
     )
     local whereGlyph = CreateGlyph(holder, WhereFace, L["BuffPanel.Where"], nil)
+    local groupTag = CreateGlyph(holder, GroupTagFace, nil, nil)
 
     local labelEnd = holder.infoIcon or holder.label
     local newTag = Components.NewTag(holder)
@@ -207,7 +217,7 @@ local function CreateBuffRow(
     matchHint:Hide()
 
     local labelNaturalW = holder.label:GetStringWidth()
-    local infoTrailing = holder.infoIcon and INFO_ICON_TRAILING or 0
+    local infoTrailing = holder.infoIcon and Components.TIP_ICON_TRAILING or 0
 
     -- Repaints the trailing cluster from the buff's live state. Registered as a
     -- refreshable below, because the drawer edits these values and calls RefreshAll.
@@ -216,12 +226,12 @@ local function CreateBuffRow(
         local isSpecial, warn = BuffPanel.GetSpecialState(key)
         local idle, hover
         if isSpecial then
-            idle = warn and WARN_IDLE or GOLD_IDLE
-            hover = warn and WARN_HOVER or GOLD_HOVER
+            idle = warn and Tokens.warn or Tokens.extras
+            hover = warn and Tokens.warnHover or Tokens.extrasHover
             settingsText:SetText(L["BuffRow.Extras"] .. CHEVRON)
         else
-            idle = LINK_IDLE
-            hover = LINK_HOVER
+            idle = Tokens.link
+            hover = Tokens.linkHover
             settingsText:SetText(L["BuffPanel.SettingsLink"] .. CHEVRON)
         end
         settingsBtn.idleColor = idle
@@ -230,20 +240,30 @@ local function CreateBuffRow(
         settingsText:SetTextColor(unpack(idle))
         settingsBtn:SetSize(settingsText:GetStringWidth() + 4, 16)
 
-        -- Lay visible glyphs out right-to-left: [where][sound][pin] <link>.
+        -- Lay visible glyphs out right-to-left: [where][sound][group] <link>.
         local sounds = BR.profile.buffSounds
         local sound = sounds and sounds[key]
         local hasSound = sound ~= nil
-        local hasPin = IsIconDetached(key)
         soundGlyph.dynamicDesc = sound and BR.Sounds.Label(sound) or nil
         local content, empty = BuffPanel.GetWhere(key)
         whereGlyph.content, whereGlyph.empty = content, empty
         whereGlyph.dynamicDesc = WhereDesc(content, empty)
         whereGlyph.paint(false)
+        local groupId = Groups.OwnGroup(key)
+        if groupId then
+            local name = Groups.Name(groupId)
+            local off = not Groups.Get(groupId).enabled
+            local buff = Helpers.BuffOfKey(key) --[[@as BuffOfKey]]
+            local shownIn = Helpers.CategoryShowsIn(buff)
+            groupTag.groupName, groupTag.groupOff = name, off
+            groupTag.dynamicTitle = L["BuffRow.Glyph.Group"]:format(name)
+            groupTag.dynamicDesc = off and L["BuffRow.Glyph.GroupOff"]:format(name) .. "\n" .. shownIn or shownIn
+            groupTag.paint(false)
+        end
 
         local anchor, anchorGap = settingsBtn, GLYPH_TO_LINK_GAP
         local trailingW = settingsBtn:GetWidth()
-        for _, g in ipairs({ { pinGlyph, hasPin }, { soundGlyph, hasSound }, { whereGlyph, content ~= nil } }) do
+        for _, g in ipairs({ { groupTag, groupId ~= nil }, { soundGlyph, hasSound }, { whereGlyph, content ~= nil } }) do
             local glyph, active = g[1], g[2]
             if active then
                 glyph:ClearAllPoints()
@@ -284,13 +304,13 @@ local function CreateBuffRow(
     end
 
     settingsBtn:SetScript("OnEnter", function(self)
-        settingsText:SetTextColor(unpack(self.hoverColor or LINK_HOVER))
+        settingsText:SetTextColor(unpack(self.hoverColor or Tokens.linkHover))
         if self.warn then
             BR.ShowTooltip(self, displayName, L["BuffRow.Extras.Warn"], "ANCHOR_RIGHT", true)
         end
     end)
     settingsBtn:SetScript("OnLeave", function(self)
-        settingsText:SetTextColor(unpack(self.idleColor or LINK_IDLE))
+        settingsText:SetTextColor(unpack(self.idleColor or Tokens.link))
         BR.HideTooltip()
     end)
     settingsBtn:SetScript("OnClick", openPanel)

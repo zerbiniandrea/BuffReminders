@@ -69,6 +69,17 @@ end
 ---@field disabled RGBA
 ---@field inner RGBA
 
+---@class BuffRowTokens
+---@field link RGBA The Settings link of a row
+---@field linkHover RGBA
+---@field extras RGBA The Extras link of a row
+---@field extrasHover RGBA
+---@field warn RGBA The Extras link while its setup is incomplete
+---@field warnHover RGBA
+---@field glyph RGBA
+---@field glyphHover RGBA
+---@field groupTag {edge: RGBA, fill: RGBA}
+
 ---@class NewTagTokens
 ---@field text RGBA
 ---@field glow RGBA Peak color of the pulsing glow behind the text
@@ -409,6 +420,21 @@ local function BuildRetail()
         search = { glyph = TEXT_DISABLED, glyphActive = ACCENT, clear = TEXT_DISABLED, clearHover = ACCENT },
         ---@type NewTagTokens
         newTag = { text = GOLD_TEXT, glow = { 1, 0.7, 0.1, 0.6 } },
+        ---@type BuffRowTokens
+        buffRow = {
+            link = { 0.55, 0.55, 0.58 },
+            linkHover = ACCENT,
+            extras = { 0.82, 0.68, 0.24 },
+            extrasHover = ACCENT,
+            warn = { 0.95, 0.48, 0.32 },
+            warnHover = { 1, 0.6, 0.42 },
+            glyph = { 0.62, 0.70, 0.75 },
+            glyphHover = { 0.85, 0.92, 0.97 },
+            groupTag = {
+                edge = BORDER,
+                fill = { 1, 1, 1, 0.04 },
+            },
+        },
     }
     return theme
 end
@@ -745,6 +771,17 @@ local function BuildForever()
         },
         search = { glyph = P.textDisabled, glyphActive = P.accent, clear = P.textDisabled, clearHover = P.accent },
         newTag = { text = P.knobHoverTop, glow = Alpha(P.accent, 0.55) },
+        buffRow = {
+            link = P.textIdle,
+            linkHover = P.accent,
+            extras = P.accent,
+            extrasHover = TITLE,
+            warn = { 0.95, 0.48, 0.32 },
+            warnHover = { 1, 0.6, 0.42 },
+            glyph = P.textIdle,
+            glyphHover = P.text,
+            groupTag = { edge = P.edge, fill = Alpha(P.fieldBottom, 1) },
+        },
     }
     return theme
 end

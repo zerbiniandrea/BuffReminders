@@ -600,6 +600,7 @@ local ARROW_GLYPH_SIZE = 10
 
 ---@class ArrowButtonConfig : ComponentConfig
 ---@field direction ArrowDirection
+---@field label? string Titles the tooltip of the disabled reason
 ---@field onClick fun()
 ---@field width? number Default 22
 ---@field height? number Default 22
@@ -1806,6 +1807,8 @@ end
 
 local TIP_ICON_SIZE = 14
 local TIP_ICON_GAP = 4
+---The width that the info icon adds after its label.
+Components.TIP_ICON_TRAILING = TIP_ICON_GAP + TIP_ICON_SIZE
 
 ---An icon after a text that shows a tooltip on hover.
 ---@param parent table
@@ -1883,7 +1886,7 @@ function Components.Checkbox(parent, config)
     holder.labelOffset = labelLeftX
     -- The label start moves with the icon count. A sub-row aligns under the first icon.
     holder.iconOffset = CHECKBOX_W + CHECKBOX_ICON_SPACING
-    local trailing = config.infoTooltip and (TIP_ICON_GAP + TIP_ICON_SIZE) or 0
+    local trailing = config.infoTooltip and Components.TIP_ICON_TRAILING or 0
     FitRowLabel(label, config, holderWidth - labelLeftX - trailing)
     label:SetText(config.label)
     holder.label = label
@@ -2542,6 +2545,19 @@ local function CloseOnOutsideClick(frame, isInside, onClose)
     end)
 end
 
+---@type DropdownOption[]
+Components.ANCHOR_POINT_OPTIONS = {
+    { value = "TOPLEFT", label = L["Options.TextPositions.Zone.TopLeft"] },
+    { value = "TOP", label = L["Direction.Top"] },
+    { value = "TOPRIGHT", label = L["Options.TextPositions.Zone.TopRight"] },
+    { value = "LEFT", label = L["Direction.Left"] },
+    { value = "CENTER", label = L["Direction.Center"] },
+    { value = "RIGHT", label = L["Direction.Right"] },
+    { value = "BOTTOMLEFT", label = L["Options.TextPositions.Zone.BottomLeft"] },
+    { value = "BOTTOM", label = L["Direction.Bottom"] },
+    { value = "BOTTOMRIGHT", label = L["Options.TextPositions.Zone.BottomRight"] },
+}
+
 ---The label of the option with the value, or nil if no option has it.
 ---@param options DropdownEntry[]
 ---@param value any
@@ -2968,15 +2984,29 @@ local function CreateDropdownCore(parent, width, createField, options, initialVa
     renderItems()
 
     -- ==================== BUTTON EVENTS ====================
+    -- A label that the field cuts, for example a group name, shows whole in a tooltip.
+    local labelTip = false
     button:SetScript("OnEnter", function()
         isHovered = true
         UpdateButtonVisual()
+        if not isOpen and buttonText:IsTruncated() then
+            labelTip = true
+            ShowTooltip(button, currentLabel, nil, "ANCHOR_TOP")
+        end
     end)
     button:SetScript("OnLeave", function()
         isHovered = false
         UpdateButtonVisual()
+        if labelTip then
+            labelTip = false
+            HideTooltip()
+        end
     end)
     button:SetScript("OnClick", function()
+        if labelTip then
+            labelTip = false
+            HideTooltip()
+        end
         if isEnabled then
             if isOpen then
                 CloseMenu()
@@ -5063,7 +5093,7 @@ end
 ---@field column2X number                          The x of the second column, with room for its mark gutter left of it
 ---@field column2LabelWidth number                 The name width of the second column
 ---@field zoomMax? number
----@field spacingMin? number                        A negative value lets icons overlap
+---@field spacing? boolean                         true adds the Spacing slider, an own key with no mark
 ---@field borderBlocked? fun(): boolean             True when the border does not draw, which disables its slider
 ---@field borderBlockedReason? string|fun(): string Hover text while `borderBlocked` returns true
 
@@ -5298,24 +5328,26 @@ function Components.AppearanceGrid(parent, config)
     })
     borderHolder:SetPoint("TOPLEFT", COL2, -ROW_H)
 
-    local spacingHolder = Components.Slider(frame, {
-        label = L["Appearance.Spacing"],
-        min = config.spacingMin or -8,
-        max = 64,
-        labelWidth = LW,
-        sliderWidth = GRID_SLIDER_W,
-        override = Unit({ "spacing" }, L["Appearance.Spacing"], NumberFormat("spacing", "px")),
-        disabledReason = config.disabledReason,
-        unit = "px",
-        get = function()
-            return config.get("spacing")
-        end,
-        enabled = enabled and baseEnabled or nil,
-        onChange = function(val)
-            config.set("spacing", val)
-        end,
-    })
-    spacingHolder:SetPoint("TOPLEFT", 0, -ROW_H * 2)
+    local spacingHolder
+    if config.spacing then
+        spacingHolder = Components.Slider(frame, {
+            label = L["Appearance.Spacing"],
+            min = 0,
+            max = 64,
+            labelWidth = LW,
+            sliderWidth = GRID_SLIDER_W,
+            disabledReason = config.disabledReason,
+            unit = "px",
+            get = function()
+                return config.get("spacing")
+            end,
+            enabled = enabled and baseEnabled or nil,
+            onChange = function(val)
+                config.set("spacing", val)
+            end,
+        })
+        spacingHolder:SetPoint("TOPLEFT", 0, -ROW_H * 2)
+    end
 
     local alphaHolder = Components.Slider(frame, {
         label = L["Appearance.Alpha"],

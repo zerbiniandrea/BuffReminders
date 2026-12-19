@@ -2064,34 +2064,17 @@ local function AddSoundRow(layout, model)
     layout:Add(soundRow, 24, COMPONENT_GAP)
 end
 
-local function AddDetachRow(layout, key)
-    local detachRow = CreateFrame("Frame", nil, body)
-    detachRow:SetSize(bodyW, 22)
-    local detachHolder = Components.Checkbox(detachRow, {
-        label = L["BuffPanel.Detached"],
-        get = function()
-            return BR.Helpers.IsIconDetached(key)
-        end,
-        tooltip = { title = L["BuffPanel.Detached"], desc = L["BuffPanel.Detached.Desc"] },
-        onChange = function(checked)
-            BR.Config.Set("detachedIcons." .. key, checked and {} or nil)
-            BR.CallbackRegistry:TriggerEvent("DisplayRefresh")
-            Components.RefreshAll()
-        end,
+---@param layout table
+---@param key string
+local function AddGroupRow(layout, key)
+    local drop = BR.Options.Helpers.GroupDropdown(body, { kind = "buff", key = key }, {
+        label = L["Groups.Group"],
+        labelWidth = DRAWER_LABEL_W,
+        width = DRAWER_FIELD_W,
+        tooltip = { title = L["Groups.Group"], desc = L["Groups.Group.BuffDesc"] },
     })
-    detachHolder:SetPoint("LEFT", 0, 0)
-    trackHolder(detachHolder)
-
-    local resetPosBtn = CreateButton(detachRow, L["DetachedIcons.ResetPos"], function()
-        BR.Config.Set("detachedIcons." .. key .. ".position", nil)
-    end)
-    resetPosBtn:SetPoint("LEFT", detachHolder.infoIcon or detachHolder.label, "RIGHT", 8, 0)
-    resetPosBtn:BindEnabled(function()
-        return BR.Helpers.IsIconDetached(key)
-    end)
-    resetPosBtn:SetDisabledReason(L["DisabledReason.NotDetached"])
-    trackHolder(resetPosBtn)
-    layout:Add(detachRow, 22, COMPONENT_GAP)
+    trackHolder(drop)
+    layout:Add(drop, 26, COMPONENT_GAP)
 end
 
 -- ---- Focused editor (poison / runeforge) --------------------------------------
@@ -2194,7 +2177,7 @@ local function Show(info, anchor)
             AddShowRow(layout, info)
             AddWhereRow(layout, key, relayout)
             AddSoundRow(layout, MakeBuffSoundModel(key))
-            AddDetachRow(layout, key)
+            AddGroupRow(layout, key)
         end
     )
 end

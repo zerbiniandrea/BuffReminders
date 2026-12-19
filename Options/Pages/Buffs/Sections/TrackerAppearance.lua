@@ -22,6 +22,7 @@ local LayoutSectionHeader = Helpers.LayoutSectionHeader
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
 local CASTER_NAME_OFFSET_MAX = 50
+local DIRECTION_FIELD_W = 110
 
 ---The reads and paths of one tracker scope, shared by the builders of its tab.
 ---@param scope AuraTrackerScope
@@ -106,7 +107,7 @@ local function BuildAppearance(parent, layout, m, columns)
             Components.RefreshAll()
         end,
         zoomMax = 40,
-        spacingMin = 0,
+        spacing = true,
     })
     gridFrame:SetSize(grid.frame:GetWidth(), grid.height)
     layout:Space(grid.height)
@@ -236,7 +237,14 @@ end
 
 ---@return ColumnTracks
 local function Columns()
-    return { name = Components.DropdownLabelWidth(L["Direction.Label"]) }
+    local labels = {}
+    for i, option in ipairs(Helpers.DirectionOptions(false)) do
+        labels[i] = option.label
+    end
+    return {
+        name = Components.DropdownLabelWidth(L["Direction.Label"]),
+        field = Components.DropdownWidth(labels, DIRECTION_FIELD_W),
+    }
 end
 
 BR.Options.BuffSections.TrackerAppearance = Build

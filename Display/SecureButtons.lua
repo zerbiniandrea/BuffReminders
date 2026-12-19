@@ -14,7 +14,7 @@ local wipe = wipe
 
 local playerClass = BR.GameContext.PLAYER_CLASS
 local GetCategorySettings = BR.Helpers.GetCategorySettings
-local IsCategorySplit = BR.Helpers.IsCategorySplit
+local GroupOfFrame = BR.Display.GroupOfFrame
 local HandSlot = BR.HandSlot
 local ClassColor = BR.Classes.Color
 local GetCategorySetting = BR.Config.GetCategorySetting
@@ -1390,26 +1390,14 @@ end)
 -- SECURE FRAME SYNC
 -- ============================================================================
 
----@param frame BuffFrame
----@return string category The frame's own category when it is split, else "main"
-local function GetEffectiveCategory(frame)
-    if IsCategorySplit(frame.buffCategory) then
-        return frame.buffCategory
-    end
-    return "main"
-end
-
 -- A mover drag calls this. Without it, sub-icons stay at the old position.
-local function HideSecureFramesForCatKey(catKey)
+---@param groupId string
+local function HideSecureFramesForGroup(groupId)
     if InCombatLockdown() then
         return
     end
     for frame in pairs(secureHostFrames) do
-        -- A detached icon matches on its buff key or its groupId, because a grouped
-        -- buff stores its detach state under the group key.
-        local effectiveCat = GetEffectiveCategory(frame)
-        local groupId = frame.buffDef and frame.buffDef.groupId
-        if effectiveCat == catKey or frame.key == catKey or groupId == catKey then
+        if GroupOfFrame(frame) == groupId then
             openRows[frame] = nil
             if frame._br_hoverCatcher then
                 frame._br_hoverCatcher:Hide()
@@ -1639,7 +1627,7 @@ local function SyncSecureButtons(entry)
                     local hostInset = frame._br_borderInset or 0
                     left, bottom = left + hostInset, bottom + hostInset
                     width, height = width - 2 * hostInset, height - 2 * hostInset
-                    local catSettings = GetCategorySettings(frame.buffCategory or "main")
+                    local catSettings = GetCategorySettings(frame.buffCategory)
                     local baseIconSize = catSettings.iconSize - 2 * (frame._br_artBorder or 0)
                     local size, btnSpacing = SubIcons.Metrics(baseIconSize)
                     size = Pixels.Snap(size, frame)
@@ -2488,7 +2476,7 @@ BR.SecureButtons = {
     RefreshChatRequestMacros = RefreshChatRequestMacros,
     SetItemRow = SetItemRow,
     HideAllSecureFrames = HideAllSecureFrames,
-    HideSecureFramesForCatKey = HideSecureFramesForCatKey,
+    HideSecureFramesForGroup = HideSecureFramesForGroup,
     ScheduleSecureSync = ScheduleSecureSync,
     GetSyncLog = GetSyncLog,
     GetSyncLatch = GetSyncLatch,

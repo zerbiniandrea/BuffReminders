@@ -319,13 +319,14 @@ CallbackRegistry:OnLoad()
 CallbackRegistry:GenerateCallbackEvents({
     "SettingChanged", -- Any setting changed: (settingName, newValue, oldValue)
     "ProfileChanged", -- The profile data was switched, copied, reset or imported
+    "GroupsChanged", -- The groups cache dropped after a groups write or a profile change: (groupId?, key?)
     "CustomBuffsChanged", -- A custom buff entry was added, edited or deleted: (path)
     "LoadoutRulesChanged", -- A loadout rule entry was added, edited or deleted: (path)
     "BuffListsChanged", -- A user buff list was rebuilt: (list, key?)
     "DisplayRefresh", -- A setting that the compute reads changed: compute, then render
     "VisualsRefresh", -- A style setting changed: render the published state again, with no compute
     "LayoutRefresh", -- A layout setting changed: render the published state again, with no compute
-    "FramesReparent", -- A split category changed
+    "FramesReparent", -- The member lists or the shown state of the groups changed
     "VisibilityRefresh", -- A visibility toggle changed
     "AuraTrackersRefresh", -- An aura tracker display needs a new setup
     "CustomAnchorsChanged", -- The anchor-target list of the user gained or lost a name
@@ -397,15 +398,6 @@ local CategorySettingKeys = {
     textColor = "VisualsRefresh",
     showExpirationGlow = "VisualsRefresh",
     expirationThreshold = "DisplayRefresh",
-    spacing = "LayoutRefresh",
-    layoutDirection = "LayoutRefresh",
-    iconsPerRow = "LayoutRefresh",
-    wrapDirection = "LayoutRefresh",
-    lineSpacing = "LayoutRefresh",
-    anchorFrame = "LayoutRefresh",
-    anchorPoint = "LayoutRefresh",
-    -- Layout
-    priority = "LayoutRefresh",
     -- Icon labels
     showCount = "VisualsRefresh",
     countZone = "VisualsRefresh",
@@ -490,8 +482,6 @@ local CategorySettingKeys = {
     missingGlowProcUseCustomColor = "VisualsRefresh",
     missingGlowXOffset = "VisualsRefresh",
     missingGlowYOffset = "VisualsRefresh",
-    split = "FramesReparent",
-    position = false, -- No auto-refresh, saved directly by movers
     clickable = "VisualsRefresh",
     clickableHighlight = false,
     showOnlyOnReadyCheck = "DisplayRefresh",
@@ -511,7 +501,6 @@ local DefaultSettingKeys = {
     iconAlpha = "VisualsRefresh",
     textAlpha = "VisualsRefresh",
     textColor = "VisualsRefresh",
-    spacing = "LayoutRefresh",
     -- Icon labels
     showTimer = "VisualsRefresh",
     timerTextSize = "VisualsRefresh",
@@ -646,10 +635,23 @@ local ContentGridKeys = {
     trackingSpells = true,
 }
 
--- Canonical buff category list. The order is the display stacking order.
+-- Canonical buff category list.
 -- Every other category list derives from this one, so a new category needs
 -- only this edit.
 BR.CATEGORY_ORDER = { "raid", "presence", "targeted", "self", "pet", "consumable", "utility", "custom", "loadout" }
+
+---@type table<CategoryName, string>
+BR.CATEGORY_LABELS = {
+    raid = BR.L["Category.Raid"],
+    presence = BR.L["Category.Presence"],
+    targeted = BR.L["Category.Targeted"],
+    self = BR.L["Category.Self"],
+    pet = BR.L["Category.Pet"],
+    consumable = BR.L["Category.Consumable"],
+    utility = BR.L["Category.Utility"],
+    custom = BR.L["Category.Custom"],
+    loadout = BR.L["Category.Loadout"],
+}
 
 -- A virtual category holds user entries from db.customBuffs or db.loadoutReminders,
 -- not from BR.BuffData.buffTables.
@@ -678,11 +680,27 @@ function BR.IsCategoryAvailable(category)
     return buffs ~= nil and buffs[1] ~= nil
 end
 
--- "main" is the shared frame. It has categorySettings but is not a buff category.
-local ValidCategories = { main = true }
+local ValidCategories = {}
 for _, cat in ipairs(BR.CATEGORY_ORDER) do
     ValidCategories[cat] = true
 end
+
+-- Group settings (path = groups.{groupId}.{key}). A path of a whole group adds or removes it.
+---@type table<string, RefreshEvent|false>
+local GroupSettingKeys = {
+    name = "LayoutRefresh",
+    enabled = "FramesReparent",
+    members = "FramesReparent",
+    sortMode = "LayoutRefresh",
+    position = false, -- The movers place the frame themselves
+    anchorFrame = "LayoutRefresh",
+    anchorPoint = "LayoutRefresh",
+    layoutDirection = "LayoutRefresh",
+    iconsPerRow = "LayoutRefresh",
+    wrapDirection = "LayoutRefresh",
+    lineSpacing = "LayoutRefresh",
+    spacing = "VisualsRefresh", -- The name caption width reads it
+}
 
 -- Roots that accept any second-level key: path = {root}.{anyKey}
 ---@type table<string, RefreshEvent|false>
@@ -690,7 +708,6 @@ local DynamicRoots = {
     enabledBuffs = "DisplayRefresh",
     readyCheckOnlyOverrides = "DisplayRefresh",
     consumableContent = "DisplayRefresh",
-    detachedIcons = "FramesReparent",
     loadoutReminders = "LoadoutRulesChanged",
     customBuffs = "CustomBuffsChanged",
     chatRequestMessages = false,
@@ -775,6 +792,17 @@ local function ValidatePath(segments)
         return false, nil
     end
 
+    if root == "groups" then
+        if #segments <= 2 then
+            return true, "FramesReparent"
+        end
+        local setting = GroupSettingKeys[segments[3]]
+        if #segments == 3 and setting ~= nil then
+            return true, setting
+        end
+        return false, nil
+    end
+
     if DynamicRoots[root] ~= nil then
         return true, DynamicRoots[root]
     end
@@ -782,7 +810,7 @@ local function ValidatePath(segments)
     return false, nil
 end
 
----@param path string Dot-separated path like "categorySettings.main.iconSize" or "enabledBuffs.intellect"
+---@param path string Dot-separated path like "categorySettings.raid.iconSize" or "enabledBuffs.intellect"
 ---@param value any The new value
 function BR.Config.Set(path, value)
     local db = BR.profile
@@ -1022,25 +1050,10 @@ function BR.Config.ParseVisibilityKey(key)
     return nil
 end
 
----@alias FrameLayoutKey "layoutDirection"|"iconsPerRow"|"wrapDirection"|"lineSpacing"
-
----@type table<FrameLayoutKey, true>
-local FRAME_LAYOUT_KEYS = { layoutDirection = true, iconsPerRow = true, wrapDirection = true, lineSpacing = true }
-
----True for a key that All categories stores on the main frame, not in defaults.
----@param key string
----@return boolean
-function BR.Config.IsFrameLayoutKey(key)
-    return FRAME_LAYOUT_KEYS[key] ~= nil
-end
-
 ---The saved path of the value of All categories for a key.
 ---@param key string A setting key, or a key from BR.Config.VisibilityKey
 ---@return string
 function BR.Config.AllSettingPath(key)
-    if FRAME_LAYOUT_KEYS[key] then
-        return "categorySettings.main." .. key
-    end
     return "defaults." .. key
 end
 
@@ -1048,17 +1061,12 @@ end
 ---@param path string
 ---@return string?
 function BR.Config.AllSettingKey(path)
-    local key = path:match("^defaults%.(.+)$") or path:match("^categorySettings%.main%.(.+)$")
-    if key and BR.Config.AllSettingPath(key) == path then
-        return key
-    end
-    return nil
+    return path:match("^defaults%.(.+)$")
 end
 
----True when a category value of the key falls back to a shared value: the global default,
----or the main frame value for a frame layout key. The custom and loadout categories have no
----content visibility and no ready check choice. A category inherits no key of a label that
----its icons never draw.
+---True when a category value of the key falls back to the global default. The custom and loadout
+---categories have no content visibility and no ready check choice. A category inherits no key of a
+---label that its icons never draw.
 ---@param category CategoryName
 ---@param key string A setting key, or a key from BR.Config.VisibilityKey
 ---@return boolean
@@ -1069,11 +1077,11 @@ function BR.Config.IsInheritedKey(category, key)
     if not BR.TextPositions.UsesKey(category, key) then
         return false
     end
-    return FRAME_LAYOUT_KEYS[key] ~= nil or (CategorySettingKeys[key] ~= nil and DefaultSettingKeys[key] ~= nil)
+    return CategorySettingKeys[key] ~= nil and DefaultSettingKeys[key] ~= nil
 end
 
 ---The value of a category, or the global default where the category stores none.
----@param category string
+---@param category? string nil reads the global default
 ---@param key string
 ---@return any
 function BR.Config.GetCategorySetting(category, key)
@@ -1081,7 +1089,7 @@ function BR.Config.GetCategorySetting(category, key)
     if not db then
         return nil
     end
-    local catSettings = db.categorySettings[category]
+    local catSettings = category and db.categorySettings[category]
     local value = catSettings and catSettings[key]
     if value ~= nil then
         return value
@@ -1175,9 +1183,6 @@ function BR.Config.GetScopeSetting(category, key)
     if leaf then
         return BR.Config.GetCategoryVisibility(category, leaf, diffKey)
     end
-    if FRAME_LAYOUT_KEYS[key] then
-        return BR.Config.GetFrameLayoutSetting(category or "main", key)
-    end
     if category then
         return BR.Config.GetCategorySetting(category, key)
     end
@@ -1193,20 +1198,6 @@ function BR.Config.AllSettingFromStored(key, stored)
         return ShowsContent(stored)
     end
     return stored
-end
-
----A frame layout value of a category frame. An own frame follows the main frame until it stores its own.
----@param category string
----@param key FrameLayoutKey
----@return any
-function BR.Config.GetFrameLayoutSetting(category, key)
-    local categorySettings = BR.profile.categorySettings
-    local stored = categorySettings[category]
-    local own = stored and stored[key]
-    if own ~= nil then
-        return own
-    end
-    return categorySettings.main[key]
 end
 
 ---True for a direction that grows the icons along the vertical axis.

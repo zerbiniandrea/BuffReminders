@@ -393,13 +393,9 @@ L["Profile.Switched"] = "已切換至設定檔 '%s'。"
 L["Mover.SetPosition"] = "設定位置"
 L["Mover.AnchorFrame"] = "定位點框架"
 L["Mover.AnchorPoint"] = "定位點位置"
-L["Mover.NoneScreenCenter"] = "無（螢幕中心）"
 L["Mover.Apply"] = "套用"
 L["Mover.BuffAnchor"] = "增益定位點"
 L["Mover.DragTooltip"] = "拖動以調整位置\n點擊以打開/關閉坐標編輯器"
-L["Mover.MainEmpty"] = "主界面（空）"
-L["Mover.MainAll"] = "主界面（全部）"
-L["Mover.Detached"] = "已分離"
 
 -- ============================================================================
 -- DISPLAY
@@ -484,7 +480,6 @@ L["Tracker.Custom.GrabMore"] = "還有 %d 個"
 L["Page.General"] = "通用"
 L["Page.Addon"] = "插件"
 L["Page.Visibility"] = "可見性"
-L["Page.Frames"] = "框架"
 L["Page.Categories"] = "類別"
 L["Band.Look"] = "外觀"
 L["Band.Behavior"] = "行為"
@@ -728,8 +723,6 @@ L["Options.TextPositions.Badge.Desc"] = '代表該品項特質的字母，例如
 L["Options.Interaction"] = "互動"
 L["Options.TextOverlays"] = "文字 & 遮蓋層"
 L["Options.ItemFilters"] = "物品"
-L["Options.Direction.Desc"] = "設定主框架，以及各個本身未指定方向的框架。"
-L["Frames.MainFrame"] = "主框架"
 L["Options.IconsPerRow"] = "每列圖示數"
 L["Options.IconsPerRow.Desc"] = "完整圖示列會另起一行；關閉則讓所有圖示維持在同一行。"
 L["Options.WrapDirection"] = "換行方向"
@@ -889,16 +882,9 @@ L["WhatsNew.Tag"] = "新"
 -- OPTIONS: LAYOUT
 -- ============================================================================
 L["Options.Layout"] = "佈局"
-L["Options.ShowsIn"] = "顯示於"
-L["Options.ShowsIn.Main"] = "主框架"
-L["Options.ShowsIn.Own"] = "自有的框架"
 
-L["Options.DisplayOrder"] = "堆疊順序"
 
 -- Frames page
-L["Layout.DetachedIcons"] = "分離的圖示"
-L["Layout.NoDetached"] =
-    '沒有獨立的圖示。從所有增益頁面上的設定面板中分離增益 ("自己的框架")。'
 L["Layout.FrameNotFound"] =
     "該框架目前在遊戲中不存在。 \n一旦其插件創建它，它將出現在定位點下拉列表中。"
 
@@ -917,9 +903,6 @@ L["BuffRow.Option.Runeforge"] = "符文鎔鑄"
 L["BuffRow.Option.Reagents"] = "材料"
 -- Row state glyphs
 L["BuffRow.Glyph.Sound"] = "聲音警報"
-L["BuffRow.Glyph.Detached"] = "獨立的圖示"
-L["BuffRow.Glyph.Detached.Desc"] =
-    "該圖示可以自由放置在螢幕上。在增益的設定或佈局頁面上進行管理。"
 L["Options.SearchReminders"] = "搜尋提醒"
 L["Options.SearchReminders.Desc"] = "按名稱、法術名稱或職業名稱尋找提醒。"
 -- %d is the number of matching reminders
@@ -1023,20 +1006,11 @@ L["BuffPanel.MageArmor.Ice"] = "霜/冰甲術"
 L["BuffPanel.MageArmor.Hint"] =
     "選擇每場戰鬥中要使用的護甲。任何護甲都符合要求。"
 L["BuffPanel.Sound"] = "聲音"
-L["BuffPanel.Detached"] = "自己的框架 (分離)"
-L["BuffPanel.Detached.Desc"] =
-    "將此增益從其所屬類別中取出，放到一個獨立的框架中。\n從佈局頁面或解鎖框架來定位它。"
 L["BuffPanel.Show.ReadyCheck"] = "僅在準備確認時"
 L["BuffPanel.Show.ReadyCheckSolo"] = "準備確認，以及當單獨時"
 L["BuffPanel.Show.Caster"] = "術士總是可見"
 L["BuffPanel.Show.Caster.Desc"] = "其他人則只在準備確認時看到它。"
 L["BuffPanel.Show.Always"] = "永遠可見，所有人"
-L["DisabledReason.NotDetached"] = "請先開啟「自有框架」。"
-L["Options.DisplayOrder.Note"] = "位於獨立框架內的類別不會被列出。"
-
--- Detached Icons
-L["DetachedIcons.Reattach"] = "返回到類別"
-L["DetachedIcons.ResetPos"] = "重置位置"
 
 -- ============================================================================
 -- OPTIONS: APPEARANCE

@@ -81,7 +81,7 @@ end
 --   Look & Behavior:   HOW does a reminder look and act?
 --   Where & When:      WHEN and WHERE do reminders show?
 --   Addon Settings:    WHAT does the addon itself do?
-BR.Options.Groups = {
+BR.Options.Sidebar = {
     {
         titleKey = "Sidebar.Buffs",
         -- The aura trackers go last, because they show buffs that are present, not missing buffs.
@@ -93,7 +93,7 @@ BR.Options.Groups = {
     },
     {
         titleKey = "Sidebar.WhereWhen",
-        pages = { "visibility", "layout" },
+        pages = { "visibility", "groups" },
     },
     {
         titleKey = "Sidebar.AddonSettings",
@@ -136,6 +136,7 @@ local TITLE_COLOR_CODE = BR.TITLE_COLOR_CODE
 --     override this with layout:SetX.
 local SEP_OFFSET = 4
 local SEP_HEIGHT = 1
+local TRAILING_GAP = 8
 local AFTER_HEADER_GAP = BR.Options.Constants.AFTER_HEADER_GAP
 local BEFORE_HEADER_GAP = BR.Options.Constants.BEFORE_HEADER_GAP
 local CONTENT_INDENT = BR.Options.Constants.CONTENT_INDENT
@@ -144,8 +145,8 @@ local CONTENT_INDENT = BR.Options.Constants.CONTENT_INDENT
 ---own unit of the section follow All categories.
 ---@param container table
 ---@param collect fun(): SectionMark[] The marks of the section now
----@param titleH number
-local function AddOwnCount(container, collect, titleH)
+---@return table count
+local function AddOwnCount(container, collect)
     ---The scope of the section, the own units of its marks, and the marks.
     ---@return InheritingScope?, OwnSetting[], ScopeMark[]
     local function Own()
@@ -196,14 +197,39 @@ local function AddOwnCount(container, collect, titleH)
             end
         end,
     })
-    count:SetPoint("RIGHT", container, "TOPRIGHT", 0, -titleH / 2)
+    return count
+end
+
+---A one-line text whose tooltip shows the whole text while it is cut, and the extra tooltip lines.
+---@param parent Frame
+---@param font string
+---@return FontString text
+---@return fun(tip?: string) setTip Sets the extra tooltip lines, which show also while the text is whole
+function Helpers.TruncatingText(parent, font)
+    local text = parent:CreateFontString(nil, "OVERLAY", font)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(false)
+    local tip ---@type string?
+    local hit = CreateFrame("Frame", nil, parent)
+    hit:SetAllPoints(text)
+    hit:EnableMouse(true)
+    hit:SetScript("OnEnter", function()
+        if tip or text:IsTruncated() then
+            BR.ShowTooltip(hit, text:GetText(), tip, "ANCHOR_TOP")
+        end
+    end)
+    hit:SetScript("OnLeave", BR.HideTooltip)
+    return text, function(value)
+        tip = value
+    end
 end
 
 ---@param layout table
 ---@param parent table
 ---@param text string
+---@param trailing? Frame Sits at the right end of the title line. The title is cut before it, with a tooltip
 ---@return FontString header
-function Helpers.LayoutSectionHeader(layout, parent, text)
+function Helpers.LayoutSectionHeader(layout, parent, text, trailing)
     layout:SetX(COL_PADDING)
 
     layout._sectionCount = layout._sectionCount or 0
@@ -214,7 +240,8 @@ function Helpers.LayoutSectionHeader(layout, parent, text)
 
     local container = CreateFrame("Frame", nil, parent)
 
-    local header = container:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local header = trailing and Helpers.TruncatingText(container, "GameFontNormal")
+        or container:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     header:SetPoint("TOPLEFT", 0, 0)
     header:SetWordWrap(false)
     header:SetText(TITLE_COLOR_CODE .. text .. "|r")
@@ -242,8 +269,15 @@ function Helpers.LayoutSectionHeader(layout, parent, text)
 
     layout:StartRows(COL_PADDING + CONTENT_INDENT)
     local collect = layout:SectionMarks()
-    if collect then
-        AddOwnCount(container, collect, headerH)
+    if trailing then
+        trailing:SetParent(container)
+        header:SetPoint("RIGHT", trailing, "LEFT", -TRAILING_GAP, 0)
+    elseif collect then
+        trailing = AddOwnCount(container, collect)
+    end
+    if trailing then
+        trailing:ClearAllPoints()
+        trailing:SetPoint("RIGHT", container, "TOPRIGHT", 0, -headerH / 2)
     end
 
     return header
@@ -501,7 +535,9 @@ for _, tracker in ipairs(BR.AURA_TRACKER_SCOPE_ORDER) do
         read = function(key)
             return BR.GetTrackerSetting(tracker, key)
         end,
-        wider = BR.GetTrackerInheritedSetting,
+        wider = function(key)
+            return BR.Config.GetScopeSetting(nil, key)
+        end,
         widerName = L["Scope.AllCategories"],
         path = function(key)
             return tracker .. "." .. key
@@ -608,27 +644,6 @@ local function UnitOverride(entry, keys)
     return ScopeOverride(entry.settings, entry.path, inherited)
 end
 
----False for a frame layout key of a category that shows in the main frame: the main frame lays out
----its icons, so the value of the category stays stored but does not show.
----@param entry InheritingScope
----@param key string
----@return boolean
-local function ShowsKey(entry, key)
-    return entry.tracker ~= nil or not BR.Config.IsFrameLayoutKey(key) or BR.Helpers.IsCategorySplit(entry.scope)
-end
-
----@param entry InheritingScope
----@param keys string[]
----@return boolean
-local function ShowsUnit(entry, keys)
-    for _, key in ipairs(keys) do
-        if not ShowsKey(entry, key) then
-            return false
-        end
-    end
-    return true
-end
-
 ---The scopes that inherit a key of the unit, split by whether they store their own value of it.
 ---@param keys string[]
 ---@param own boolean True for the scopes with an own value, false for the scopes that follow it
@@ -637,7 +652,7 @@ function Helpers.InheritingScopes(keys, own)
     local result = {}
     for _, entry in ipairs(Helpers.INHERITING_SCOPES) do
         local override = UnitOverride(entry, keys)
-        if override and override.isOwn() == own and ShowsUnit(entry, keys) then
+        if override and override.isOwn() == own then
             result[#result + 1] = entry
         end
     end
@@ -790,7 +805,7 @@ function Helpers.OwnUnits(entry, keys)
         return units
     end
     for _, key in ipairs(keys) do
-        if entry.inherits(key) and ShowsKey(entry, key) and BR.Config.ValueAt(settings, key) ~= nil then
+        if entry.inherits(key) and BR.Config.ValueAt(settings, key) ~= nil then
             local unit = unitByKey[key]
             if unit and not seen[unit] then
                 seen[unit] = true
@@ -1621,31 +1636,6 @@ function Helpers.ListEditor(content, scrollFrame, config)
 end
 
 -- ============================================================================
--- CATEGORY SETTINGS HELPERS
--- ============================================================================
--- These helpers read the literal category value, with no inheritance. For a read that
--- falls back to db.defaults, use BR.Config.GetCategorySetting.
--- BR.Config.Set creates the intermediate tables on its path.
-
----Read categorySettings[category][key] with a nil-safe fallback.
-function Helpers.GetCategorySetting(category, key, default)
-    local cs = BR.profile.categorySettings and BR.profile.categorySettings[category]
-    if not cs then
-        return default
-    end
-    local v = cs[key]
-    if v == nil then
-        return default
-    end
-    return v
-end
-
----Write categorySettings[category][key] via the validated config path.
-function Helpers.SetCategorySetting(category, key, value)
-    BR.Config.Set("categorySettings." .. category .. "." .. key, value)
-end
-
--- ============================================================================
 -- ROOT-PROFILE & DEFAULTS GETTERS / SETTERS
 -- ============================================================================
 -- Use these only for a plain truthy or equality read. If an onChange has side effects,
@@ -1837,3 +1827,177 @@ local function GetCategoryLabels()
 end
 
 BR.Options.GetCategoryLabels = GetCategoryLabels
+
+-- ============================================================================
+-- GROUP CHOICES
+-- ============================================================================
+
+local CHOICE_CATEGORY = "category"
+local CHOICE_NEW = "new"
+
+---A group id, "category" for a buff that shows with its category, or "new" for a new group.
+---@alias GroupChoiceValue string|"category"|"new"
+
+---@class GroupChoice : ContextMenuButton
+---@field value GroupChoiceValue
+---@field name string The label without the " (here)" suffix
+
+---@class BuffOfKey
+---@field name string
+---@field category CategoryName
+---@field def BuffDef
+
+---The buff of a setting key.
+---@param settingKey string The groupId of the buff, else its key
+---@return BuffOfKey? nil when the client lacks the buff
+function Helpers.BuffOfKey(settingKey)
+    for category, buffs in pairs(BR.BuffData.buffTables) do
+        for _, def in ipairs(buffs) do
+            if BR.Config.GetBuffSettingKey(def) == settingKey then
+                local group = def.groupId and BR.BuffGroups[def.groupId]
+                return { name = group and group.displayName or def.name, category = category, def = def }
+            end
+        end
+    end
+    return nil
+end
+
+---Move a member to the group of a choice. "New group" creates a group named after the member, with the
+---layout of the group that it leaves.
+---@param member GroupMember
+---@param value GroupChoiceValue
+local function ChooseGroup(member, value)
+    local Groups = BR.Groups
+    if member.kind == "category" then
+        local toId = value
+        if value == CHOICE_NEW then
+            toId = Groups.Create(Groups.OfCategory(member.key), BR.CATEGORY_LABELS[member.key])
+        end
+        Groups.MoveCategory(member.key, toId)
+    else
+        local buff = Helpers.BuffOfKey(member.key) --[[@as BuffOfKey]]
+        local toId = value ---@type string?
+        if value == CHOICE_NEW then
+            toId = Groups.Create(Groups.OfBuff(member.key, buff.category), buff.name)
+        elseif value == CHOICE_CATEGORY then
+            toId = nil
+        end
+        Groups.MoveBuff(member.key, buff.category, toId)
+    end
+    Components.RefreshAll()
+end
+
+---The tooltip line that names the group of the category of a buff.
+---@param buff BuffOfKey
+---@return string
+function Helpers.CategoryShowsIn(buff)
+    local Groups = BR.Groups
+    return L["Groups.CategoryShowsIn"]:format(Groups.Name(Groups.OfCategory(buff.category)))
+end
+
+---Every choice of where a member shows: the groups in page order, a divider, then "New group". A buff
+---gets "With its category" first. Each choice moves the member on click.
+---@param member GroupMember A buff member only of a buff that the client has
+---@return (GroupChoice|"divider")[] choices
+---@return GroupChoiceValue current
+function Helpers.GroupChoices(member)
+    local Groups = BR.Groups
+    local choices = {}
+    local current ---@type GroupChoiceValue
+    if member.kind == "category" then
+        current = Groups.OfCategory(member.key)
+    else
+        current = Groups.OwnGroup(member.key) or CHOICE_CATEGORY
+        local buff = Helpers.BuffOfKey(member.key) --[[@as BuffOfKey]]
+        local label = L["Groups.WithCategory"]:format(Groups.Name(Groups.OfCategory(buff.category)))
+        local here = current == CHOICE_CATEGORY
+        choices[1] = {
+            label = here and L["Groups.Here"]:format(label) or label,
+            name = label,
+            value = CHOICE_CATEGORY,
+            disabled = here,
+            onClick = function()
+                ChooseGroup(member, CHOICE_CATEGORY)
+            end,
+        }
+        choices[2] = "divider"
+    end
+    for _, id in ipairs(Groups.Ids()) do
+        local name = Groups.Name(id)
+        if not Groups.Get(id).enabled then
+            name = L["Groups.Off"]:format(name)
+        end
+        choices[#choices + 1] = {
+            label = id == current and L["Groups.Here"]:format(name) or name,
+            name = name,
+            value = id,
+            disabled = id == current,
+            onClick = function()
+                ChooseGroup(member, id)
+            end,
+        }
+    end
+    choices[#choices + 1] = "divider"
+    choices[#choices + 1] = {
+        label = L["Groups.NewGroupEntry"],
+        name = L["Groups.NewGroupEntry"],
+        value = CHOICE_NEW,
+        onClick = function()
+            ChooseGroup(member, CHOICE_NEW)
+        end,
+    }
+    return choices, current
+end
+
+---@class GroupDropdownConfig
+---@field label string
+---@field labelWidth number
+---@field width number
+---@field tooltip? TooltipText
+
+---A dropdown of the group choices of a member. Its check marks the current choice, so the entries
+---leave out the " (here)" suffix.
+---@param parent table
+---@param member GroupMember A buff member only of a buff that the client has
+---@param config GroupDropdownConfig
+---@return table holder
+function Helpers.GroupDropdown(parent, member, config)
+    local choices ---@type (GroupChoice|"divider")[]
+    local current ---@type GroupChoiceValue
+    ---@return DropdownEntry[]
+    local function options()
+        choices, current = Helpers.GroupChoices(member)
+        local list = {}
+        for i, choice in ipairs(choices) do
+            list[i] = choice == "divider" and choice or { label = choice.name, value = choice.value }
+        end
+        return list
+    end
+    local holder = Components.Dropdown(parent, {
+        label = config.label,
+        labelWidth = config.labelWidth,
+        width = config.width,
+        tooltip = config.tooltip,
+        options = options(),
+        get = function()
+            return current
+        end,
+        onChange = function(value)
+            if value == current then
+                return
+            end
+            for _, choice in ipairs(choices) do
+                if choice ~= "divider" and choice.value == value then
+                    choice.onClick()
+                    return
+                end
+            end
+        end,
+    })
+    local refresh = holder.Refresh
+    function holder:Refresh()
+        self.dropdown:SetOptions(options())
+        refresh(self)
+    end
+    return holder
+end

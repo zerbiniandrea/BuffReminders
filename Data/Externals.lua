@@ -75,7 +75,6 @@ local INHERITED_KEYS = {
     iconZoom = true,
     borderSize = true,
     iconAlpha = true,
-    spacing = true,
 }
 
 ---True when a scope value of the key falls back to the global default.
@@ -95,19 +94,7 @@ function BR.GetTrackerSetting(scope, key)
     if value ~= nil or not INHERITED_KEYS[key] then
         return value
     end
-    return BR.GetTrackerInheritedSetting(key)
-end
-
----The value of an inherited key for a scope that stores none.
----@param key string
----@return any
-function BR.GetTrackerInheritedSetting(key)
-    local defaults = BR.profile.defaults
-    if key == "spacing" then
-        -- A negative gap overlaps reminder icons. A tracker container gets no overlap.
-        return math.max(0, defaults.spacing)
-    end
-    return defaults[key]
+    return BR.Config.GetScopeSetting(nil, key)
 end
 
 ---Sound value for one entry: its own override, or the page sound while it inherits.

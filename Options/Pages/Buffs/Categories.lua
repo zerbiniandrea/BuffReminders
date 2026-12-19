@@ -82,26 +82,6 @@ local KEEP_LINE_H = 34
 local KEEP_OWN_LINE_H = 28
 local KEEP_BAR_MAX_H = KEEP_LINE_H + KEEP_OWN_LINE_H
 
----A note line that truncates in a long locale. While it is cut off, its tooltip prints the whole line.
----@param parent Frame
----@return FontString text
-local function CreateTruncatingNote(parent)
-    local text = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    text:SetJustifyH("LEFT")
-    text:SetWordWrap(false)
-    BR.ApplyNoteColor(text)
-    local hover = CreateFrame("Frame", nil, parent)
-    hover:SetAllPoints(text)
-    hover:EnableMouse(true)
-    hover:SetScript("OnEnter", function(self)
-        if text:IsTruncated() then
-            BR.ShowTooltip(self, text:GetText(), nil, "ANCHOR_TOP")
-        end
-    end)
-    hover:SetScript("OnLeave", BR.HideTooltip)
-    return text
-end
-
 ---The bar at the bottom of the viewport that follows an edit in All categories. It offers to keep
 ---the old value of the unit in each scope that followed it. A second line names the scopes that
 ---keep their own value of the unit, and offers to make them follow.
@@ -221,7 +201,8 @@ local function CreateKeepBar(scrollFrame, level)
         end
     end)
 
-    local ownMessage = CreateTruncatingNote(ownLine)
+    local ownMessage = Helpers.TruncatingText(ownLine, "GameFontHighlightSmall")
+    BR.ApplyNoteColor(ownMessage)
     ownMessage:SetPoint("LEFT", ownLine, "LEFT", COL_PADDING, 0)
     ownMessage:SetPoint("RIGHT", followButton, "LEFT", -8, 0)
 
@@ -460,7 +441,8 @@ local function Build(content, scrollFrame)
     local status = CreateFrame("Frame", nil, bar)
     local statusDot = Components.Dot(status, markTokens.dotSize, markTokens.dot)
     statusDot:SetPoint("LEFT", 0, 0)
-    local statusText = CreateTruncatingNote(status)
+    local statusText = Helpers.TruncatingText(status, "GameFontHighlightSmall")
+    BR.ApplyNoteColor(statusText)
     statusText:SetPoint("RIGHT")
 
     -- The RIGHT anchor sets the vertical center, so its y must sit STATUS_H / 2 under the top anchor.

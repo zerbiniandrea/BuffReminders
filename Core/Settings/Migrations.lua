@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 94
+BR.Migrations.DB_VERSION = 95
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1726,6 +1726,184 @@ function BR.Migrations.RunProfile(profile, isImport)
         -- [94] The login message toggle no longer exists.
         [94] = function()
             profile.showLoginMessages = nil
+        end,
+
+        -- [95] Groups replace the main frame, the own frame of a category and the frame of a detached
+        -- icon. Each frame becomes one group, so the screen keeps its look. A key that the profile does
+        -- not store had its old default, which AceDB did not save.
+        [95] = function()
+            local OLD_PRIORITY = {
+                raid = 1,
+                presence = 2,
+                targeted = 3,
+                self = 4,
+                pet = 5,
+                consumable = 6,
+                custom = 7,
+                loadout = 8,
+                utility = 9,
+            }
+            local OLD_Y = {
+                raid = 260,
+                presence = 220,
+                targeted = 180,
+                self = 140,
+                pet = 100,
+                consumable = 60,
+                custom = 20,
+                loadout = -20,
+                utility = -60,
+            }
+            local LAYOUT_KEYS = { "layoutDirection", "iconsPerRow", "wrapDirection", "lineSpacing" }
+
+            local categorySettings = EnsureTableAt(profile, "categorySettings")
+            local mainSettings = TableAt(categorySettings, "main") or {}
+            local profileDefaults = TableAt(profile, "defaults")
+            local defaultSpacing = profileDefaults and tonumber(profileDefaults.spacing)
+            local groups = EnsureTableAt(profile, "groups")
+
+            local main = EnsureTableAt(groups, "main")
+            for _, key in ipairs(LAYOUT_KEYS) do
+                main[key] = mainSettings[key]
+            end
+            main.position = TableAt(mainSettings, "position")
+            main.anchorFrame, main.anchorPoint = mainSettings.anchorFrame, mainSettings.anchorPoint
+            main.spacing = defaultSpacing
+
+            local count = 0
+            ---@param name string
+            ---@param member table
+            ---@param position table
+            ---@return table
+            local function NewGroup(name, member, position)
+                count = count + 1
+                local group = { name = name, members = { member }, position = position }
+                groups["g" .. count] = group
+                return group
+            end
+
+            local mainCategories = {}
+            for index, category in ipairs(BR.CATEGORY_ORDER) do
+                local settings = TableAt(categorySettings, category) or {}
+                if settings.split == true then
+                    local saved = TableAt(settings, "position") or {}
+                    -- AceDB saved only the axes that differed from the old default.
+                    local position = {
+                        point = "CENTER",
+                        x = tonumber(saved.x) or 0,
+                        y = tonumber(saved.y) or OLD_Y[category],
+                    }
+                    local member = { kind = "category", key = category }
+                    local group = NewGroup(BR.CATEGORY_LABELS[category], member, position)
+                    for _, key in ipairs(LAYOUT_KEYS) do
+                        local value = settings[key]
+                        if value == nil then
+                            value = mainSettings[key]
+                        end
+                        group[key] = value
+                    end
+                    group.anchorFrame, group.anchorPoint = settings.anchorFrame, settings.anchorPoint
+                    group.spacing = tonumber(settings.spacing) or defaultSpacing
+                else
+                    local priority = tonumber(settings.priority) or OLD_PRIORITY[category]
+                    mainCategories[#mainCategories + 1] = { key = category, priority = priority, index = index }
+                end
+            end
+            table.sort(mainCategories, function(a, b)
+                if a.priority == b.priority then
+                    return a.index < b.index
+                end
+                return a.priority < b.priority
+            end)
+            local mainMembers = {}
+            for i, entry in ipairs(mainCategories) do
+                mainMembers[i] = { kind = "category", key = entry.key }
+            end
+            main.members = mainMembers
+
+            ---The category and the name of a detached setting key, or nil for a key that no buff has.
+            ---@param key string
+            ---@return string? category
+            ---@return string? name
+            local function DetachedBuff(key)
+                for category, buffs in pairs(BR.BuffData.buffTables) do
+                    if not BR.VIRTUAL_CATEGORIES[category] then
+                        for _, buff in ipairs(buffs) do
+                            if (buff.groupId or buff.key) == key then
+                                local buffGroup = buff.groupId and BR.BuffGroups[buff.groupId]
+                                return category, buffGroup and buffGroup.displayName or buff.name
+                            end
+                        end
+                    end
+                end
+                for category, root in pairs({ custom = "customBuffs", loadout = "loadoutReminders" }) do
+                    local entry = TableAt(TableAt(profile, root), key)
+                    if entry then
+                        return category, entry.name
+                    end
+                end
+                return nil, nil
+            end
+
+            -- A detached icon showed its frames in one centered row, with the spacing of its category.
+            local detached = TableAt(profile, "detachedIcons") or {}
+            local detachedKeys = {}
+            for key, entry in pairs(detached) do
+                if type(key) == "string" and type(entry) == "table" then
+                    detachedKeys[#detachedKeys + 1] = key
+                end
+            end
+            table.sort(detachedKeys)
+            for _, key in ipairs(detachedKeys) do
+                local category, name = DetachedBuff(key)
+                local saved = TableAt(detached[key], "position") or {}
+                local position = { point = "CENTER", x = tonumber(saved.x) or 0, y = tonumber(saved.y) or 0 }
+                if type(name) ~= "string" then
+                    name = key
+                end
+                local group = NewGroup(name, { kind = "buff", key = key }, position)
+                group.layoutDirection, group.iconsPerRow = "CENTER", "off"
+                group.wrapDirection, group.lineSpacing = mainSettings.wrapDirection, mainSettings.lineSpacing
+                local own = category and TableAt(categorySettings, category)
+                group.spacing = defaultSpacing
+                if own and tonumber(own.spacing) then
+                    group.spacing = tonumber(own.spacing)
+                end
+            end
+
+            for _, settings in pairs(categorySettings) do
+                ClearKeys(
+                    settings,
+                    "split",
+                    "priority",
+                    "position",
+                    "anchorFrame",
+                    "anchorPoint",
+                    "layoutDirection",
+                    "iconsPerRow",
+                    "wrapDirection",
+                    "lineSpacing",
+                    "spacing"
+                )
+            end
+            for i = 1, count do
+                BR.Groups.FillDefaults(groups["g" .. i])
+            end
+
+            -- An aura tracker with no own spacing drew the Defaults spacing, clamped at 0.
+            if defaultSpacing then
+                for _, scope in ipairs({ "externals", "combatBuffs" }) do
+                    local tracker = EnsureTableAt(profile, scope)
+                    if tracker.spacing == nil then
+                        tracker.spacing = math.max(0, defaultSpacing)
+                    end
+                end
+            end
+            if profileDefaults then
+                profileDefaults.spacing = nil
+            end
+            categorySettings.main = nil
+            profile.detachedIcons = nil
         end,
     }
 

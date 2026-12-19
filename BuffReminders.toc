@@ -88,6 +88,7 @@ Data\Defaults.lua
 Data\Beneficiaries.lua
 Data\Externals.lua
 Data\AlertSounds.lua
+Core\Settings\Groups.lua
 Core\Settings\Sounds.lua
 Core\Settings\UserBuffs.lua
 Core\Settings\PoisonPreferences.lua
@@ -168,7 +169,7 @@ Options\Dialogs\ConsumableItems.lua
 Options\Dialogs\ChatRequestMessages.lua
 Options\Dialogs\BuffPanel.lua
 Options\Pages\Visibility.lua
-Options\Pages\Layout.lua
+Options\Pages\Groups.lua
 Options\Pages\CustomAnchors.lua
 Options\Pages\General.lua
 Options\Pages\Addon.lua
@@ -180,10 +181,10 @@ Options\Pages\Buffs\Sections\ClickToCast.lua
 Options\Pages\Buffs\Sections\PetDisplay.lua
 Options\Pages\Buffs\Sections\ItemDisplay.lua
 Options\Pages\Buffs\Sections\Timing.lua
-Options\Pages\Buffs\Sections\Layout.lua
 Options\Pages\Buffs\Sections\CustomAppearance.lua
 Options\Pages\Buffs\Sections\Alerts.lua
 Options\Pages\Buffs\Sections\TrackerAppearance.lua
+Options\Pages\Buffs\Sections\Layout.lua
 Options\Pages\Buffs\_BuffRow.lua
 Options\Pages\Buffs\_Template.lua
 Options\Pages\Buffs\AllBuffs.lua

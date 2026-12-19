@@ -19,7 +19,6 @@ local function Build(ctx, layout)
 
     local Sections = BR.Options.BuffSections
     Sections.Appearance(ctx, layout)
-    Sections.Layout(ctx, layout)
     Sections.Labels(ctx, layout)
     Sections.Alerts(ctx, layout)
 

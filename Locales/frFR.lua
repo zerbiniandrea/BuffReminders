@@ -385,13 +385,9 @@ L["Profile.Switched"] = "Profil « %s » activé."
 L["Mover.SetPosition"] = "Définir la position"
 L["Mover.AnchorFrame"] = "Cadre d'ancrage"
 L["Mover.AnchorPoint"] = "Point d'ancrage"
-L["Mover.NoneScreenCenter"] = "Aucun (centre de l'écran)"
 L["Mover.Apply"] = "Appliquer"
 L["Mover.BuffAnchor"] = "Ancre des buffs"
 L["Mover.DragTooltip"] = "Glisser pour déplacer\nCliquer pour ouvrir l'éditeur de coordonnées"
-L["Mover.MainEmpty"] = "Principal (vide)"
-L["Mover.MainAll"] = "Principal (tout)"
-L["Mover.Detached"] = "Détaché"
 
 -- ============================================================================
 -- DISPLAY
@@ -747,12 +743,8 @@ L["Options.DelveFoodTimer.Desc"] =
 -- ============================================================================
 L["Options.Layout"] = "Disposition"
 
-L["Options.DisplayOrder"] = "Ordre d'empilement"
 
 -- Layout page
-L["Layout.DetachedIcons"] = "Icônes détachées"
-L["Layout.NoDetached"] =
-    "Aucune icône détachée. Détachez un buff depuis son panneau de paramètres sur la page Rappels (« Cadre propre »)."
 L["Layout.FrameNotFound"] =
     "Ce cadre n'existe pas actuellement en jeu.\nIl apparaîtra dans les listes d'ancres dès que son addon le créera."
 
@@ -764,7 +756,6 @@ L["BuffRow.Option.Runeforge"] = "Forge runique"
 L["BuffRow.Option.Reagents"] = "Composants"
 -- Row state glyphs
 L["BuffRow.Glyph.Sound"] = "Alerte sonore"
-L["BuffRow.Glyph.Detached"] = "Icône détachée"
 L["Options.SearchReminders"] = "Rechercher des rappels"
 L["Options.SearchReminders.Desc"] = "Trouvez un rappel par son nom, un nom de sort ou un nom de classe."
 -- %d is the number of matching reminders
@@ -846,18 +837,12 @@ L["BuffPanel.MageArmor.Ice"] = "Armure de givre/de glace"
 L["BuffPanel.MageArmor.Hint"] =
     "Choisissez l'armure à lancer dans chaque contenu. N'importe quelle armure satisfait le rappel."
 L["BuffPanel.Sound"] = "Son"
-L["BuffPanel.Detached"] = "Cadre propre (détaché)"
 L["BuffPanel.ShowSharedWithHealthstone"] = "Les pierres de soins utilisent aussi ce réglage."
 L["BuffPanel.Show.ReadyCheck"] = "Seulement lors des appels"
 L["BuffPanel.Show.ReadyCheckSolo"] = "Lors des appels, et en solo"
 L["BuffPanel.Show.Caster"] = "Toujours pour les démonistes"
 L["BuffPanel.Show.Caster.Desc"] = "les démonistes le voient partout, les autres pendant un appel."
 L["BuffPanel.Show.Always"] = "Toujours, pour tout le monde"
-L["DisabledReason.NotDetached"] = "Ce buff n'est pas détaché - il reste dans le cadre de sa catégorie."
-
--- Detached Icons
-L["DetachedIcons.Reattach"] = "Remettre dans la catégorie"
-L["DetachedIcons.ResetPos"] = "Réinitialiser la position"
 
 -- ============================================================================
 -- OPTIONS: APPEARANCE

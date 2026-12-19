@@ -25,10 +25,10 @@ local Spec = BR.Spec
 ---@field iconZoom? number
 ---@field borderSize? number
 ---@field iconAlpha? number
----@field spacing? number Gap in px
 ---@field durationSize number Countdown text, centered on the icon
 ---@field showSwipe boolean Radial sweep that uncovers as the time runs out
 ---@field growDirection "LEFT"|"RIGHT"|"UP"|"DOWN" The flow layout has no centered growth
+---@field spacing number Gap in px
 ---@field showTooltips boolean
 ---@field showCasterName boolean
 ---@field casterNameSize number
@@ -43,6 +43,8 @@ local Spec = BR.Spec
 ---@field sound? string nil = no sound. BR.Sounds owns the value format
 ---@field sounds table<string, string>
 
+local SPACING = BR.ByClient({ retail = 8, forever = 4 })
+
 ---The defaults of one aura tracker scope.
 ---@param y number Vertical offset from the screen center
 ---@param extra? table Keys only this scope has
@@ -53,6 +55,7 @@ local function NewTrackerDefaults(y, extra)
         durationSize = 16,
         showSwipe = true,
         growDirection = "RIGHT",
+        spacing = SPACING, -- px
         -- The game draws the tooltip, so it names the aura the addon cannot read.
         -- Off by default, so the icons do not catch the mouse.
         showTooltips = false,
@@ -69,6 +72,32 @@ local function NewTrackerDefaults(y, extra)
     end
     return settings
 end
+
+---@class CategoryMember
+---@field kind "category"
+---@field key CategoryName
+
+---@class BuffMember
+---@field kind "buff"
+---@field key string The setting key of the buff: its groupId, else its key
+
+---@alias GroupMember CategoryMember|BuffMember
+---@alias GroupMemberKind "category"|"buff"
+---@alias GroupSortMode "fixed"|"missingFirst"|"expiringFirst"
+
+---@class GroupSettings
+---@field name? string nil only for Main, which shows a localized name
+---@field enabled boolean
+---@field sortMode GroupSortMode
+---@field members? GroupMember[] No AceDB default, because AceDB would fill a removed index again
+---@field position CategoryPosition
+---@field anchorFrame? string Frame name; nil = screen placement
+---@field anchorPoint? string
+---@field layoutDirection LayoutDirection
+---@field iconsPerRow IconsPerRow
+---@field wrapDirection WrapDirection
+---@field lineSpacing number Extra space between wrapped lines
+---@field spacing number Gap in px between the icons
 
 ---@class BRProfile
 ---@field dbVersion? integer
@@ -103,7 +132,7 @@ end
 ---@field combatBuffs TrackerSettings
 ---@field defaults DefaultSettings
 ---@field categorySettings AllCategorySettings
----@field detachedIcons? DetachedIcons
+---@field groups table<string, GroupSettings> Keys "main", "g1", "g2", ...
 ---@field buffSounds? table<string, string>
 ---@field readyCheckOnlyOverrides? table<string, boolean>
 ---@field consumableContent? table<string, ConsumableContent>
@@ -195,7 +224,6 @@ BR.defaults = {
         iconAlpha = 1,
         textAlpha = 1,
         textColor = { 1, 1, 1 },
-        spacing = BR.ByClient({ retail = 8, forever = 4 }), -- px
         iconZoom = 0, -- percent, on top of the TEXCOORD_INSET crop
         borderSize = 2,
         iconStyle = BR.ByClient({ retail = "modern", forever = "blizzard" }),
@@ -374,61 +402,33 @@ BR.defaults = {
     -- an own value of the category, and the category would stop following All categories.
     ---@type AllCategorySettings
     categorySettings = {
+        raid = {
+            captionContent = "ownBuff",
+        },
+        presence = {},
+        targeted = {},
+        self = {},
+        pet = {},
+        consumable = {
+            showQualityIcon = true,
+        },
+        utility = {},
+        custom = {},
+        loadout = {},
+    },
+
+    -- Only Main has a default. Each other group stores every layout key, so an AceDB default
+    -- cannot create a group on a read.
+    groups = {
         main = {
+            enabled = true,
+            sortMode = "fixed",
             position = { point = "CENTER", x = 0, y = 200 },
-            -- An own frame without a value of these keys lays out like the main frame.
             layoutDirection = "CENTER",
             iconsPerRow = "off",
             wrapDirection = "forward",
             lineSpacing = 0,
-            -- The main frame always uses the global defaults for appearance and behavior.
-        },
-        raid = {
-            position = { point = "CENTER", x = 0, y = 260 },
-            split = false,
-            priority = 1,
-            captionContent = "ownBuff",
-        },
-        presence = {
-            position = { point = "CENTER", x = 0, y = 220 },
-            split = false,
-            priority = 2,
-        },
-        targeted = {
-            position = { point = "CENTER", x = 0, y = 180 },
-            split = false,
-            priority = 3,
-        },
-        self = {
-            position = { point = "CENTER", x = 0, y = 140 },
-            split = false,
-            priority = 4,
-        },
-        pet = {
-            position = { point = "CENTER", x = 0, y = 100 },
-            split = false,
-            priority = 5,
-        },
-        consumable = {
-            position = { point = "CENTER", x = 0, y = 60 },
-            split = false,
-            priority = 6,
-            showQualityIcon = true,
-        },
-        utility = {
-            position = { point = "CENTER", x = 0, y = -60 },
-            split = false,
-            priority = 9,
-        },
-        custom = {
-            position = { point = "CENTER", x = 0, y = 20 },
-            split = false,
-            priority = 7,
-        },
-        loadout = {
-            position = { point = "CENTER", x = 0, y = -20 },
-            split = false,
-            priority = 8,
+            spacing = SPACING, -- px
         },
     },
 }
@@ -512,3 +512,7 @@ BR.CATEGORY_SEED = BR.ByClient({
         loadout = { showCaption = true },
     },
 })
+
+-- The order of the categories that Main holds by default. It differs from CATEGORY_ORDER.
+---@type CategoryName[]
+BR.MAIN_GROUP_ORDER = { "raid", "presence", "targeted", "self", "pet", "consumable", "custom", "loadout", "utility" }

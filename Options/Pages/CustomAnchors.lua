@@ -6,7 +6,7 @@ local BR = ns
 -- CUSTOM ANCHORS TAB
 -- ============================================================================
 -- Editor for the user's custom anchor-target list, hosted as a tab on the
--- Frames page. Frames named here become selectable in every Anchor Frame
+-- Groups page. Frames named here become selectable in every Anchor Frame
 -- dropdown.
 
 local L = BR.L

@@ -54,8 +54,8 @@ local function ApplyEdit(list, path)
     local db = BR.profile
     local root = list == "custom" and "customBuffs" or "loadoutReminders"
     local key = path and path:match("^" .. root .. "%.([^.]+)")
-    if key and db.detachedIcons and not (db[root] and db[root][key]) then
-        db.detachedIcons[key] = nil
+    if key and not (db[root] and db[root][key]) then
+        BR.Groups.RemoveBuff(key)
     end
     if list == "custom" then
         UserBuffs.RebuildCustom()

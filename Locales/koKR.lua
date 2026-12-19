@@ -302,13 +302,9 @@ L["Profile.Switched"] = "'%s' 프로필로 전환했습니다."
 L["Mover.SetPosition"] = "위치 설정"
 L["Mover.AnchorFrame"] = "앵커 프레임"
 L["Mover.AnchorPoint"] = "앵커 지점"
-L["Mover.NoneScreenCenter"] = "없음 (화면 중앙)"
 L["Mover.Apply"] = "적용"
 L["Mover.BuffAnchor"] = "버프 앵커"
 L["Mover.DragTooltip"] = "드래그로 위치 조정\n클릭으로 좌표 편집기 열기/닫기"
-L["Mover.MainEmpty"] = "메인 (비어있음)"
-L["Mover.MainAll"] = "메인 (전체)"
-L["Mover.Detached"] = "분리됨"
 
 -- ============================================================================
 -- DISPLAY
@@ -598,12 +594,8 @@ L["Options.DelveFoodTimer.Desc"] =
 -- ============================================================================
 L["Options.Layout"] = "레이아웃"
 
-L["Options.DisplayOrder"] = "쌓이는 순서"
 
 -- Layout page
-L["Layout.DetachedIcons"] = "분리된 아이콘"
-L["Layout.NoDetached"] =
-    '분리된 아이콘이 없습니다. 모든 버프 페이지의 설정 패널에서 버프를 분리하세요. ("자체 프레임")'
 L["Layout.FrameNotFound"] =
     "이 프레임은 현재 게임 내에 존재하지 않습니다.\n관련 애드온이 프레임을 생성해야 앵커 드롭다운에 표시됩니다."
 
@@ -614,7 +606,6 @@ L["BuffRow.Option.Poisons"] = "독"
 L["BuffRow.Option.Runeforge"] = "룬벼리기"
 -- Row state glyphs
 L["BuffRow.Glyph.Sound"] = "소리 알림"
-L["BuffRow.Glyph.Detached"] = "분리된 아이콘"
 -- %s is the option name
 L["BuffPanel.EditOption"] = "%s 수정"
 L["BuffPanel.Show"] = "표시"
@@ -627,12 +618,6 @@ L["BuffPanel.WarlockDemon.World"] = "야외"
 L["BuffPanel.WarlockDemon.Dungeon.Desc"] = "시나리오와 구렁도 해당됩니다."
 L["BuffPanel.WarlockDemon.Felguard"] = "악마 전문화만 특성을 찍었을 경우 지옥수호병을 소환합니다."
 L["BuffPanel.Sound"] = "소리"
-L["BuffPanel.Detached"] = "자체 프레임 (분리됨)"
-L["DisabledReason.NotDetached"] = "이 버프는 분리되지 않았습니다 - 카테고리 프레임 안에 있습니다."
-
--- Detached Icons
-L["DetachedIcons.Reattach"] = "카테고리로 돌아가기"
-L["DetachedIcons.ResetPos"] = "위치 초기화"
 
 -- ============================================================================
 -- OPTIONS: APPEARANCE
