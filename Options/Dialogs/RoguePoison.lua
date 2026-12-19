@@ -18,10 +18,6 @@ local LABEL_TO_ROW_GAP = 18
 local RESET_GAP = 6
 local RESET_HEIGHT = 22
 
-local ARROW_IDLE = { 0.7, 0.7, 0.7 }
-local ARROW_HOVER = BR.Colors.Accent
-local ARROW_DISABLED = { 0.4, 0.4, 0.4 }
-
 local function EnsureRoguePoisonPrefs()
     local db = BR.profile
     if not db.roguePoisonPreferences then
@@ -38,43 +34,6 @@ local function EnsureRoguePoisonPrefs()
         end
     end
     return prefs
-end
-
--- The arrow is the dropdown chevron, rotated. Its vertex color follows the state, as
--- in Dropdown.
-local function CreateArrowButton(parent, direction, tooltipTitle, onClick)
-    local btn = CreateFrame("Button", nil, parent)
-    btn:SetSize(14, 14)
-    local arrow = btn:CreateTexture(nil, "ARTWORK")
-    arrow:SetAllPoints()
-    arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
-    arrow:SetRotation(math.rad(direction == "Up" and 90 or -90))
-    arrow:SetVertexColor(unpack(ARROW_IDLE))
-    btn.arrow = arrow
-    local enabled = true
-    local function paint()
-        arrow:SetVertexColor(unpack(enabled and ARROW_IDLE or ARROW_DISABLED))
-    end
-    btn:SetScript("OnEnter", function(self)
-        if enabled then
-            arrow:SetVertexColor(unpack(ARROW_HOVER))
-        end
-        BR.ShowTooltip(self, tooltipTitle, nil, "ANCHOR_TOP")
-    end)
-    btn:SetScript("OnLeave", function()
-        paint()
-        BR.HideTooltip()
-    end)
-    btn:SetScript("OnClick", function()
-        if enabled then
-            onClick()
-        end
-    end)
-    function btn:SetEnabled(v)
-        enabled = v and true or false
-        paint()
-    end
-    return btn
 end
 
 ---Render the poison editor into `parent`. Returns the height consumed (px).
@@ -115,6 +74,7 @@ local function BuildInline(parent, opts)
         for i, row in ipairs(list) do
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", parent, "TOPLEFT", colX[category], rowsTop - (i - 1) * ROW_HEIGHT)
+            row.number:SetText(tostring(i))
             row.upBtn:SetEnabled(i > 1)
             row.downBtn:SetEnabled(i < #list)
         end
@@ -167,33 +127,46 @@ local function BuildInline(parent, opts)
                 ApplyChange()
             end,
         })
-        holder:SetPoint("LEFT", 0, 0)
+        holder:SetPoint("LEFT", Components.ORDER_GUTTER, 0)
         if holder.label then
-            holder.label:SetWidth(colWidth - 110)
+            holder.label:SetWidth(colWidth - 110 - Components.ORDER_GUTTER)
             holder.label:SetWordWrap(false)
         end
         register(holder)
 
         -- ResetToDefaults replaces rows[category], so each click reads it again.
-        local upBtn = CreateArrowButton(row, "Up", L["Options.PoisonMoveUp"], function()
-            local idx = FindRowIndex(rows[category], row)
-            if idx and idx > 1 then
-                Swap(category, idx, idx - 1)
-            end
-        end)
+        row.number = Components.OrderNumber(row)
+
+        local upBtn = Components.ArrowButton(row, {
+            direction = "up",
+            label = L["Options.PoisonMoveUp"],
+            disabledReason = L["Common.AlreadyFirst"],
+            onClick = function()
+                local idx = FindRowIndex(rows[category], row)
+                if idx and idx > 1 then
+                    Swap(category, idx, idx - 1)
+                end
+            end,
+        })
         upBtn:SetPoint("RIGHT", row, "RIGHT", -22, 0)
 
-        local downBtn = CreateArrowButton(row, "Down", L["Options.PoisonMoveDown"], function()
-            local idx = FindRowIndex(rows[category], row)
-            if idx and idx < #rows[category] then
-                Swap(category, idx, idx + 1)
-            end
-        end)
+        local downBtn = Components.ArrowButton(row, {
+            direction = "down",
+            label = L["Options.PoisonMoveDown"],
+            disabledReason = L["Common.AlreadyLast"],
+            onClick = function()
+                local idx = FindRowIndex(rows[category], row)
+                if idx and idx < #rows[category] then
+                    Swap(category, idx, idx + 1)
+                end
+            end,
+        })
         downBtn:SetPoint("LEFT", upBtn, "RIGHT", 2, 0)
 
         row.upBtn = upBtn
         row.downBtn = downBtn
         row.entry = entry
+        Components.RowHover(row)
         return row
     end
 

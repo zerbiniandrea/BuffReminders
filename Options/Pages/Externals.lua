@@ -54,12 +54,6 @@ local LINK_RESERVE = 66
 local LINK_HEIGHT = 14
 local GLYPH_TO_LINK_GAP = 7
 local LINK_IDLE = { 0.55, 0.55, 0.58 }
-local ROW_HOVER_ALPHA = BR.Options.Constants.ROW_HOVER_ALPHA
-
--- Plain ASCII, because the bundled CJK fonts lack the U+203A chevron. The marker stays
--- out of the locale strings, so translators never carry it.
-local CHEVRON = " >"
-local CHEVRON_WIDTH = 10
 
 local TOGGLE_GAP = 8
 local TOGGLE_HEIGHT = 14
@@ -141,55 +135,23 @@ local function BuildSoundModel(GetEntry)
     }
 end
 
----Pointer feedback for one row: the hover strip of the list-editor pages and the reveal
----of a trailing link. A row sets `row.ShowTip` for a tooltip of its own. A child that
----takes the pointer calls `row.HoverIn` to light the row.
+---Pointer feedback for one row: the list hover strip and the reveal of a trailing link. A row
+---sets `row.ShowTip` for a tooltip of its own. Call it after the row builds its children.
 ---@param row table
 local function AddRowHover(row)
-    row:EnableMouse(true)
-    local hover = row:CreateTexture(nil, "BACKGROUND")
-    hover:SetAllPoints()
-    hover:SetColorTexture(1, 1, 1, 0)
-
-    local function Clear(self)
-        self:SetScript("OnUpdate", nil)
-        hover:SetColorTexture(1, 1, 1, 0)
-        if self.link and not self.link.persistent then
-            self.link:SetAlpha(0)
+    Components.RowHover(row, function(_, hovered)
+        if row.link and not row.link.persistent then
+            row.link:SetAlpha(hovered and 1 or 0)
         end
-        if self.ShowTip then
+        if not hovered and row.ShowTip then
             BR.HideTooltip()
         end
-    end
-
-    -- A child that takes the pointer fires OnLeave on the row. If the pointer then leaves
-    -- from that child, the row gets no second OnLeave. So the watcher clears the row.
-    local function Watch(self)
-        if self:IsMouseOver() then
-            return
-        end
-        Clear(self)
-    end
-
-    function row.HoverIn(self)
-        hover:SetColorTexture(1, 1, 1, ROW_HOVER_ALPHA)
-        if self.link then
-            self.link:SetAlpha(1)
-        end
-        self:SetScript("OnUpdate", Watch)
-    end
-
-    row:SetScript("OnEnter", function(self)
-        self.HoverIn(self)
+    end)
+    row:HookScript("OnEnter", function(self)
         if self.ShowTip then
             self.ShowTip(self)
         end
     end)
-
-    row:SetScript("OnLeave", Watch)
-
-    -- A pooled row can be hidden under the pointer, which stops OnUpdate.
-    row:SetScript("OnHide", Clear)
 end
 
 ---A small text link. `SetFixedWidth` pins its width, so a row can clamp its label
@@ -200,28 +162,19 @@ end
 local function CreateLink(parent, color, onClick)
     local btn = CreateFrame("Button", nil, parent)
     local text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    -- The marker is a FontString of its own, not part of the label, so a label
-    -- clipped by the fixed width still ends in the marker instead of losing it.
-    local mark = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    mark:SetText(CHEVRON)
+    local mark = Components.Chevron(btn, Components.CHEVRON_INLINE, "right")
+    local markWidth = Components.CHEVRON_INLINE + Components.CHEVRON_LABEL_GAP
     text:SetPoint("LEFT", 0, 0)
-    mark:SetPoint("LEFT", text, "RIGHT", 0, 0)
+    mark:SetPoint("LEFT", text, "RIGHT", Components.CHEVRON_LABEL_GAP, 0)
     btn:SetFontString(text)
     btn:SetHeight(LINK_HEIGHT)
     btn.idle = color
 
     local function Tint(c)
         text:SetTextColor(c[1], c[2], c[3])
-        mark:SetTextColor(c[1], c[2], c[3])
+        mark:SetVertexColor(c[1], c[2], c[3])
     end
     Tint(color)
-
-    ---The marker's own width, floored: a FontString measures 0 until it has a font,
-    ---and the link is built before the panel's typeface sweep reaches it.
-    local function MarkWidth()
-        local w = mark:GetStringWidth()
-        return w > 0 and w or CHEVRON_WIDTH
-    end
 
     function btn:SetFixedWidth(width)
         self.fixedWidth = width
@@ -229,8 +182,8 @@ local function CreateLink(parent, color, onClick)
         mark:ClearAllPoints()
         mark:SetPoint("RIGHT", 0, 0)
         text:ClearAllPoints()
-        text:SetPoint("RIGHT", mark, "LEFT", 0, 0)
-        text:SetWidth(width - MarkWidth())
+        text:SetPoint("RIGHT", mark, "LEFT", -Components.CHEVRON_LABEL_GAP, 0)
+        text:SetWidth(width - markWidth)
         text:SetJustifyH("RIGHT")
         text:SetWordWrap(false)
     end
@@ -243,7 +196,7 @@ local function CreateLink(parent, color, onClick)
     function btn:SetLabel(label)
         text:SetText(label)
         if not self.fixedWidth then
-            self:SetWidth(text:GetStringWidth() + MarkWidth() + 2)
+            self:SetWidth(text:GetStringWidth() + markWidth + 2)
         end
     end
 
@@ -253,12 +206,6 @@ local function CreateLink(parent, color, onClick)
 
     btn:SetScript("OnEnter", function(self)
         Tint(GLYPH_HOVER)
-        -- A link revealed on hover is still clickable while invisible, so the
-        -- pointer can reach it without crossing the row. Light the row from here.
-        local row = self:GetParent()
-        if row.HoverIn then
-            row.HoverIn(row)
-        end
         if self.tipTitle then
             BR.ShowTooltip(self, self.tipTitle, self.tipDesc, "ANCHOR_RIGHT")
         end
@@ -462,7 +409,6 @@ local function RenderRow(parent, x, y, entry, rowWidth, ctx)
     local row = CreateFrame("Frame", nil, parent)
     row:SetPoint("TOPLEFT", x, y)
     row:SetSize(rowWidth, ITEM_HEIGHT)
-    AddRowHover(row)
 
     local soundGlyph = CreateSoundControls(row, function()
         return entry
@@ -504,6 +450,7 @@ local function RenderRow(parent, x, y, entry, rowWidth, ctx)
     label:SetJustifyH("LEFT")
     label:SetWordWrap(false)
     label:SetText(BR.GetTrackerLabel(entry))
+    AddRowHover(row)
 
     return y - ITEM_HEIGHT
 end
@@ -1095,7 +1042,6 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
     local function CreateEntryRow()
         local row = CreateFrame("Frame", nil, frame)
         row:SetSize(rowWidth, ITEM_HEIGHT)
-        AddRowHover(row)
 
         local editLink = CreateLink(row, GOLD, function(self)
             if row.entry then
@@ -1176,6 +1122,7 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
             end
         end
 
+        AddRowHover(row)
         return row
     end
 

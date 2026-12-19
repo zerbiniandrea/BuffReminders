@@ -591,19 +591,34 @@ end
 -- ARROW BUTTON
 -- ============================================================================
 
-local CHEVRON_TEXTURE = "Interface\\ChatFrame\\ChatFrameExpandArrow"
+local CHEVRON_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\chevron.tga"
 ---@alias ArrowDirection "left"|"right"|"up"|"down"
 -- The chevron texture points right.
 ---@type table<ArrowDirection, number>
 local CHEVRON_ROTATION = { left = math.pi, right = 0, up = math.rad(90), down = math.rad(-90) }
-local ARROW_GLYPH_SIZE = 10
+local CHEVRON_INLINE = 10
+local CHEVRON_FIELD = 12
+Components.CHEVRON_INLINE = CHEVRON_INLINE
+Components.CHEVRON_FIELD = CHEVRON_FIELD
+
+---The chevron glyph in white. The caller places it and tints it with SetVertexColor.
+---@param parent table
+---@param size number
+---@param direction ArrowDirection
+---@param layer? DrawLayer Default: OVERLAY
+---@return Texture
+function Components.Chevron(parent, size, direction, layer)
+    local glyph = parent:CreateTexture(nil, layer or "OVERLAY")
+    glyph:SetSize(size, size)
+    glyph:SetTexture(CHEVRON_TEXTURE)
+    glyph:SetRotation(CHEVRON_ROTATION[direction])
+    return glyph
+end
 
 ---@class ArrowButtonConfig : ComponentConfig
 ---@field direction ArrowDirection
----@field label? string Titles the tooltip of the disabled reason
+---@field label string Titles the hover tooltip and the tooltip of the disabled reason
 ---@field onClick fun()
----@field width? number Default 22
----@field height? number Default 22
 
 ---@class ReasonButton : Button
 ---@field SetDisabledReason fun(self: ReasonButton, reason: string|fun(): string)
@@ -648,19 +663,18 @@ local function WireButtonHover(btn, config, UpdateVisual, tooltip)
     btn:HookScript("OnShow", UpdateVisual)
 end
 
----A button with the chevron of the dropdown, for a step through a list or an order.
+local ARROW_BUTTON_SIZE = 20
+
+---A ghost button with a chevron, for a step through a list or an order.
 ---@param parent table
 ---@param config ArrowButtonConfig
 ---@return ArrowButton
 function Components.ArrowButton(parent, config)
     local btn = CreateFrame("Button", nil, parent) --[[@as ArrowButton]]
-    btn:SetSize(config.width or 22, config.height or 22)
+    btn:SetSize(ARROW_BUTTON_SIZE, ARROW_BUTTON_SIZE)
     local surface = CreateSurface(btn)
-    local glyph = btn:CreateTexture(nil, "OVERLAY")
-    glyph:SetSize(ARROW_GLYPH_SIZE, ARROW_GLYPH_SIZE)
+    local glyph = Components.Chevron(btn, CHEVRON_FIELD, config.direction)
     glyph:SetPoint("CENTER")
-    glyph:SetTexture(CHEVRON_TEXTURE)
-    glyph:SetRotation(CHEVRON_ROTATION[config.direction])
 
     local function UpdateVisual()
         local styles = Theme.arrowButton
@@ -675,13 +689,70 @@ function Components.ArrowButton(parent, config)
         glyph:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
     end
 
-    WireButtonHover(btn, config, UpdateVisual)
+    WireButtonHover(btn, config, UpdateVisual, { title = config.label })
     local onClick = config.onClick
     btn:SetScript("OnClick", function()
         onClick()
     end)
     UpdateVisual()
     return btn
+end
+
+-- ============================================================================
+-- ROW HOVER
+-- ============================================================================
+
+---Paint the list hover strip under a row while the pointer is over the row or one of its children.
+---Call it after the row builds its children, so that each child that takes the pointer lights the row.
+---@param row Frame
+---@param onChange? fun(row: Frame, hovered: boolean)
+---@return Frame
+function Components.RowHover(row, onChange)
+    local strip = row:CreateTexture(nil, "BACKGROUND")
+    strip:SetAllPoints()
+    strip:Hide()
+    local hovered = false
+
+    local function Clear()
+        row:SetScript("OnUpdate", nil)
+        if hovered then
+            hovered = false
+            strip:Hide()
+            if onChange then
+                onChange(row, false)
+            end
+        end
+    end
+
+    -- A child that takes the pointer fires OnLeave on the row. If the pointer then leaves from
+    -- that child, the row gets no second OnLeave. So the watcher clears the row.
+    local function Watch()
+        if not row:IsMouseOver() then
+            Clear()
+        end
+    end
+
+    local function HoverIn()
+        SetColorTexture(strip, Theme.rowHover)
+        strip:Show()
+        row:SetScript("OnUpdate", Watch)
+        if not hovered then
+            hovered = true
+            if onChange then
+                onChange(row, true)
+            end
+        end
+    end
+
+    row:EnableMouse(true)
+    row:SetScript("OnEnter", HoverIn)
+    row:SetScript("OnLeave", Watch)
+    -- A pooled row can hide under the pointer, which stops OnUpdate.
+    row:HookScript("OnHide", Clear)
+    for _, child in ipairs({ row:GetChildren() }) do
+        child:HookScript("OnEnter", HoverIn)
+    end
+    return row
 end
 
 -- ============================================================================
@@ -751,11 +822,13 @@ end
 -- ============================================================================
 
 local DISCLOSURE_GAP = 4
+---The gap between a label and its inline chevron.
+Components.CHEVRON_LABEL_GAP = DISCLOSURE_GAP
 
 ---@param textWidth number
 ---@return number
 local function ChevronLabelWidth(textWidth)
-    return ARROW_GLYPH_SIZE + DISCLOSURE_GAP + ceil(textWidth)
+    return CHEVRON_INLINE + DISCLOSURE_GAP + ceil(textWidth)
 end
 
 ---@alias ChevronSide "before"|"after"
@@ -768,9 +841,7 @@ end
 ---@return fun(label: string) setLabel Sets the label and fits the button to it
 ---@return fun() paint
 local function BuildChevronLabel(btn, side, isSet)
-    local glyph = btn:CreateTexture(nil, "OVERLAY")
-    glyph:SetSize(ARROW_GLYPH_SIZE, ARROW_GLYPH_SIZE)
-    glyph:SetTexture(CHEVRON_TEXTURE)
+    local glyph = Components.Chevron(btn, CHEVRON_INLINE, "right")
     local text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     if side == "before" then
         glyph:SetPoint("LEFT", 0, 0)
@@ -873,8 +944,7 @@ end
 function Components.TextLink(parent, config)
     local btn = CreateFrame("Button", nil, parent) --[[@as TextLink]]
     btn:SetHeight(20)
-    local glyph, setLabel, UpdateVisual = BuildChevronLabel(btn, "after", config.isSet)
-    glyph:SetRotation(CHEVRON_ROTATION.right)
+    local _, setLabel, UpdateVisual = BuildChevronLabel(btn, "after", config.isSet)
 
     function btn:Refresh()
         setLabel(config.text())
@@ -1836,6 +1906,22 @@ local CHECKBOX_LABEL_LEAD = CHECKBOX_ICON_SPACING + 1
 ---The x where the label of a checkbox with no icons starts.
 Components.CHECKBOX_LABEL_X = CHECKBOX_W + CHECKBOX_LABEL_LEAD
 
+local ORDER_NUMBER_GAP = 6
+---The width of the gutter at the start of a reorder row, where Components.OrderNumber stands.
+Components.ORDER_GUTTER = Components.CHECKBOX_LABEL_X
+
+---The position number of a reorder row, right-aligned in the gutter at the start of the row.
+---The caller sets the text.
+---@param row Frame
+---@return FontString
+function Components.OrderNumber(row)
+    local number = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    BR.ApplyNoteColor(number)
+    number:SetPoint("RIGHT", row, "LEFT", Components.ORDER_GUTTER - ORDER_NUMBER_GAP, 0)
+    number:SetJustifyH("RIGHT")
+    return number
+end
+
 ---@class CheckboxConfig : ComponentConfig, RowConfig, MarkConfig
 ---@field label string
 ---@field checked? boolean Deprecated, use get
@@ -2173,7 +2259,7 @@ end
 
 -- Insets of the label in a dropdown field. The right one leaves room for the arrow.
 local DROPDOWN_FIELD = { textLeft = 8, textRight = 20 }
-local TITLE_FIELD = { height = 22, arrowGap = 6, arrowSize = 12 }
+local TITLE_FIELD = { height = 22, arrowGap = 6 }
 
 ---@alias DropdownFieldPaint fun(enabled: boolean, open: boolean, hovered: boolean)
 ---Builds the button of a dropdown. The fit function, if any, sizes the button after each text change.
@@ -2210,11 +2296,8 @@ local function CreateDropdownField(parent, width)
     divider:SetPoint("TOPLEFT", 0, 0)
     divider:SetPoint("BOTTOMLEFT", 0, 0)
     divider:SetWidth(1)
-    local arrow = cap:CreateTexture(nil, "OVERLAY")
-    arrow:SetSize(12, 12)
+    local arrow = Components.Chevron(cap, CHEVRON_FIELD, "down")
     arrow:SetPoint("CENTER", 0, 0)
-    arrow:SetTexture(CHEVRON_TEXTURE)
-    arrow:SetRotation(CHEVRON_ROTATION.down)
 
     return button,
         text,
@@ -2253,11 +2336,8 @@ local function CreateTitleField(parent)
     text:SetPoint("LEFT", 0, 0)
     text:SetWordWrap(false)
 
-    local arrow = button:CreateTexture(nil, "OVERLAY")
-    arrow:SetSize(TITLE_FIELD.arrowSize, TITLE_FIELD.arrowSize)
+    local arrow = Components.Chevron(button, CHEVRON_FIELD, "down")
     arrow:SetPoint("LEFT", text, "RIGHT", TITLE_FIELD.arrowGap, 0)
-    arrow:SetTexture(CHEVRON_TEXTURE)
-    arrow:SetRotation(CHEVRON_ROTATION.down)
 
     return button,
         text,
@@ -2273,7 +2353,7 @@ local function CreateTitleField(parent)
             arrow:SetVertexColor(arrowColor[1], arrowColor[2], arrowColor[3], arrowColor[4] or 1)
         end,
         function()
-            button:SetWidth(ceil(text:GetStringWidth()) + TITLE_FIELD.arrowGap + TITLE_FIELD.arrowSize)
+            button:SetWidth(ceil(text:GetStringWidth()) + TITLE_FIELD.arrowGap + CHEVRON_FIELD)
         end
 end
 
@@ -3681,11 +3761,10 @@ function Components.VisibilityToggles(parent, config)
     local expandArrow = CreateFrame("Frame", nil, holder)
     expandArrow:SetSize(10, BAR_H)
     expandArrow:SetPoint("LEFT", contentBar, "RIGHT", 2, 0)
-    local arrowTex = expandArrow:CreateTexture(nil, "OVERLAY")
-    arrowTex:SetSize(8, 8)
+    local arrowTex = Components.Chevron(expandArrow, CHEVRON_INLINE, "right")
     arrowTex:SetPoint("CENTER", 0, 0)
-    arrowTex:SetTexture(CHEVRON_TEXTURE)
-    arrowTex:SetVertexColor(0.5, 0.5, 0.5, 1)
+    local note = Theme.note
+    arrowTex:SetVertexColor(note[1], note[2], note[3], note[4] or 1)
     expandArrow:Hide()
 
     for _, mapping in ipairs(DIFF_MAPPINGS) do

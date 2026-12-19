@@ -967,10 +967,8 @@ local function AddChoiceOrderGrid(layout, grid, spec)
             row.label:SetTextColor(color:GetRGB())
         end
 
-        local arrow = row:CreateTexture(nil, "ARTWORK")
-        arrow:SetSize(10, 10)
+        local arrow = Components.Chevron(row, Components.CHEVRON_INLINE, "right", "ARTWORK")
         arrow:SetPoint("CENTER", row, "LEFT", mainX + CHOICE_MAIN_W + CHOICE_ARROW_W / 2, 0)
-        arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
         local arrowColor = Theme.cell.arrow
         arrow:SetVertexColor(arrowColor[1], arrowColor[2], arrowColor[3], arrowColor[4] or 1)
 

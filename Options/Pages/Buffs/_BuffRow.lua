@@ -17,10 +17,8 @@ local BuffGroups = BR.BuffGroups
 local GetBuffIcons = BR.Icons.GetBuffIcons
 
 local ITEM_HEIGHT = BR.Options.Constants.ITEM_HEIGHT
-
--- Plain ASCII, because the bundled CJK and Cyrillic fonts lack the U+203A chevron. The
--- marker stays out of the locale strings, so translators never carry it.
-local CHEVRON = " >"
+local CHEVRON_INLINE = Components.CHEVRON_INLINE
+local CHEVRON_LABEL_GAP = Components.CHEVRON_LABEL_GAP
 
 local Tokens = BR.Theme.buffRow
 local TAG_TOKENS = Tokens.groupTag
@@ -192,7 +190,14 @@ local function CreateBuffRow(
 
     settingsBtn:SetFrameLevel(holder:GetFrameLevel() + 5)
     local settingsText = settingsBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    settingsText:SetPoint("RIGHT", 0, 0)
+    local settingsMark = Components.Chevron(settingsBtn, CHEVRON_INLINE, "right")
+    settingsMark:SetPoint("RIGHT", 0, 0)
+    settingsText:SetPoint("RIGHT", settingsMark, "LEFT", -CHEVRON_LABEL_GAP, 0)
+    ---@param c RGBA
+    local function TintLink(c)
+        settingsText:SetTextColor(c[1], c[2], c[3])
+        settingsMark:SetVertexColor(c[1], c[2], c[3])
+    end
     settingsBtn:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
 
     local soundGlyph = CreateGlyph(
@@ -228,17 +233,17 @@ local function CreateBuffRow(
         if isSpecial then
             idle = warn and Tokens.warn or Tokens.extras
             hover = warn and Tokens.warnHover or Tokens.extrasHover
-            settingsText:SetText(L["BuffRow.Extras"] .. CHEVRON)
+            settingsText:SetText(L["BuffRow.Extras"])
         else
             idle = Tokens.link
             hover = Tokens.linkHover
-            settingsText:SetText(L["BuffPanel.SettingsLink"] .. CHEVRON)
+            settingsText:SetText(L["BuffPanel.SettingsLink"])
         end
         settingsBtn.idleColor = idle
         settingsBtn.hoverColor = hover
         settingsBtn.warn = warn
-        settingsText:SetTextColor(unpack(idle))
-        settingsBtn:SetSize(settingsText:GetStringWidth() + 4, 16)
+        TintLink(idle)
+        settingsBtn:SetSize(settingsText:GetStringWidth() + CHEVRON_LABEL_GAP + CHEVRON_INLINE + 4, 16)
 
         -- Lay visible glyphs out right-to-left: [where][sound][group] <link>.
         local sounds = BR.profile.buffSounds
@@ -304,13 +309,13 @@ local function CreateBuffRow(
     end
 
     settingsBtn:SetScript("OnEnter", function(self)
-        settingsText:SetTextColor(unpack(self.hoverColor or Tokens.linkHover))
+        TintLink(self.hoverColor or Tokens.linkHover)
         if self.warn then
             BR.ShowTooltip(self, displayName, L["BuffRow.Extras.Warn"], "ANCHOR_RIGHT", true)
         end
     end)
     settingsBtn:SetScript("OnLeave", function(self)
-        settingsText:SetTextColor(unpack(self.idleColor or Tokens.link))
+        TintLink(self.idleColor or Tokens.link)
         BR.HideTooltip()
     end)
     settingsBtn:SetScript("OnClick", openPanel)

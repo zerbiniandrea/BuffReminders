@@ -228,6 +228,8 @@ local function BuildRetail()
         -- The chevron and the label of a disclosure or a text link, which paint no surface. A link
         -- shows set while the settings behind it hold a value.
         disclosure = { idle = Grey(0.7), hover = ACCENT, set = MUTED },
+        -- The strip under a list row while the pointer is over it.
+        rowHover = { 1, 1, 1, 0.04 },
         headerBrand = { TEXT, GOLD_TEXT },
         headerDot = Grey(1 / 3),
         version = { 0.502, 0.502, 0.502 },
@@ -256,9 +258,9 @@ local function BuildRetail()
         button = button,
         closeButton = button,
         arrowButton = {
-            normal = Flat({ 0.1, 0.1, 0.1, 0.7 }, BORDER, Grey(0.7)),
+            normal = Flat(CLEAR, CLEAR, Grey(0.7)),
             hover = Flat({ 0.2, 0.2, 0.2, 0.85 }, BORDER, ACCENT),
-            disabled = Flat({ 0.05, 0.05, 0.05, 0.5 }, { 0.2, 0.2, 0.2, 0.6 }, Grey(0.4)),
+            disabled = Flat(CLEAR, CLEAR, TEXT_DISABLED),
         },
         ---@type NumberFieldTokens
         numberField = {
@@ -566,6 +568,7 @@ local function BuildForever()
         previewStrip = { padding = 10, maxHeight = 200 },
         dropdownTitle = { text = TITLE, hover = P.accent, arrow = P.textIdle },
         disclosure = { idle = P.textIdle, hover = P.accent, set = P.edgeHover },
+        rowHover = Alpha(P.accent, 0.08),
         headerBrand = { P.text, P.accent },
         headerDot = P.textDisabled,
         version = P.textDisabled,
@@ -604,9 +607,9 @@ local function BuildForever()
             disabled = Style(CLEAR, CLEAR, CLEAR, CLEAR, P.textDisabled),
         },
         arrowButton = {
-            normal = Raised("normal", P.textIdle),
+            normal = Style(CLEAR, CLEAR, CLEAR, CLEAR, P.textIdle),
             hover = Raised("hover", P.accent),
-            disabled = Raised("disabled", P.textDisabled),
+            disabled = Style(CLEAR, CLEAR, CLEAR, CLEAR, P.textDisabled),
         },
         numberField = {
             normal = Raised("normal", P.textIdle),

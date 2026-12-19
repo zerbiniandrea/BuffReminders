@@ -30,8 +30,6 @@ local BUTTON_GAP = 4
 
 local ROW_H = 24
 local TEXT_GAP = 6
-local ARROW_W = 22
-local ARROW_H = 18
 
 local DIRECTION_FIELD_W = 110
 local ICONS_PER_ROW_MAX = 20
@@ -222,26 +220,27 @@ end
 ---@class MemberRow : Frame
 ---@field Fill fun(self: MemberRow, groupId: string, data: MemberRowData, prev?: MemberRowData, next?: MemberRowData)
 
----One persistent row of the member list.
+---One persistent row of the member list, at a fixed place in the list.
 ---@param parent table
 ---@param columns ColumnGrid
+---@param position integer The number that the row shows
 ---@return MemberRow
-local function CreateMemberRow(parent, columns)
+local function CreateMemberRow(parent, columns, position)
     local row = CreateFrame("Frame", nil, parent) --[[@as MemberRow]]
     row:SetSize(columns:X(3) + columns:Room(3), ROW_H)
     local groupId, data, prev, nextData ---@type string, MemberRowData, MemberRowData?, MemberRowData?
 
+    Components.OrderNumber(row):SetText(tostring(position))
+
     local name = Helpers.TruncatingText(row, "GameFontHighlightSmall")
-    name:SetPoint("LEFT", 0, 0)
-    name:SetWidth(columns:LabelWidth())
+    name:SetPoint("LEFT", Components.ORDER_GUTTER, 0)
+    name:SetWidth(columns:LabelWidth() - Components.ORDER_GUTTER)
     BR.SetThemeTextColor(name, BR.Theme.text)
 
     local up = Components.ArrowButton(row, {
         label = L["Groups.MoveUp"],
         direction = "up",
-        width = ARROW_W,
-        height = ARROW_H,
-        disabledReason = L["Groups.AlreadyFirst"],
+        disabledReason = L["Common.AlreadyFirst"],
         onClick = function()
             if prev then
                 SwapMembers(groupId, data.index, prev.index)
@@ -252,9 +251,7 @@ local function CreateMemberRow(parent, columns)
     local down = Components.ArrowButton(row, {
         label = L["Groups.MoveDown"],
         direction = "down",
-        width = ARROW_W,
-        height = ARROW_H,
-        disabledReason = L["Groups.AlreadyLast"],
+        disabledReason = L["Common.AlreadyLast"],
         onClick = function()
             if nextData then
                 SwapMembers(groupId, data.index, nextData.index)
@@ -287,6 +284,7 @@ local function CreateMemberRow(parent, columns)
         down:SetEnabled(nextRow ~= nil)
     end
 
+    Components.RowHover(row)
     return row
 end
 
@@ -563,7 +561,7 @@ local function PageColumns(contentWidth)
             }) + DEPENDENT_INDENT,
             Components.CHECKBOX_LABEL_X
                 + Components.MeasureSharedLabelWidth({ L["Groups.Show"] }, "GameFontHighlightSmall", 0),
-            Components.MeasureSharedLabelWidth(categoryLabels, "GameFontHighlightSmall", 0)
+            Components.ORDER_GUTTER + Components.MeasureSharedLabelWidth(categoryLabels, "GameFontHighlightSmall", 0)
         ),
         field = field,
         mid1 = field,
@@ -754,7 +752,7 @@ local function CreateBlock(parent, groupId, width, columns, onCreate, relayout)
         for i, rowData in ipairs(data) do
             local row = rows[i]
             if not row then
-                row = CreateMemberRow(list, columns)
+                row = CreateMemberRow(list, columns, i)
                 row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
                 rows[i] = row
             end

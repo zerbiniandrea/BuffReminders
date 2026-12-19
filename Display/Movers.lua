@@ -282,8 +282,6 @@ local function FinishMoverDrag(mover, groupId)
     RestoreContainer(groupId)
 end
 
-local rad = math.rad
-
 -- The anchor targets that the dropdown always offers. Any other frame reaches the
 -- dropdown through a pick from the screen, which adds it to the custom anchor list.
 -- So this list stays short and needs no update for a new interface.
@@ -892,11 +890,8 @@ local function CreateCoordinatePopup()
     anchorText:SetWordWrap(false)
     anchorText:SetTextColor(1, 1, 1, 1)
 
-    local anchorArrow = anchorBtn:CreateTexture(nil, "OVERLAY")
-    anchorArrow:SetSize(12, 12)
+    local anchorArrow = BR.Components.Chevron(anchorBtn, BR.Components.CHEVRON_FIELD, "down")
     anchorArrow:SetPoint("RIGHT", -4, 0)
-    anchorArrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
-    anchorArrow:SetRotation(rad(-90))
     anchorArrow:SetVertexColor(0.6, 0.6, 0.6, 1)
 
     -- A click outside the dropdown menus closes them. The strata sits above the
@@ -1075,11 +1070,8 @@ local function CreateCoordinatePopup()
     pointText:SetPoint("LEFT", 6, 0)
     pointText:SetTextColor(1, 1, 1, 1)
 
-    local pointArrow = pointBtn:CreateTexture(nil, "OVERLAY")
-    pointArrow:SetSize(12, 12)
+    local pointArrow = BR.Components.Chevron(pointBtn, BR.Components.CHEVRON_FIELD, "down")
     pointArrow:SetPoint("RIGHT", -4, 0)
-    pointArrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
-    pointArrow:SetRotation(rad(-90))
     pointArrow:SetVertexColor(0.6, 0.6, 0.6, 1)
 
     local pointMenu = CreateFrame("Frame", nil, pointBtn, "BackdropTemplate")

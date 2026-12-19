@@ -27,7 +27,6 @@ BR.Options.Constants = {
     COL_PADDING = 28,
     SECTION_SPACING = 12,
     ITEM_HEIGHT = 22,
-    ROW_HOVER_ALPHA = 0.04, -- white tint of a list row under the pointer
     SCROLLBAR_WIDTH = 24,
     COMPONENT_GAP = 6,
     SECTION_GAP = 8,
@@ -1479,27 +1478,10 @@ end
 -- The Add button sits above the list, so it stays reachable when the list grows.
 
 local LIST_ADD_BUTTON_HEIGHT = 22
-local LIST_ROW_HOVER_ALPHA = BR.Options.Constants.ROW_HOVER_ALPHA
 
--- Default row frame: a plain, full-width hover strip. A page that needs
--- persistent child widgets passes its own config.createRow.
+-- A page that needs persistent child widgets passes its own config.createRow.
 local function DefaultListRow(parent)
-    local row = CreateFrame("Frame", nil, parent)
-
-    local hover = row:CreateTexture(nil, "BACKGROUND")
-    hover:SetAllPoints()
-    hover:SetColorTexture(1, 1, 1, 0)
-    row.hover = hover
-
-    row:SetScript("OnEnter", function(self)
-        self.hover:SetColorTexture(1, 1, 1, LIST_ROW_HOVER_ALPHA)
-    end)
-    row:SetScript("OnLeave", function(self)
-        self.hover:SetColorTexture(1, 1, 1, 0)
-    end)
-    row:EnableMouse(true)
-
-    return row
+    return Components.RowHover(CreateFrame("Frame", nil, parent))
 end
 
 ---@class ListEditorSecondaryButton
