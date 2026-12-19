@@ -701,56 +701,94 @@ end
 -- ============================================================================
 -- ROW HOVER
 -- ============================================================================
+-- One driver finds the hovered row from the frame under the pointer. So a row turns on no mouse
+-- of its children, and a wide child cannot cover the controls beside it.
+
+---@class RowHoverEntry
+---@field strip Texture
+---@field onChange? fun(row: Frame, hovered: boolean)
+
+local GetMouseFoci = GetMouseFoci
+local rowHoverEntries = setmetatable({}, { __mode = "k" }) ---@type table<Frame, RowHoverEntry>
+local hoveredRow ---@type Frame?
+local visibleHoverRows = 0
+local hoverDriver = CreateFrame("Frame")
+hoverDriver:Hide()
+
+---@param row Frame
+---@param hovered boolean
+local function PaintRowHover(row, hovered)
+    local entry = rowHoverEntries[row]
+    if hovered then
+        SetColorTexture(entry.strip, Theme.rowHover)
+        entry.strip:Show()
+    else
+        entry.strip:Hide()
+    end
+    if entry.onChange then
+        entry.onChange(row, hovered)
+    end
+end
+
+---@param row Frame?
+local function SetHoveredRow(row)
+    if row == hoveredRow then
+        return
+    end
+    local old = hoveredRow
+    hoveredRow = row
+    if old then
+        PaintRowHover(old, false)
+    end
+    if row then
+        PaintRowHover(row, true)
+    end
+end
+
+hoverDriver:SetScript("OnUpdate", function()
+    local foci = GetMouseFoci()
+    local frame = foci and foci[1]
+    while frame do
+        if rowHoverEntries[frame] then
+            SetHoveredRow(frame --[[@as Frame]])
+            return
+        end
+        frame = frame:GetParent()
+    end
+    SetHoveredRow(nil)
+end)
+
+local function OnHoverRowShow()
+    visibleHoverRows = visibleHoverRows + 1
+    hoverDriver:Show()
+end
+
+---@param row Frame
+local function OnHoverRowHide(row)
+    -- The driver stops with the last visible row, so a hidden row clears its own hover.
+    if row == hoveredRow then
+        SetHoveredRow(nil)
+    end
+    visibleHoverRows = visibleHoverRows - 1
+    if visibleHoverRows == 0 then
+        hoverDriver:Hide()
+    end
+end
 
 ---Paint the list hover strip under a row while the pointer is over the row or one of its children.
----Call it after the row builds its children, so that each child that takes the pointer lights the row.
 ---@param row Frame
----@param onChange? fun(row: Frame, hovered: boolean)
+---@param onChange? fun(row: Frame, hovered: boolean) Runs once each time the hover state changes
 ---@return Frame
 function Components.RowHover(row, onChange)
     local strip = row:CreateTexture(nil, "BACKGROUND")
     strip:SetAllPoints()
     strip:Hide()
-    local hovered = false
-
-    local function Clear()
-        row:SetScript("OnUpdate", nil)
-        if hovered then
-            hovered = false
-            strip:Hide()
-            if onChange then
-                onChange(row, false)
-            end
-        end
-    end
-
-    -- A child that takes the pointer fires OnLeave on the row. If the pointer then leaves from
-    -- that child, the row gets no second OnLeave. So the watcher clears the row.
-    local function Watch()
-        if not row:IsMouseOver() then
-            Clear()
-        end
-    end
-
-    local function HoverIn()
-        SetColorTexture(strip, Theme.rowHover)
-        strip:Show()
-        row:SetScript("OnUpdate", Watch)
-        if not hovered then
-            hovered = true
-            if onChange then
-                onChange(row, true)
-            end
-        end
-    end
-
-    row:EnableMouse(true)
-    row:SetScript("OnEnter", HoverIn)
-    row:SetScript("OnLeave", Watch)
-    -- A pooled row can hide under the pointer, which stops OnUpdate.
-    row:HookScript("OnHide", Clear)
-    for _, child in ipairs({ row:GetChildren() }) do
-        child:HookScript("OnEnter", HoverIn)
+    rowHoverEntries[row] = { strip = strip, onChange = onChange }
+    row:EnableMouseMotion(true)
+    row:HookScript("OnShow", OnHoverRowShow)
+    row:HookScript("OnHide", OnHoverRowHide)
+    if row:IsVisible() then
+        OnHoverRowShow()
     end
     return row
 end

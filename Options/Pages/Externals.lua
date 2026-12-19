@@ -136,20 +136,23 @@ local function BuildSoundModel(GetEntry)
 end
 
 ---Pointer feedback for one row: the list hover strip and the reveal of a trailing link. A row
----sets `row.ShowTip` for a tooltip of its own. Call it after the row builds its children.
+---sets `row.ShowTip` for a tooltip of its own.
 ---@param row table
 local function AddRowHover(row)
     Components.RowHover(row, function(_, hovered)
         if row.link and not row.link.persistent then
             row.link:SetAlpha(hovered and 1 or 0)
         end
-        if not hovered and row.ShowTip then
-            BR.HideTooltip()
-        end
     end)
+    -- The row tooltip covers only the row area, so a child keeps its own tooltip.
     row:HookScript("OnEnter", function(self)
         if self.ShowTip then
             self.ShowTip(self)
+        end
+    end)
+    row:HookScript("OnLeave", function(self)
+        if self.ShowTip then
+            BR.HideTooltip()
         end
     end)
 end
