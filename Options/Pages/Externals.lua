@@ -27,7 +27,8 @@ local TEXCOORD_INSET = BR.TEXCOORD_INSET
 local abs = math.abs
 local format = string.format
 
-local GOLD = { 1, 0.8, 0 }
+local ROW = BR.Theme.buffRow
+local TITLE = BR.Theme.titleText
 
 -- The header-to-note gap of the Reminders page, plus room for the header descenders.
 -- This page has no note between a header and its rows.
@@ -38,11 +39,6 @@ local INTER_SECTION_GAP = 10
 local ICON_SIZE = 16
 local FALLBACK_ICON = 134400
 
--- The slate tints of the All Buffs rows. GLYPH_UNSET marks a tracked row that stays
--- silent. It stays at full alpha, because a dim drops it under the contrast of a control.
-local GLYPH_IDLE = { 0.62, 0.70, 0.75 }
-local GLYPH_HOVER = { 0.85, 0.92, 0.97 }
-local GLYPH_UNSET = { 0.42, 0.42, 0.46 }
 local GLYPH_SIZE = 13
 local GLYPH_GAP = 6
 local SOUND_ATLAS = "chatframe-button-icon-voicechat"
@@ -53,7 +49,6 @@ local SOUND_ATLAS = "chatframe-button-icon-voicechat"
 local LINK_RESERVE = 66
 local LINK_HEIGHT = 14
 local GLYPH_TO_LINK_GAP = 7
-local LINK_IDLE = { 0.55, 0.55, 0.58 }
 
 local TOGGLE_GAP = 8
 local TOGGLE_HEIGHT = 14
@@ -208,7 +203,7 @@ local function CreateLink(parent, color, onClick)
     end
 
     btn:SetScript("OnEnter", function(self)
-        Tint(GLYPH_HOVER)
+        Tint(ROW.glyphHover)
         if self.tipTitle then
             BR.ShowTooltip(self, self.tipTitle, self.tipDesc, "ANCHOR_RIGHT")
         end
@@ -286,7 +281,7 @@ local function CreateSoundControls(row, GetEntry, withLink)
 
     local link
     if withLink then
-        link = CreateLink(row, LINK_IDLE, function(self)
+        link = CreateLink(row, ROW.link, function(self)
             local entry = GetEntry()
             if not entry or not IsTracked() then
                 return
@@ -307,7 +302,7 @@ local function CreateSoundControls(row, GetEntry, withLink)
         -- An untracked row draws no marker at all: a control that does nothing must
         -- not look like one.
         tex:SetShown(tracked)
-        local tint = playing and GLYPH_IDLE or GLYPH_UNSET
+        local tint = playing and ROW.glyph or ROW.glyphUnset
         tex:SetVertexColor(tint[1], tint[2], tint[3])
 
         if not link then
@@ -317,11 +312,11 @@ local function CreateSoundControls(row, GetEntry, withLink)
         if not tracked then
             return
         end
-        -- A gold link that always shows marks a row that overrides the page sound. The
+        -- A link in the title color that always shows marks a row that overrides the page sound. The
         -- muted link only reports the inherited sound, so it shows on hover.
         local overridden = BR.IsExternalSoundOverridden(GetEntry().key)
         link.persistent = overridden
-        link:SetIdleColor(overridden and GOLD or LINK_IDLE)
+        link:SetIdleColor(overridden and TITLE or ROW.link)
         if playing then
             link:SetLabel(playing)
         elseif overridden then
@@ -370,11 +365,11 @@ local function CreateSectionToggle(parent, entries)
         btn.tracksAll = all
         text:SetText(all and L["Externals.SelectNone"] or L["Externals.SelectAll"])
         btn:SetSize(text:GetStringWidth() + 2, TOGGLE_HEIGHT)
-        Tint(GLYPH_IDLE)
+        Tint(ROW.glyph)
     end
 
     btn:SetScript("OnEnter", function(self)
-        Tint(GLYPH_HOVER)
+        Tint(ROW.glyphHover)
         local all = btn.tracksAll
         BR.ShowTooltip(
             self,
@@ -385,7 +380,7 @@ local function CreateSectionToggle(parent, entries)
     end)
 
     btn:SetScript("OnLeave", function()
-        Tint(GLYPH_IDLE)
+        Tint(ROW.glyph)
         BR.HideTooltip()
     end)
 
@@ -473,7 +468,7 @@ local function RenderColumn(parent, x, y, sectionKeys, colWidth, ctx)
     for i, sectionKey in ipairs(present) do
         local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         header:SetPoint("TOPLEFT", x, y)
-        header:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+        header:SetTextColor(TITLE[1], TITLE[2], TITLE[3])
         header:SetText(L[SECTION_BY_KEY[sectionKey].titleKey])
 
         local entries = entriesBySection[sectionKey]
@@ -661,16 +656,7 @@ local function OpenBuffPicker(scope, anchor, OnPick)
             local row = CreateFrame("Button", nil, body)
             row:SetSize(width, ITEM_HEIGHT)
 
-            local highlight = row:CreateTexture(nil, "BACKGROUND")
-            highlight:SetAllPoints()
-            highlight:SetColorTexture(1, 1, 1, 0.06)
-            highlight:Hide()
-            row:SetScript("OnEnter", function()
-                highlight:Show()
-            end)
-            row:SetScript("OnLeave", function()
-                highlight:Hide()
-            end)
+            Components.RowHover(row)
 
             local icon = row:CreateTexture(nil, "ARTWORK")
             icon:SetSize(ICON_SIZE, ICON_SIZE)
@@ -758,14 +744,14 @@ local function CreateEntryIDRow(scope, body, width, spellID, exceptKey, OnRemove
         local cross = remove:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         cross:SetPoint("CENTER", 0, 0)
         cross:SetText("x")
-        cross:SetTextColor(GLYPH_IDLE[1], GLYPH_IDLE[2], GLYPH_IDLE[3])
+        cross:SetTextColor(ROW.glyph[1], ROW.glyph[2], ROW.glyph[3])
 
         remove:SetScript("OnEnter", function(self)
-            cross:SetTextColor(1, 0.45, 0.45)
+            cross:SetTextColor(ROW.removeHover[1], ROW.removeHover[2], ROW.removeHover[3])
             BR.ShowTooltip(self, L["Tracker.Custom.RemoveID"], nil, "ANCHOR_RIGHT")
         end)
         remove:SetScript("OnLeave", function()
-            cross:SetTextColor(GLYPH_IDLE[1], GLYPH_IDLE[2], GLYPH_IDLE[3])
+            cross:SetTextColor(ROW.glyph[1], ROW.glyph[2], ROW.glyph[3])
             BR.HideTooltip()
         end)
         remove:SetScript("OnClick", OnRemove)
@@ -997,7 +983,7 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
 
     local header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     header:SetPoint("TOPLEFT", 0, 0)
-    header:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+    header:SetTextColor(TITLE[1], TITLE[2], TITLE[3])
     header:SetText(L["Tracker.Custom"])
 
     local idInput = Components.TextInput(frame, {
@@ -1014,7 +1000,7 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
 
     -- Beside the field it fills, not beside the section header: the picker is an
     -- alternative way to answer the field, so it belongs on the same row.
-    local grabLink = CreateLink(frame, GLYPH_IDLE, function(self)
+    local grabLink = CreateLink(frame, ROW.glyph, function(self)
         OpenBuffPicker(scope, self, function(spellID)
             AppendSpellID(spellID)
         end)
@@ -1046,7 +1032,7 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
         local row = CreateFrame("Frame", nil, frame)
         row:SetSize(rowWidth, ITEM_HEIGHT)
 
-        local editLink = CreateLink(row, GOLD, function(self)
+        local editLink = CreateLink(row, TITLE, function(self)
             if row.entry then
                 OpenEntryDrawer(scope, row.entry.key, self, EntriesChanged)
             end

@@ -16,8 +16,6 @@ local ValidateSpellID = BR.Helpers.ValidateSpellID
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local SECTION_GAP = BR.Options.Constants.SECTION_GAP
 
-local BORDER_R, BORDER_G, BORDER_B = unpack(BR.Colors.Border)
-
 local DIALOG_WIDTH = 396
 local CONTENT_LEFT = 18
 local CONTENT_W = DIALOG_WIDTH - CONTENT_LEFT * 2
@@ -70,7 +68,7 @@ end
 
 local function LayoutSectionHeader(layout, parent, text)
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    header:SetText("|cffffcc00" .. text .. "|r")
+    header:SetText(BR.TITLE_COLOR_CODE .. text .. "|r")
     layout:AddText(header, 14, COMPONENT_GAP)
     return header
 end
@@ -78,7 +76,7 @@ end
 local function LayoutSeparator(layout, parent)
     local sep = parent:CreateTexture(nil, "ARTWORK")
     sep:SetHeight(1)
-    BR.SetThemeColorTexture(sep, { BORDER_R, BORDER_G, BORDER_B, 0.6 })
+    BR.SetThemeColorTexture(sep, BR.Theme.sectionSeparator)
     layout:Add(sep, 1, COMPONENT_GAP)
     sep:SetWidth(CONTENT_W)
 end

@@ -994,6 +994,12 @@ english["Options.SearchReminders.Desc"] = "Find a reminder by its name, a spell 
 -- %d is the number of matching reminders
 english["Options.SearchCount"] = "%d found"
 english["Options.SearchEmpty"] = "No reminder matches this search."
+english["Options.PanelZoom"] = "Panel zoom"
+english["Options.ZoomIn"] = "Zoom in"
+english["Options.ZoomOut"] = "Zoom out"
+-- %d is the lowest zoom and %d the highest, in percent
+english["Options.PanelZoom.AtLimit"] = "Panel zoom runs from %d%% to %d%%."
+english["Options.PanelZoom.AtFit"] = "The panel already fills the screen."
 -- %s is the option name
 english["BuffPanel.EditOption"] = "Edit %s"
 english["BuffPanel.TrackedItems"] = "Tracked items"

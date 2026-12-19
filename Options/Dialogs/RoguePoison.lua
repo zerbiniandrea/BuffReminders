@@ -64,7 +64,7 @@ local function BuildInline(parent, opts)
     for _, column in ipairs(columns) do
         local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         label:SetPoint("TOPLEFT", colX[column.key], labelY)
-        label:SetText("|cffffcc00" .. column.label .. "|r")
+        label:SetText(BR.TITLE_COLOR_CODE .. column.label .. "|r")
     end
 
     local rowsTop = labelY - LABEL_TO_ROW_GAP

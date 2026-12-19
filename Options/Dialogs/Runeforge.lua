@@ -167,10 +167,10 @@ local function BuildInline(parent, opts)
             local colWidth = width / 2
             local mhLabel = content:CreateFontString(nil, "OVERLAY", RUNE_LABEL_FONT)
             mhLabel:SetPoint("TOPLEFT", 0, -2)
-            mhLabel:SetText("|cffffcc00" .. L["Common.MainHand"] .. "|r")
+            mhLabel:SetText(BR.TITLE_COLOR_CODE .. L["Common.MainHand"] .. "|r")
             local ohLabel = content:CreateFontString(nil, "OVERLAY", RUNE_LABEL_FONT)
             ohLabel:SetPoint("TOPLEFT", colWidth, -2)
-            ohLabel:SetText("|cffffcc00" .. L["Common.OffHand"] .. "|r")
+            ohLabel:SetText(BR.TITLE_COLOR_CODE .. L["Common.OffHand"] .. "|r")
 
             local dwLabelWidth = colWidth - 46
             CreateRuneCheckboxes(content, tabDef.specId, "dw_mainhand", 6, -DW_LABEL_HEIGHT, dwLabelWidth)

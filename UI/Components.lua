@@ -663,6 +663,51 @@ local function WireButtonHover(btn, config, UpdateVisual, tooltip)
     btn:HookScript("OnShow", UpdateVisual)
 end
 
+---@class GlyphButtonStyles
+---@field normal ThemeStyle
+---@field hover ThemeStyle
+---@field pressed? ThemeStyle nil = a press keeps the hover style
+---@field disabled ThemeStyle
+
+---Paint a ghost button that shows one glyph: the surface, and the glyph in the text color of the state.
+---@param btn ReasonButton
+---@param glyph Texture A white texture
+---@param styles GlyphButtonStyles
+---@param config ComponentConfig
+---@param tooltip? TooltipText
+local function WireGlyphButton(btn, glyph, styles, config, tooltip)
+    local surface = CreateSurface(btn)
+    local isPressed = false
+
+    local function UpdateVisual()
+        local style = styles.normal
+        if not btn:IsEnabled() then
+            style = styles.disabled
+        elseif btn:IsMouseOver() then
+            local pressed = styles.pressed
+            style = isPressed and pressed or styles.hover
+        end
+        PaintSurface(surface, style)
+        local c = style.text --[[@as RGBA]]
+        glyph:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+        glyph:SetPoint("CENTER", 0, -style.offset)
+    end
+
+    WireButtonHover(btn, config, UpdateVisual, tooltip)
+    btn:HookScript("OnMouseDown", function()
+        isPressed = true
+        UpdateVisual()
+    end)
+    btn:HookScript("OnMouseUp", function()
+        isPressed = false
+        UpdateVisual()
+    end)
+    btn:HookScript("OnHide", function()
+        isPressed = false
+    end)
+    UpdateVisual()
+end
+
 local ARROW_BUTTON_SIZE = 20
 
 ---A ghost button with a chevron, for a step through a list or an order.
@@ -672,29 +717,12 @@ local ARROW_BUTTON_SIZE = 20
 function Components.ArrowButton(parent, config)
     local btn = CreateFrame("Button", nil, parent) --[[@as ArrowButton]]
     btn:SetSize(ARROW_BUTTON_SIZE, ARROW_BUTTON_SIZE)
-    local surface = CreateSurface(btn)
     local glyph = Components.Chevron(btn, CHEVRON_FIELD, config.direction)
-    glyph:SetPoint("CENTER")
-
-    local function UpdateVisual()
-        local styles = Theme.arrowButton
-        local style = styles.normal
-        if not btn:IsEnabled() then
-            style = styles.disabled
-        elseif btn:IsMouseOver() then
-            style = styles.hover
-        end
-        PaintSurface(surface, style)
-        local c = style.text --[[@as RGBA]]
-        glyph:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
-    end
-
-    WireButtonHover(btn, config, UpdateVisual, { title = config.label })
+    WireGlyphButton(btn, glyph, Theme.arrowButton, config, { title = config.label })
     local onClick = config.onClick
     btn:SetScript("OnClick", function()
         onClick()
     end)
-    UpdateVisual()
     return btn
 end
 
@@ -1006,25 +1034,42 @@ function Components.TextLink(parent, config)
     return btn
 end
 
+local CLEAR_GLYPH_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\clear.tga"
 local CLOSE_SIZE = 22
-local CLOSE_INSET = -5
+local CLOSE_GLYPH_SIZE = 10
+local CLOSE_INSET = 5
 
----The close button of every panel and dialog. UIPanelCloseButton does not match the addon chrome.
+---The close button, unplaced. UIPanelCloseButton does not match the addon chrome.
+---@param parent table
+---@param onClick function
+---@return table button
+function BR.CreateCloseButton(parent, onClick)
+    local btn = CreateFrame("Button", nil, parent) --[[@as ReasonButton]]
+    btn:SetSize(CLOSE_SIZE, CLOSE_SIZE)
+    local glyph = btn:CreateTexture(nil, "OVERLAY")
+    glyph:SetTexture(CLEAR_GLYPH_TEXTURE)
+    glyph:SetSize(CLOSE_GLYPH_SIZE, CLOSE_GLYPH_SIZE)
+    WireGlyphButton(btn, glyph, Theme.closeButton, {})
+    btn:SetScript("OnClick", function()
+        onClick(btn)
+    end)
+    return btn
+end
+
+---The close button of every panel and dialog.
+---The button centers in a square of the band height at the top right corner of the parent.
 ---@param parent table
 ---@param onClick? function defaults to parent:Hide()
 ---@return table button
 function BR.AddCloseButton(parent, onClick)
-    onClick = onClick or function()
+    local btn = BR.CreateCloseButton(parent, onClick or function()
         parent:Hide()
-    end
-    local btn = BR.CreateButton(parent, "x", onClick, nil, Theme.closeButton)
-    btn:SetSize(CLOSE_SIZE, CLOSE_SIZE)
-    btn:SetPoint("TOPRIGHT", CLOSE_INSET, CLOSE_INSET)
+    end)
+    local band = parent.bandHeight
+    local inset = band and (band - CLOSE_SIZE) / 2 or CLOSE_INSET
+    btn:SetPoint("TOPRIGHT", -inset, -inset)
     return btn
 end
-
----The width that the close button takes from the right edge of its parent.
-BR.CLOSE_BUTTON_EXTENT = CLOSE_SIZE - CLOSE_INSET
 
 ---Close the frame on Escape, and pass every other key to the game.
 ---A keyboard frame swallows every key until it sets propagation, which combat forbids.
@@ -4374,7 +4419,6 @@ local SEARCH_BOX = {
     -- The left text inset: the glyph, plus the gap to the text.
     textLeft = 22,
     glyphTexture = "Interface\\AddOns\\BuffReminders\\Media\\search.tga",
-    clearTexture = "Interface\\AddOns\\BuffReminders\\Media\\clear.tga",
 }
 
 ---@class SearchBoxConfig
@@ -4421,7 +4465,7 @@ function Components.SearchBox(parent, config)
     clear:SetPoint("RIGHT", box, "RIGHT", -3, 0)
     clear:SetFrameLevel(editBox:GetFrameLevel() + 2)
     local clearTex = clear:CreateTexture(nil, "ARTWORK")
-    clearTex:SetTexture(SEARCH_BOX.clearTexture)
+    clearTex:SetTexture(CLEAR_GLYPH_TEXTURE)
     clearTex:SetSize(8, 8)
     clearTex:SetPoint("CENTER")
     PaintGlyph(clearTex, tokens.clear)

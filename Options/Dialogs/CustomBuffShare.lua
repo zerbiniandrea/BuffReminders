@@ -139,8 +139,8 @@ local function CreatePreview(parent)
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
     })
-    box:SetBackdropColor(0, 0, 0, 0.25)
-    box:SetBackdropBorderColor(unpack(BR.Colors.Border))
+    box:SetBackdropColor(unpack(BR.Theme.cell.well))
+    box:SetBackdropBorderColor(unpack(BR.Theme.cell.wellEdge))
 
     local icon = CreateBuffIcon(box, PREVIEW_ICON)
     icon:SetPoint("TOPLEFT", BOX_PAD, -BOX_PAD)

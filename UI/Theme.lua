@@ -78,6 +78,8 @@ end
 ---@field warnHover RGBA
 ---@field glyph RGBA
 ---@field glyphHover RGBA
+---@field glyphUnset RGBA Glyph of a tracked row with no sound. Full alpha keeps it at the contrast of a control.
+---@field removeHover RGBA The remove glyph of a row under the pointer
 ---@field groupTag {edge: RGBA, fill: RGBA}
 
 ---@class NewTagTokens
@@ -132,32 +134,56 @@ end
 -- ============================================================================
 
 local function BuildRetail()
-    local BORDER = BR.Colors.Border
     local ACCENT = BR.Colors.Accent
     local MUTED = BR.Colors.AccentMuted
+    local GOLD_DIM = { 0.6, 0.5, 0.1, 1 }
     local TEXT = WHITE
     local TEXT_DISABLED = Grey(0.5)
-    local GOLD_TEXT = { 1, 0.8, 0, 1 }
-    local TITLE = { 1, 0.82, 0 }
-    local DARK_GOLD = { 0.4, 0.32, 0.05, 0.6 }
-    local ON_FILL = { 0.15, 0.13, 0.08, 1 }
-    local ON_EDGE = { 0.6, 0.5, 0.2, 1 }
+    local BODY = { 0.086, 0.084, 0.082, 1 }
+    local BAND = { 0.108, 0.106, 0.102, 1 }
+    local SIDE = { 0.060, 0.059, 0.057, 1 }
+    -- Translucent edges blend with the fill under them, so one edge reads on every fill.
+    local WARM = { 1, 0.92, 0.75 }
+    local HAIR = Alpha(WARM, 0.10)
+    local HAIR_BOX = Alpha(WARM, 0.16)
+    local HAIR_HI = Alpha(WARM, 0.22)
+    local HAIR_OFF = Alpha(WARM, 0.05)
+    local FOCUS = Alpha(ACCENT, 0.6)
+    local RAISE = { 0.165, 0.160, 0.152, 1 }
+    local RAISE_HI = { 0.205, 0.198, 0.186, 1 }
+    local RAISE_LO = { 0.125, 0.121, 0.115, 1 }
+    local WELL = { 0.048, 0.047, 0.045, 1 }
+    local WELL_HI = { 0.062, 0.060, 0.057, 1 }
+    local ON = { 0.20, 0.16, 0.05, 1 }
+    local ON_HI = { 0.24, 0.19, 0.06, 1 }
+    local POP = { 0.110, 0.108, 0.104, 0.98 }
 
     local button = {
-        normal = Flat(Grey(0.15), BORDER, TEXT),
-        hover = Flat(Grey(0.22), Grey(0.5), TEXT),
-        pressed = Flat(Grey(0.12), ACCENT, TEXT),
-        disabled = Flat(Grey(0.15), Grey(0.25), TEXT_DISABLED),
+        normal = Flat(RAISE, HAIR, TEXT),
+        hover = Flat(RAISE_HI, HAIR_HI, TEXT),
+        pressed = Flat(RAISE_LO, FOCUS, TEXT),
+        disabled = Flat(RAISE_LO, HAIR_OFF, TEXT_DISABLED),
     }
-    local editNormal = With(Flat({ 0.08, 0.08, 0.08, 0.9 }, BORDER, TEXT), { ring = CLEAR })
-    local dropdownHover = With(Flat(Grey(0.2), Grey(0.5), TEXT), {
-        divider = CLEAR,
-        capTop = CLEAR,
-        capBottom = CLEAR,
-        capLine = CLEAR,
-        arrow = ACCENT,
-    })
-    local panelLines = { BORDER, BORDER }
+    local function DropdownStyle(fill, edge, text, arrow)
+        return With(Flat(fill, edge, text), {
+            divider = CLEAR,
+            capTop = CLEAR,
+            capBottom = CLEAR,
+            capLine = CLEAR,
+            arrow = arrow,
+        })
+    end
+    local function EditStyle(fill, edge, text)
+        return With(Flat(fill, edge, text), { ring = CLEAR })
+    end
+    local function CheckStyle(fill, edge, mark)
+        return With(Flat(fill, edge), { mark = mark })
+    end
+    local function ToggleStyle(fill, edge, knob)
+        return With(Flat(fill, edge), { knobTop = knob, knobBottom = knob, sheen = CLEAR })
+    end
+    local panelLines = { { 0, 0, 0, 0.6 }, HAIR_BOX }
+    local band = { top = BAND, bottom = BAND }
     local function FlatSlider(track, fill, thumb)
         return {
             trackEdge = CLEAR,
@@ -172,169 +198,157 @@ local function BuildRetail()
             knobBottom = thumb,
         }
     end
-    local SLIDER_FILL = { 0.6, 0.5, 0.1, 1 }
-    local sliderHover = FlatSlider(Grey(0.2), SLIDER_FILL, ACCENT)
+    local sliderHover = FlatSlider(RAISE_HI, GOLD_DIM, ACCENT)
+    local checkMarkOff = Alpha(GOLD_DIM, 0.7)
 
     ---@class BRTheme
     local theme = {
         text = TEXT,
         textDisabled = TEXT_DISABLED,
-        title = TITLE,
-        titleText = GOLD_TEXT,
+        title = ACCENT,
+        titleText = ACCENT,
         note = { 0.502, 0.502, 0.502 },
         ownTooltip = false,
-        tooltip = With(Flat({ 0.12, 0.12, 0.12, 0.98 }, BORDER), { title = TEXT, desc = Grey(0.7) }),
+        tooltip = With(Flat(POP, HAIR_HI), { title = TEXT, desc = Grey(0.7) }),
         targetTooltip = {
             native = false,
-            bg = { 0.08, 0.08, 0.08, 0.95 },
-            edge = Grey(0.25),
-            spell = { 1, 0.82, 0 },
+            bg = POP,
+            edge = HAIR_HI,
+            spell = ACCENT,
             note = Grey(0.533),
         },
 
         shell = {
             panel = {
                 lines = panelLines,
-                body = { top = { 0.09, 0.09, 0.107, 0.97 }, bottom = { 0.09, 0.09, 0.107, 0.97 } },
+                band = band,
+                body = { top = BODY, bottom = BODY },
             },
             dialog = {
                 lines = panelLines,
-                body = { top = { 0.130, 0.130, 0.152, 1 }, bottom = { 0.094, 0.094, 0.112, 1 } },
+                band = band,
+                body = { top = { 0.100, 0.098, 0.095, 1 }, bottom = { 0.078, 0.076, 0.074, 1 } },
             },
             drawer = {
-                lines = { BORDER },
-                body = { top = { 0.10, 0.10, 0.122, 0.98 }, bottom = { 0.10, 0.10, 0.122, 0.98 } },
+                lines = { HAIR_BOX },
+                body = { top = { 0.096, 0.094, 0.091, 0.98 }, bottom = { 0.096, 0.094, 0.091, 0.98 } },
             },
             bracket = CLEAR,
         },
         groove = {
-            dialog = { color = BORDER, shade = CLEAR, fadeLeft = 0, fadeRight = 0 },
-            header = { color = BORDER, shade = CLEAR, fadeLeft = 0, fadeRight = 0 },
-            drawer = { color = { 0.4, 0.32, 0.05, 0.45 }, shade = CLEAR, fadeLeft = 0, fadeRight = 0 },
+            dialog = { color = HAIR, shade = CLEAR, fadeLeft = 0, fadeRight = 0 },
+            header = { color = HAIR, shade = CLEAR, fadeLeft = 0, fadeRight = 0 },
+            drawer = { color = Alpha(ACCENT, 0.22), shade = CLEAR, fadeLeft = 0, fadeRight = 0 },
         },
-        drawerStripe = { color = { 0.9, 0.72, 0.26, 1 }, width = 3 },
+        drawerStripe = { color = MUTED, width = 3 },
         -- The dot after the name of a control whose value the scope stores itself, and the reset glyph
         -- that replaces it on hover.
-        overrideMark = { dot = { 0.9, 0.72, 0.26, 1 }, dotSize = 8, glyph = ACCENT },
+        overrideMark = { dot = MUTED, dotSize = 8, glyph = ACCENT },
         -- The bar under the Categories page that offers to keep a replaced value.
-        keepBar = { fill = { 0.12, 0.11, 0.09, 0.98 }, line = { 0.9, 0.72, 0.26, 0.6 } },
+        keepBar = { fill = POP, line = Alpha(MUTED, 0.6) },
         -- The rule under the pinned header of the Categories page.
-        categoriesHeader = { rule = { ends = BORDER, center = BORDER } },
+        categoriesHeader = { rule = { ends = HAIR, center = HAIR } },
         -- The stage of sample icons in the header of the Categories page. Past maxHeight, the icons
         -- scale down to fit.
         previewStrip = { padding = 10, maxHeight = 200 },
         -- The value and the chevron of a title dropdown, which paints no surface.
-        dropdownTitle = { text = TITLE, hover = ACCENT, arrow = Grey(0.7) },
+        dropdownTitle = { text = ACCENT, hover = ACCENT, arrow = Grey(0.7) },
         -- The chevron and the label of a disclosure or a text link, which paint no surface. A link
         -- shows set while the settings behind it hold a value.
         disclosure = { idle = Grey(0.7), hover = ACCENT, set = MUTED },
         -- The strip under a list row while the pointer is over it.
         rowHover = { 1, 1, 1, 0.04 },
-        headerBrand = { TEXT, GOLD_TEXT },
+        headerBrand = { TEXT, ACCENT },
         headerDot = Grey(1 / 3),
         version = { 0.502, 0.502, 0.502 },
         headerLogoWidth = 0,
-        zoom = { idle = TEXT, limit = Grey(0.4), hover = ACCENT },
-        sidebar = { top = { 0, 0, 0.04, 0.35 }, bottom = { 0, 0, 0.04, 0.35 }, edge = BORDER, inset = 0 },
-        sidebarGroup = { text = GOLD_TEXT, left = DARK_GOLD, right = DARK_GOLD },
+        sidebar = { top = SIDE, bottom = SIDE, edge = HAIR, inset = 0 },
+        sidebarGroup = { text = ACCENT, left = Alpha(ACCENT, 0.3), right = Alpha(ACCENT, 0) },
         nav = {
             idle = { left = CLEAR, right = CLEAR, text = Grey(0.85) },
-            hover = { left = { 1, 1, 1, 0.06 }, right = { 1, 1, 1, 0.06 }, text = Grey(0.85) },
-            active = { left = Alpha(ACCENT, 0.12), right = Alpha(ACCENT, 0.12), text = TEXT },
+            hover = { left = { 1, 1, 1, 0.05 }, right = { 1, 1, 1, 0.05 }, text = Grey(0.85) },
+            active = { left = Alpha(ACCENT, 0.13), right = Alpha(ACCENT, 0.02), text = TEXT },
             bar = ACCENT,
             barHeight = 18,
         },
         footer = {
-            normal = Style(CLEAR, CLEAR, BORDER, CLEAR, Grey(0.85)),
-            hover = Style({ 1, 1, 1, 0.06 }, { 1, 1, 1, 0.06 }, { accent = 0.8 }, CLEAR, TEXT),
+            normal = Flat(RAISE, HAIR, Grey(0.85)),
+            hover = Style(RAISE_HI, RAISE_HI, { accent = 0.5 }, CLEAR, TEXT),
             active = Style({ accent = 0.22 }, { accent = 0.22 }, { accent = 1 }, CLEAR, TEXT),
         },
-        footerRule = { ends = Alpha(BORDER, 0.7), center = Alpha(BORDER, 0.7) },
-        stripMask = { 0.09, 0.09, 0.107, 1 },
-        sectionRule = { ends = DARK_GOLD, center = DARK_GOLD },
-        sectionSeparator = DARK_GOLD,
-        tabRule = { ends = { 1, 1, 1, 0.08 }, center = { 1, 1, 1, 0.08 } },
+        footerRule = { ends = HAIR, center = HAIR },
+        stripMask = Alpha(BODY, 1),
+        sectionRule = { ends = Alpha(ACCENT, 0.05), center = Alpha(ACCENT, 0.32) },
+        sectionSeparator = Alpha(ACCENT, 0.28),
+        tabRule = { ends = HAIR, center = HAIR },
 
         button = button,
-        closeButton = button,
+        closeButton = {
+            normal = Flat(CLEAR, CLEAR, Grey(0.7)),
+            hover = Flat(RAISE_HI, HAIR_HI, TEXT),
+            pressed = Flat(RAISE_LO, FOCUS, TEXT),
+            disabled = Flat(CLEAR, CLEAR, TEXT_DISABLED),
+        },
         arrowButton = {
             normal = Flat(CLEAR, CLEAR, Grey(0.7)),
-            hover = Flat({ 0.2, 0.2, 0.2, 0.85 }, BORDER, ACCENT),
+            hover = Flat(RAISE_HI, HAIR, ACCENT),
             disabled = Flat(CLEAR, CLEAR, TEXT_DISABLED),
         },
         ---@type NumberFieldTokens
         numberField = {
-            normal = Flat({ 0.1, 0.1, 0.1, 0.7 }, BORDER, Grey(0.7)),
-            hover = Flat({ 0.2, 0.2, 0.2, 0.85 }, BORDER, ACCENT),
-            pressed = Flat({ 0.05, 0.05, 0.05, 0.85 }, ACCENT, ACCENT),
-            disabled = Flat({ 0.05, 0.05, 0.05, 0.5 }, { 0.2, 0.2, 0.2, 0.6 }, Grey(0.35)),
+            normal = Flat(RAISE, HAIR, Grey(0.7)),
+            hover = Flat(RAISE_HI, HAIR_HI, ACCENT),
+            pressed = Flat(RAISE_LO, FOCUS, ACCENT),
+            disabled = Flat(RAISE_LO, HAIR_OFF, Grey(0.35)),
         },
         checkbox = {
-            normal = With(Flat(Grey(0.12), BORDER), { mark = MUTED }),
-            hover = With(Flat(Grey(0.16), Grey(0.45)), { mark = MUTED }),
-            checked = With(Flat(ON_FILL, ON_EDGE), { mark = MUTED }),
-            checkedHover = With(Flat(Grey(0.16), Grey(0.45)), { mark = MUTED }),
-            disabled = With(Flat(Grey(0.08), Grey(0.2)), { mark = { 0.5, 0.42, 0.1, 1 } }),
-            disabledChecked = With(Flat(Grey(0.08), Grey(0.2)), { mark = { 0.5, 0.42, 0.1, 1 } }),
+            normal = CheckStyle(WELL, HAIR_BOX, ACCENT),
+            hover = CheckStyle(WELL_HI, HAIR_HI, ACCENT),
+            checked = CheckStyle(ON, Alpha(ACCENT, 0.45), ACCENT),
+            checkedHover = CheckStyle(ON_HI, Alpha(ACCENT, 0.7), ACCENT),
+            disabled = CheckStyle(WELL, HAIR_OFF, checkMarkOff),
+            disabledChecked = CheckStyle(WELL, HAIR_OFF, checkMarkOff),
         },
         toggle = {
-            off = With(Flat(Grey(0.12), BORDER), { knobTop = Grey(0.4), knobBottom = Grey(0.4), sheen = CLEAR }),
-            offHover = With(
-                Flat(Grey(0.12), Grey(0.45)),
-                { knobTop = Grey(0.4), knobBottom = Grey(0.4), sheen = CLEAR }
-            ),
-            on = With(Flat(ON_FILL, ON_EDGE), { knobTop = MUTED, knobBottom = MUTED, sheen = CLEAR }),
-            onHover = With(Flat(ON_FILL, ON_EDGE), { knobTop = ACCENT, knobBottom = ACCENT, sheen = CLEAR }),
-            disabled = With(
-                Flat(Grey(0.12), Grey(0.2)),
-                { knobTop = Grey(0.25), knobBottom = Grey(0.25), sheen = CLEAR }
-            ),
+            off = ToggleStyle(WELL, HAIR_BOX, Grey(0.4)),
+            offHover = ToggleStyle(WELL_HI, HAIR_HI, Grey(0.4)),
+            on = ToggleStyle(ON, Alpha(ACCENT, 0.45), MUTED),
+            onHover = ToggleStyle(ON_HI, Alpha(ACCENT, 0.7), ACCENT),
+            disabled = ToggleStyle(WELL, HAIR_OFF, Grey(0.25)),
         },
         link = { linked = MUTED, unlinked = Grey(0.35), hover = ACCENT, disabled = Grey(0.2) },
         slider = {
-            normal = FlatSlider(Grey(0.2), SLIDER_FILL, Grey(0.4)),
+            normal = FlatSlider(RAISE_HI, GOLD_DIM, Grey(0.55)),
             hover = sliderHover,
             drag = sliderHover,
-            disabled = FlatSlider(Grey(0.15), { 0.3, 0.25, 0.05, 1 }, Grey(0.25)),
+            disabled = FlatSlider(RAISE_LO, Alpha(GOLD_DIM, 0.5), Grey(0.25)),
             valueDrag = TEXT,
         },
         dropdown = {
-            normal = With(Flat(Grey(0.15), BORDER, TEXT), {
-                divider = CLEAR,
-                capTop = CLEAR,
-                capBottom = CLEAR,
-                capLine = CLEAR,
-                arrow = Grey(0.7),
-            }),
-            hover = dropdownHover,
-            open = dropdownHover,
-            disabled = With(Flat(Grey(0.1), Grey(0.2), TEXT_DISABLED), {
-                divider = CLEAR,
-                capTop = CLEAR,
-                capBottom = CLEAR,
-                capLine = CLEAR,
-                arrow = Grey(0.4),
-            }),
+            normal = DropdownStyle(WELL, HAIR, TEXT, Grey(0.7)),
+            hover = DropdownStyle(WELL_HI, HAIR_HI, TEXT, ACCENT),
+            open = DropdownStyle(WELL_HI, FOCUS, TEXT, ACCENT),
+            disabled = DropdownStyle(WELL, HAIR_OFF, TEXT_DISABLED, Grey(0.4)),
             capWidth = 22,
         },
-        menu = Flat({ 0.12, 0.12, 0.12, 0.98 }, BORDER),
+        menu = Flat(POP, HAIR_HI),
         menuItem = {
-            hoverLeft = { 0.25, 0.22, 0.1, 1 },
-            hoverRight = { 0.25, 0.22, 0.1, 1 },
+            hoverLeft = Alpha(ACCENT, 0.14),
+            hoverRight = Alpha(ACCENT, 0.04),
             bar = CLEAR,
             selected = ACCENT,
             text = TEXT,
             textHover = ACCENT,
             check = MUTED,
-            divider = BORDER,
+            divider = HAIR,
         },
-        segmentBar = Flat({ 0.1, 0.1, 0.1, 0.8 }, BORDER),
-        segmentDivider = Alpha(BORDER, 0.8),
+        segmentBar = Flat(WELL, HAIR),
+        segmentDivider = HAIR,
         ---@type {on: SegmentStyle, partial: SegmentStyle, off: SegmentStyle, disabled: SegmentStyle}
         segment = {
             on = {
-                top = { 0.18, 0.15, 0.08, 1 },
-                bottom = { 0.18, 0.15, 0.08, 1 },
+                top = ON,
+                bottom = ON,
                 text = MUTED,
                 sheen = CLEAR,
                 tintTop = 0.25,
@@ -343,9 +357,9 @@ local function BuildRetail()
                 tintAlpha = 1,
             },
             partial = {
-                top = { 0.12, 0.08, 0.02, 1 },
-                bottom = { 0.12, 0.08, 0.02, 1 },
-                text = { 0.7, 0.5, 0.1, 1 },
+                top = Alpha(ON, 0.6),
+                bottom = Alpha(ON, 0.6),
+                text = GOLD_DIM,
                 sheen = CLEAR,
                 tintTop = 0.15,
                 tintBottom = 0.15,
@@ -366,26 +380,26 @@ local function BuildRetail()
         },
         ---@type EditBoxTokens
         editBox = {
-            normal = editNormal,
-            hover = editNormal,
-            focus = With(Flat({ 0.1, 0.1, 0.1, 0.95 }, ACCENT, TEXT), { ring = CLEAR }),
-            disabled = With(Flat({ 0.08, 0.08, 0.08, 0.9 }, Alpha(BORDER, 0.4), TEXT_DISABLED), { ring = CLEAR }),
+            normal = EditStyle(WELL, HAIR, TEXT),
+            hover = EditStyle(WELL_HI, HAIR_HI, TEXT),
+            focus = EditStyle(WELL_HI, FOCUS, TEXT),
+            disabled = EditStyle(WELL, HAIR_OFF, TEXT_DISABLED),
             readOnly = TEXT,
             defaultText = Grey(0.6),
         },
         ---@type SwatchTokens
-        swatch = { normal = BORDER, hover = Grey(0.5), disabled = Grey(0.2), inner = CLEAR },
+        swatch = { normal = HAIR_BOX, hover = HAIR_HI, disabled = HAIR_OFF, inner = CLEAR },
         ---@type ScrollbarTokens
         scrollbar = {
             trackInset = 5,
-            trackLeft = { 0.1, 0.1, 0.11, 0.5 },
-            trackRight = { 0.1, 0.1, 0.11, 0.5 },
+            trackLeft = Alpha(WELL, 0.5),
+            trackRight = Alpha(WELL, 0.5),
             trackEdge = CLEAR,
             sheen = CLEAR,
-            normal = { left = Grey(0.3), right = Grey(0.3) },
-            hover = { left = Grey(0.45), right = Grey(0.45) },
+            normal = { left = Alpha(WARM, 0.18), right = Alpha(WARM, 0.18) },
+            hover = { left = Alpha(WARM, 0.32), right = Alpha(WARM, 0.32) },
         },
-        scrollFade = { height = 20, color = { 0.05, 0.05, 0.06, 0.95 } },
+        scrollFade = { height = 16, color = Alpha(BODY, 1) },
         banner = {
             red = {
                 bg = { 0.18, 0.06, 0.06, 0.6 },
@@ -404,36 +418,38 @@ local function BuildRetail()
         },
         mover = { body = { 0, 0.7, 0, 0.6 }, edge = CLEAR, text = { 0.4, 1, 0.4, 1 } },
         cell = {
-            edge = BORDER,
+            edge = HAIR_BOX,
             selected = ACCENT,
             check = ACCENT,
-            hover = Grey(0.5),
+            hover = HAIR_HI,
             add = MUTED,
             addHover = ACCENT,
-            well = { 0.05, 0.05, 0.05, 1 },
-            wellEdge = Grey(0.2),
+            well = WELL,
+            wellEdge = HAIR,
             arrow = MUTED,
             changed = ACCENT,
             reset = TEXT_DISABLED,
             resetHover = ACCENT,
             unlearned = { 0.8, 0.2, 0.2, 1 },
-            separator = Grey(0.25),
+            separator = HAIR,
         },
         search = { glyph = TEXT_DISABLED, glyphActive = ACCENT, clear = TEXT_DISABLED, clearHover = ACCENT },
         ---@type NewTagTokens
-        newTag = { text = GOLD_TEXT, glow = { 1, 0.7, 0.1, 0.6 } },
+        newTag = { text = ACCENT, glow = Alpha(ACCENT, 0.6) },
         ---@type BuffRowTokens
         buffRow = {
             link = { 0.55, 0.55, 0.58 },
             linkHover = ACCENT,
-            extras = { 0.82, 0.68, 0.24 },
+            extras = MUTED,
             extrasHover = ACCENT,
             warn = { 0.95, 0.48, 0.32 },
             warnHover = { 1, 0.6, 0.42 },
             glyph = { 0.62, 0.70, 0.75 },
             glyphHover = { 0.85, 0.92, 0.97 },
+            glyphUnset = { 0.42, 0.42, 0.46 },
+            removeHover = { 1, 0.45, 0.45 },
             groupTag = {
-                edge = BORDER,
+                edge = HAIR,
                 fill = { 1, 1, 1, 0.04 },
             },
         },
@@ -573,7 +589,6 @@ local function BuildForever()
         headerDot = P.textDisabled,
         version = P.textDisabled,
         headerLogoWidth = 60,
-        zoom = { idle = P.textIdle, limit = P.textDisabled, hover = P.accent },
         sidebar = { top = P.sidebarTop, bottom = P.sidebarBottom, edge = P.edge, inset = 1 },
         sidebarGroup = { text = NOTE, left = P.edge, right = Alpha(P.edge, 0) },
         nav = {
@@ -783,6 +798,8 @@ local function BuildForever()
             warnHover = { 1, 0.6, 0.42 },
             glyph = P.textIdle,
             glyphHover = P.text,
+            glyphUnset = P.textDisabled,
+            removeHover = { 1, 0.45, 0.45 },
             groupTag = { edge = P.edge, fill = Alpha(P.fieldBottom, 1) },
         },
     }

@@ -157,10 +157,9 @@ local function CreateKeepBar(scrollFrame, level)
     firstLine:SetPoint("TOPRIGHT")
     firstLine:SetHeight(KEEP_LINE_H)
 
-    local closeButton = BR.CreateButton(bar, "x", function()
+    local closeButton = BR.CreateCloseButton(bar, function()
         bar:Dismiss()
-    end, nil, BR.Theme.closeButton)
-    closeButton:SetSize(22, 22)
+    end)
     closeButton:SetPoint("RIGHT", firstLine, "RIGHT", -6, 0)
 
     local keepButton

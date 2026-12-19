@@ -1179,13 +1179,14 @@ local function Show(existingKey, refreshPanelCallback)
 
     local band = header:CreateTexture(nil, "BACKGROUND")
     band:SetAllPoints()
-    band:SetColorTexture(1, 1, 1, 0.025)
+    local bandColors = BR.Theme.shell.dialog.band
+    BR.PaintGradient(band, "VERTICAL", bandColors.bottom, bandColors.top)
 
-    local headerLine = header:CreateTexture(nil, "ARTWORK")
-    headerLine:SetHeight(1)
-    headerLine:SetPoint("BOTTOMLEFT", 0, 0)
-    headerLine:SetPoint("BOTTOMRIGHT", 0, 0)
-    BR.SetThemeColorTexture(headerLine, BR.Colors.Border)
+    local ruleLeft, ruleRight = BR.CreateRule(header, "ARTWORK", BR.Theme.categoriesHeader.rule)
+    ruleLeft:SetPoint("BOTTOMLEFT")
+    ruleLeft:SetPoint("BOTTOMRIGHT", header, "BOTTOM")
+    ruleRight:SetPoint("BOTTOMLEFT", header, "BOTTOM")
+    ruleRight:SetPoint("BOTTOMRIGHT")
 
     local preview = CreateFrame("Frame", nil, header, "BackdropTemplate")
     preview:SetSize(PREVIEW_SIZE, PREVIEW_SIZE)
@@ -1195,8 +1196,8 @@ local function Show(existingKey, refreshPanelCallback)
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
     })
-    preview:SetBackdropColor(0.05, 0.05, 0.07, 1)
-    preview:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+    preview:SetBackdropColor(unpack(BR.Theme.cell.well))
+    preview:SetBackdropBorderColor(unpack(BR.Theme.cell.wellEdge))
 
     local previewIcon = CreateBuffIcon(preview, PREVIEW_SIZE - 2)
     previewIcon:SetPoint("CENTER")

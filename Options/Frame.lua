@@ -27,6 +27,11 @@ local SCROLLBAR_WIDTH = C.SCROLLBAR_WIDTH
 local COL_PADDING = C.COL_PADDING
 -- Top of the content: the header divider, and the bottom of the header band.
 local HEADER_HEIGHT = CONTENT_TOP_OFFSET - 4
+-- The header gaps: a text to its annotation, and a control to the next control.
+local HEADER_GAP_TEXT = 8
+local HEADER_GAP_CONTROL = 16
+-- Fits the widest zoom value, so the arrows stay still while the value steps.
+local ZOOM_VALUE_WIDTH = 34
 
 local Theme = BR.Theme
 local SetTextColor = BR.SetThemeTextColor
@@ -146,13 +151,14 @@ StaticPopupDialogs["BUFFREMINDERS_KOFI_URL"] = {
 -- SIDEBAR BUTTON FACTORY
 -- ============================================================================
 
-local function CreateSidebarGroupHeader(parent, text)
+---@param labelX number x of the label column origin inside the sidebar
+local function CreateSidebarGroupHeader(parent, text, labelX)
     local colors = Theme.sidebarGroup
     local header = CreateFrame("Frame", nil, parent)
-    header:SetSize(SIDEBAR_WIDTH, 22)
+    header:SetHeight(22)
 
     local fs = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    fs:SetPoint("LEFT", 8, 0)
+    fs:SetPoint("LEFT", labelX + 8, 0)
     fs:SetJustifyH("LEFT")
     fs:SetText(text:upper())
     SetTextColor(fs, colors.text)
@@ -160,7 +166,7 @@ local function CreateSidebarGroupHeader(parent, text)
 
     local sep = header:CreateTexture(nil, "ARTWORK")
     sep:SetHeight(1)
-    sep:SetPoint("BOTTOMLEFT", 4, 1)
+    sep:SetPoint("BOTTOMLEFT", labelX + 4, 1)
     sep:SetPoint("BOTTOMRIGHT", -4, 1)
     PaintGradient(sep, "HORIZONTAL", colors.left, colors.right)
 
@@ -236,9 +242,10 @@ local function PaintSidebarButton(btn, hovered)
     btn.accent:SetShown(btn.isActive)
 end
 
-local function CreateSidebarButton(parent, text)
+---@param labelX number x of the label column origin inside the sidebar
+local function CreateSidebarButton(parent, text, labelX)
     local btn = CreateFrame("Button", nil, parent)
-    btn:SetSize(SIDEBAR_WIDTH, 24)
+    btn:SetHeight(24)
 
     local bg = btn:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
@@ -252,7 +259,7 @@ local function CreateSidebarButton(parent, text)
     btn.accent = accent
 
     local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    fs:SetPoint("LEFT", 14, 0)
+    fs:SetPoint("LEFT", labelX + 14, 0)
     fs:SetJustifyH("LEFT")
     fs:SetText(text)
     btn.label = fs
@@ -323,18 +330,17 @@ local function CreateOptionsPanel()
     -- TOP BAR: title + version + Discord + Ko-fi
     -- ====================================================================
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", COL_PADDING, -14)
+    title:SetPoint("LEFT", panel, "TOPLEFT", COL_PADDING, -HEADER_HEIGHT / 2)
     local brand = Theme.headerBrand
     title:SetText(BR.ColorCode(brand[1]) .. "Buff|r" .. BR.ColorCode(brand[2]) .. "Reminders|r")
-    local headerDot = BR.ColorCode(Theme.headerDot) .. "\194\183|r"
 
     local version = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    version:SetPoint("LEFT", title, "RIGHT", 6, 0)
+    version:SetPoint("LEFT", title, "RIGHT", HEADER_GAP_TEXT, 0)
     local addonVersion = C_AddOns.GetAddOnMetadata("BuffReminders", "Version") or ""
     version:SetText(addonVersion)
     SetTextColor(version, Theme.version)
 
-    local discordAnchor = version
+    local dotAnchor = version
     local logoWidth = Theme.headerLogoWidth
     local expansionInfo = logoWidth > 0 and GetExpansionDisplayInfo(GetClientDisplayExpansionLevel())
     if expansionInfo and expansionInfo.logo then
@@ -342,146 +348,126 @@ local function CreateOptionsPanel()
         logo:SetTexture(expansionInfo.logo)
         -- The client logo texture is 256x128.
         logo:SetSize(logoWidth, logoWidth / 2)
-        logo:SetPoint("LEFT", version, "RIGHT", 2, 0)
-        discordAnchor = logo
+        logo:SetPoint("LEFT", version, "RIGHT", HEADER_GAP_TEXT, 0)
+        dotAnchor = logo
     end
 
-    local discordSep = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    discordSep:SetPoint("LEFT", discordAnchor, "RIGHT", 6, 0)
-    discordSep:SetText(headerDot)
+    local linkDot = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    linkDot:SetPoint("LEFT", dotAnchor, "RIGHT", HEADER_GAP_TEXT, 0)
+    linkDot:SetText(BR.ColorCode(Theme.headerDot) .. "\194\183|r")
 
-    local discordLink = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    discordLink:SetPoint("LEFT", discordSep, "RIGHT", 6, 0)
-    discordLink:SetText("|cff7289da" .. L["Options.JoinDiscord"] .. "|r")
+    local discordLink = Components.TextLink(panel, {
+        text = function()
+            return L["Options.JoinDiscord"]
+        end,
+        tooltip = { title = L["Options.JoinDiscord"], desc = L["Options.JoinDiscord.Desc"] },
+        onClick = function()
+            StaticPopup_Show("BUFFREMINDERS_DISCORD_URL")
+        end,
+    })
+    discordLink:SetPoint("LEFT", linkDot, "RIGHT", HEADER_GAP_TEXT, 0)
 
-    local discordHit = CreateFrame("Button", nil, panel)
-    discordHit:SetAllPoints(discordLink)
-    discordHit:SetScript("OnClick", function()
-        StaticPopup_Show("BUFFREMINDERS_DISCORD_URL")
-    end)
-    discordHit:SetScript("OnEnter", function()
-        discordLink:SetText("|cff99aaff" .. L["Options.JoinDiscord"] .. "|r")
-        BR.ShowTooltip(discordHit, L["Options.JoinDiscord"], L["Options.JoinDiscord.Desc"], "ANCHOR_BOTTOM")
-    end)
-    discordHit:SetScript("OnLeave", function()
-        discordLink:SetText("|cff7289da" .. L["Options.JoinDiscord"] .. "|r")
-        BR.HideTooltip()
-    end)
-
-    local kofiSep = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    kofiSep:SetPoint("LEFT", discordLink, "RIGHT", 6, 0)
-    kofiSep:SetText(headerDot)
-
-    local kofiLink = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    kofiLink:SetPoint("LEFT", kofiSep, "RIGHT", 6, 0)
-    kofiLink:SetText("|cffff5e5b" .. L["Options.SupportKofi"] .. "|r")
-
-    local kofiHit = CreateFrame("Button", nil, panel)
-    kofiHit:SetAllPoints(kofiLink)
-    kofiHit:SetScript("OnClick", function()
-        StaticPopup_Show("BUFFREMINDERS_KOFI_URL")
-    end)
-    kofiHit:SetScript("OnEnter", function()
-        kofiLink:SetText("|cffff8a88" .. L["Options.SupportKofi"] .. "|r")
-    end)
-    kofiHit:SetScript("OnLeave", function()
-        kofiLink:SetText("|cffff5e5b" .. L["Options.SupportKofi"] .. "|r")
-    end)
+    local kofiLink = Components.TextLink(panel, {
+        text = function()
+            return L["Options.SupportKofi"]
+        end,
+        onClick = function()
+            StaticPopup_Show("BUFFREMINDERS_KOFI_URL")
+        end,
+    })
+    kofiLink:SetPoint("LEFT", discordLink, "RIGHT", HEADER_GAP_CONTROL, 0)
 
     -- ====================================================================
     -- TOP BAR: zoom control + close button
     -- ====================================================================
     local MIN_PCT, MAX_PCT = PANEL_ZOOM.MIN, PANEL_ZOOM.MAX
 
-    BR.AddCloseButton(panel)
+    local closeButton = BR.AddCloseButton(panel)
 
-    local scaleHolder = CreateFrame("Frame", nil, panel)
-    -- The controls center on the header band, as the title does. The close button keeps the corner.
-    scaleHolder:SetPoint("RIGHT", panel, "TOPRIGHT", -BR.CLOSE_BUTTON_EXTENT - 8, -HEADER_HEIGHT / 2)
-    scaleHolder:SetSize(60, 16)
+    local zoomHolder = CreateFrame("Frame", nil, panel)
+    zoomHolder:SetPoint("RIGHT", closeButton, "LEFT", -HEADER_GAP_CONTROL, 0)
 
-    local scaleDown = scaleHolder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    scaleDown:SetPoint("LEFT", 0, 0)
-    scaleDown:SetText("<")
-
-    local scaleValue = scaleHolder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    scaleValue:SetPoint("LEFT", scaleDown, "RIGHT", 4, 0)
-    scaleValue:SetText(BR.GetPanelZoom() .. "%")
-
-    local scaleUp = scaleHolder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    scaleUp:SetPoint("LEFT", scaleValue, "RIGHT", 4, 0)
-    scaleUp:SetText(">")
-
-    local zoomIdle, zoomLimit, zoomHover = Theme.zoom.idle, Theme.zoom.limit, Theme.zoom.hover
-
-    -- The panel shrinks to fit the screen, so a higher zoom past the fit draws nothing larger.
+    ---@return boolean
     local function CanZoomIn()
-        return BR.GetPanelZoom() < MAX_PCT and panel:GetScale() >= BR.PanelScale() - 0.0001
+        local zoom = BR.GetPanelZoom()
+        return zoom < MAX_PCT and BR.PanelZoomFits(panel, zoom + PANEL_ZOOM.STEP)
     end
 
-    local function UpdateScaleText()
-        local pct = BR.GetPanelZoom()
-        scaleValue:SetText(pct .. "%")
-        SetTextColor(scaleDown, pct > MIN_PCT and zoomIdle or zoomLimit)
-        SetTextColor(scaleUp, CanZoomIn() and zoomIdle or zoomLimit)
+    local zoomValue = zoomHolder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    zoomValue:SetPoint("CENTER")
+    SetTextColor(zoomValue, Theme.text)
+
+    local zoomOut, zoomIn ---@type ArrowButton, ArrowButton
+
+    local function UpdateZoom()
+        local zoom = BR.GetPanelZoom()
+        zoomValue:SetText(zoom .. "%")
+        zoomOut:SetEnabled(zoom > MIN_PCT)
+        zoomIn:SetEnabled(CanZoomIn())
     end
 
-    local function UpdateScale(delta)
+    ---@param delta number
+    local function StepZoom(delta)
         BR.SetPanelZoom(BR.GetPanelZoom() + delta)
         BR.RefreshScaledFrames()
-        UpdateScaleText()
+        UpdateZoom()
     end
 
-    local downBtn = CreateFrame("Button", nil, scaleHolder)
-    downBtn:SetAllPoints(scaleDown)
-    downBtn:SetScript("OnClick", function()
-        UpdateScale(-PANEL_ZOOM.STEP)
-    end)
-    downBtn:SetScript("OnEnter", function()
-        if BR.GetPanelZoom() > MIN_PCT then
-            SetTextColor(scaleDown, zoomHover)
+    local limitReason = string.format(L["Options.PanelZoom.AtLimit"], MIN_PCT, MAX_PCT)
+
+    zoomOut = Components.ArrowButton(zoomHolder, {
+        direction = "left",
+        label = L["Options.ZoomOut"],
+        disabledReason = limitReason,
+        onClick = function()
+            StepZoom(-PANEL_ZOOM.STEP)
+        end,
+    })
+    zoomOut:SetPoint("LEFT")
+
+    zoomIn = Components.ArrowButton(zoomHolder, {
+        direction = "right",
+        label = L["Options.ZoomIn"],
+        disabledReason = function()
+            return BR.GetPanelZoom() < MAX_PCT and L["Options.PanelZoom.AtFit"] or limitReason
+        end,
+        onClick = function()
+            StepZoom(PANEL_ZOOM.STEP)
+        end,
+    })
+    zoomIn:SetPoint("RIGHT")
+    zoomHolder:SetSize(zoomOut:GetWidth() * 2 + ZOOM_VALUE_WIDTH, zoomOut:GetHeight())
+
+    zoomHolder:EnableMouse(true)
+    BR.SetupTooltip(zoomHolder, L["Options.PanelZoom"], nil, "ANCHOR_TOP")
+    zoomHolder:EnableMouseWheel(true)
+    zoomHolder:SetScript("OnMouseWheel", function(_, delta)
+        if delta > 0 and zoomIn:IsEnabled() then
+            StepZoom(PANEL_ZOOM.STEP)
+        elseif delta < 0 and zoomOut:IsEnabled() then
+            StepZoom(-PANEL_ZOOM.STEP)
         end
-    end)
-    downBtn:SetScript("OnLeave", function()
-        UpdateScaleText()
     end)
 
-    local upBtn = CreateFrame("Button", nil, scaleHolder)
-    upBtn:SetAllPoints(scaleUp)
-    upBtn:SetScript("OnClick", function()
-        if CanZoomIn() then
-            UpdateScale(PANEL_ZOOM.STEP)
-        end
-    end)
-    upBtn:SetScript("OnEnter", function()
-        if CanZoomIn() then
-            SetTextColor(scaleUp, zoomHover)
-        end
-    end)
-    upBtn:SetScript("OnLeave", function()
-        UpdateScaleText()
-    end)
-
-    UpdateScaleText()
+    UpdateZoom()
 
     local searchHolder, UpdateSearchBar = CreateSearchBar(panel)
     local searchEdit = searchHolder.editBox
-    searchHolder:SetPoint("RIGHT", scaleHolder, "LEFT", -16, 0)
+    searchHolder:SetPoint("RIGHT", zoomHolder, "LEFT", -HEADER_GAP_CONTROL, 0)
 
     BR.CallbackRegistry:RegisterCallback("PixelGridChanged", function()
         if panel:IsShown() then
-            -- The zoom limit reads the fitted scale, and the order of two listeners is undefined.
-            BR.RefreshScaledFrames()
-            UpdateScaleText()
+            UpdateZoom()
         end
     end)
 
-    -- The header divider is the top layout primitive: the sidebar and the
-    -- content area hang from it and run to the panel's bottom margin.
+    -- The header divider is the top layout primitive: the sidebar hangs from it, and the
+    -- content area hangs from the sidebar.
     local headerSep = panel:CreateTexture(nil, "ARTWORK")
     headerSep:SetHeight(1)
-    headerSep:SetPoint("TOPLEFT", SIDEBAR_X, -HEADER_HEIGHT)
-    headerSep:SetPoint("TOPRIGHT", -COL_PADDING, -HEADER_HEIGHT)
+    local shellInset = panel.shellInset
+    headerSep:SetPoint("TOPLEFT", shellInset, -HEADER_HEIGHT)
+    headerSep:SetPoint("TOPRIGHT", -shellInset, -HEADER_HEIGHT)
     BR.AddGroove(headerSep, Theme.groove.header)
 
     -- ====================================================================
@@ -489,21 +475,24 @@ local function CreateOptionsPanel()
     -- ====================================================================
     local sidebar = CreateFrame("Frame", nil, panel)
     sidebar:SetPoint("TOPLEFT", headerSep, "BOTTOMLEFT", 0, 0)
-    sidebar:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", SIDEBAR_X, PANEL_BOTTOM_MARGIN)
-    sidebar:SetWidth(SIDEBAR_WIDTH)
+    sidebar:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", shellInset, shellInset)
+    sidebar:SetWidth(SIDEBAR_X + SIDEBAR_WIDTH - shellInset)
+    -- The pane runs flush to the frame lines, and the labels keep the column of the panel title.
+    local labelX = SIDEBAR_X - shellInset
 
     -- The inset keeps the recess clear of the shade line under the header groove.
     local sidebarColors = Theme.sidebar
     local sidebarTop = -sidebarColors.inset
 
-    local sidebarBg = sidebar:CreateTexture(nil, "BACKGROUND")
-    sidebarBg:SetPoint("TOPLEFT", 0, sidebarTop)
-    sidebarBg:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- The pane paints on the panel, under the corner brackets, because a child frame draws over them.
+    local sidebarBg = panel:CreateTexture(nil, "BORDER", nil, -1)
+    sidebarBg:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 0, sidebarTop)
+    sidebarBg:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", 0, 0)
 
-    local sidebarBorder = sidebar:CreateTexture(nil, "BORDER")
+    local sidebarBorder = panel:CreateTexture(nil, "BORDER")
     sidebarBorder:SetWidth(1)
-    sidebarBorder:SetPoint("TOPRIGHT", 0, sidebarTop)
-    sidebarBorder:SetPoint("BOTTOMRIGHT", 0, 0)
+    sidebarBorder:SetPoint("TOPRIGHT", sidebar, "TOPRIGHT", 0, sidebarTop)
+    sidebarBorder:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", 0, 0)
     PaintGradient(sidebarBg, "VERTICAL", sidebarColors.bottom, sidebarColors.top)
     SetColorTexture(sidebarBorder, sidebarColors.edge)
 
@@ -511,7 +500,7 @@ local function CreateOptionsPanel()
     -- CONTENT AREA
     -- ====================================================================
     local contentArea = CreateFrame("Frame", nil, panel)
-    contentArea:SetPoint("TOPLEFT", headerSep, "BOTTOMLEFT", SIDEBAR_WIDTH + 6, 0)
+    contentArea:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", 6, 0)
     contentArea:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -COL_PADDING + 4, PANEL_BOTTOM_MARGIN)
 
     local pageContainers = {} -- pageId -> scrollFrame
@@ -592,15 +581,17 @@ local function CreateOptionsPanel()
             end
         end
         if hasAnyPage then
-            local header = CreateSidebarGroupHeader(sidebar, L[group.titleKey] or group.titleKey)
+            local header = CreateSidebarGroupHeader(sidebar, L[group.titleKey] or group.titleKey, labelX)
             header:SetPoint("TOPLEFT", 0, sidebarY)
+            header:SetPoint("TOPRIGHT", 0, sidebarY)
             sidebarY = sidebarY - 22
 
             for _, pageId in ipairs(group.pages) do
                 local page = BR.Options.Pages[pageId]
                 if page then
-                    local btn = CreateSidebarButton(sidebar, page.title or pageId)
+                    local btn = CreateSidebarButton(sidebar, page.title or pageId, labelX)
                     btn:SetPoint("TOPLEFT", 0, sidebarY)
+                    btn:SetPoint("TOPRIGHT", 0, sidebarY)
                     btn:SetScript("OnClick", function()
                         ActivatePage(pageId)
                     end)
@@ -629,10 +620,9 @@ local function CreateOptionsPanel()
         end)
         Components.RefreshAll()
     end)
-    -- After SetScript, which drops the hooks of an earlier script. The label hook runs after the
-    -- scale hook, because the zoom limit reads the fitted scale.
+    -- After SetScript, which drops the hooks of an earlier script.
     BR.RegisterScaledFrame(panel)
-    panel:HookScript("OnShow", UpdateScaleText)
+    panel:HookScript("OnShow", UpdateZoom)
 
     -- ====================================================================
     -- SIDEBAR FOOTER (global tools: Lock + Test)
@@ -650,7 +640,7 @@ local function CreateOptionsPanel()
         end,
     })
     testToggle:SetWidth(FOOTER_WIDTH)
-    testToggle:SetPoint("BOTTOM", sidebar, "BOTTOM", 0, FOOTER_PAD)
+    testToggle:SetPoint("BOTTOMLEFT", sidebar, "BOTTOMLEFT", labelX + 12, FOOTER_PAD)
     function testToggle:Refresh()
         local on = BR.Display.IsTestMode()
         self:SetLabel(on and L["Options.StopTest"] or L["Options.Test"])

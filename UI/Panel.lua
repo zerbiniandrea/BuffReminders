@@ -48,19 +48,22 @@ function BR.SetPanelZoom(zoom)
     BR.profile.optionsPanelZoom = ClampZoom(zoom)
 end
 
----Frame scale for a child of UIParent in the options panel family. The scale ignores
----the UIParent scale, so a panel unit stays a fixed number of screen pixels.
+---Frame scale for a child of UIParent in the options panel family, before the fit. The scale
+---ignores the UIParent scale, so a panel unit stays a fixed number of screen pixels.
+---@param frame table
+---@param zoom number Percent
 ---@return number
-function BR.PanelScale()
-    return BR.Pixels.OnePixel(UIParent) * BR.GetPanelZoom() / 100
+local function BaseScale(frame, zoom)
+    local onePixel = BR.Pixels.OnePixel(UIParent)
+    -- A smaller member keeps at least one screen pixel per unit.
+    return max(onePixel * zoom / 100 * DENSITY_SIZE[scaledFrames[frame] or "regular"], onePixel)
 end
 
----Match one frame to the options panel scale, shrunk to fit the screen. Safe to call on every open.
+---The largest scale at which the frame fits the screen.
 ---@param frame table
-function BR.ApplyPanelScale(frame)
-    -- A smaller member keeps at least one screen pixel per unit.
-    local base = max(BR.PanelScale() * DENSITY_SIZE[scaledFrames[frame] or "regular"], BR.Pixels.OnePixel(UIParent))
-    local scale = base
+---@return number
+local function FitScale(frame)
+    local scale = math.huge
     local w, h = frame:GetWidth(), frame:GetHeight()
     if h and h > 0 then
         scale = min(scale, (UIParent:GetHeight() - SCREEN_MARGIN) / h)
@@ -68,8 +71,23 @@ function BR.ApplyPanelScale(frame)
     if w and w > 0 then
         scale = min(scale, (UIParent:GetWidth() - SCREEN_MARGIN) / w)
     end
+    return scale
+end
+
+---True while the frame at this zoom fits the screen with no shrink.
+---@param frame table
+---@param zoom number Percent
+---@return boolean
+function BR.PanelZoomFits(frame, zoom)
+    return BaseScale(frame, zoom) <= FitScale(frame)
+end
+
+---Match one frame to the options panel scale, shrunk to fit the screen. Safe to call on every open.
+---@param frame table
+function BR.ApplyPanelScale(frame)
+    local base = BaseScale(frame, BR.GetPanelZoom())
     -- The floor applies to the fit only, so a dialog never draws larger than the panel.
-    frame:SetScale(max(scale, min(base, MIN_FIT_SCALE)))
+    frame:SetScale(max(min(base, FitScale(frame)), min(base, MIN_FIT_SCALE)))
 end
 
 ---Add a frame to the panel family.
@@ -106,6 +124,8 @@ local DIALOG_TITLE_LINE = 32
 ---@param height number
 ---@param options? {strata?: string, level?: number, escClose?: boolean, dialog?: boolean, header?: number, brackets?: boolean}
 ---header: bottom of the header band. brackets: corner brackets.
+---A panel that is not a dialog stores the width of its frame lines as shellInset.
+---A panel with a title band stores its height as bandHeight.
 ---@return table
 function BR.CreatePanel(name, width, height, options)
     options = options or {}
@@ -139,6 +159,7 @@ function BR.CreatePanel(name, width, height, options)
             layer:SetColorTexture(0, 0, 0, alpha)
         end
 
+        panel.bandHeight = DIALOG_TITLE_LINE
         local inset = BR.AddShell(panel, shell.dialog, DIALOG_TITLE_LINE)
         local titleSep = panel:CreateTexture(nil, "BORDER", nil, 1)
         titleSep:SetPoint("TOPLEFT", inset, -DIALOG_TITLE_LINE)
@@ -159,7 +180,8 @@ function BR.CreatePanel(name, width, height, options)
         if options.escClose and name then
             tinsert(UISpecialFrames, name)
         end
-        BR.AddShell(panel, shell.panel, options.header)
+        panel.bandHeight = options.header
+        panel.shellInset = BR.AddShell(panel, shell.panel, options.header)
     end
     if options.brackets then
         BR.AddCornerBrackets(panel)
