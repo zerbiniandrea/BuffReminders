@@ -700,7 +700,7 @@ BR.defaults = {
         -- WoW Forever: "self" checks and blesses only the player.
         paladinBlessingScope = BR.ByClient({ retail = BR.NONE, forever = "group" }),
         -- WoW Forever: the poison reminder opens a row of the other poisons.
-        poisonChoiceRow = BR.ByClient({ retail = BR.NONE, forever = false }),
+        poisonChoiceRow = BR.ByClient({ retail = BR.NONE, forever = true }),
         -- The tracking spells that the reminder offers (WoW Forever), per kind.
         trackingSpells = BR.ByClient({
             retail = BR.NONE,
