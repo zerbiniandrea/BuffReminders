@@ -163,7 +163,7 @@ local refreshCtx = {
     visible = false,
     threshold = 0,
     floor = 0,
-    share = 0.25,
+    share = 0,
 }
 
 ---The checks that every buff of every category passes. The caller adds the checks of its category.
@@ -261,14 +261,13 @@ end
 ---Load the warning lead inputs of a category into refreshCtx.
 ---@param cat CategoryName
 local function LoadCategoryLead(cat)
-    refreshCtx.threshold = (BR.Config.GetCategorySetting(cat, "expirationThreshold") or 15) * 60
+    local defs = BR.profile.defaults
+    refreshCtx.threshold = BR.Config.GetCategorySetting(cat, "expirationThreshold")
+    refreshCtx.share = defs.expirationShare
     -- In an M0 dungeon (before a keystone goes in), the pre-key threshold forces a refresh.
-    local defs = BR.profile and BR.profile.defaults
-    refreshCtx.share = (defs and defs.expirationShare or 25) / 100
-    local preKey = defs and defs.preKeyThreshold or 0
     local floor = 0
-    if preKey > 0 and GetCurrentContentType() == "dungeon" and GetCurrentDifficultyKey() == "mythic" then
-        floor = preKey * 60
+    if GetCurrentContentType() == "dungeon" and GetCurrentDifficultyKey() == "mythic" then
+        floor = defs.preKeyThreshold
     end
     refreshCtx.floor = floor
 end

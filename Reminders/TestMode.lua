@@ -35,8 +35,7 @@ local entries = {}
 ---@return number lead Seconds. 0 when the category never warns
 local function SampleExpiringLead(category)
     local threshold = BR.Config.GetCategorySetting(category, "expirationThreshold")
-    local share = BR.profile.defaults.expirationShare / 100
-    return BR.WarningLead.Of(3600, threshold * 60, 0, share) or 0
+    return BR.WarningLead.Of(3600, threshold, 0, BR.profile.defaults.expirationShare) or 0
 end
 
 ---Fill the fake entry of a sample buff: its text, and the icon and the label of a loadout rule.

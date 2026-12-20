@@ -9,12 +9,13 @@ local mfloor = math.floor
 ---A share of the full duration, at most the threshold. An aura of 5 minutes or less shows only when missing.
 ---The share rounds down to whole minutes (at least 1), so the first timer label that the icon shows matches the lead.
 ---An unknown duration (nil, 0, or secret) uses the threshold.
----@param duration? number
----@param threshold number Seconds
----@param floor number Seconds. Ignores the share cap, but stays a minute under the full duration
----@param share number Fraction of the duration
----@return number? lead nil when the aura never warns
-local function Of(duration, threshold, floor, share)
+---@param duration? number Seconds
+---@param thresholdMinutes number
+---@param floorMinutes number Ignores the share cap, but stays a minute under the full duration
+---@param sharePercent number
+---@return number? lead Seconds. nil when the aura never warns
+local function Of(duration, thresholdMinutes, floorMinutes, sharePercent)
+    local threshold, floor, share = thresholdMinutes * 60, floorMinutes * 60, sharePercent / 100
     if not duration or duration <= 0 then
         return threshold > floor and threshold or floor
     end

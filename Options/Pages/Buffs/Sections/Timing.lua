@@ -21,7 +21,7 @@ local PREVIEW_MINUTES = { 10, 15, 30, 60, 120 }
 ---@param threshold number Minutes
 ---@return string
 local function DescribeThreshold(threshold)
-    local share = BR.profile.defaults.expirationShare / 100
+    local share = BR.profile.defaults.expirationShare
     local lines = { L["Options.ExpirationWarning.Desc"] }
     if threshold == 0 then
         return lines[1]
@@ -29,7 +29,7 @@ local function DescribeThreshold(threshold)
     tinsert(lines, "")
     tinsert(lines, L["Options.ExpirationPreview.Header"])
     for _, minutes in ipairs(PREVIEW_MINUTES) do
-        local lead = LeadOf(minutes * 60, threshold * 60, 0, share) / 60
+        local lead = LeadOf(minutes * 60, threshold, 0, share) / 60
         local capped = lead >= threshold
         local lasts = minutes .. " " .. L["Options.Min"]
         if capped then

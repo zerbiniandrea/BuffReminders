@@ -90,7 +90,7 @@ local Spec = BR.Spec
 ---@field showExpirationBounce boolean
 ---@field showMissingBounce boolean
 ---@field expirationThreshold number
----@field expirationShare? number Percent of a buff duration
+---@field expirationShare number Percent of a buff duration
 ---@field preKeyThreshold number
 ---@field countdownStyle CountdownStyle Global only
 ---@field roundMinutesUp boolean Global only. false rounds the minutes of a countdown down
