@@ -160,7 +160,7 @@ local function Build(content, scrollFrame)
     end
 
     ListEditor(content, scrollFrame, {
-        header = L["Category.LoadoutReminders"],
+        header = BR.CATEGORIES.loadout.title,
         note = note,
         addLabel = L["Loadout.AddButton"],
         addWidth = 180,
@@ -194,6 +194,6 @@ local function Build(content, scrollFrame)
 end
 
 BR.Options.Pages.loadout = {
-    title = L["Category.LoadoutReminders"],
+    title = BR.CATEGORIES.loadout.title,
     Build = Build,
 }

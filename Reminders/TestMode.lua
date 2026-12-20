@@ -13,6 +13,7 @@ local IsBuffEnabled = BR.Config.IsBuffEnabled
 local SettingKeyOf = BR.BuffIndex.SettingKeyOf
 local BUFF_TABLES = BR.BuffData.buffTables
 local CATEGORY_ORDER = BR.CATEGORY_ORDER
+local CATEGORIES = BR.CATEGORIES
 local PLAYER_CLASS = BR.GameContext.PLAYER_CLASS
 local GetTime = GetTime
 local max, min = math.max, math.min
@@ -45,8 +46,7 @@ end
 ---@param def BuffDef
 ---@return boolean
 local function SampleCanExpire(category, def)
-    -- Pet data sets no expiryWarning, because a pet never expires.
-    return category ~= "pet" and def.expiryWarning ~= "never" and TextPositions.HasLabel(category, "timer")
+    return CATEGORIES[category].canExpire and def.expiryWarning ~= "never" and TextPositions.HasLabel(category, "timer")
 end
 
 ---Fill the fake entry of a sample buff: its text, and the icon and the label of a loadout rule.

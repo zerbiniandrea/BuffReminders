@@ -119,7 +119,7 @@ function Template.Build(content, scrollFrame, category, opts)
 
     -- Behavior: when the reminder shows and what the mouse does. The user-authored
     -- categories carry styling only. Their entry lists have their own pages.
-    local hasClick = category ~= "loadout"
+    local hasClick = not BR.CATEGORIES[category].ownsClicks
     if not userAuthored or hasClick then
         Helpers.LayoutBandHeader(layout, content, L["Band.Behavior"])
     end

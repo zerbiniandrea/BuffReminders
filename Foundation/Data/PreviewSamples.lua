@@ -167,7 +167,7 @@ end
 ---@param category CategoryName
 ---@return BuffDef? nil when the icons of the category never warn that a buff runs out
 function BR.PreviewSamples.ExpiringBuff(category)
-    if category == "pet" or category == "loadout" then
+    if not BR.CATEGORIES[category].canExpire then
         return nil
     end
     local key = EXPIRING_KEYS[category]

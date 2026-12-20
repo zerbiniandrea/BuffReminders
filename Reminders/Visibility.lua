@@ -6,6 +6,7 @@ local BR = ns
 -- free consumable in the current content, and which row of a per-content grid applies.
 
 local GameContext = BR.GameContext
+local CATEGORIES = BR.CATEGORIES
 local GetCategoryVisibility = BR.Config.GetCategoryVisibility
 local GetCategorySetting = BR.Config.GetCategorySetting
 local GetCurrentContentType = GameContext.GetContentType
@@ -67,7 +68,7 @@ end
 ---@param skipReadyCheck? boolean True for a caller with its own ready check gate
 ---@return boolean
 local function IsCategoryVisibleForContent(category, skipReadyCheck)
-    if GameContext.IsInVehicle() and category ~= "raid" and category ~= "presence" then
+    if GameContext.IsInVehicle() and not CATEGORIES[category].showsInVehicle then
         return false
     end
     local contentType = GetCurrentContentType()

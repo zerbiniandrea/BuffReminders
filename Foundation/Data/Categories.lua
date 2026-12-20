@@ -15,6 +15,9 @@ local L = BR.L
 ---@field label string
 ---@field title string The name of its list of reminders, longer than the label
 ---@field userAuthored boolean Its entries come from the profile, not from BR.BuffData.buffTables
+---@field showsInVehicle boolean The category still shows while the player is in a vehicle
+---@field canExpire boolean The icons of the category can warn that a buff runs out
+---@field ownsClicks boolean The frames of the category take their own mouse and clicks
 ---@field itemRowModeKey? string The display mode setting of a category whose icons hold an item row
 ---@field choiceRow boolean A buff of the category offers a row of choice icons
 
@@ -31,10 +34,17 @@ local function HasChoiceRow(def)
     return def.subChoices ~= nil or (def.groupCast ~= nil and def.castOnMissing == true)
 end
 
+---@class CategoryTraits
+---@field userAuthored? boolean
+---@field showsInVehicle? boolean
+---@field canExpire? boolean Absent means true
+---@field ownsClicks? boolean
+---@field itemRowModeKey? string
+
 ---@param name CategoryName
 ---@param label string
 ---@param title string
----@param traits? { userAuthored?: boolean, itemRowModeKey?: string }
+---@param traits? CategoryTraits
 ---@return CategoryInfo
 local function Category(name, label, title, traits)
     traits = traits or {}
@@ -49,6 +59,9 @@ local function Category(name, label, title, traits)
         label = label,
         title = title,
         userAuthored = traits.userAuthored == true,
+        showsInVehicle = traits.showsInVehicle == true,
+        canExpire = traits.canExpire ~= false,
+        ownsClicks = traits.ownsClicks == true,
         itemRowModeKey = traits.itemRowModeKey,
         choiceRow = choiceRow,
     }
@@ -57,11 +70,16 @@ end
 -- In display order.
 ---@type CategoryInfo[]
 local CATEGORY_LIST = {
-    Category("raid", L["Category.Raid"], L["Category.RaidBuffs"]),
-    Category("presence", L["Category.Presence"], L["Category.PresenceBuffs"]),
+    Category("raid", L["Category.Raid"], L["Category.RaidBuffs"], { showsInVehicle = true }),
+    Category("presence", L["Category.Presence"], L["Category.PresenceBuffs"], { showsInVehicle = true }),
     Category("targeted", L["Category.Targeted"], L["Category.TargetedBuffs"]),
     Category("self", L["Category.Self"], L["Category.SelfBuffs"]),
-    Category("pet", L["Category.Pet"], L["Category.PetReminders"], { itemRowModeKey = "petDisplayMode" }),
+    Category(
+        "pet",
+        L["Category.Pet"],
+        L["Category.PetReminders"],
+        { itemRowModeKey = "petDisplayMode", canExpire = false }
+    ),
     Category(
         "consumable",
         L["Category.Consumable"],
@@ -70,7 +88,12 @@ local CATEGORY_LIST = {
     ),
     Category("utility", L["Category.Utility"], L["Category.UtilityReminders"]),
     Category("custom", L["Category.Custom"], L["Category.CustomBuffs"], { userAuthored = true }),
-    Category("loadout", L["Category.Loadout"], L["Category.LoadoutReminders"], { userAuthored = true }),
+    Category(
+        "loadout",
+        L["Category.Loadout"],
+        L["Category.LoadoutReminders"],
+        { userAuthored = true, canExpire = false, ownsClicks = true }
+    ),
 }
 
 ---@type table<GroupBuffCategory, GroupBuffDefaults>

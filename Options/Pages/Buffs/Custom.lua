@@ -112,7 +112,7 @@ end
 
 local function Build(content, scrollFrame)
     ListEditor(content, scrollFrame, {
-        header = L["Category.CustomBuffs"],
+        header = BR.CATEGORIES.custom.title,
         note = L["Category.CustomNote"],
         warning = L["CustomBuff.RestrictedNote"],
         addLabel = L["CustomBuff.AddButton"],
@@ -155,6 +155,6 @@ local function Build(content, scrollFrame)
 end
 
 BR.Options.Pages.custom = {
-    title = L["Category.CustomBuffs"],
+    title = BR.CATEGORIES.custom.title,
     Build = Build,
 }

@@ -2381,8 +2381,13 @@ local function UpdateActionButtons(category)
                 action, actionItems = ResolveAction(frame, category, db)
             end
             -- The right-click menu needs an overlay also where the left click does
-            -- nothing. A loadout frame takes its own clicks, so no overlay covers it.
-            if not action and enabled and category ~= "loadout" and db.defaults.rightClickMenu ~= false then
+            -- nothing.
+            if
+                not action
+                and enabled
+                and not BR.CATEGORIES[category].ownsClicks
+                and db.defaults.rightClickMenu ~= false
+            then
                 action = NewAction("none", "none", true)
             end
 

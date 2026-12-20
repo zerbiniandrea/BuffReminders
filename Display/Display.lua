@@ -1297,11 +1297,11 @@ end
 
 local CONSUMABLE_KIND_OF_BUFF = BR.CONSUMABLE_KIND_OF_BUFF
 
----True when the category shows a tooltip on hover. A loadout frame owns its mouse.
----@param category? string
+---True when the category shows a tooltip on hover.
+---@param category? CategoryName
 ---@return boolean
 local function IsDescriptionTooltipOn(category)
-    if not category or category == "loadout" then
+    if not category or BR.CATEGORIES[category].ownsClicks then
         return false
     end
     return BR.Config.GetCategorySetting(category, "showDescriptionTooltips") == true
@@ -1368,8 +1368,7 @@ local frameLocked = true
 -- take the clicks. A frame gets hover events only when its category shows the description
 -- tooltip, so the world beneath stays reachable. Unlocked frames take no mouse at all.
 local function ApplyBuffFrameMouse(frame, category)
-    -- WireLoadoutFrameClick owns the scripts of a loadout frame.
-    if category == "loadout" then
+    if BR.CATEGORIES[category].ownsClicks then
         frame:EnableMouse(frameLocked)
         return
     end
