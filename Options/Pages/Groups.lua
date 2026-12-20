@@ -11,7 +11,9 @@ local BR = ns
 
 local L = BR.L
 local Components = BR.Components
-local Helpers = BR.Options.Helpers
+local GroupChoices = BR.Options.GroupChoices
+local SectionLayout = BR.Options.SectionLayout
+local Cascade = BR.Options.Cascade
 local Groups = BR.Groups
 
 local COL_PADDING = BR.Options.Constants.COL_PADDING
@@ -40,7 +42,7 @@ local SPACING_MAX = 64
 -- The dropdown value of a screen placement. The setting stores nil.
 local SCREEN = ""
 
-local DIRECTION_OPTIONS = Helpers.DirectionOptions(true)
+local DIRECTION_OPTIONS = Components.DirectionOptions(true)
 
 ---@type DropdownOption[]
 local SORT_OPTIONS = {
@@ -194,7 +196,7 @@ local function MemberRows(groupId)
                     subject = { kind = "buff", entry = buff },
                     name = buff.name,
                     note = (off and L["Groups.BuffOfOff"] or L["Groups.BuffOf"]):format(label),
-                    noteTip = Helpers.CategoryShowsIn(buff),
+                    noteTip = GroupChoices.CategoryShowsIn(buff),
                 }
             end
         end
@@ -231,7 +233,7 @@ local function CreateMemberRow(parent, columns, position)
 
     Components.OrderNumber(row):SetText(tostring(position))
 
-    local name = Helpers.TruncatingText(row, "GameFontHighlightSmall")
+    local name = Components.TruncatingText(row, "GameFontHighlightSmall")
     name:SetPoint("LEFT", Components.ORDER_GUTTER, 0)
     name:SetWidth(columns:LabelWidth() - Components.ORDER_GUTTER)
     BR.SetThemeTextColor(name, BR.Theme.text)
@@ -259,7 +261,7 @@ local function CreateMemberRow(parent, columns, position)
     })
     down:SetPoint("LEFT", up, "RIGHT", BUTTON_GAP, 0)
 
-    local note, setNoteTip = Helpers.TruncatingText(row, "GameFontDisableSmall")
+    local note, setNoteTip = Components.TruncatingText(row, "GameFontDisableSmall")
     BR.ApplyNoteColor(note)
     note:SetPoint("LEFT", down, "RIGHT", TEXT_GAP * 2, 0)
     note:SetPoint("RIGHT", row, "LEFT", columns:X(3) - TEXT_GAP * 2, 0)
@@ -269,7 +271,7 @@ local function CreateMemberRow(parent, columns, position)
             return L["Groups.MoveTo"]
         end,
         onClick = function(btn)
-            Components.OpenContextMenu(btn, Helpers.GroupChoices(data.subject))
+            Components.OpenContextMenu(btn, GroupChoices.Of(data.subject))
         end,
     })
     link:SetPoint("LEFT", row, "LEFT", columns:X(3), 0)
@@ -340,7 +342,7 @@ end
 ---@return string
 local function LayoutSummary(group)
     local perRow = group.iconsPerRow
-    return Helpers.JoinParts({
+    return Cascade.JoinParts({
         Components.OptionLabel(DIRECTION_OPTIONS, group.layoutDirection) or group.layoutDirection,
         perRow == "off" and L["Groups.OneRow"] or L["Groups.PerRow"]:format(perRow),
         BR.Display.AnchorFrameLabel(group.anchorFrame) or L["Mover.Screen"],
@@ -544,7 +546,7 @@ local function PageColumns(contentWidth)
         categoryLabels[#categoryLabels + 1] = BR.CATEGORIES[category].label
     end
     local field = Components.DropdownWidth(fieldLabels, DIRECTION_FIELD_W)
-    return Helpers.PageColumns(contentWidth, {
+    return SectionLayout.PageColumns(contentWidth, {
         name = math.max(
             Components.MeasureSharedLabelWidth({
                 L["Mover.AnchorFrame"],
@@ -646,8 +648,7 @@ local function CreateBlock(parent, groupId, width, columns, onCreate, relayout)
     local block = CreateFrame("Frame", nil, parent) --[[@as GroupBlock]]
     block:SetWidth(width)
     local layout = Components.VerticalLayout(block, { x = COL_PADDING, y = 0 })
-    local header =
-        Helpers.LayoutSectionHeader(layout, block, Groups.Name(groupId), ManageLink(block, groupId, onCreate))
+    local header = SectionLayout.Header(layout, block, Groups.Name(groupId), ManageLink(block, groupId, onCreate))
     local rowX = COL_PADDING + CONTENT_INDENT
     local rowWidth = width - rowX - COL_PADDING
     local function enabled()
@@ -670,7 +671,7 @@ local function CreateBlock(parent, groupId, width, columns, onCreate, relayout)
 
     local hiddenFrame = CreateFrame("Frame", nil, block)
     hiddenFrame:SetSize(rowWidth, ROW_H)
-    local hiddenText, setHiddenTip = Helpers.TruncatingText(hiddenFrame, "GameFontDisableSmall")
+    local hiddenText, setHiddenTip = Components.TruncatingText(hiddenFrame, "GameFontDisableSmall")
     BR.ApplyNoteColor(hiddenText)
     hiddenText:SetPoint("LEFT", 0, 0)
     hiddenText:SetPoint("RIGHT", 0, 0)

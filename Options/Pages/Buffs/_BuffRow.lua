@@ -9,7 +9,7 @@ local BR = ns
 
 local L = BR.L
 local Components = BR.Components
-local Helpers = BR.Options.Helpers
+local GroupChoices = BR.Options.GroupChoices
 local Groups = BR.Groups
 
 local GetBuffIcons = BR.Icons.GetBuffIcons
@@ -247,7 +247,7 @@ local function CreateBuffRow(parent, x, y, icons, entry, infoTooltip, readyCheck
         if groupId then
             local name = Groups.Name(groupId)
             local off = not Groups.Get(groupId).enabled
-            local shownIn = Helpers.CategoryShowsIn(entry)
+            local shownIn = GroupChoices.CategoryShowsIn(entry)
             groupTag.groupName, groupTag.groupOff = name, off
             groupTag.dynamicTitle = L["BuffRow.Glyph.Group"]:format(name)
             groupTag.dynamicDesc = off and L["BuffRow.Glyph.GroupOff"]:format(name) .. "\n" .. shownIn or shownIn

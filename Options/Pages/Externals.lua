@@ -1287,8 +1287,8 @@ local function Build(content, scrollFrame)
     })
     soundDrop:SetPoint("LEFT", 0, 0)
 
-    local preview = BR.Options.Helpers.SoundPreviewButton(soundRow, function()
-        return BR.profile.externals.sound
+    local preview = Components.SoundPreviewButton(soundRow, function()
+        return BR.Sounds.Resolve(BR.profile.externals.sound)
     end)
     preview:SetPoint("LEFT", soundDrop, "RIGHT", 8, 0)
 
@@ -1355,7 +1355,7 @@ BR.Options.Pages.externals = {
 local function BuildCombatBuffs(content, scrollFrame)
     local contentWidth = scrollFrame:GetContentWidth()
     local layout = Components.VerticalLayout(content, { x = COL_PADDING, y = PAGE_TOP_PADDING })
-    BR.Options.Helpers.LayoutSectionNote(layout, content, L["CombatBuffs.Note"])
+    BR.Options.SectionLayout.Note(layout, content, L["CombatBuffs.Note"])
 
     local ctx = { customUpdaters = {} }
     function ctx.Repaint()

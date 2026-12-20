@@ -9,10 +9,9 @@ local BR = ns
 
 local L = BR.L
 local Components = BR.Components
-local Helpers = BR.Options.Helpers
+local SectionLayout = BR.Options.SectionLayout
+local SubIcons = BR.Options.SubIcons
 local Cascade = BR.Options.Cascade
-
-local LayoutSectionHeader = Helpers.LayoutSectionHeader
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local DEPENDENT_INDENT = BR.Options.Constants.DEPENDENT_INDENT
@@ -55,7 +54,7 @@ local function Build(ctx, layout)
         return scope.read("clickable")
     end
 
-    LayoutSectionHeader(layout, parent, L["Options.Interaction"])
+    SectionLayout.Header(layout, parent, L["Options.Interaction"])
 
     local clickableHolder = Components.Checkbox(parent, {
         label = L["Options.ClickToCast"],
@@ -125,7 +124,7 @@ local function Build(ctx, layout)
         layout:Add(groupCastHolder, nil, COMPONENT_GAP)
     end
     if category and SetsSideHere(category) then
-        local sideHolder = Helpers.SubIconSideDropdown(
+        local sideHolder = SubIcons.SideDropdown(
             parent,
             category,
             ctx.columns:LabelWidth(DEPENDENT_INDENT),
@@ -161,7 +160,7 @@ local function Columns()
     local side = { name = 0, field = 0 }
     for _, category in ipairs(BR.CATEGORY_ORDER) do
         if SetsSideHere(category) then
-            side = Helpers.SubIconSideColumns()
+            side = SubIcons.SideColumns()
             break
         end
     end

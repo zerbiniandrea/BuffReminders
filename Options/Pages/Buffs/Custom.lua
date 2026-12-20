@@ -11,7 +11,7 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local CreateButton = BR.CreateButton
-local ListEditor = BR.Options.Helpers.ListEditor
+local ListEditor = BR.Options.ListEditor
 
 local GetBuffIcons = BR.Icons.GetBuffIcons
 
@@ -111,7 +111,7 @@ local function GetSortedBuffs()
 end
 
 local function Build(content, scrollFrame)
-    ListEditor(content, scrollFrame, {
+    ListEditor.Build(content, scrollFrame, {
         header = BR.CATEGORIES.custom.title,
         note = L["Category.CustomNote"],
         warning = L["CustomBuff.RestrictedNote"],

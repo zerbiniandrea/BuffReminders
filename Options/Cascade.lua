@@ -242,6 +242,26 @@ function Cascade.InheritingScopes(keys, own)
     return result
 end
 
+---Parts of a printed value, joined in one line.
+---@param parts string[]
+---@return string
+function Cascade.JoinParts(parts)
+    local text = parts[1] or ""
+    for i = 2, #parts do
+        text = L["Options.SummaryJoin"]:format(text, parts[i])
+    end
+    return text
+end
+
+---@param minutes number
+---@return string
+function Cascade.MinutesFormat(minutes)
+    if minutes == 0 then
+        return L["Common.Off"]
+    end
+    return string.format("%.1f", minutes):gsub("%.0$", "") .. " " .. L["Options.Min"]
+end
+
 ---@param key string
 ---@return CascadeFormat
 function Cascade.ToggleFormat(key)

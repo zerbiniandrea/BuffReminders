@@ -12,7 +12,7 @@ local BR = ns
 -- Each section is a separate file, because Lua 5.1 caps a closure at 60 upvalues.
 
 local Components = BR.Components
-local Helpers = BR.Options.Helpers
+local SectionLayout = BR.Options.SectionLayout
 local L = BR.L
 
 local COL_PADDING = BR.Options.Constants.COL_PADDING
@@ -48,7 +48,7 @@ local function Columns(contentWidth)
             tracks[track] = math.max(tracks[track] or 0, width)
         end
     end
-    columns = BR.Options.Helpers.PageColumns(contentWidth, tracks)
+    columns = SectionLayout.PageColumns(contentWidth, tracks)
     return columns
 end
 
@@ -105,7 +105,7 @@ function Template.Build(content, scrollFrame, category, opts)
     local userAuthored = BR.CATEGORIES[category].userAuthored
 
     -- Look: what the reminder shows, how it is drawn, and where its icons sit.
-    Helpers.LayoutBandHeader(layout, content, L["Band.Look"])
+    SectionLayout.BandHeader(layout, content, L["Band.Look"])
     if category == "pet" then
         Sections.PetDisplay(ctx, layout)
     end
@@ -121,11 +121,11 @@ function Template.Build(content, scrollFrame, category, opts)
     -- categories carry styling only. Their entry lists have their own pages.
     local hasClick = not BR.CATEGORIES[category].ownsClicks
     if not userAuthored or hasClick then
-        Helpers.LayoutBandHeader(layout, content, L["Band.Behavior"])
+        SectionLayout.BandHeader(layout, content, L["Band.Behavior"])
     end
     if not userAuthored then
         Sections.Visibility(ctx, layout)
-        if Helpers.HasExpiration(category) then
+        if BR.PreviewSamples.ExpiringBuff(category) ~= nil then
             Sections.Timing(ctx, layout)
         end
         if category == "consumable" then

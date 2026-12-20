@@ -12,7 +12,8 @@ local L = BR.L
 local Components = BR.Components
 local Theme = BR.Theme
 local ChatRequest = BR.ChatRequest
-local Helpers = BR.Options.Helpers
+local DialogShell = BR.Options.DialogShell
+local SectionLayout = BR.Options.SectionLayout
 local C = BR.Options.Constants
 
 local DIALOG_W = 480
@@ -31,7 +32,7 @@ local GLYPH_SIZE = 16
 local GLYPH_GAP = 4
 local MAX_LETTERS = 120
 
-local Dialog = Helpers.CreateDialog({
+local Dialog = DialogShell.Create({
     name = "BuffRemindersChatRequestMessagesDialog",
     width = DIALOG_W,
     bodyInset = { x = MARGIN, y = BODY_TOP },
@@ -108,7 +109,7 @@ local function Show()
     for _, cat in ipairs(ChatRequest.Categories()) do
         -- Rows of one shape give no group cue, so the gap before each header carries the grouping.
         layout:Space(BEFORE_HEADER_GAP - SECTION_GAP)
-        Helpers.LayoutSubsectionHeader(layout, body, BR.CATEGORIES[cat].title)
+        SectionLayout.SubsectionHeader(layout, body, BR.CATEGORIES[cat].title)
         for _, def in ipairs(ChatRequest.BuffsIn(cat)) do
             local row = { key = def.key, name = def.name, default = ChatRequest.DefaultMessage(def.key, def.name) }
             local frame = CreateFrame("Frame", nil, body)

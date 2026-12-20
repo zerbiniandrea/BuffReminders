@@ -363,6 +363,61 @@ function Components.LabelTooltip(parent, label, tooltip)
     SetupTooltip(hover, tooltip.title, tooltip.desc, "ANCHOR_TOP")
 end
 
+---A one-line text whose tooltip shows the whole text while it is cut, and the extra tooltip lines.
+---@param parent Frame
+---@param font string
+---@return FontString text
+---@return fun(tip?: string) setTip Sets the extra tooltip lines, which show also while the text is whole
+function Components.TruncatingText(parent, font)
+    local text = parent:CreateFontString(nil, "OVERLAY", font)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(false)
+    local tip ---@type string?
+    local hit = CreateFrame("Frame", nil, parent)
+    hit:SetAllPoints(text)
+    hit:EnableMouse(true)
+    hit:SetScript("OnEnter", function()
+        if tip or text:IsTruncated() then
+            ShowTooltip(hit, text:GetText(), tip, "ANCHOR_TOP")
+        end
+    end)
+    hit:SetScript("OnLeave", HideTooltip)
+    return text, function(value)
+        tip = value
+    end
+end
+
+---A small speaker button that plays the current sound.
+---@param parent table
+---@param getFile fun(): string|number|nil The sound file to play, nil plays nothing
+---@return table button
+function Components.SoundPreviewButton(parent, getFile)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(16, 16)
+
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetAllPoints()
+    icon:SetAtlas("chatframe-button-icon-voicechat")
+    icon:SetVertexColor(0.72, 0.72, 0.76)
+
+    button:SetScript("OnEnter", function(self)
+        icon:SetVertexColor(1, 1, 1)
+        ShowTooltip(self, L["Options.Sound.Preview"], nil, "ANCHOR_RIGHT")
+    end)
+    button:SetScript("OnLeave", function()
+        icon:SetVertexColor(0.72, 0.72, 0.76)
+        HideTooltip()
+    end)
+    button:SetScript("OnClick", function()
+        local file = getFile()
+        if file then
+            PlaySoundFile(file, "Master")
+        end
+    end)
+
+    return button
+end
+
 ---@param reason string|fun(): string
 ---@return string
 local function ResolveDisabledReason(reason)
@@ -2719,6 +2774,29 @@ Components.ANCHOR_POINT_OPTIONS = {
     { value = "BOTTOMLEFT", label = L["Options.TextPositions.Zone.BottomLeft"] },
     { value = "BOTTOM", label = L["Direction.Bottom"] },
     { value = "BOTTOMRIGHT", label = L["Options.TextPositions.Zone.BottomRight"] },
+}
+
+---The growth directions of a frame, as dropdown options.
+---@param withCenter boolean False for a flow layout, which has no centered growth
+---@return DropdownOption[]
+function Components.DirectionOptions(withCenter)
+    local options = { { label = L["Direction.Left"], value = "LEFT" } }
+    if withCenter then
+        options[#options + 1] = { label = L["Direction.Center"], value = "CENTER" }
+    end
+    options[#options + 1] = { label = L["Direction.Right"], value = "RIGHT" }
+    options[#options + 1] = { label = L["Direction.Up"], value = "UP" }
+    options[#options + 1] = { label = L["Direction.Down"], value = "DOWN" }
+    return options
+end
+
+---The four sides of an icon, as dropdown options.
+---@type DropdownOption[]
+Components.ICON_SIDE_OPTIONS = {
+    { label = L["Direction.Bottom"], value = "BOTTOM" },
+    { label = L["Direction.Top"], value = "TOP" },
+    { label = L["Direction.Left"], value = "LEFT" },
+    { label = L["Direction.Right"], value = "RIGHT" },
 }
 
 ---The label of the option with the value, or nil if no option has it.

@@ -12,8 +12,7 @@ local L = BR.L
 local Components = BR.Components
 local CreateButton = BR.CreateButton
 
-local LayoutSectionHeader = BR.Options.Helpers.LayoutSectionHeader
-local LayoutSectionNote = BR.Options.Helpers.LayoutSectionNote
+local SectionLayout = BR.Options.SectionLayout
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local SECTION_GAP = BR.Options.Constants.SECTION_GAP
@@ -29,7 +28,7 @@ local function Columns(contentWidth)
     for _, spec in ipairs(BR.Client.ListPlayerSpecs()) do
         tinsert(names, spec.name)
     end
-    return BR.Options.Helpers.PageColumns(
+    return SectionLayout.PageColumns(
         contentWidth,
         { name = Components.MeasureSharedLabelWidth(names), field = FIELD_W }
     )
@@ -43,8 +42,8 @@ local function Build(content, scrollFrame)
     local layout = Components.VerticalLayout(content, { x = COL_PADDING, y = PAGE_TOP_PADDING })
     local RefreshProfileDropdown
 
-    LayoutSectionHeader(layout, content, L["Options.ActiveProfile"])
-    LayoutSectionNote(layout, content, L["Options.ActiveProfile.Desc"])
+    SectionLayout.Header(layout, content, L["Options.ActiveProfile"])
+    SectionLayout.Note(layout, content, L["Options.ActiveProfile.Desc"])
 
     local function GetProfileOptions()
         local names = BR.Profiles.ListProfiles()
@@ -148,7 +147,7 @@ local function Build(content, scrollFrame)
         deleteDropdown:SetValue("")
     end
 
-    LayoutSectionHeader(layout, content, L["Options.PerSpecProfiles"])
+    SectionLayout.Header(layout, content, L["Options.PerSpecProfiles"])
 
     local specEnabled = Components.Checkbox(content, {
         label = L["Options.PerSpecProfiles.Enable"],
@@ -198,8 +197,8 @@ local function Build(content, scrollFrame)
         RefreshProfileDropdown()
     end
 
-    LayoutSectionHeader(layout, content, L["Options.ExportSettings"])
-    LayoutSectionNote(layout, content, L["Options.ExportSettings.Desc"])
+    SectionLayout.Header(layout, content, L["Options.ExportSettings"])
+    SectionLayout.Note(layout, content, L["Options.ExportSettings.Desc"])
 
     local exportTextArea = Components.TextArea(content, {
         width = contentWidth - COL_PADDING * 2,
@@ -219,7 +218,7 @@ local function Build(content, scrollFrame)
     end)
     layout:Add(exportButton, 22, SECTION_GAP)
 
-    LayoutSectionHeader(layout, content, L["Options.ImportSettings"])
+    SectionLayout.Header(layout, content, L["Options.ImportSettings"])
 
     local importTextArea = Components.TextArea(content, {
         width = contentWidth - COL_PADDING * 2,

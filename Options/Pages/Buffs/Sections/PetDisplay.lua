@@ -11,18 +11,18 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 
-local Helpers = BR.Options.Helpers
-local LayoutSectionHeader = Helpers.LayoutSectionHeader
+local SectionLayout = BR.Options.SectionLayout
+local SubIcons = BR.Options.SubIcons
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
 local function Build(ctx, layout)
     local parent = ctx.content
 
-    LayoutSectionHeader(layout, parent, L["Options.PetDisplay"] or L["Tab.DisplayBehavior"])
+    SectionLayout.Header(layout, parent, L["Options.PetDisplay"] or L["Tab.DisplayBehavior"])
     layout:Space(COMPONENT_GAP)
 
-    Helpers.LayoutIconDisplayModeRow(layout, parent, {
+    SubIcons.LayoutIconDisplayModeRow(layout, parent, {
         setting = "defaults.petDisplayMode",
         category = "pet",
         columns = ctx.columns,
@@ -99,5 +99,5 @@ local function BuildCaptionClasses(ctx)
 end
 
 BR.Options.BuffSections.PetDisplay = Build
-BR.Options.BuffSections.PetDisplayColumns = Helpers.IconDisplayModeColumns
+BR.Options.BuffSections.PetDisplayColumns = SubIcons.IconDisplayModeColumns
 BR.Options.BuffSections.PetCaptionClasses = BuildCaptionClasses

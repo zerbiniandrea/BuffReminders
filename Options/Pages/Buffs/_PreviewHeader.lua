@@ -75,7 +75,7 @@ local function Create(opts)
     })
     toggle:SetPoint("RIGHT", bar, "TOPRIGHT", -COL_PADDING, opts.rowY)
 
-    local iconStyleChoice = BR.Options.Helpers.IconStyleChoice
+    local iconStyleChoice = BR.Options.IconStyleChoice
     local styleChoice = Components.SegmentedChoice(bar, {
         tooltip = { title = L["Options.IconStyle"], desc = L["Options.IconStyle.Desc"] },
         options = iconStyleChoice.options,

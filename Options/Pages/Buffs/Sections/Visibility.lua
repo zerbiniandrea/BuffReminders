@@ -9,7 +9,7 @@ local BR = ns
 
 local L = BR.L
 local Components = BR.Components
-local Helpers = BR.Options.Helpers
+local SectionLayout = BR.Options.SectionLayout
 local Cascade = BR.Options.Cascade
 
 local GetCategoryVisibility = BR.Config.GetCategoryVisibility
@@ -212,7 +212,7 @@ local function Build(ctx, layout)
     local parent = ctx.content
     local scope = Cascade.SectionScope(category)
 
-    Helpers.LayoutSectionHeader(layout, parent, L["Options.Visibility"])
+    SectionLayout.Header(layout, parent, L["Options.Visibility"])
 
     local barOverride = scope.mark(LEAF_KEYS, L["Options.Visibility"], { format = BarFormat, list = true })
     local visToggles = Components.VisibilityToggles(parent, {
@@ -223,7 +223,7 @@ local function Build(ctx, layout)
     })
     if category == "consumable" then
         layout:Add(visToggles, nil, COMPONENT_GAP)
-        Helpers.LayoutDynamicNote(
+        SectionLayout.DynamicNote(
             layout,
             parent,
             COL_PADDING,

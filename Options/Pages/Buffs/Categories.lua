@@ -12,7 +12,6 @@ local BR = ns
 
 local L = BR.L
 local Components = BR.Components
-local Helpers = BR.Options.Helpers
 local Cascade = BR.Options.Cascade
 local ScopeLabel = Cascade.ScopeLabel
 
@@ -244,7 +243,7 @@ local function CreateKeepBar(scrollFrame, level)
         end
     end)
 
-    local ownMessage = Helpers.TruncatingText(ownLine, "GameFontHighlightSmall")
+    local ownMessage = Components.TruncatingText(ownLine, "GameFontHighlightSmall")
     BR.ApplyNoteColor(ownMessage)
     ownMessage:SetPoint("LEFT", ownLine, "LEFT", COL_PADDING, 0)
     ownMessage:SetPoint("RIGHT", followButton, "LEFT", -8, 0)
@@ -484,7 +483,7 @@ local function Build(content, scrollFrame)
     local status = CreateFrame("Frame", nil, bar)
     local statusDot = Components.Dot(status, markTokens.dotSize, markTokens.dot)
     statusDot:SetPoint("LEFT", 0, 0)
-    local statusText = Helpers.TruncatingText(status, "GameFontHighlightSmall")
+    local statusText = Components.TruncatingText(status, "GameFontHighlightSmall")
     BR.ApplyNoteColor(statusText)
     statusText:SetPoint("RIGHT")
 

@@ -11,18 +11,18 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 
-local Helpers = BR.Options.Helpers
-local LayoutSectionHeader = Helpers.LayoutSectionHeader
+local SectionLayout = BR.Options.SectionLayout
+local SubIcons = BR.Options.SubIcons
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
 local function Build(ctx, layout)
     local parent = ctx.content
 
-    LayoutSectionHeader(layout, parent, L["Options.ItemDisplay"])
+    SectionLayout.Header(layout, parent, L["Options.ItemDisplay"])
     layout:Space(COMPONENT_GAP)
 
-    Helpers.LayoutIconDisplayModeRow(layout, parent, {
+    SubIcons.LayoutIconDisplayModeRow(layout, parent, {
         tooltipDesc = L["Options.ItemDisplay.Mode.Desc"],
         setting = "defaults.consumableDisplayMode",
         category = "consumable",
@@ -53,7 +53,7 @@ end
 local function BuildFilters(ctx, layout)
     local parent = ctx.content
 
-    Helpers.LayoutSubsectionHeader(layout, parent, L["Options.ItemFilters"])
+    SectionLayout.SubsectionHeader(layout, parent, L["Options.ItemFilters"])
 
     local missingItemsHolder = Components.Dropdown(parent, {
         label = L["Options.MissingItems"],
@@ -65,8 +65,12 @@ local function BuildFilters(ctx, layout)
             { label = L["Options.MissingItems.Never"], value = "never" },
         },
         tooltip = { title = L["Options.MissingItems"], desc = L["Options.MissingItems.Desc"] },
-        get = Helpers.MakeDefaultsGetter("missingItems"),
-        onChange = Helpers.MakeDefaultsSetter("missingItems"),
+        get = function()
+            return BR.profile.defaults.missingItems
+        end,
+        onChange = function(value)
+            BR.Config.Set("defaults.missingItems", value)
+        end,
     })
     layout:Add(missingItemsHolder, nil, COMPONENT_GAP)
 
@@ -114,6 +118,6 @@ local function FiltersColumns()
 end
 
 BR.Options.BuffSections.ItemDisplay = Build
-BR.Options.BuffSections.ItemDisplayColumns = Helpers.IconDisplayModeColumns
+BR.Options.BuffSections.ItemDisplayColumns = SubIcons.IconDisplayModeColumns
 BR.Options.BuffSections.ConsumableFilters = BuildFilters
 BR.Options.BuffSections.ConsumableFiltersColumns = FiltersColumns

@@ -23,7 +23,7 @@ local ROW_H = 22
 local ID_W = 56
 local FALLBACK_ICON = 134400
 
-local Dialog = BR.Options.Helpers.CreateDialog({
+local Dialog = BR.Options.DialogShell.Create({
     name = "BuffRemindersConsumableItemsDialog",
     width = DIALOG_W,
     height = DIALOG_H,

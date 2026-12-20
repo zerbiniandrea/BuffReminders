@@ -110,7 +110,7 @@ local CLASS_LABEL_KEYS = {
 -- onTearDown rather than its own tracker.
 local activeCtx = nil
 
-local Dialog = BR.Options.Helpers.CreateDialog({
+local Dialog = BR.Options.DialogShell.Create({
     name = "BuffRemindersCustomBuffDialog",
     width = DIALOG_W,
     height = DIALOG_H,
@@ -158,8 +158,7 @@ local function SectionHeader(layout, parent, text)
     end
 
     local container = CreateFrame("Frame", nil, parent)
-    -- GameFontNormal, matching Helpers.LayoutSectionHeader. The Small variant
-    -- renders gold caps at 10px, where the font's drop shadow reads as grain.
+    -- The Small variant renders gold caps at 10px, where the font's drop shadow reads as grain.
     local header = container:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     header:SetPoint("TOPLEFT", 0, 0)
     header:SetWordWrap(false)

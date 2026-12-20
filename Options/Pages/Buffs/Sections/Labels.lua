@@ -13,7 +13,8 @@ local BR = ns
 
 local L = BR.L
 local Components = BR.Components
-local Helpers = BR.Options.Helpers
+local SectionLayout = BR.Options.SectionLayout
+local TextRows = BR.Options.TextRows
 local Cascade = BR.Options.Cascade
 local TextPositions = BR.TextPositions
 local PreviewSamples = BR.PreviewSamples
@@ -194,12 +195,12 @@ end
 ---@param gate OffsetLinkGate
 ---@return TextLink
 local function OffsetLink(scope, parent, keys, name, gate)
-    local unit = scope.unit({ keys.x, keys.y }, OFFSET_UNIT:format(name), Helpers.OffsetFormat(keys), name)
+    local unit = scope.unit({ keys.x, keys.y }, OFFSET_UNIT:format(name), TextRows.OffsetFormat(keys), name)
     local canReset
     if unit then
         canReset = unit.isOwn
     end
-    return Helpers.OffsetLink(parent, {
+    return TextRows.OffsetLink(parent, {
         title = name,
         keys = keys,
         max = OFFSET_MAX,
@@ -639,10 +640,27 @@ local function Columns()
         ),
         mid1 = sizeWidth,
         mid2 = Components.DropdownHolderWidth(0, SpotWidth()),
-        tail = Helpers.OffsetLinkWidth(OFFSET_MAX),
+        tail = TextRows.OffsetLinkWidth(OFFSET_MAX),
         field = ChoiceWidth(),
         name2 = TextWidth(L["Appearance.TextOpacity"]),
     }
+end
+
+---Whether All categories shows a control: every category of the client uses it, or all but one.
+---@param uses fun(category: CategoryName): boolean
+---@return boolean shown
+---@return CategoryName? lacking The one category that does not use the control, which its tooltip names
+local function InEveryCategory(uses)
+    local lacking
+    for _, category in ipairs(BR.AvailableCategories()) do
+        if not uses(category) then
+            if lacking then
+                return false, nil
+            end
+            lacking = category
+        end
+    end
+    return true, lacking
 end
 
 ---@param ctx table
@@ -658,14 +676,14 @@ local function Build(ctx, layout)
         end
     end
 
-    Helpers.LayoutSectionHeader(layout, parent, L["Options.Labels"])
+    SectionLayout.Header(layout, parent, L["Options.Labels"])
     local columns = ctx.columns
     BuildSharedRow(scope, parent, layout, columns)
     for _, label in ipairs(ROW_ORDER) do
         if TextPositions.HasLabel(category, label) then
             local lacking
             if not category then
-                _, lacking = Helpers.InEveryCategory(function(each)
+                _, lacking = InEveryCategory(function(each)
                     return TextPositions.HasLabel(each, label)
                 end)
             end

@@ -9,7 +9,8 @@ local BR = ns
 
 local L = BR.L
 local Components = BR.Components
-local Helpers = BR.Options.Helpers
+local GroupChoices = BR.Options.GroupChoices
+local SectionLayout = BR.Options.SectionLayout
 local Groups = BR.Groups
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
@@ -21,9 +22,9 @@ local function Build(ctx, layout)
     local category = ctx.category ---@type CategoryName
     local parent = ctx.content
     local columns = ctx.columns
-    Helpers.LayoutSectionHeader(layout, parent, L["Options.Layout"])
+    SectionLayout.Header(layout, parent, L["Options.Layout"])
 
-    local holder = Helpers.GroupDropdown(parent, { kind = "category", category = category }, {
+    local holder = GroupChoices.Dropdown(parent, { kind = "category", category = category }, {
         label = L["Groups.Group"],
         labelWidth = columns:LabelWidth(),
         width = columns:FieldWidth(),

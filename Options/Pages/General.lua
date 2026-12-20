@@ -9,17 +9,26 @@ local BR = ns
 
 local L = BR.L
 local Components = BR.Components
-local Helpers = BR.Options.Helpers
+local SectionLayout = BR.Options.SectionLayout
+local Cascade = BR.Options.Cascade
 
 local LSM = LibStub("LibSharedMedia-3.0")
 local IsFontPathValid = BR.DisplayFonts.IsFontPathValid
 
-local LayoutSectionHeader = Helpers.LayoutSectionHeader
-local LayoutSectionNote = Helpers.LayoutSectionNote
-local MakeDefaultsGetter = Helpers.MakeDefaultsGetter
-local MakeDefaultsSetter = Helpers.MakeDefaultsSetter
-local FormatMinutes = Helpers.FormatMinutes
 local LeadOf = BR.WarningLead.Of
+
+-- For a plain truthy or equality read only. A write with side effects gets an explicit closure.
+local function MakeDefaultsGetter(key)
+    return function()
+        return BR.profile.defaults[key]
+    end
+end
+
+local function MakeDefaultsSetter(key)
+    return function(value)
+        BR.Config.Set("defaults." .. key, value)
+    end
+end
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local COL_PADDING = BR.Options.Constants.COL_PADDING
@@ -57,10 +66,10 @@ local function DescribeShare(threshold, share)
         return string.format(
             L["Options.ExpirationShare.Example"],
             minutes .. " " .. L["Options.Min"],
-            FormatMinutes(lead)
+            Cascade.MinutesFormat(lead)
         )
     end
-    return string.format(L["Options.ExpirationShare.Note"], share, FormatMinutes(threshold))
+    return string.format(L["Options.ExpirationShare.Note"], share, Cascade.MinutesFormat(threshold))
         .. "\n"
         .. Example(10)
         .. "  "
@@ -88,7 +97,7 @@ local function Columns(contentWidth)
         Components.MeasureSharedLabelWidth(names),
         Components.MeasureSharedLabelWidth({ L["Options.ExpirationShare"] }) + DEPENDENT_INDENT
     )
-    return BR.Options.Helpers.PageColumns(contentWidth, {
+    return SectionLayout.PageColumns(contentWidth, {
         name = name,
         mid1 = Components.DropdownHolderWidth(0, FIELD_W),
         field = FIELD_W,
@@ -103,9 +112,9 @@ local function Build(content, scrollFrame)
     local labelWidth = columns:LabelWidth()
     local fieldWidth = columns:FieldWidth()
     local layout = Components.VerticalLayout(content, { x = COL_PADDING, y = PAGE_TOP_PADDING })
-    LayoutSectionHeader(layout, content, L["Options.Appearance"])
+    SectionLayout.Header(layout, content, L["Options.Appearance"])
 
-    local iconStyleChoice = Helpers.IconStyleChoice
+    local iconStyleChoice = BR.Options.IconStyleChoice
     local iconStyleHolder = Components.Dropdown(content, {
         label = L["Options.IconStyle"],
         labelWidth = labelWidth,
@@ -172,7 +181,7 @@ local function Build(content, scrollFrame)
     })
     slugOutlineHolder:SetPoint("LEFT", defOutlineHolder, "LEFT", columns:X(2), 0)
 
-    LayoutSectionHeader(layout, content, L["Options.ExpirationReminder"])
+    SectionLayout.Header(layout, content, L["Options.ExpirationReminder"])
 
     if hasKeystones then
         local preKeyThresholdHolder = Components.Slider(content, {
@@ -185,7 +194,7 @@ local function Build(content, scrollFrame)
             max = 60,
             step = 5,
             get = MakeDefaultsGetter("preKeyThreshold"),
-            formatValue = FormatMinutes,
+            formatValue = Cascade.MinutesFormat,
             onChange = MakeDefaultsSetter("preKeyThreshold"),
         })
         layout:Add(preKeyThresholdHolder, nil, COMPONENT_GAP)
@@ -233,7 +242,7 @@ local function Build(content, scrollFrame)
     advanced:SetSize(content:GetWidth() - COL_PADDING * 2, 1)
     advanced:SetClipsChildren(true)
     local advancedLayout = Components.VerticalLayout(advanced, { x = DEPENDENT_INDENT, y = 0 })
-    shareNote = LayoutSectionNote(advancedLayout, advanced, DescribeShare(getThreshold(), getShare()))
+    shareNote = SectionLayout.Note(advancedLayout, advanced, DescribeShare(getThreshold(), getShare()))
     function shareNote:Refresh()
         self:SetText(DescribeShare(getThreshold(), getShare()))
     end
@@ -287,7 +296,7 @@ local function Build(content, scrollFrame)
         end)
     end
 
-    LayoutSectionHeader(layout, content, L["Options.Interaction"])
+    SectionLayout.Header(layout, content, L["Options.Interaction"])
 
     local menuHolder = Components.Checkbox(content, {
         label = L["Options.RightClickMenu"],

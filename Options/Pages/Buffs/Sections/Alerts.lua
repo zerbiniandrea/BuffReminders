@@ -10,7 +10,7 @@ local BR = ns
 
 local L = BR.L
 local Components = BR.Components
-local Helpers = BR.Options.Helpers
+local SectionLayout = BR.Options.SectionLayout
 local Cascade = BR.Options.Cascade
 local GlowDrawer = BR.Options.Dialogs.GlowDrawer
 
@@ -79,7 +79,7 @@ local function GlowFormat(kind)
                 break
             end
         end
-        return Helpers.JoinParts(parts)
+        return Cascade.JoinParts(parts)
     end
 end
 
@@ -278,16 +278,16 @@ local function BuildAlerts(ctx, layout)
     local pet = category == "pet"
     local missingGlow = pet and L["Options.GlowMissingPets"] or L["Options.MissingGlow"]
     local missingBounce = pet and L["Options.BounceMissingPets"] or L["Options.MissingBounce"]
-    Helpers.LayoutSectionHeader(layout, ctx.content, L["Options.Alerts"])
-    Helpers.LayoutSubsectionHeader(layout, ctx.content, L["Options.Alerts.WhenMissing"])
+    SectionLayout.Header(layout, ctx.content, L["Options.Alerts"])
+    SectionLayout.SubsectionHeader(layout, ctx.content, L["Options.Alerts.WhenMissing"])
     LayoutGlowRow(ctx, layout, "missing", missingGlow, glow)
     LayoutBounceRow(ctx, layout, "missing", missingBounce, bounce)
-    if not category or Helpers.HasExpiration(category) then
+    if not category or BR.PreviewSamples.ExpiringBuff(category) ~= nil then
         local header = L["Options.Alerts.WhenExpiring"]
         if category == "consumable" and BR.CHARGED_CONSUMABLE then
             header = L["Options.Alerts.WhenExpiringOrRunningLow"]
         end
-        Helpers.LayoutSubsectionHeader(layout, ctx.content, header)
+        SectionLayout.SubsectionHeader(layout, ctx.content, header)
         LayoutGlowRow(ctx, layout, "expiring", L["Options.ExpiringGlow"], glow)
         LayoutBounceRow(ctx, layout, "expiring", L["Options.ExpiringBounce"], bounce)
     end

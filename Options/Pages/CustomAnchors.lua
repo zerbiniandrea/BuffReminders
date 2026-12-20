@@ -12,9 +12,7 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local CreateButton = BR.CreateButton
-local Helpers = BR.Options.Helpers
-
-local LayoutSectionNote = Helpers.LayoutSectionNote
+local SectionLayout = BR.Options.SectionLayout
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local COL_PADDING = BR.Options.Constants.COL_PADDING
@@ -24,7 +22,7 @@ local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 local function BuildTab(frame, contentWidth, onResize)
     local layout = Components.VerticalLayout(frame, { x = COL_PADDING, y = PAGE_TOP_PADDING })
 
-    LayoutSectionNote(layout, frame, L["Options.CustomAnchorFrames.Desc"])
+    SectionLayout.Note(layout, frame, L["Options.CustomAnchorFrames.Desc"])
 
     local rowWidth = contentWidth - COL_PADDING * 2
 

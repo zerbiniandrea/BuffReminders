@@ -677,7 +677,13 @@ local function AddDashedEdge(frame, size)
     return dashes
 end
 
-local PaintParts = BR.Options.Helpers.PaintParts
+---@param parts table[] Color textures or lines
+---@param color RGBA
+local function PaintParts(parts, color)
+    for _, part in ipairs(parts) do
+        BR.SetThemeColorTexture(part, color)
+    end
+end
 
 ---Paint an icon as learned or not learned.
 ---@param icon table
@@ -1952,7 +1958,7 @@ end
 ---@param relayout? fun()
 local function AddFieldNote(layout, getText, relayout)
     local x = DRAWER_LABEL_W + 4
-    trackHolder(BR.Options.Helpers.LayoutDynamicNote(layout, body, x, bodyW - x, getText, relayout))
+    trackHolder(BR.Options.SectionLayout.DynamicNote(layout, body, x, bodyW - x, getText, relayout))
 end
 
 ---@param layout table
@@ -2039,6 +2045,49 @@ local function AddWhereRow(layout, key, relayout)
     end, relayout)
 end
 
+---@class OverrideRowOpts
+---@field get fun(): boolean
+---@field desc string Tooltip text
+---@field onChange fun(checked: boolean)
+---@field enabled? fun(): boolean
+---@field disabledReason? string
+
+---Override checkbox plus a live inheritance state label, added to the layout.
+---The wording is generic, so every override in the panel reads the same way.
+---@param parent table
+---@param layout table
+---@param opts OverrideRowOpts
+---@return table holder
+local function AddOverrideRow(parent, layout, opts)
+    local holder = Components.Checkbox(parent, {
+        label = L["Options.Override"],
+        get = opts.get,
+        tooltip = { title = L["Options.Override"], desc = opts.desc },
+        enabled = opts.enabled,
+        disabledReason = opts.disabledReason,
+        onChange = opts.onChange,
+    })
+
+    local stateText = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    stateText:SetPoint("LEFT", holder.infoIcon or holder.label, "RIGHT", 10, 0)
+
+    local function refreshState()
+        if opts.get() then
+            stateText:SetText(L["Options.Override.Overriding"])
+            stateText:SetTextColor(1, 0.82, 0)
+        else
+            stateText:SetText(L["Options.Override.Inherited"])
+            stateText:SetTextColor(0.55, 0.55, 0.55)
+        end
+    end
+    refreshState()
+    stateText.Refresh = refreshState
+    table.insert(BR.RefreshableComponents, stateText)
+
+    layout:Add(holder, nil, COMPONENT_GAP)
+    return holder
+end
+
 ---One sound control. `model.override` is optional: with it the row gains an
 ---Override checkbox, and while the override is off the dropdown shows the
 ---inherited sound, dimmed.
@@ -2054,7 +2103,7 @@ local function AddSoundRow(layout, model)
     end
 
     if override then
-        BR.Options.Helpers.AddOverrideRow(body, layout, {
+        AddOverrideRow(body, layout, {
             get = override.isOn,
             desc = override.desc,
             onChange = function(checked)
@@ -2094,7 +2143,9 @@ local function AddSoundRow(layout, model)
     soundDrop:SetPoint("LEFT", soundRow, "LEFT", DRAWER_LABEL_W + Components.LABEL_GAP, 0)
     trackHolder(soundDrop)
 
-    local playBtn = BR.Options.Helpers.SoundPreviewButton(soundRow, effectiveValue)
+    local playBtn = Components.SoundPreviewButton(soundRow, function()
+        return BR.Sounds.Resolve(effectiveValue())
+    end)
     playBtn:SetPoint("LEFT", soundDrop, "RIGHT", 8, 0)
     layout:Add(soundRow, 24, COMPONENT_GAP)
 end
@@ -2102,7 +2153,7 @@ end
 ---@param layout table
 ---@param entry BuffIndexEntry
 local function AddGroupRow(layout, entry)
-    local drop = BR.Options.Helpers.GroupDropdown(body, { kind = "buff", entry = entry }, {
+    local drop = BR.Options.GroupChoices.Dropdown(body, { kind = "buff", entry = entry }, {
         label = L["Groups.Group"],
         labelWidth = DRAWER_LABEL_W,
         width = DRAWER_FIELD_W,
@@ -2114,7 +2165,7 @@ end
 
 -- ---- Focused editor (poison / runeforge) --------------------------------------
 
-local EditorDialog = BR.Options.Helpers.CreateDialog({
+local EditorDialog = BR.Options.DialogShell.Create({
     name = "BuffRemindersBuffEditor",
     width = PANEL_W,
     height = 200,
@@ -2137,8 +2188,7 @@ local function OpenEditor(info)
     local module = EditorModule(section)
     local panelW = module and module.Width or PANEL_W
 
-    editorBody = EditorDialog:Open(BR.TITLE_COLOR_CODE .. info.entry.name .. "|r")
-    editor = EditorDialog.dialog
+    editorBody, editor = EditorDialog:Open(BR.TITLE_COLOR_CODE .. info.entry.name .. "|r")
     EditorDialog:SetIcon(info.icons and info.icons[1] or 134400)
 
     -- The width varies per section, so the body is resized after Open sized it

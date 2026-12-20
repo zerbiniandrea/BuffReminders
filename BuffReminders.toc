@@ -166,6 +166,12 @@ Main\Bootstrap.lua
 Main\Commands.lua
 Options\Cascade.lua
 Options\Context.lua
+Options\SectionLayout.lua
+Options\TextRows.lua
+Options\IconStyleChoice.lua
+Options\ListEditor.lua
+Options\DialogShell.lua
+Options\GroupChoices.lua
 Options\WhatsNew.lua
 Options\Dialogs\Drawer.lua
 Options\Dialogs\GlowDrawer.lua
@@ -187,6 +193,7 @@ Options\Pages\CustomAnchors.lua
 Options\Pages\General.lua
 Options\Pages\Addon.lua
 Options\Pages\Profiles.lua
+Options\Pages\Buffs\_SubIcons.lua
 Options\Pages\Buffs\Sections\AllCategories.lua
 Options\Pages\Buffs\Sections\Visibility.lua
 Options\Pages\Buffs\Sections\Labels.lua

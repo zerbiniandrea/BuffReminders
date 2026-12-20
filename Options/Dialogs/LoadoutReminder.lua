@@ -44,7 +44,7 @@ end
 -- onTearDown releases the last batch.
 local dynChildren = {}
 
-local Dialog = BR.Options.Helpers.CreateDialog({
+local Dialog = BR.Options.DialogShell.Create({
     name = "BuffRemindersLoadoutDialog",
     width = DIALOG_WIDTH,
     height = 360,

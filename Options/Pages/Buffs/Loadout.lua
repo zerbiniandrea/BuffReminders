@@ -15,7 +15,7 @@ end
 local L = BR.L
 local Components = BR.Components
 local CreateButton = BR.CreateButton
-local ListEditor = BR.Options.Helpers.ListEditor
+local ListEditor = BR.Options.ListEditor
 
 local TEXCOORD_INSET = BR.TEXCOORD_INSET
 
@@ -159,7 +159,7 @@ local function Build(content, scrollFrame)
         note = note .. "\n" .. L["Category.LoadoutTLXNote"]
     end
 
-    ListEditor(content, scrollFrame, {
+    ListEditor.Build(content, scrollFrame, {
         header = BR.CATEGORIES.loadout.title,
         note = note,
         addLabel = L["Loadout.AddButton"],

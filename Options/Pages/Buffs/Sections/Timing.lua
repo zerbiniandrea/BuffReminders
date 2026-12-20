@@ -8,10 +8,9 @@ local BR = ns
 
 local L = BR.L
 local Components = BR.Components
-local Helpers = BR.Options.Helpers
+local SectionLayout = BR.Options.SectionLayout
 local Cascade = BR.Options.Cascade
 
-local FormatMinutes = Helpers.FormatMinutes
 local LeadOf = BR.WarningLead.Of
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
@@ -36,7 +35,7 @@ local function DescribeThreshold(threshold)
         if capped then
             lasts = string.format(L["Options.ExpirationPreview.OrMore"], lasts)
         end
-        tinsert(lines, string.format(L["Options.ExpirationPreview.Line"], lasts, FormatMinutes(lead)))
+        tinsert(lines, string.format(L["Options.ExpirationPreview.Line"], lasts, Cascade.MinutesFormat(lead)))
         if capped then
             break
         end
@@ -47,7 +46,7 @@ end
 ---@param read CascadeRead
 ---@return string
 local function ThresholdFormat(read)
-    return FormatMinutes(read("expirationThreshold"))
+    return Cascade.MinutesFormat(read("expirationThreshold"))
 end
 
 ---@param ctx table
@@ -56,7 +55,7 @@ local function Build(ctx, layout)
     local parent = ctx.content
     local scope = Cascade.SectionScope(ctx.category)
 
-    Helpers.LayoutSubsectionHeader(layout, parent, L["Options.Expiration"])
+    SectionLayout.SubsectionHeader(layout, parent, L["Options.Expiration"])
 
     local thresholdHolder = Components.Slider(parent, {
         label = L["Options.ExpirationWarning"],
@@ -66,7 +65,7 @@ local function Build(ctx, layout)
         min = 0,
         max = 45,
         step = 1,
-        formatValue = FormatMinutes,
+        formatValue = Cascade.MinutesFormat,
         tooltip = {
             title = L["Options.ExpirationWarning"],
             desc = function()
