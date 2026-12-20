@@ -49,9 +49,9 @@ local CONTENT_INDENT = BR.Options.Constants.CONTENT_INDENT
 ---@param collect fun(): SectionMark[] The marks of the section now
 ---@return table count
 local function AddOwnCount(container, collect)
-    ---The scope of the section, the own units of its marks, and the marks.
-    ---@return InheritingScope?, OwnSetting[], ScopeMark[]
-    local function Own()
+    ---The marks of the section, and the keys of their units.
+    ---@return ScopeMark[], string[]
+    local function Marks()
         local states, keys = {}, {}
         for i, mark in ipairs(collect()) do
             local state = mark.state --[[@as ScopeMark]]
@@ -60,26 +60,30 @@ local function AddOwnCount(container, collect)
                 keys[#keys + 1] = key
             end
         end
-        local entry = states[1] and states[1].scope
-        return entry, entry and Cascade.OwnSettings(entry, keys) or {}, states
+        return states, keys
     end
+    -- The count shows only while the section has a mark, so a hover finds a first mark.
     local count = Components.FollowCount(container, {
         count = function()
-            local _, settings = Own()
-            return #settings
+            local states, keys = Marks()
+            local first = states[1]
+            if not first then
+                return 0
+            end
+            return #Cascade.OwnSettings(first.scope, keys)
         end,
         label = function(n)
             return n == 1 and L["Scope.Status.Own.One"] or L["Scope.Status.Own"]:format(n)
         end,
         follow = function()
-            local entry = Own() --[[@as InheritingScope]]
-            return L["Override.Section.Follow"]:format(entry.widerName)
+            local states = Marks()
+            return L["Override.Section.Follow"]:format(states[1].scope.widerName)
         end,
         desc = function()
-            local entry, settings = Own()
-            entry = entry --[[@as InheritingScope]]
+            local states, keys = Marks()
+            local entry = states[1].scope
             local lines = {}
-            for _, setting in ipairs(settings) do
+            for _, setting in ipairs(Cascade.OwnSettings(entry, keys)) do
                 local values = {}
                 for i, unit in ipairs(setting.units) do
                     values[i] = unit.format(entry.read)
@@ -90,10 +94,8 @@ local function AddOwnCount(container, collect)
             return table.concat(lines, "\n")
         end,
         onClick = function()
-            local entry, _, states = Own()
-            local scope = entry --[[@as InheritingScope]]
-            for _, state in ipairs(states) do
-                if #Cascade.OwnUnits(scope, state.keys) > 0 then
+            for _, state in ipairs(Marks()) do
+                if #Cascade.OwnUnits(state.scope, state.keys) > 0 then
                     state.reset()
                 end
             end

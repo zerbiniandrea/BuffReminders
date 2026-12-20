@@ -197,29 +197,27 @@ function BR.PreviewSamples.PetActions(def)
     if not IsMissingPetReminder(def) then
         return nil
     end
-    local demons = { SAMPLE_PET }
-    for _, demon in ipairs(BR.BuffData.petSpells.demonChoices) do
-        if demon ~= SAMPLE_PET then
-            demons[#demons + 1] = demon
-        end
-    end
-    local actions, choices = {}, {} ---@type PetAction[], PetAction[]
-    for i, demon in ipairs(demons) do
-        actions[i] = {
+    ---@param demon WarlockDemon
+    ---@param sortOrder number
+    ---@return PetAction
+    local function SampleAction(demon, sortOrder)
+        return {
             key = demon.key,
             label = demon.label,
             spellID = demon.spellID,
             spellName = C_Spell.GetSpellName(demon.spellID) or demon.label,
             icon = C_Spell.GetSpellTexture(demon.spellID),
-            sortOrder = i,
+            sortOrder = sortOrder,
         }
-        if i > 1 then
-            choices[#choices + 1] = actions[i]
+    end
+    local main, choices = SampleAction(SAMPLE_PET, 1), {} ---@type PetAction, PetAction[]
+    local list = { main, main = main, pick = main, choices = choices } ---@type PetActionList
+    for _, demon in ipairs(BR.BuffData.petSpells.demonChoices) do
+        if demon ~= SAMPLE_PET then
+            local action = SampleAction(demon, #list + 1)
+            list[#list + 1] = action
+            choices[#choices + 1] = action
         end
     end
-    local list = actions --[[@as PetActionList]]
-    list.main = actions[1]
-    list.pick = actions[1]
-    list.choices = choices
     return list
 end

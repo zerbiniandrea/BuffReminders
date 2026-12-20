@@ -326,10 +326,11 @@ local function AnchorOptions(current)
         options[#options + 1] = { label = entry.label, value = entry.name }
         listed = listed or entry.name == current
     end
-    if current and current ~= "" and not listed then
+    local label = not listed and BR.Display.AnchorFrameLabel(current)
+    if label then
         local missing = not BR.ResolveAnchorFrame(current)
         options[#options + 1] = {
-            label = BR.Display.AnchorFrameLabel(current) --[[@as string]],
+            label = label,
             value = current,
             desc = missing and L["Layout.FrameNotFound"] or nil,
         }

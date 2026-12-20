@@ -9,6 +9,7 @@ local GameContext = BR.GameContext
 local Roster = GameContext.Roster
 local IsPlayerSpellCached = GameContext.Spells.IsKnown
 local KnowsAnySpell = GameContext.Spells.KnowsAny
+local AsSpellList = GameContext.Spells.AsList
 local IncludesNPCs = Roster.IncludesNPCs
 local HasCasterForBuff = Roster.HasCasterForBuff
 local IsPlayerTank = Roster.IsPlayerTank
@@ -40,7 +41,6 @@ local playerClass = GameContext.PLAYER_CLASS
 local UnitIsUnit = UnitIsUnit
 local ipairs = ipairs
 local pairs = pairs
-local type = type
 local wipe = wipe
 
 ---Check if player's buff is active on anyone in the group
@@ -91,7 +91,7 @@ local function AllyTargetState(buff, threshold, floor, share)
         return nil
     end
 
-    local spellID = (type(spellIDs) == "table" and spellIDs[1] or spellIDs) --[[@as number]]
+    local spellID = AsSpellList(spellIDs)[1]
     if not IsPlayerSpellCached(spellID) then
         return nil
     end

@@ -406,9 +406,11 @@ end
 ---All categories again.
 ---@param keys string[]
 function Cascade.FollowUnit(keys)
-    for _, entry in ipairs(Cascade.InheritingScopes(keys, true)) do
-        local override = UnitOverride(entry, keys) --[[@as OverrideState]]
-        override.reset()
+    for _, entry in ipairs(Cascade.INHERITING_SCOPES) do
+        local override = UnitOverride(entry, keys)
+        if override then
+            override.reset()
+        end
     end
 end
 

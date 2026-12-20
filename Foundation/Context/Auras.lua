@@ -14,6 +14,7 @@ local IsAuraSpellTrackable = BR.Restrictions.IsAuraSpellTrackable
 local GameContext = BR.GameContext
 local Roster = GameContext.Roster
 local IncludesNPCs = Roster.IncludesNPCs
+local AsSpellList = GameContext.Spells.AsList
 
 local GetUnitAuraBySpellID = C_UnitAuras.GetUnitAuraBySpellID
 local GetPlayerAuraBySpellID = C_UnitAuras.GetPlayerAuraBySpellID
@@ -139,7 +140,7 @@ local function IsPlayerSource(sourceUnit)
     return Plain(UnitIsUnit(sourceUnit, "player")) == true
 end
 
----Check if unit has a specific buff (handles single spellID or table of spellIDs)
+---Whether the unit has an aura of one of the spell IDs.
 ---@param unit string
 ---@param spellIDs SpellID
 ---@return boolean hasBuff
@@ -147,23 +148,7 @@ end
 ---@return string? sourceUnit
 ---@return number? duration Full duration of the aura, nil or 0 when it never expires
 local function Has(unit, spellIDs)
-    if type(spellIDs) == "number" then
-        local auraData = GetUnitAuraBySpellID(unit, spellIDs)
-        if auraData then
-            if unit ~= "player" then
-                RecordInstance(unit, auraData)
-            end
-            local remaining
-            local exp = AuraField(auraData, "expirationTime")
-            if exp and exp > 0 then
-                remaining = exp - GetTime()
-            end
-            return true, remaining, AuraField(auraData, "sourceUnit"), AuraField(auraData, "duration")
-        end
-        return false, nil, nil
-    end
-
-    for _, id in ipairs(spellIDs) do
+    for _, id in ipairs(AsSpellList(spellIDs)) do
         local auraData = GetUnitAuraBySpellID(unit, id)
         if auraData then
             if unit ~= "player" then
@@ -188,14 +173,7 @@ end
 ---@return table? auraData
 ---@return number? queriedID The ID of the list that matched
 local function Find(unit, spellIDs)
-    if type(spellIDs) == "number" then
-        local auraData = GetUnitAuraBySpellID(unit, spellIDs)
-        if auraData then
-            return auraData, spellIDs
-        end
-        return nil
-    end
-    for _, id in ipairs(spellIDs) do
+    for _, id in ipairs(AsSpellList(spellIDs)) do
         local auraData = GetUnitAuraBySpellID(unit, id)
         if auraData then
             return auraData, id
@@ -209,14 +187,7 @@ end
 ---@return table? auraData
 ---@return number? queriedID The ID of the list that matched
 local function FindPlayer(spellIDs)
-    if type(spellIDs) == "number" then
-        local auraData = GetPlayerAuraBySpellID(spellIDs)
-        if auraData then
-            return auraData, spellIDs
-        end
-        return nil
-    end
-    for _, id in ipairs(spellIDs) do
+    for _, id in ipairs(AsSpellList(spellIDs)) do
         local auraData = GetPlayerAuraBySpellID(id)
         if auraData then
             return auraData, id
@@ -255,19 +226,14 @@ end
 -- Per-aura match tests. AuraField reads a secret field as nil, so a secret aura never
 -- matches and the call site needs no pcall.
 ---@param auraData table
----@param singleId number?
 ---@param spellIDs SpellID
 ---@return boolean
-local function MatchesSpellIDs(auraData, singleId, spellIDs)
+local function MatchesSpellIDs(auraData, spellIDs)
     local sid = AuraField(auraData, "spellId")
     if sid == nil then
         return false
     end
-    if singleId then
-        return sid == singleId
-    end
-    local idList = spellIDs --[[@as number[] ]]
-    for _, id in ipairs(idList) do
+    for _, id in ipairs(AsSpellList(spellIDs)) do
         if sid == id then
             return true
         end
@@ -291,11 +257,10 @@ end
 ---@return number? remainingTime
 ---@return number? duration
 local function HasFromPlayer(unit, spellIDs)
-    local singleId = type(spellIDs) == "number" and spellIDs or nil ---@type number?
     local i = 1
     local auraData = AuraByIndex(unit, i, "HELPFUL|PLAYER")
     while auraData do
-        if MatchesSpellIDs(auraData, singleId, spellIDs) then
+        if MatchesSpellIDs(auraData, spellIDs) then
             if unit ~= "player" then
                 RecordInstance(unit, auraData)
             end
@@ -352,7 +317,7 @@ local function ForeignCopy(unit, spellIDs)
     local aura = AuraByIndex(unit, index, "HELPFUL")
     while aura do
         local source = AuraField(aura, "sourceUnit")
-        if MatchesSpellIDs(aura, nil, spellIDs) and not IsPlayerSource(source) then
+        if MatchesSpellIDs(aura, spellIDs) and not IsPlayerSource(source) then
             return aura
         end
         index = index + 1

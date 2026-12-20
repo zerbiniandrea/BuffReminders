@@ -761,7 +761,7 @@ local function CreateTracker(spec)
             if self.isDragging or button ~= "LeftButton" then
                 return
             end
-            if BR.Movers.IsCoordinatePopupShown(moverKey) then
+            if BR.Movers.ShownCoordinatePopupFor(moverKey) then
                 BR.Movers.HideCoordinatePopup(moverKey)
             else
                 BR.Movers.ShowCoordinatePopup(moverKey, self)

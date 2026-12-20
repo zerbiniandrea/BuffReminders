@@ -277,6 +277,7 @@ local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 local GetBuffIcons = BR.Icons.GetBuffIcons
 local GetBuffTexture = BR.Icons.GetBuffTexture
 local GetPlayerRole = GameContext.Spec.GetPlayerRole
+local AsSpellList = GameContext.Spells.AsList
 
 ---Resolve the role-dependent texture for a buff at render time. The caller must make
 ---sure that `def.icons.byRole` is present.
@@ -318,18 +319,11 @@ local function InvalidateBuffIconBySpellID(spellID)
     for _, frame in pairs(buffFrames) do
         local def = frame.buffDef
         if def then
-            local sid = def.spellID
-            local matches = sid == spellID
-            if not matches and type(sid) == "table" then
-                for _, id in ipairs(sid) do
-                    if id == spellID then
-                        matches = true
-                        break
-                    end
+            for _, id in ipairs(AsSpellList(def.spellID)) do
+                if id == spellID then
+                    BR.Icons.InvalidateBuffIcons(def)
+                    break
                 end
-            end
-            if matches then
-                BR.Icons.InvalidateBuffIcons(def)
             end
         end
     end
@@ -2673,7 +2667,9 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
         C_Timer.After(2, function()
             local burningRush = BuffIndex.ByKey("burningRush")
             if burningRush then
-                InvalidateBuffIconBySpellID(burningRush.def.spellID --[[@as number]])
+                for _, spellID in ipairs(AsSpellList(burningRush.def.spellID)) do
+                    InvalidateBuffIconBySpellID(spellID)
+                end
             end
         end)
     end

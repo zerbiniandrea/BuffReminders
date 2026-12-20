@@ -22,7 +22,8 @@ local IsMissingPetReminder = BR.IsMissingPetReminder
 ---@field sortOrder number
 ---@field petSpecIcon? number Hunter only: the icon of the spec ability
 
----@class PetActionList : PetAction[]
+---@class PetActionList
+---@field [integer] PetAction
 ---@field main PetAction The action of the main icon
 ---@field pick? PetAction The pet that a rule picked. Without a pick, the main icon stays generic.
 ---@field revive? PetAction Revive Pet

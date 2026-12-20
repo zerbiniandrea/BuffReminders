@@ -35,6 +35,7 @@ local function FillDefaults(group)
     end
 end
 
+---@return string[]
 local function Rebuild()
     local groups = BR.profile.groups
     local list = {}
@@ -79,6 +80,7 @@ local function Rebuild()
         end
     end
     ids = list
+    return list
 end
 
 local Groups = {
@@ -89,10 +91,11 @@ local Groups = {
 ---The group ids in page order: Main, then the other groups by number.
 ---@return string[]
 function Groups.Ids()
-    if not ids then
-        Rebuild()
+    local list = ids
+    if not list then
+        list = Rebuild()
     end
-    return ids --[[@as string[] ]]
+    return list
 end
 
 ---The settings of a group. Pass only an id from Groups.Ids: any other id reads nil.

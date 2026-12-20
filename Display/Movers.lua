@@ -221,22 +221,29 @@ local function AnchoredOffsets(frame, selfPoint, parent, parentPoint)
     return RoundCoord((fx - px) / scale), RoundCoord((fy - py) / scale)
 end
 
----@return boolean true when the coordinate popup is open for this key
-local function IsPopupShownFor(key)
-    return coordPopup ~= nil and coordPopup:IsShown() and coordPopup.key == key
+---@param key string
+---@return CoordinatePopup? popup nil unless the coordinate popup is open for this key
+local function ShownPopupFor(key)
+    local popup = coordPopup
+    if popup and popup:IsShown() and popup.key == key then
+        return popup
+    end
+    return nil
 end
 
 ---Write coordinates into the popup while its own display moves.
 local function SyncPopupCoords(key, x, y)
-    if coordPopup and IsPopupShownFor(key) then
-        coordPopup.xEdit:SetText(tostring(x))
-        coordPopup.yEdit:SetText(tostring(y))
+    local popup = ShownPopupFor(key)
+    if popup then
+        popup.xEdit:SetText(tostring(x))
+        popup.yEdit:SetText(tostring(y))
     end
 end
 
 local function HidePopupFor(key)
-    if coordPopup and IsPopupShownFor(key) then
-        coordPopup:Hide()
+    local popup = ShownPopupFor(key)
+    if popup then
+        popup:Hide()
     end
 end
 
@@ -732,9 +739,9 @@ local function UpdateMoverCaption(key)
 end
 
 ---Write the saved anchor of a key into the coordinate popup.
+---@param popup CoordinatePopup
 ---@param key string A group id, or a registered target
-local function PaintPopupAnchor(key)
-    local popup = coordPopup --[[@as CoordinatePopup]]
+local function PaintPopupAnchor(popup, key)
     local target = moverTargets[key]
     local anchorName, anchorPoint
     if target then
@@ -770,8 +777,9 @@ local function SetAnchorFrame(key, frameName)
     SavePosition(key, 0, 0)
     SyncPopupCoords(key, 0, 0)
     UpdateMoverCaption(key)
-    if IsPopupShownFor(key) then
-        PaintPopupAnchor(key)
+    local popup = ShownPopupFor(key)
+    if popup then
+        PaintPopupAnchor(popup, key)
     end
 end
 
@@ -1204,23 +1212,25 @@ local function CreateCoordinatePopup()
 end
 
 local function ShowCoordinatePopup(key, mover)
-    if not coordPopup then
-        coordPopup = CreateCoordinatePopup()
+    local popup = coordPopup
+    if not popup then
+        popup = CreateCoordinatePopup()
+        coordPopup = popup
     end
-    coordPopup:RefreshFonts()
-    coordPopup.key = key
-    coordPopup:ClearAllPoints()
-    coordPopup:SetPoint("LEFT", mover, "RIGHT", 10, 0)
+    popup:RefreshFonts()
+    popup.key = key
+    popup:ClearAllPoints()
+    popup:SetPoint("LEFT", mover, "RIGHT", 10, 0)
 
     local pos = GetSavedPosition(key)
-    coordPopup.xEdit:SetText(tostring(pos.x))
-    coordPopup.yEdit:SetText(tostring(pos.y))
+    popup.xEdit:SetText(tostring(pos.x))
+    popup.yEdit:SetText(tostring(pos.y))
 
-    PaintPopupAnchor(key)
-    coordPopup.anchorMenu:Hide()
-    coordPopup.pointMenu:Hide()
+    PaintPopupAnchor(popup, key)
+    popup.anchorMenu:Hide()
+    popup.pointMenu:Hide()
 
-    coordPopup:Show()
+    popup:Show()
 end
 
 ---Write the live mover position into the popup during a drag, in the coordinates that the drop saves.
@@ -1446,8 +1456,9 @@ BR.CallbackRegistry:RegisterCallback("GroupsChanged", function(_, groupId, key)
     if key == "anchorFrame" then
         UpdateMoverCaption(groupId)
     end
-    if (key == "anchorFrame" or key == "anchorPoint") and IsPopupShownFor(groupId) then
-        PaintPopupAnchor(groupId)
+    local popup = (key == "anchorFrame" or key == "anchorPoint") and ShownPopupFor(groupId)
+    if popup then
+        PaintPopupAnchor(popup, groupId)
     end
 end)
 
@@ -1473,7 +1484,7 @@ BR.Movers = {
     RememberAnchorFrame = RememberAnchorFrame,
     ShowCoordinatePopup = ShowCoordinatePopup,
     HideCoordinatePopup = HidePopupFor,
-    IsCoordinatePopupShown = IsPopupShownFor,
+    ShownCoordinatePopupFor = ShownPopupFor,
     SyncPopupCoords = SyncPopupCoords,
     AnchoredOffsets = AnchoredOffsets,
     GetMoverFrames = function()

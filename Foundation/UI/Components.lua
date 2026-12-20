@@ -788,6 +788,7 @@ end
 -- of its children, and a wide child cannot cover the controls beside it.
 
 ---@class RowHoverEntry
+---@field row Frame
 ---@field strip Texture
 ---@field onChange? fun(row: Frame, hovered: boolean)
 
@@ -832,8 +833,9 @@ hoverDriver:SetScript("OnUpdate", function()
     local foci = GetMouseFoci()
     local frame = foci and foci[1]
     while frame do
-        if rowHoverEntries[frame] then
-            SetHoveredRow(frame --[[@as Frame]])
+        local entry = rowHoverEntries[frame]
+        if entry then
+            SetHoveredRow(entry.row)
             return
         end
         frame = frame:GetParent()
@@ -866,7 +868,7 @@ function Components.RowHover(row, onChange)
     local strip = row:CreateTexture(nil, "BACKGROUND")
     strip:SetAllPoints()
     strip:Hide()
-    rowHoverEntries[row] = { strip = strip, onChange = onChange }
+    rowHoverEntries[row] = { row = row, strip = strip, onChange = onChange }
     row:EnableMouseMotion(true)
     row:HookScript("OnShow", OnHoverRowShow)
     row:HookScript("OnHide", OnHoverRowHide)
@@ -1300,11 +1302,15 @@ function Components.ResetButton(parent, size, title, desc, onClick, onLeave, loo
     return button
 end
 
-local markedHolders = {} ---@type table<table, true>
+---@class HolderMark
+---@field state OverrideState
+---@field mark Button
 
----@param holder table
-local function PaintMark(holder)
-    holder._br_mark:SetShown(holder._br_override.isOwn())
+local holderMarks = setmetatable({}, { __mode = "k" }) ---@type table<table, HolderMark>
+
+---@param entry HolderMark
+local function PaintMark(entry)
+    entry.mark:SetShown(entry.state.isOwn())
 end
 
 ---A control mark in a section of a marked VerticalLayout.
@@ -1323,8 +1329,6 @@ function Components.AttachMark(holder, config, anchor)
     if not state then
         return
     end
-    holder._br_override = state
-
     local follows, values = state.follows, state.values
     local function desc()
         local lines = {}
@@ -1345,17 +1349,17 @@ function Components.AttachMark(holder, config, anchor)
     -- Above the sibling holders of a row, whose mouse area can cover the gutter.
     mark:SetFrameLevel(holder:GetFrameLevel() + 5)
     mark:SetPoint("CENTER", anchor or holder, "LEFT", -MARK_GUTTER / 2, 0)
-    holder._br_mark = mark
+    local entry = { state = state, mark = mark }
+    holderMarks[holder] = entry
 
     local refresh = holder.Refresh
     function holder:Refresh()
         if refresh then
             refresh(self)
         end
-        PaintMark(self)
+        PaintMark(entry)
     end
-    markedHolders[holder] = true
-    PaintMark(holder)
+    PaintMark(entry)
 end
 
 local followCounts = {} ---@type table<table, true>
@@ -1434,11 +1438,13 @@ local settling = false
 
 ---After an edit through a marked control, a unit that equals the wider scope follows it again.
 local function SettleEditedUnit()
-    local frame = activeHolder --[[@as table?]]
-    while frame and not frame._br_override do
+    local frame = activeHolder
+    local entry = frame and holderMarks[frame]
+    while frame and not entry do
         frame = frame:GetParent()
+        entry = frame and holderMarks[frame]
     end
-    local settle = frame and frame._br_override.settle
+    local settle = entry and entry.state.settle
     if not settle or settling then
         return
     end
@@ -1453,8 +1459,8 @@ end
 -- A value can become own or inherited through a write in another control.
 BR.CallbackRegistry:RegisterCallback("SettingChanged", function()
     SettleEditedUnit()
-    for holder in pairs(markedHolders) do
-        PaintMark(holder)
+    for _, entry in pairs(holderMarks) do
+        PaintMark(entry)
     end
     -- A hidden scope refreshes its counts when it shows, through RefreshAll.
     for count in pairs(followCounts) do
@@ -5683,7 +5689,7 @@ function Components.Unregister(holder)
     if not holder then
         return
     end
-    markedHolders[holder] = nil
+    holderMarks[holder] = nil
     for i = #RefreshableComponents, 1, -1 do
         if RefreshableComponents[i] == holder then
             table.remove(RefreshableComponents, i)
@@ -5698,10 +5704,18 @@ end
 local FADE_LEVEL = 20
 local PINNED_LEVEL = 200
 
+---@class ScrollableContainerFrame : ScrollFrame
+---@field ScrollBar Slider
+---@field GetContentFrame fun(self): Frame
+---@field GetContentWidth fun(self): number
+---@field GetPinnedLevel fun(self): number
+---@field CompensatePinnedResize fun(self, delta: number)
+---@field GetContentHeight fun(self): number
+---@field SetContentHeight fun(self, height: number)
+
 ---@param parent Frame
 ---@param config ScrollableContainerConfig
----@return table scrollFrame With :GetContentFrame(), :SetContentHeight(h), :GetContentWidth(), :GetPinnedLevel(),
----:CompensatePinnedResize(delta)
+---@return ScrollableContainerFrame scrollFrame
 ---@return table content
 function Components.ScrollableContainer(parent, config)
     local contentHeight = config.contentHeight or 600
@@ -5709,7 +5723,7 @@ function Components.ScrollableContainer(parent, config)
     -- Without a width, the content takes the parent width, which can be wider than the scroll area.
     local explicitWidth = config.width
 
-    local scrollFrame = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate") --[[@as table]]
+    local scrollFrame = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate") --[[@as ScrollableContainerFrame]]
     scrollFrame:SetClipsChildren(true)
     if explicitWidth then
         scrollFrame:SetWidth(explicitWidth)
@@ -5891,8 +5905,9 @@ function Components.VerticalLayout(parent, config)
     ---@param component table
     ---@param atX number
     local function PinMark(component, atX)
-        local mark = markX and component._br_mark
-        if mark then
+        local entry = markX and holderMarks[component]
+        if entry then
+            local mark = entry.mark
             mark:ClearAllPoints()
             mark:SetPoint("CENTER", component, "LEFT", markX - atX, 0)
         end
@@ -6009,9 +6024,9 @@ function Components.VerticalLayout(parent, config)
         return function()
             local marks = {}
             local function Collect(frame)
-                local state = frame._br_override
-                if state then
-                    marks[#marks + 1] = { state = state, holder = frame }
+                local entry = holderMarks[frame]
+                if entry then
+                    marks[#marks + 1] = { state = entry.state, holder = frame }
                 end
                 if frame.GetChildren then
                     for _, child in ipairs({ frame:GetChildren() }) do

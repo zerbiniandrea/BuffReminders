@@ -26,33 +26,62 @@ local SAMPLE_PAD = 8
 local SAMPLE_KEY = "BR_drawerSample"
 local SAMPLE_SPELL = 1459
 
----A glow tuning value of an alert kind. A boolean default makes a checkbox, a number default a stepper.
----@class GlowField
+---A glow tuning value of an alert kind.
+---@class GlowFieldBase
 ---@field name string
 ---@field key string The setting key after the prefix of the kind
----@field default number|boolean The value that the glow draws while the key is unset
 ---@field desc? string
----@field min? number
----@field max? number
+
+---A glow tuning value that a checkbox edits.
+---@class GlowToggleField : GlowFieldBase
+---@field kind "toggle"
+---@field default boolean The value that the glow draws while the key is unset
+
+---A glow tuning value that a stepper edits.
+---@class GlowAmountField : GlowFieldBase
+---@field kind "amount"
+---@field default number The value that the glow draws while the key is unset
+---@field min number
+---@field max number
 ---@field step? number
 ---@field fmt? string The format of a fractional value
 ---@field unit? string
 
----@type GlowField
-local SIZE = { name = L["Options.Glow.Size"], key = "Size", min = 1, max = 10, default = 2, unit = "px" }
+---@alias GlowField GlowToggleField|GlowAmountField
 
----@type GlowField[]
+---@type GlowAmountField
+local SIZE =
+    { kind = "amount", name = L["Options.Glow.Size"], key = "Size", min = 1, max = 10, default = 2, unit = "px" }
+
+---@type GlowAmountField[]
 local OFFSETS = {
-    { name = L["Options.Glow.XOffset"], key = "XOffset", min = -10, max = 10, default = 0, unit = "px" },
-    { name = L["Options.Glow.YOffset"], key = "YOffset", min = -10, max = 10, default = 0, unit = "px" },
+    {
+        kind = "amount",
+        name = L["Options.Glow.XOffset"],
+        key = "XOffset",
+        min = -10,
+        max = 10,
+        default = 0,
+        unit = "px",
+    },
+    {
+        kind = "amount",
+        name = L["Options.Glow.YOffset"],
+        key = "YOffset",
+        min = -10,
+        max = 10,
+        default = 0,
+        unit = "px",
+    },
 }
 
 ---@type table<integer, GlowField[]>
 local TYPE_FIELDS = {
     [GlowType.Pixel] = {
         SIZE,
-        { name = L["Options.Glow.Lines"], key = "PixelLines", min = 1, max = 20, default = 8 },
+        { kind = "amount", name = L["Options.Glow.Lines"], key = "PixelLines", min = 1, max = 20, default = 8 },
         {
+            kind = "amount",
             name = L["Options.Glow.Frequency"],
             key = "PixelFrequency",
             min = 0.01,
@@ -61,10 +90,11 @@ local TYPE_FIELDS = {
             default = 0.25,
             fmt = "%.2f",
         },
-        { name = L["Options.Glow.Length"], key = "PixelLength", min = 1, max = 20, default = 10 },
+        { kind = "amount", name = L["Options.Glow.Length"], key = "PixelLength", min = 1, max = 20, default = 10 },
     },
     [GlowType.AutoCast] = {
         {
+            kind = "amount",
             name = L["Options.Glow.Scale"],
             key = "AutocastScale",
             min = 1,
@@ -73,8 +103,16 @@ local TYPE_FIELDS = {
             default = 1,
             fmt = "%.1f",
         },
-        { name = L["Options.Glow.Particles"], key = "AutocastParticles", min = 1, max = 8, default = 4 },
         {
+            kind = "amount",
+            name = L["Options.Glow.Particles"],
+            key = "AutocastParticles",
+            min = 1,
+            max = 8,
+            default = 4,
+        },
+        {
+            kind = "amount",
             name = L["Options.Glow.Frequency"],
             key = "AutocastFrequency",
             min = 0.01,
@@ -87,6 +125,7 @@ local TYPE_FIELDS = {
     [GlowType.Border] = {
         SIZE,
         {
+            kind = "amount",
             name = L["Options.Glow.Speed"],
             key = "BorderFrequency",
             min = 0.1,
@@ -98,6 +137,7 @@ local TYPE_FIELDS = {
     },
     [GlowType.Proc] = {
         {
+            kind = "amount",
             name = L["Options.Glow.Duration"],
             key = "ProcDuration",
             min = 0.1,
@@ -106,8 +146,9 @@ local TYPE_FIELDS = {
             default = 1,
             fmt = "%.1f",
         },
-        { name = L["Options.Glow.StartAnimation"], key = "ProcStartAnim", default = false },
+        { kind = "toggle", name = L["Options.Glow.StartAnimation"], key = "ProcStartAnim", default = false },
         {
+            kind = "toggle",
             name = L["Options.UseCustomColor"],
             key = "ProcUseCustomColor",
             default = false,
@@ -130,29 +171,20 @@ for typeIndex, fields in ipairs(TYPE_FIELDS) do
     TUNING[typeIndex] = all
 end
 
----@param field GlowField
----@return boolean
-local function IsToggle(field)
-    return type(field.default) == "boolean"
-end
-
----@param field GlowField
----@param value number|boolean
+---@param field GlowAmountField
+---@param value number
 ---@return string
-local function ValueText(field, value)
-    if IsToggle(field) then
-        return value and L["Common.On"] or L["Common.Off"]
-    end
+local function AmountText(field, value)
     if field.fmt then
         return field.fmt:format(value)
     end
-    return Components.UnitText(value --[[@as number]], field.unit)
+    return Components.UnitText(value, field.unit)
 end
 
 ---@param scope GlowScope
----@param field GlowField
----@return number|boolean
-local function FieldValue(scope, field)
+---@param field GlowToggleField
+---@return boolean
+local function Toggled(scope, field)
     local value = scope.read(scope.prefix .. field.key)
     if value == nil then
         return field.default
@@ -161,21 +193,14 @@ local function FieldValue(scope, field)
 end
 
 ---@param scope GlowScope
----@param field GlowField A field with a number default
+---@param field GlowAmountField
 ---@return number
 local function Amount(scope, field)
-    return FieldValue(scope, field) --[[@as number]]
-end
-
----A stepper stores the float error of its step, so a value within half a step counts as the default.
----@param field GlowField
----@param value number|boolean
----@return boolean
-local function DiffersFromDefault(field, value)
-    if IsToggle(field) then
-        return (value == true) ~= field.default
+    local value = scope.read(scope.prefix .. field.key)
+    if value == nil then
+        return field.default
     end
-    return math.abs(value - field.default) > (field.step or 1) / 2
+    return value
 end
 
 ---The tuning values of the scope that differ from their defaults, one per line, or nil for none.
@@ -184,9 +209,21 @@ end
 local function Tuned(scope)
     local lines = {}
     for _, field in ipairs(TUNING[Glow.ResolveLook(scope.read, scope.prefix)]) do
-        local value = FieldValue(scope, field)
-        if DiffersFromDefault(field, value) then
-            lines[#lines + 1] = L["Options.TunedValue"]:format(field.name, ValueText(field, value))
+        local text
+        if field.kind == "toggle" then
+            local value = Toggled(scope, field)
+            if value ~= field.default then
+                text = value and L["Common.On"] or L["Common.Off"]
+            end
+        else
+            -- A stepper stores the float error of its step, so a value within half a step counts as the default.
+            local value = Amount(scope, field)
+            if math.abs(value - field.default) > (field.step or 1) / 2 then
+                text = AmountText(field, value)
+            end
+        end
+        if text then
+            lines[#lines + 1] = L["Options.TunedValue"]:format(field.name, text)
         end
     end
     if #lines == 0 then
@@ -200,7 +237,7 @@ local function SharedLabelWidth()
     local names = {}
     for _, fields in ipairs(TUNING) do
         for _, field in ipairs(fields) do
-            if not IsToggle(field) then
+            if field.kind == "amount" then
                 names[#names + 1] = field.name
             end
         end
@@ -214,9 +251,9 @@ local function WellTexts()
     local texts = {}
     for _, fields in ipairs(TUNING) do
         for _, field in ipairs(fields) do
-            if not IsToggle(field) then
-                texts[#texts + 1] = ValueText(field, field.min)
-                texts[#texts + 1] = ValueText(field, field.max)
+            if field.kind == "amount" then
+                texts[#texts + 1] = AmountText(field, field.min)
+                texts[#texts + 1] = AmountText(field, field.max)
             end
         end
     end
@@ -234,7 +271,7 @@ local function WidestField(labelWidth, wellTexts)
     )
     for _, fields in ipairs(TUNING) do
         for _, field in ipairs(fields) do
-            if IsToggle(field) then
+            if field.kind == "toggle" then
                 widest = math.max(
                     widest,
                     Components.CHECKBOX_LABEL_X + Components.MeasureSharedLabelWidth({ field.name }, FONT, 0)
@@ -251,13 +288,13 @@ end
 local function NewField(parent, scope, field, labelWidth, wellTexts)
     local key = scope.prefix .. field.key
     local tooltip = field.desc and { title = field.name, desc = field.desc } or nil
-    if IsToggle(field) then
+    if field.kind == "toggle" then
         return Components.Checkbox(parent, {
             label = field.name,
             holderWidth = Components.CHECKBOX_LABEL_X + Components.MeasureSharedLabelWidth({ field.name }, FONT, 0),
             tooltip = tooltip,
             get = function()
-                return FieldValue(scope, field) == true
+                return Toggled(scope, field)
             end,
             onChange = function(checked)
                 scope.write(key, checked)
