@@ -114,6 +114,8 @@
 ---@class RaidBuff
 ---@field spellID SpellID
 ---@field castSpellID? number Click-to-cast spell when different from spellID
+---@field classSpellIDs? table<ClassName, number> The entry of spellID for each class. A scan queries only that entry
+---on a member
 ---@field key string
 ---@field name string
 ---@field class ClassName

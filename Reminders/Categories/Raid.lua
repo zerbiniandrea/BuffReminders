@@ -20,9 +20,9 @@ local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
 local IsPlayerSource = Auras.IsPlayerSource
 local ForeignAuraCopy = Auras.ForeignCopy
-local Lead = Auras.Lead
+local LeadOf = BR.WarningLead.Of
+local PickWarningCopy = BR.WarningCopy.Pick
 local RecordAuraInstance = Auras.RecordInstance
-local ClassVariants = Auras.ClassVariants
 local TrackingMode = BR.TrackingMode
 local SCOPE_HIDDEN = TrackingMode.HIDDEN
 local GetTrackingScope = TrackingMode.ScopeFor
@@ -263,16 +263,15 @@ local function ReadChoicePresence(unit, choice)
 end
 
 ---Resolve the specific spell ID(s) the addon queries for this unit.
----@param buffKey string?
----@param spellIDs SpellID
+---@param buff RaidBuff
 ---@param class string?
 ---@return SpellID
-local function UnitSpellIDs(buffKey, spellIDs, class)
-    local perClass = buffKey and ClassVariants(buffKey)
+local function UnitSpellIDs(buff, class)
+    local perClass = buff.classSpellIDs
     if perClass and class then
-        return perClass[class] or spellIDs
+        return perClass[class] or buff.spellID
     end
-    return spellIDs
+    return buff.spellID
 end
 
 -- A spec outside every SpecBeneficiaries table, for example a starter or a future spec, falls back to its class.
@@ -323,29 +322,27 @@ local function AddRenewTarget(renew, renewBlocked, unit, remaining)
 end
 
 ---Count group members missing a buff
----@param spellIDs SpellID
----@param buffKey? string Used for class benefit filtering
+---@param buff RaidBuff
 ---@param playerOnly? boolean Only check the player, not the group
 ---@param playersOnly? boolean Exclude NPCs from the count, for example for a buff that NPCs provide themselves
 ---@param partyOnly? boolean In a raid, count only the player's subgroup
----@param threshold number Input of Lead.Of
----@param floor number Input of Lead.Of
----@param share number Input of Lead.Of
+---@param threshold number Input of WarningLead.Of
+---@param floor number Input of WarningLead.Of
+---@param share number Input of WarningLead.Of
 ---@param missingUnits? string[] Wiped, then filled with the unit of each counted member who lacks the buff. The
 ---player is "player", also in a raid
 ---@param castBlocked? fun(unit: string): boolean
 ---@param renew? RenewTargets Filled with each copy in its warning window that a cast can renew
 ---@param renewBlocked? fun(unit: string): boolean A blocked copy does not warn the caster
----@param fixedLead? number Lead in seconds of every copy, in place of Lead.Of
+---@param fixedLead? number Lead in seconds of every copy, in place of WarningLead.Of
 ---@param unreachable? table<string, true> Members that count only when they have the buff, and give no lead
 ---@return number missing
 ---@return number total
----@return number? minRemaining Remaining time of the copy that Lead.Pick chose
+---@return number? minRemaining Remaining time of the copy that WarningCopy.Pick chose
 ---@return number? minLead Lead of that copy
 ---@return number? nextSlack Seconds until the next copy enters its window
 local function CountMissingBuff(
-    spellIDs,
-    buffKey,
+    buff,
     playerOnly,
     playersOnly,
     partyOnly,
@@ -365,15 +362,15 @@ local function CountMissingBuff(
     local missing = 0
     local total = 0
     local minRemaining, minLead, nextSlack = nil, nil, nil
-    local beneficiaries = BuffBeneficiaries[buffKey]
-    local specBeneficiaries = SpecBeneficiaries[buffKey]
+    local beneficiaries = BuffBeneficiaries[buff.key]
+    local specBeneficiaries = SpecBeneficiaries[buff.key]
 
     if playerOnly or #currentValidUnits <= 1 then
         if not UnitBenefitsFromBuff(specBeneficiaries, beneficiaries, GetPlayerSpecId(), playerClass) then
             return 0, 0, nil
         end
         total = 1
-        local hasBuff, remaining, _, duration = UnitHasBuff("player", UnitSpellIDs(buffKey, spellIDs, playerClass))
+        local hasBuff, remaining, _, duration = UnitHasBuff("player", UnitSpellIDs(buff, playerClass))
         if not hasBuff and castBlocked and castBlocked("player") then
             hasBuff = true
         end
@@ -383,7 +380,7 @@ local function CountMissingBuff(
                 missingUnits[1] = "player"
             end
         elseif remaining then
-            minLead = fixedLead or Lead.Of(duration, threshold, floor, share)
+            minLead = fixedLead or LeadOf(duration, threshold, floor, share)
             if
                 renew
                 and minLead
@@ -403,8 +400,7 @@ local function CountMissingBuff(
         -- secret, so UnitHasBuff reads nil.
         if (data.isPlayer or countNPCs) and (data.inPlayerParty or not partyOnly) then
             if UnitBenefitsFromBuff(specBeneficiaries, beneficiaries, allySpecCache[data.name], data.class) then
-                local hasBuff, remaining, _, duration =
-                    UnitHasBuff(data.unit, UnitSpellIDs(buffKey, spellIDs, data.class))
+                local hasBuff, remaining, _, duration = UnitHasBuff(data.unit, UnitSpellIDs(buff, data.class))
                 if not hasBuff and castBlocked and castBlocked(data.unit) then
                     hasBuff = true
                 end
@@ -419,7 +415,7 @@ local function CountMissingBuff(
                             missingUnits[missing] = isSelf and "player" or data.unit
                         end
                     elseif remaining and not outOfReach and not (renew and data.isPhased) then
-                        local lead = fixedLead or Lead.Of(duration, threshold, floor, share)
+                        local lead = fixedLead or LeadOf(duration, threshold, floor, share)
                         if
                             renew
                             and lead
@@ -430,7 +426,7 @@ local function CountMissingBuff(
                         end
                         if lead then
                             minRemaining, minLead, nextSlack =
-                                Lead.Pick(remaining, lead, minRemaining, minLead, nextSlack)
+                                PickWarningCopy(remaining, lead, minRemaining, minLead, nextSlack)
                         end
                     end
                 end
@@ -445,15 +441,15 @@ end
 ---A member of a class with an empty list does not count.
 ---@param buff RaidBuff
 ---@param playerOnly boolean Only check the player, not the group
----@param threshold number Input of Lead.Of
----@param floor number Input of Lead.Of
----@param share number Input of Lead.Of
+---@param threshold number Input of WarningLead.Of
+---@param floor number Input of WarningLead.Of
+---@param share number Input of WarningLead.Of
 ---@param missingUnits? string[] Wiped, then filled with the unit of each counted member who lacks the choice. The
 ---player is "player", also in a raid
 ---@param readSources boolean Tell the choices of the player from the choices of other casters
 ---@return number missing
 ---@return number total
----@return number? minRemaining Remaining time of the copy that Lead.Pick chose
+---@return number? minRemaining Remaining time of the copy that WarningCopy.Pick chose
 ---@return StanceChoice? choice Wanted by the first missing member, else the choice closest to its warning
 ---@return number? minLead Lead of that copy
 ---@return number? nextSlack Seconds until the next copy enters its window
@@ -549,10 +545,10 @@ local function CountMissingClassChoice(buff, playerOnly, threshold, floor, share
                             state.classes[listed] = class
                         end
                     elseif has and remaining and not data.isPhased then
-                        local lead = Lead.Of(duration, threshold, floor, share)
+                        local lead = LeadOf(duration, threshold, floor, share)
                         if lead then
                             minRemaining, minLead, nextSlack =
-                                Lead.Pick(remaining, lead, minRemaining, minLead, nextSlack)
+                                PickWarningCopy(remaining, lead, minRemaining, minLead, nextSlack)
                             if minRemaining == remaining and minLead == lead then
                                 minChoice = choice
                             end
@@ -686,8 +682,7 @@ local handler = {
             missing, total = 0, 0
             if spellID then
                 missing, total = CountMissingBuff(
-                    buff.spellID,
-                    buff.key,
+                    buff,
                     true,
                     buff.playersOnly,
                     false,
@@ -717,8 +712,7 @@ local handler = {
             end
         else
             missing, total, out.remaining, out.lead, out.nextSlack = CountMissingBuff(
-                buff.spellID,
-                buff.key,
+                buff,
                 playerOnly,
                 buff.playersOnly,
                 buff.reach == "party",
@@ -745,8 +739,7 @@ local handler = {
                         wipe(renew.remaining)
                     end
                     missing, total, out.remaining, out.lead, out.nextSlack = CountMissingBuff(
-                        buff.spellID,
-                        buff.key,
+                        buff,
                         playerOnly,
                         buff.playersOnly,
                         buff.reach == "party",

@@ -8,7 +8,6 @@ local GameContext = BR.GameContext
 local KnowsAnySpell = GameContext.Spells.KnowsAny
 local HasWeaponEnchant = GameContext.Weapons.HasEnchant
 local UnitHasBuff = BR.Auras.Has
-local ClassVariants = BR.Auras.ClassVariants
 local playerClass = GameContext.PLAYER_CLASS
 
 ---Check if the player must cast a self buff or weapon imbue (returns true if missing)
@@ -66,18 +65,12 @@ local function AddSpellIDs(spellIDs, add)
     end
 end
 
----Pass add the spell ID of each buff in the list, class variants included.
+---Pass add the spell ID of each buff in the list.
 ---@param list GroupBuff[]
 ---@param add SpellSink
 local function AddBuffSpells(list, add)
     for _, buff in ipairs(list) do
         AddSpellIDs(buff.spellID, add)
-        local perClass = ClassVariants(buff.key)
-        if perClass then
-            for _, id in pairs(perClass) do
-                add(id)
-            end
-        end
     end
 end
 

@@ -7,7 +7,7 @@ local BR = ns
 local Reminders = BR.Reminders
 local ExpiryWanted = Reminders.CategoryAPI.ExpiryWanted
 local UnitHasBuff = BR.Auras.Has
-local LeadOf = BR.Auras.Lead.Of
+local LeadOf = BR.WarningLead.Of
 local playerClass = BR.GameContext.PLAYER_CLASS
 
 ---@type CategoryHandler

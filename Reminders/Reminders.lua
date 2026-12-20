@@ -149,9 +149,9 @@ end
 ---@field hideExpiring boolean
 ---@field trackingMode BuffTrackingMode
 ---@field visible boolean Content visibility of the category. true when the category checks it per buff
----@field threshold number Input of Lead.Of
----@field floor number Input of Lead.Of
----@field share number Input of Lead.Of
+---@field threshold number Input of WarningLead.Of
+---@field floor number Input of WarningLead.Of
+---@field share number Input of WarningLead.Of
 
 ---@type RefreshContext
 local refreshCtx = {
@@ -311,7 +311,7 @@ end
 ---If remaining time is below the lead, mark entry as visible+expiring with glow.
 ---@param entry ReminderEntry
 ---@param remaining? number
----@param lead? number Lead.Of of the aura, nil when it never warns
+---@param lead? number WarningLead.Of of the aura, nil when it never warns
 ---@param nextSlack? number Seconds until another copy enters its window
 ---@return boolean wasSet true if the entry was marked as expiring
 local function TrySetEntryExpiring(entry, remaining, lead, nextSlack)
@@ -364,7 +364,7 @@ end
 ---@class EmitRecord
 ---@field state? EmitState nil: the reminder does not show
 ---@field remaining? number
----@field lead? number Lead.Of of the copy that remaining reads
+---@field lead? number WarningLead.Of of the copy that remaining reads
 ---@field nextSlack? number
 ---@field text? string Count text of a count state, else the overlay text in place of the text of the buff
 ---@field icon? number|string Texture of a visible entry

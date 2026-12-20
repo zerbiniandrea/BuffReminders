@@ -19,7 +19,7 @@ local LayoutSectionNote = Helpers.LayoutSectionNote
 local MakeDefaultsGetter = Helpers.MakeDefaultsGetter
 local MakeDefaultsSetter = Helpers.MakeDefaultsSetter
 local FormatMinutes = Helpers.FormatMinutes
-local AuraLead = BR.Auras.Lead.Of
+local LeadOf = BR.WarningLead.Of
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local COL_PADDING = BR.Options.Constants.COL_PADDING
@@ -53,7 +53,7 @@ local function DescribeShare(threshold, share)
         return L["Options.ExpirationShare.Off"]
     end
     local function Example(minutes)
-        local lead = AuraLead(minutes * 60, threshold * 60, 0, share / 100) / 60
+        local lead = LeadOf(minutes * 60, threshold * 60, 0, share / 100) / 60
         return string.format(
             L["Options.ExpirationShare.Example"],
             minutes .. " " .. L["Options.Min"],

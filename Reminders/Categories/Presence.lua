@@ -12,8 +12,14 @@ local SettingKeyOf = BR.BuffIndex.SettingKeyOf
 local HasCasterForBuff = Roster.HasCasterForBuff
 local currentValidUnits = Roster.GetValidUnits()
 local IsInCombat = GameContext.IsInCombat
-local HasPresenceBuff = BR.Auras.HasPresence
-local IsAuraTrackable = BR.Auras.IsTrackable
+local IncludesNPCs = Roster.IncludesNPCs
+local Auras = BR.Auras
+local UnitHasBuff = Auras.Has
+local HasFromPlayer = Auras.HasFromPlayer
+local IsPlayerSource = Auras.IsPlayerSource
+local IsAuraTrackable = Auras.IsTrackable
+local LeadOf = BR.WarningLead.Of
+local PickWarningCopy = BR.WarningCopy.Pick
 local Observe = BR.TargetMemory.Observe
 local BuffTargets = BR.BuffTargets
 local ResolveTarget = BuffTargets.Resolve
@@ -22,6 +28,66 @@ local PicksUnit = BuffTargets.PicksUnit
 local SCOPE_HIDDEN = BR.TrackingMode.HIDDEN
 local GetTrackingScope = BR.TrackingMode.ScopeFor
 local playerClass = GameContext.PLAYER_CLASS
+local Plain = BR.Secret.Plain
+local UnitIsUnit = UnitIsUnit
+local ipairs = ipairs
+
+---Check if anyone in the group has a presence buff active
+---@param spellIDs SpellID
+---@param playerOnly? boolean Only check the player, not the group
+---@param playerCastOnly? boolean Count only auras cast by the player (copies = "own" for the caster class)
+---@param partyOnly? boolean In a raid, look only in the player's subgroup
+---@param threshold number Input of WarningLead.Of
+---@param floor number Input of WarningLead.Of
+---@param share number Input of WarningLead.Of
+---@return boolean hasBuff
+---@return number? minRemaining Remaining time of the copy that WarningCopy.Pick chose
+---@return table? targetEntry First non-player unit entry that has the buff
+---@return number? minLead Lead of that copy
+---@return number? nextSlack Seconds until the next copy enters its window
+local function HasPresenceBuff(spellIDs, playerOnly, playerCastOnly, partyOnly, threshold, floor, share)
+    if playerOnly or #currentValidUnits <= 1 then
+        local hasBuff, remaining, duration, _
+        if playerCastOnly then
+            hasBuff, remaining, duration = HasFromPlayer("player", spellIDs)
+        else
+            hasBuff, remaining, _, duration = UnitHasBuff("player", spellIDs)
+        end
+        local lead = remaining and LeadOf(duration, threshold, floor, share)
+        return hasBuff, lead and remaining, nil, lead
+    end
+
+    local minRemaining, minLead, nextSlack = nil, nil, nil
+    local found = false
+    local targetEntry = nil
+    local countNPCs = IncludesNPCs()
+
+    for _, data in ipairs(currentValidUnits) do
+        if (data.isPlayer or countNPCs) and (data.inPlayerParty or not partyOnly) then
+            local hasBuff, remaining, sourceUnit, duration = UnitHasBuff(data.unit, spellIDs)
+            -- The copy of another caster can hide the copy of the player.
+            if playerCastOnly and hasBuff and not IsPlayerSource(sourceUnit) then
+                hasBuff, remaining, duration = HasFromPlayer(data.unit, spellIDs)
+            end
+            if hasBuff then
+                found = true
+                if not targetEntry and not Plain(UnitIsUnit(data.unit, "player")) then
+                    targetEntry = data
+                end
+                if not remaining then
+                    return true, nil, targetEntry -- a copy that never expires ends the scan
+                end
+                local lead = LeadOf(duration, threshold, floor, share)
+                if lead then
+                    minRemaining, minLead, nextSlack =
+                        PickWarningCopy(remaining, lead, minRemaining, minLead, nextSlack)
+                end
+            end
+        end
+    end
+
+    return found, minRemaining, targetEntry, minLead, nextSlack
+end
 
 -- A casterCheck replaces the aura read for the caster class.
 ---@param buff PresenceBuff

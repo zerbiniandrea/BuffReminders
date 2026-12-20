@@ -9,7 +9,7 @@ local ExpiryWanted = Reminders.CategoryAPI.ExpiryWanted
 local ShouldShowSelfBuff = BR.CategoryShared.ShouldShowSelfBuff
 local GetWeaponEnchantRemaining = BR.GameContext.Weapons.GetEnchantRemaining
 local UnitHasBuff = BR.Auras.Has
-local LeadOf = BR.Auras.Lead.Of
+local LeadOf = BR.WarningLead.Of
 
 ---@type CategoryHandler
 local handler = {

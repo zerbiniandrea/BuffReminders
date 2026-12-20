@@ -137,6 +137,28 @@ local STANCE_RULES = {
 }
 
 -- The saved poison preferences override this order, with an enabled flag per entry.
+---@type table<ClassName, number>
+local BRONZE_SPELL_OF_CLASS = {
+    DEATHKNIGHT = 381732,
+    DEMONHUNTER = 381741,
+    DRUID = 381746,
+    EVOKER = 381748,
+    HUNTER = 381749,
+    MAGE = 381750,
+    MONK = 381751,
+    PALADIN = 381752,
+    PRIEST = 381753,
+    ROGUE = 381754,
+    SHAMAN = 381756,
+    WARLOCK = 381757,
+    WARRIOR = 381758,
+}
+local BRONZE_SPELL_IDS = {}
+for _, spellID in pairs(BRONZE_SPELL_OF_CLASS) do
+    BRONZE_SPELL_IDS[#BRONZE_SPELL_IDS + 1] = spellID
+end
+table.sort(BRONZE_SPELL_IDS)
+
 local DEFAULT_POISON_PREFERENCES = {
     lethal = {
         { spellID = 381664, enabled = true }, -- Amplifying
@@ -195,21 +217,8 @@ local BUFF_TABLES = {
             chatRequestable = true,
         },
         {
-            spellID = {
-                381732,
-                381741,
-                381746,
-                381748,
-                381749,
-                381750,
-                381751,
-                381752,
-                381753,
-                381754,
-                381756,
-                381757,
-                381758,
-            },
+            spellID = BRONZE_SPELL_IDS,
+            classSpellIDs = BRONZE_SPELL_OF_CLASS,
             castSpellID = 364342,
             key = "bronze",
             name = L["Buff.BlessingOfTheBronze"],

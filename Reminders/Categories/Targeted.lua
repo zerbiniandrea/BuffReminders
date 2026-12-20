@@ -13,15 +13,16 @@ local IncludesNPCs = Roster.IncludesNPCs
 local HasCasterForBuff = Roster.HasCasterForBuff
 local IsPlayerTank = Roster.IsPlayerTank
 local IsUnitTank = Roster.IsUnitTank
+local GetUnitRole = Roster.GetUnitRole
 local currentValidUnits = Roster.GetValidUnits()
 local IsAlone = GameContext.IsAlone
 local IsInCombat = GameContext.IsInCombat
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
 local IsPlayerSource = Auras.IsPlayerSource
-local IsPlayerBuffActive = Auras.IsPlayerBuffActive
-local LeadOf = Auras.Lead.Of
-local LeadPick = Auras.Lead.Pick
+local HasFromPlayer = Auras.HasFromPlayer
+local LeadOf = BR.WarningLead.Of
+local PickWarningCopy = BR.WarningCopy.Pick
 local Observe = BR.TargetMemory.Observe
 local ResolveTarget = BR.BuffTargets.Resolve
 local TrackingMode = BR.TrackingMode
@@ -38,11 +39,64 @@ local pairs = pairs
 local type = type
 local wipe = wipe
 
+---Check if player's buff is active on anyone in the group
+---@param spellID number
+---@param role? RoleType Only check units with this role
+---@param threshold number Input of WarningLead.Of
+---@param floor number Input of WarningLead.Of
+---@param share number Input of WarningLead.Of
+---@return boolean
+---@return number? minRemaining Remaining time of the copy that WarningCopy.Pick chose
+---@return table? targetEntry Unit entry of a non-player target with the buff, for target memory
+---@return number? minLead Lead of that copy
+---@return number? nextSlack Seconds until the next copy enters its window
+local function IsPlayerBuffActive(spellID, role, threshold, floor, share)
+    local minRemaining, minLead, nextSlack = nil, nil, nil
+    local found = false
+    local targetEntry = nil
+    local hasBeneficiary = not role
+    local countNPCs = IncludesNPCs()
+    for _, data in ipairs(currentValidUnits) do
+        if data.isPlayer or countNPCs then
+            if not role or GetUnitRole(data) == role then
+                hasBeneficiary = true
+                local hasBuff, remaining, sourceUnit, duration = UnitHasBuff(data.unit, spellID)
+                if hasBuff then
+                    local isFromPlayer = IsPlayerSource(sourceUnit)
+                    if not isFromPlayer then
+                        -- The copy of another caster can hide the copy of the player.
+                        isFromPlayer, remaining, duration = HasFromPlayer(data.unit, spellID)
+                    end
+                    if isFromPlayer then
+                        found = true
+                        if not targetEntry and not Plain(UnitIsUnit(data.unit, "player")) then
+                            targetEntry = data
+                        end
+                        if not remaining then
+                            return true, nil, targetEntry
+                        end
+                        local lead = LeadOf(duration, threshold, floor, share)
+                        if lead then
+                            minRemaining, minLead, nextSlack =
+                                PickWarningCopy(remaining, lead, minRemaining, minLead, nextSlack)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    -- With no living member of the role, nothing needs a cast.
+    if not hasBeneficiary then
+        return true
+    end
+    return found, minRemaining, targetEntry, minLead, nextSlack
+end
+
 ---Reminder state of an "ally" or "allyOrSelf" buff: one copy of the player's cast on any member.
 ---@param buff TargetedBuff
----@param threshold number Input of Lead.Of
----@param floor number Input of Lead.Of
----@param share number Input of Lead.Of
+---@param threshold number Input of WarningLead.Of
+---@param floor number Input of WarningLead.Of
+---@param share number Input of WarningLead.Of
 ---@return boolean? shouldShow nil when the player cannot provide this buff
 ---@return number? remainingTime
 ---@return number? lead Lead of the copy that remainingTime reads
@@ -92,13 +146,13 @@ local farTanksByKey = {}
 
 ---Reminder state of a "tankOrSelf" buff. The caster checks the first tank in range who
 ---lacks the buff, else the first such tank, else the player when the group has no tank. With every tank buffed,
----the click goes to the tank whose copy of the player Lead.Pick chose. A tank of another class checks themselves,
----if a caster who can cast the buff is in the group.
+---the click goes to the tank whose copy of the player WarningCopy.Pick chose. A tank of another class checks
+---themselves, if a caster who can cast the buff is in the group.
 ---@param buff TargetedBuff
 ---@param playerOnly boolean
----@param threshold number Input of Lead.Of
----@param floor number Input of Lead.Of
----@param share number Input of Lead.Of
+---@param threshold number Input of WarningLead.Of
+---@param floor number Input of WarningLead.Of
+---@param share number Input of WarningLead.Of
 ---@return boolean? shouldShow nil when the player can neither cast nor request the buff
 ---@return number? remainingTime
 ---@return number? lead Lead of the copy that remainingTime reads
@@ -151,7 +205,7 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
                             and LeadOf(duration, threshold, floor, share)
                         if remaining and lead then
                             minRemaining, minLead, nextSlack =
-                                LeadPick(remaining, lead, minRemaining, minLead, nextSlack)
+                                PickWarningCopy(remaining, lead, minRemaining, minLead, nextSlack)
                             if minRemaining == remaining and minLead == lead then
                                 renewTarget = data
                             end

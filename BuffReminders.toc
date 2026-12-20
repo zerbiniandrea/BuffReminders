@@ -96,6 +96,7 @@ Foundation\Settings\Trackers.lua
 Foundation\Settings\Sounds.lua
 Foundation\Settings\UserBuffs.lua
 Foundation\Settings\PoisonPreferences.lua
+Foundation\Settings\WarningLead.lua
 Reminders\ChatRequest.lua
 Foundation\Context\ConsumableMemory.lua
 Foundation\Context\PetMemory.lua
@@ -123,6 +124,7 @@ Reminders\Reminders.lua
 Reminders\TestMode.lua
 Reminders\Reach.lua
 Reminders\Categories\_Shared.lua
+Reminders\Categories\WarningCopy.lua
 Reminders\Categories\Raid.lua
 Reminders\Categories\Self.lua
 Reminders\Categories\Utility.lua

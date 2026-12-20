@@ -11,7 +11,7 @@ local Components = BR.Components
 local Helpers = BR.Options.Helpers
 
 local FormatMinutes = Helpers.FormatMinutes
-local AuraLead = BR.Auras.Lead.Of
+local LeadOf = BR.WarningLead.Of
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
@@ -29,7 +29,7 @@ local function DescribeThreshold(threshold)
     tinsert(lines, "")
     tinsert(lines, L["Options.ExpirationPreview.Header"])
     for _, minutes in ipairs(PREVIEW_MINUTES) do
-        local lead = AuraLead(minutes * 60, threshold * 60, 0, share) / 60
+        local lead = LeadOf(minutes * 60, threshold * 60, 0, share) / 60
         local capped = lead >= threshold
         local lasts = minutes .. " " .. L["Options.Min"]
         if capped then

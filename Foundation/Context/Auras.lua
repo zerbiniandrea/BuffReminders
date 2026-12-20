@@ -2,9 +2,8 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Live aura reads for reminder code: single-aura queries, group counts of a buff with the
--- warning lead of each copy, the trackability of a buff in restricted contexts, and the
--- filter of group UNIT_AURA payloads.
+-- Live aura reads for reminder code: single-aura queries, the trackability of a buff in
+-- restricted contexts, and the filter of group UNIT_AURA payloads.
 
 local Plain = BR.Secret.Plain
 local AuraList = BR.Secret.AuraList
@@ -15,8 +14,6 @@ local IsAuraSpellTrackable = BR.Restrictions.IsAuraSpellTrackable
 local GameContext = BR.GameContext
 local Roster = GameContext.Roster
 local IncludesNPCs = Roster.IncludesNPCs
-local GetUnitRole = Roster.GetUnitRole
-local currentValidUnits = Roster.GetValidUnits()
 
 local GetUnitAuraBySpellID = C_UnitAuras.GetUnitAuraBySpellID
 local GetPlayerAuraBySpellID = C_UnitAuras.GetPlayerAuraBySpellID
@@ -26,30 +23,9 @@ local ipairs = ipairs
 local next = next
 local pairs = pairs
 local type = type
-local mfloor = math.floor
 local wipe = wipe
 
 local Auras = {}
-
--- A buff with class variants resolves to one spell ID per unit, so a scan does not
--- query every variant on each member.
-local UNIT_CLASS_BUFF_SPELLS = {
-    bronze = {
-        DEATHKNIGHT = 381732,
-        DEMONHUNTER = 381741,
-        DRUID = 381746,
-        EVOKER = 381748,
-        HUNTER = 381749,
-        MAGE = 381750,
-        MONK = 381751,
-        PALADIN = 381752,
-        PRIEST = 381753,
-        ROGUE = 381754,
-        SHAMAN = 381756,
-        WARLOCK = 381757,
-        WARRIOR = 381758,
-    },
-}
 
 -- ============================================================================
 -- GROUP AURA INSTANCES
@@ -276,13 +252,6 @@ local function Each(unit, filter)
     return iterator, unit, 0
 end
 
----The spell ID of each class for a buff with class variants.
----@param buffKey string
----@return table<string, number>? perClass nil when the buff has no class variants
-function Auras.ClassVariants(buffKey)
-    return UNIT_CLASS_BUFF_SPELLS[buffKey]
-end
-
 -- Per-aura match tests. AuraField reads a secret field as nil, so a secret aura never
 -- matches and the call site needs no pcall.
 ---@param auraData table
@@ -379,189 +348,6 @@ local function ForeignCopy(unit, spellIDs)
 end
 
 -- ============================================================================
--- GROUP COUNTS
--- ============================================================================
-
--- The warning window of an aura copy (its lead), and the choice of the copy that a
--- multi-member scan reports.
-local Lead = {}
-
----Seconds before the end of an aura when its warning starts: a share of its full
----duration, at most the threshold. An aura of 5 minutes or less shows only when missing.
----The share rounds down to whole minutes (at least 1), so the first timer label
----that the icon shows matches the lead.
----An unknown duration (nil, 0, or secret) uses the threshold.
----@param duration? number
----@param threshold number Seconds
----@param floor? number Seconds. Ignores the share cap, but stays a minute under the full duration
----@param share number Fraction of the duration
----@return number? lead nil when the aura never warns
-function Lead.Of(duration, threshold, floor, share)
-    floor = floor or 0
-    if not duration or duration <= 0 then
-        return threshold > floor and threshold or floor
-    end
-    if duration <= 300 then
-        return nil
-    end
-    local lead = mfloor(duration * share / 60) * 60
-    if lead < 60 then
-        lead = 60
-    end
-    if lead > threshold then
-        lead = threshold
-    end
-    if floor > lead then
-        lead = floor < duration - 60 and floor or duration - 60
-    end
-    return lead
-end
-
----Fold one copy into the best copy of a scan. A copy in its window beats one outside
----it. Among copies in their window, the one that ends first wins. Among the others,
----the one that enters its window first wins. nextSlack is the earliest entry into a
----window, so a render can follow it.
----@param remaining number
----@param lead number
----@param bestRemaining? number
----@param bestLead? number
----@param nextSlack? number
----@return number bestRemaining
----@return number bestLead
----@return number? nextSlack
-function Lead.Pick(remaining, lead, bestRemaining, bestLead, nextSlack)
-    local slack = remaining - lead
-    if slack >= 0 and (not nextSlack or slack < nextSlack) then
-        nextSlack = slack
-    end
-    if not bestRemaining or not bestLead then
-        return remaining, lead, nextSlack
-    end
-    local inWindow = slack < 0
-    local better
-    if inWindow ~= (bestRemaining < bestLead) then
-        better = inWindow
-    elseif inWindow then
-        better = remaining < bestRemaining
-    else
-        better = slack < bestRemaining - bestLead
-    end
-    if better then
-        return remaining, lead, nextSlack
-    end
-    return bestRemaining, bestLead, nextSlack
-end
-
----Check if anyone in the group has a presence buff active
----@param spellIDs SpellID
----@param playerOnly? boolean Only check the player, not the group
----@param playerCastOnly? boolean Count only auras cast by the player (copies = "own" for the caster class)
----@param partyOnly? boolean In a raid, look only in the player's subgroup
----@param threshold number Input of Lead.Of
----@param floor number Input of Lead.Of
----@param share number Input of Lead.Of
----@return boolean hasBuff
----@return number? minRemaining Remaining time of the copy that Lead.Pick chose
----@return table? targetEntry First non-player unit entry that has the buff
----@return number? minLead Lead of that copy
----@return number? nextSlack Seconds until the next copy enters its window
-local function HasPresenceBuff(spellIDs, playerOnly, playerCastOnly, partyOnly, threshold, floor, share)
-    if playerOnly or #currentValidUnits <= 1 then
-        local hasBuff, remaining, duration, _
-        if playerCastOnly then
-            hasBuff, remaining, duration = HasFromPlayer("player", spellIDs)
-        else
-            hasBuff, remaining, _, duration = Has("player", spellIDs)
-        end
-        local lead = remaining and Lead.Of(duration, threshold, floor, share)
-        return hasBuff, lead and remaining, nil, lead
-    end
-
-    local minRemaining, minLead, nextSlack = nil, nil, nil
-    local found = false
-    local targetEntry = nil
-    local countNPCs = IncludesNPCs()
-
-    for _, data in ipairs(currentValidUnits) do
-        if (data.isPlayer or countNPCs) and (data.inPlayerParty or not partyOnly) then
-            local hasBuff, remaining, sourceUnit, duration = Has(data.unit, spellIDs)
-            -- The copy of another caster can hide the copy of the player.
-            if playerCastOnly and hasBuff and not IsPlayerSource(sourceUnit) then
-                hasBuff, remaining, duration = HasFromPlayer(data.unit, spellIDs)
-            end
-            if hasBuff then
-                found = true
-                if not targetEntry and not Plain(UnitIsUnit(data.unit, "player")) then
-                    targetEntry = data
-                end
-                if not remaining then
-                    return true, nil, targetEntry -- a copy that never expires ends the scan
-                end
-                local lead = Lead.Of(duration, threshold, floor, share)
-                if lead then
-                    minRemaining, minLead, nextSlack = Lead.Pick(remaining, lead, minRemaining, minLead, nextSlack)
-                end
-            end
-        end
-    end
-
-    return found, minRemaining, targetEntry, minLead, nextSlack
-end
-
----Check if player's buff is active on anyone in the group
----@param spellID number
----@param role? RoleType Only check units with this role
----@param threshold number Input of Lead.Of
----@param floor number Input of Lead.Of
----@param share number Input of Lead.Of
----@return boolean
----@return number? minRemaining Remaining time of the copy that Lead.Pick chose
----@return table? targetEntry Unit entry of a non-player target with the buff, for target memory
----@return number? minLead Lead of that copy
----@return number? nextSlack Seconds until the next copy enters its window
-local function IsPlayerBuffActive(spellID, role, threshold, floor, share)
-    local minRemaining, minLead, nextSlack = nil, nil, nil
-    local found = false
-    local targetEntry = nil
-    local hasBeneficiary = not role
-    local countNPCs = IncludesNPCs()
-    for _, data in ipairs(currentValidUnits) do
-        if data.isPlayer or countNPCs then
-            if not role or GetUnitRole(data) == role then
-                hasBeneficiary = true
-                local hasBuff, remaining, sourceUnit, duration = Has(data.unit, spellID)
-                if hasBuff then
-                    local isFromPlayer = IsPlayerSource(sourceUnit)
-                    if not isFromPlayer then
-                        -- The copy of another caster can hide the copy of the player.
-                        isFromPlayer, remaining, duration = HasFromPlayer(data.unit, spellID)
-                    end
-                    if isFromPlayer then
-                        found = true
-                        if not targetEntry and not Plain(UnitIsUnit(data.unit, "player")) then
-                            targetEntry = data
-                        end
-                        if not remaining then
-                            return true, nil, targetEntry
-                        end
-                        local lead = Lead.Of(duration, threshold, floor, share)
-                        if lead then
-                            minRemaining, minLead, nextSlack =
-                                Lead.Pick(remaining, lead, minRemaining, minLead, nextSlack)
-                        end
-                    end
-                end
-            end
-        end
-    end
-    -- With no living member of the role, nothing needs a cast.
-    if not hasBeneficiary then
-        return true
-    end
-    return found, minRemaining, targetEntry, minLead, nextSlack
-end
-
--- ============================================================================
 -- TRACKABILITY
 -- ============================================================================
 
@@ -645,14 +431,12 @@ local function InvalidateTrackableCache()
 end
 
 Auras.Has = Has
+Auras.HasFromPlayer = HasFromPlayer
 Auras.IsPlayerSource = IsPlayerSource
 Auras.Find = Find
 Auras.FindPlayer = FindPlayer
 Auras.Each = Each
 Auras.ForeignCopy = ForeignCopy
-Auras.Lead = Lead
-Auras.HasPresence = HasPresenceBuff
-Auras.IsPlayerBuffActive = IsPlayerBuffActive
 Auras.PlayerAuraByIcon = PlayerAuraByIcon
 Auras.RecordInstance = RecordInstance
 Auras.QueryIDs = QueryIDs
