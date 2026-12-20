@@ -271,6 +271,7 @@ CallbackRegistry:OnLoad()
 CallbackRegistry:GenerateCallbackEvents({
     "SettingChanged", -- Any setting changed: (settingName, newValue, oldValue)
     "ProfileChanged", -- The profile is new and complete. Listener order is not fixed: rebuild only own state, the refresh events follow
+    "ProfileRefreshed", -- Fires after ProfileChanged and the refresh events of a profile change
     "GroupsChanged", -- The groups cache dropped after a groups write or a profile change: (groupId?, key?)
     "CustomBuffsChanged", -- A custom buff entry was added, edited or deleted: (path)
     "LoadoutRulesChanged", -- A loadout rule entry was added, edited or deleted: (path)

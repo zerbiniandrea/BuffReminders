@@ -532,7 +532,7 @@ local function Build(content, scrollFrame)
     })
 
     BR.CallbackRegistry:RegisterCallback("SettingChanged", UpdateStatus)
-    BR.CallbackRegistry:RegisterCallback("ProfileChanged", UpdateStatus)
+    BR.CallbackRegistry:RegisterCallback("ProfileRefreshed", UpdateStatus)
 
     -- The bar hides with the hidden viewport, so its OnHide does not fire on this dismiss.
     scrollFrame:HookScript("OnHide", function()

@@ -106,6 +106,7 @@ local function RefreshAfterProfileChange()
     registry:TriggerEvent("DisplayRefresh")
     -- The aura trackers handle VisualsRefresh only for fonts, and their other settings are per profile.
     registry:TriggerEvent("AuraTrackersRefresh")
+    registry:TriggerEvent("ProfileRefreshed")
 end
 
 -- ============================================================================
