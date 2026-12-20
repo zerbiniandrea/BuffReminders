@@ -582,6 +582,8 @@
 ---A stacking group of consumable auras: a stat, or a named group. Two auras that take the same slot do not stack.
 ---@alias ConsumableStackSlot "agility"|"strength"|"stamina"|"intellect"|"spirit"|"crit"|"maxHealth"|"armor"|"resistance"|"dodge"|"healing"|"healthRegen"|"manaRegen"|"physicalDamage"|"spellDamage"|"fireDamage"|"frostDamage"|"natureDamage"|"shadowDamage"|"holyDamage"|"firewater"|"jujuPower"|"zanza"|"alcohol"|"giftOfArthas"
 
+---@alias WeaponClass "edged"|"blunt"
+
 ---@class ConsumableItemInfo
 ---@field label? string Stat abbreviation drawn on the icon
 ---@field badge? string Bottom-left overlay text
@@ -589,7 +591,7 @@
 ---@field legacy? boolean Item of a prior expansion. The hideLegacyConsumables setting hides it
 ---@field permanent? boolean A use does not consume the item. The icon shows no stack count
 ---@field placed? boolean A feast or cauldron placed on the ground. The placeAtPlayer setting drops it at the player
----@field weaponClass? "edged"|"blunt" The weapon item fits only this class of weapon. nil: any weapon
+---@field weaponClass? WeaponClass The weapon item fits only this class of weapon. nil: any weapon
 ---@field beneficiaries? BeneficiaryKey Key in BR.BuffBeneficiaries of the classes that the item helps. nil: every class
 
 ---What the Battle Shout reminder does while the player lacks the rage to cast it. combat: shows only in combat.

@@ -196,7 +196,7 @@ end
 ---@field icon? number
 ---@field statLabel? string
 ---@field badge? string
----@field weaponClass? "edged"|"blunt"
+---@field weaponClass? WeaponClass
 ---@field qualityAtlas? string
 ---@field useSpellID? number
 ---@field permanent? boolean

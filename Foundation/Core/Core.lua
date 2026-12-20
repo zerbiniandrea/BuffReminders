@@ -282,7 +282,6 @@ CallbackRegistry:GenerateCallbackEvents({
     "VisibilityRefresh", -- A visibility toggle changed
     "AuraTrackersRefresh", -- An aura tracker display needs a new setup
     "CustomAnchorsChanged", -- The anchor-target list of the user gained or lost a name
-    "ActiveConsumableChanged", -- The running consumable aura changed: (category, spellID)
     "RenderRequested", -- A change needs a compute, then a render: (urgent, reason?)
     "StateChanged", -- The reminder state or the hide reason was recomputed: (refreshMode)
     "TestModeChanged", -- Test mode turned on or off: (enabled)

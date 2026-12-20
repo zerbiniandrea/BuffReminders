@@ -1424,11 +1424,11 @@ end
 -- Bag items for a consumable frame, memoized for the render cycle. false records an empty result.
 -- A preview sample holds its sample items in the memo.
 ---@param frame BuffFrame
----@return table[]|false|nil items nil when the frame shows no bag items
+---@return BagItem[]|false|nil items nil when the frame shows no bag items
 local function GetCachedItems(frame)
     local items = frame._cachedItems
     if items == nil and CONSUMABLE_KIND_OF_BUFF[frame.key] then
-        items = BR.ClickActions.GetConsumableItems(frame.buffDef) or false
+        items = BR.ConsumableCategory.GetClickItems(frame.buffDef) or false
         frame._cachedItems = items
     end
     return items

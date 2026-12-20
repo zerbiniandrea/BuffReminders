@@ -7,7 +7,6 @@ local BR = ns
 local AsSpellList = BR.GameContext.Spells.AsList
 local FirstOwnedItem = BR.GameContext.Items.FirstOwned
 local RaidCategory = BR.RaidCategory
-local HandSlot = BR.HandSlot
 local GetMissingUnits = RaidCategory.GetMissingUnits
 local GetRenewTargets = RaidCategory.GetRenewTargets
 local GetChoiceState = RaidCategory.GetChoiceState
@@ -18,6 +17,8 @@ local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 local PLAYER_CLASS = BR.GameContext.PLAYER_CLASS
 local TargetMemory = BR.TargetMemory
 local CustomItemMode = BR.CustomCategory.ItemMode
+local GetClickItems = BR.ConsumableCategory.GetClickItems
+local WeaponSlotOf = BR.ConsumableCategory.WeaponSlotOf
 local Roster = BR.GameContext.Roster
 local CastRange = Roster.CastRange
 local Plain = BR.Secret.Plain
@@ -30,15 +31,8 @@ local FitRank = Reach.FitRank
 local IsKnown = BR.GameContext.Spells.IsKnown
 local FirstKnown = BR.GameContext.Spells.FirstKnown
 local KnowsAny = BR.GameContext.Spells.KnowsAny
-local GetWeaponSubclass = BR.GameContext.Equipment.GetWeaponSubclass
 local RepairUsesItem = BR.GameContext.Equipment.RepairUsesItem
-local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
-local GetBagItems = BR.ConsumableMemory.GetBagItems
-local GetRemembered = BR.ConsumableMemory.GetRemembered
-local CONSUMABLE_KIND_OF_BUFF = BR.CONSUMABLE_KIND_OF_BUFF
 local GROUP_DEFAULTS = BR.GROUP_DEFAULTS
-local tsort = table.sort
-local pairs = pairs
 local wipe = wipe
 
 ---@class ClickActions
@@ -390,218 +384,6 @@ local function GetCustomItem(buff)
         return nil
     end
     return FirstOwnedItem(items, CustomItemMode(buff)) or AsSpellList(items)[1]
-end
-
-local GetConsumableSpell = BR.ConsumableCategory.GetActiveSpell
-local GetCoveredSlots = BR.ConsumableCategory.GetCoveredSlots
-local IsStackBlocked = BR.ConsumableCategory.IsStackBlocked
-
--- Bag items in click order per consumable category, built from the bag scan in clickOrderSource.
----@type table<string, BagItem[]>
-local clickOrder = {}
----@type BagBuckets?
-local clickOrderSource = nil
-local clickOrderDirty = false
-
--- The sort reads these settings and the running consumable.
-BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
-    if
-        path == "defaults.hideLegacyConsumables"
-        or path == "defaults.preferReusableRunes"
-        or path == "defaults.placedItemOrder"
-    then
-        clickOrderDirty = true
-    end
-end)
-BR.CallbackRegistry:RegisterCallback("ActiveConsumableChanged", function()
-    clickOrderDirty = true
-end)
-
----@param buckets BagBuckets
-local function BuildClickOrder(buckets)
-    local specId = GetPlayerSpecId()
-    local itemSets = BR.ConsumableData.items
-    local defs = BR.profile.defaults
-    local hideLegacy = defs.hideLegacyConsumables
-    local preferReusableRunes = defs.preferReusableRunes
-    local placedFirst = defs.placedItemOrder == "first"
-    wipe(clickOrder)
-    for category, entries in pairs(buckets) do
-        ---@type BagItem[]
-        local items = {}
-        local allowedSet = itemSets[category]
-        local runeFallback = preferReusableRunes and category == "rune" and {} or nil
-        for itemID, item in pairs(entries) do
-            local entry = allowedSet and allowedSet[itemID]
-            if not (hideLegacy and type(entry) == "table" and entry.legacy) then
-                if runeFallback and not item.permanent then
-                    runeFallback[#runeFallback + 1] = item
-                else
-                    items[#items + 1] = item
-                end
-            end
-        end
-        -- The preference must never leave the player with nothing to click. With no
-        -- reusable rune in the bags, the consumed runes come back.
-        if runeFallback and #items == 0 then
-            items = runeFallback
-        end
-        if #items > 0 then
-            local rememberedSpell = GetRemembered(specId, category)
-            local activeSpell = GetConsumableSpell(category)
-            tsort(items, function(a, b)
-                local aPlaced = a.placed == true
-                if aPlaced ~= (b.placed == true) then
-                    return aPlaced == placedFirst
-                end
-                -- A lower priority value sorts first.
-                local aPri = allowedSet and allowedSet[a.itemID]
-                local bPri = allowedSet and allowedSet[b.itemID]
-                local aNum = type(aPri) == "number" and aPri or (type(aPri) == "table" and aPri.priority) or nil
-                local bNum = type(bPri) == "number" and bPri or (type(bPri) == "table" and bPri.priority) or nil
-                if (aNum ~= nil) ~= (bNum ~= nil) then
-                    return aNum ~= nil
-                end
-                if aNum and bNum and aNum ~= bNum then
-                    return aNum < bNum
-                end
-                -- Within a priority, the item of the running aura sorts first, so a refresh extends it.
-                if activeSpell then
-                    local aAct = a.useSpellID == activeSpell
-                    local bAct = b.useSpellID == activeSpell
-                    if aAct ~= bAct then
-                        return aAct
-                    end
-                end
-                if rememberedSpell then
-                    local aRem = a.useSpellID == rememberedSpell
-                    local bRem = b.useSpellID == rememberedSpell
-                    if aRem ~= bRem then
-                        return aRem
-                    end
-                end
-                if a.count == b.count then
-                    return a.itemID < b.itemID
-                end
-                return a.count > b.count
-            end)
-            clickOrder[category] = items
-        end
-    end
-    clickOrderSource = buckets
-    clickOrderDirty = false
-end
-
--- Weapon subclasses that each weaponClass accepts.
-local WEAPON = Enum.ItemWeaponSubclass
-local WEAPON_CLASS_SUBCLASSES = {
-    edged = {
-        [WEAPON.Axe1H] = true,
-        [WEAPON.Axe2H] = true,
-        [WEAPON.Polearm] = true,
-        [WEAPON.Sword1H] = true,
-        [WEAPON.Sword2H] = true,
-        [WEAPON.Dagger] = true,
-    },
-    blunt = { [WEAPON.Mace1H] = true, [WEAPON.Mace2H] = true, [WEAPON.Staff] = true, [WEAPON.Unarmed] = true },
-}
-
----The hand whose temporary enchant the buff tracks.
----@param def BuffDef
----@return HandSlot? slot nil for a buff that is not a weapon buff
-local function WeaponSlotOf(def)
-    if def.checkWeaponEnchant then
-        return HandSlot.MainHand
-    end
-    if def.checkWeaponEnchantOH then
-        return HandSlot.OffHand
-    end
-    return nil
-end
-
--- Filtered weapon item list per hand slot. It is rebuilt when the click order makes a
--- new list or the weapon in the hand changes.
----@type table<HandSlot, { source: BagItem[], subclass: number|false, list: BagItem[] }>
-local weaponFitCache = {}
-
----Drop the items that do not fit the weapon in the hand. The order of the sorted list stays.
----@param items BagItem[] Weapon category items in click order
----@param slot HandSlot
----@return BagItem[]
-local function FilterForWeapon(items, slot)
-    local subclass = GetWeaponSubclass(slot) or false
-    local cached = weaponFitCache[slot]
-    if cached and cached.source == items and cached.subclass == subclass then
-        return cached.list
-    end
-    local list = {}
-    for _, item in ipairs(items) do
-        local accepted = item.weaponClass and WEAPON_CLASS_SUBCLASSES[item.weaponClass]
-        if not accepted or (subclass and accepted[subclass]) then
-            list[#list + 1] = item
-        end
-    end
-    weaponFitCache[slot] = { source = items, subclass = subclass, list = list }
-    return list
-end
-
--- Unblocked item list of a stacking buff, rebuilt when the click order changes or a compute runs.
----@type table<string, { source: BagItem[], covered: table, list: BagItem[] }>
-local stackFitCache = {}
-
----Drop the items that an active aura blocks. With every item blocked, the whole list stays, so
----that a click on an expiring reminder still drinks.
----@param buffKey string
----@param stackSlots table<number, ConsumableStackSlot[]>
----@param items BagItem[]
----@return BagItem[]
-local function FilterStackBlocked(buffKey, stackSlots, items)
-    local covered = GetCoveredSlots(buffKey)
-    if not covered then
-        return items
-    end
-    local cached = stackFitCache[buffKey]
-    if cached and cached.source == items and cached.covered == covered then
-        return cached.list
-    end
-    local list = {}
-    for _, item in ipairs(items) do
-        if not IsStackBlocked(buffKey, stackSlots, item) then
-            list[#list + 1] = item
-        end
-    end
-    if #list == 0 then
-        list = items
-    end
-    stackFitCache[buffKey] = { source = items, covered = covered, list = list }
-    return list
-end
-
----The bag items that a click on the consumable buff uses, in click order.
----@param buff BuffDef?
----@return BagItem[]? items nil when the bags hold none
-function ClickActions.GetConsumableItems(buff)
-    if not buff then
-        return nil
-    end
-    local category = CONSUMABLE_KIND_OF_BUFF[buff.key]
-    if not category then
-        return nil
-    end
-    local buckets = GetBagItems()
-    if clickOrderDirty or buckets ~= clickOrderSource then
-        BuildClickOrder(buckets)
-    end
-    local items = clickOrder[category]
-    local slot = WeaponSlotOf(buff)
-    if items and slot then
-        items = FilterForWeapon(items, slot)
-    end
-    local stackSlots = buff.stackSlots
-    if items and stackSlots then
-        items = FilterStackBlocked(buff.key, stackSlots, items)
-    end
-    return items and #items > 0 and items or nil
 end
 
 ---The spell that a click on the buff casts.
@@ -1234,7 +1016,7 @@ end
 local CLICK_RESOLVERS = {
     ---@param def ConsumableBuff
     consumable = function(req, def, _, db)
-        local actionItems = ClickActions.GetConsumableItems(def)
+        local actionItems = GetClickItems(def)
         if actionItems then
             return ConsumableItemAction(actionItems[1], def), actionItems
         end
