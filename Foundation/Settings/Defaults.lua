@@ -60,7 +60,7 @@ local Spec = BR.Spec
 ---@alias PlacedItemOrder "first"|"last"
 ---@alias IconDisplayMode "icon_only"|"sub_icons"|"expanded"
 
----@class DefaultSettings
+---@class IconLookSettings
 ---@field iconSize number
 ---@field squareIcon boolean
 ---@field iconWidth? number
@@ -89,14 +89,14 @@ local Spec = BR.Spec
 ---@field showMissingGlow boolean
 ---@field showExpirationBounce boolean
 ---@field showMissingBounce boolean
----@field expirationThreshold number
----@field expirationShare number Percent of a buff duration
----@field preKeyThreshold number
----@field countdownStyle CountdownStyle Global only
----@field roundMinutesUp boolean Global only. false rounds the minutes of a countdown down
 ---@field glowType number
----@field glowColor? RGBA
 ---@field glowSize number
+---@field fontFace? string
+---@field textOutline? "NONE"|"OUTLINE"|"THICKOUTLINE"|"MONOCHROME"|"OUTLINE, MONOCHROME"|"THICKOUTLINE, MONOCHROME"
+---@field slugOutline? boolean
+
+---@class GlowDetailSettings
+---@field glowColor? RGBA
 ---@field glowPixelLines? number
 ---@field glowPixelFrequency? number
 ---@field glowPixelLength? number
@@ -124,12 +124,18 @@ local Spec = BR.Spec
 ---@field missingGlowProcUseCustomColor? boolean
 ---@field missingGlowXOffset? number
 ---@field missingGlowYOffset? number
----@field fontFace? string
----@field textOutline? "NONE"|"OUTLINE"|"THICKOUTLINE"|"MONOCHROME"|"OUTLINE, MONOCHROME"|"THICKOUTLINE, MONOCHROME"
----@field slugOutline? boolean
+
+---@class ExpirationSettings
+---@field expirationThreshold number
+---@field expirationShare number Percent of a buff duration
+---@field preKeyThreshold number
+---@field countdownStyle CountdownStyle Global only
+---@field roundMinutesUp boolean Global only. false rounds the minutes of a countdown down
+---@field battleShoutSeconds number Seconds before the end of Battle Shout when its reminder warns
+---@field sleepingBagSeconds? number Seconds before the end of Well-Rested when the sleeping bag reminder warns
+
+---@class ConsumableSettings
 ---@field missingItems MissingItemsMode
----@field contentVisibility ContentVisibility
----@field showOnlyOnReadyCheck boolean
 ---@field delveFoodOnly? boolean
 ---@field delveFoodTimer? boolean
 ---@field freeConsumableMode "follow"|"override"
@@ -151,31 +157,34 @@ local Spec = BR.Spec
 ---@field campLightFire? boolean
 ---@field ammoThresholdStacks? number
 ---@field ammoThresholdShots? number
----@field groupCastMode? GroupCastMode
----@field driveByGreeting? "none"|"whisper"|"emote"
----@field driveByWhisper? string Greeting whisper. nil = the localized default
----@field driveByEmote? string Emote token for DoEmote, or "CUSTOM" for driveByEmoteText
----@field driveByEmoteText? string Custom greeting emote. nil = the localized default
----@field driveByAllowPvP? boolean Drive-by buffs also offer PvP-flagged targets
----@field shamanImbues? table<string, table<string, boolean>> Talent group row -> the imbue that the click casts, at
----most one (WoW Forever)
----@field placeAtPlayer? boolean
 ---@field foodMacroBefore string Macro lines that run before a click eats the food
 ---@field foodMacroAfter string Macro lines that run after a click eats the food
 ---@field consumableDisplayMode IconDisplayMode
+---@field hideLegacyConsumables? boolean
+---@field preferReusableRunes? boolean
+---@field placedItemOrder PlacedItemOrder Whether a click uses a feast or a cauldron before or after the other items
+---@field ignoredConsumableItems? table<number, true> Item ID -> true. The bag scan skips the item
+
+---@class InteractionSettings
+---@field groupCastMode? GroupCastMode
+---@field placeAtPlayer? boolean
 ---@field clickable? boolean
 ---@field clickableHighlight? boolean
 ---@field showDescriptionTooltips? boolean
 ---@field tooltipModifier? "SHIFT"|"CTRL"|"ALT" Key that hover tooltips wait for. nil: no key
 ---@field rightClickMenu? boolean false: the right click does the left-click action
 ---@field subIconReveal? SubIconReveal
----@field hideLegacyConsumables? boolean
----@field preferReusableRunes? boolean
----@field placedItemOrder PlacedItemOrder Whether a click uses a feast or a cauldron before or after the other items
----@field ignoredConsumableItems? table<number, true> Item ID -> true. The bag scan skips the item
----@field petDisplayMode IconDisplayMode
----@field petSpecIconOnHover? boolean
----@field petLabelClasses? table<ClassName, boolean>
+
+---@class DriveBySettings
+---@field driveByGreeting? "none"|"whisper"|"emote"
+---@field driveByWhisper? string Greeting whisper. nil = the localized default
+---@field driveByEmote? string Emote token for DoEmote, or "CUSTOM" for driveByEmoteText
+---@field driveByEmoteText? string Custom greeting emote. nil = the localized default
+---@field driveByAllowPvP? boolean Drive-by buffs also offer PvP-flagged targets
+
+---@class ClassSettings
+---@field shamanImbues? table<string, table<string, boolean>> Talent group row -> the imbue that the click casts, at
+---most one (WoW Forever)
 ---@field useFelDomination? boolean
 ---@field warlockDemons? table<string, table<WarlockDemonKey, boolean>> Content row -> allowed demon keys
 ---@field warlockSacrificeDemons? table<string, table<SacrificeDemonKey, boolean>> Talent group row -> the demon to
@@ -194,10 +203,19 @@ local Spec = BR.Spec
 ---@field thornsRequest? boolean A tank of another class sees a Thorns request reminder
 ---@field righteousFuryShow? "tank"|"always"
 ---@field battleShoutWithoutRage? BattleShoutWithoutRage
----@field battleShoutSeconds number Seconds before the end of Battle Shout when its reminder warns
----@field sleepingBagSeconds? number Seconds before the end of Well-Rested when the sleeping bag reminder warns
 ---@field mageArmors? table<string, table<string, boolean>> Content row -> the armor that the icon shows and the click
 ---casts, at most one (WoW Forever)
+
+---@class PetSettings
+---@field petDisplayMode IconDisplayMode
+---@field petSpecIconOnHover? boolean
+---@field petLabelClasses? table<ClassName, boolean>
+
+---@class BuffOptionSettings: ConsumableSettings, DriveBySettings, ClassSettings, PetSettings
+
+---@class DefaultSettings: IconLookSettings, GlowDetailSettings, ExpirationSettings, InteractionSettings, BuffOptionSettings
+---@field contentVisibility ContentVisibility
+---@field showOnlyOnReadyCheck boolean
 
 ---@alias LayoutDirection "CENTER"|"LEFT"|"RIGHT"|"UP"|"DOWN"
 ---@alias IconsPerRow integer|"off"
@@ -205,7 +223,7 @@ local Spec = BR.Spec
 ---column stacks right forward and left backward.
 ---@alias WrapDirection "forward"|"backward"
 
----@class CategorySetting
+---@class CategorySetting: GlowDetailSettings
 ---@field iconSize? number
 ---@field squareIcon? boolean
 ---@field iconWidth? number
@@ -265,35 +283,7 @@ local Spec = BR.Spec
 ---@field showMissingBounce? boolean
 ---@field expirationThreshold? number
 ---@field glowType? number
----@field glowColor? RGBA
 ---@field glowSize? number
----@field glowPixelLines? number
----@field glowPixelFrequency? number
----@field glowPixelLength? number
----@field glowAutocastParticles? number
----@field glowAutocastFrequency? number
----@field glowAutocastScale? number
----@field glowBorderFrequency? number
----@field glowProcDuration? number
----@field glowProcStartAnim? boolean
----@field glowProcUseCustomColor? boolean
----@field glowXOffset? number
----@field glowYOffset? number
----@field missingGlowType? number
----@field missingGlowColor? RGBA
----@field missingGlowSize? number
----@field missingGlowPixelLines? number
----@field missingGlowPixelFrequency? number
----@field missingGlowPixelLength? number
----@field missingGlowAutocastParticles? number
----@field missingGlowAutocastFrequency? number
----@field missingGlowAutocastScale? number
----@field missingGlowBorderFrequency? number
----@field missingGlowProcDuration? number
----@field missingGlowProcStartAnim? boolean
----@field missingGlowProcUseCustomColor? boolean
----@field missingGlowXOffset? number
----@field missingGlowYOffset? number
 ---@field clickable? boolean
 ---@field clickableHighlight? boolean
 ---@field showOnlyOnReadyCheck? boolean
@@ -439,11 +429,7 @@ end
 ---@field reminderMenuNoticeShown? any
 ---@field smartModeNoticeShown? any
 
----@class BRProfile
----@field dbVersion? integer
----@field enabledBuffs table<string, boolean> Explicit user choices only
----@field loadoutReminders table<string, LoadoutRule>
----@field customBuffs? table<string, CustomBuff>
+---@class VisibilitySettings
 ---@field showOnlyInGroup boolean
 ---@field hideWhileResting boolean
 ---@field hideInCombat boolean
@@ -458,14 +444,22 @@ end
 ---@field hideOnTaxi boolean
 ---@field hideInLegacyInstances boolean
 ---@field hideWhileLeveling boolean
+
+---@class ChatRequestSettings
+---@field requestBuffInChat boolean
+---@field chatRequestCooldown boolean
+---@field chatRequestMessages table<string, string>
+
+---@class BRProfile: VisibilitySettings, ChatRequestSettings
+---@field dbVersion? integer
+---@field enabledBuffs table<string, boolean> Explicit user choices only
+---@field loadoutReminders table<string, LoadoutRule>
+---@field customBuffs? table<string, CustomBuff>
 ---@field showMissingCountOnly boolean
 ---@field petPassiveOnlyInCombat boolean
 ---@field bronzeHideInCombat boolean
 ---@field druidIgnoreTravelForm boolean
 ---@field optionsPanelZoom? number Percent. nil: the default for the screen height
----@field requestBuffInChat boolean
----@field chatRequestCooldown boolean
----@field chatRequestMessages table<string, string>
 ---@field dkRunePreferences table<number, table<string, table<number, boolean>>>
 ---@field roguePoisonPreferences table<string, PoisonPreference[]>
 ---@field externals ExternalsSettings
