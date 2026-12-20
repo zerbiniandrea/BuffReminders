@@ -81,7 +81,7 @@ local function StoresIn(settings)
 end
 
 ---@class InheritingScope
----@field scope CategoryName|AuraTrackerScope
+---@field scope InheritingScopeName
 ---@field tracker? AuraTrackerScope Absent for a category
 ---@field settings fun(): CategorySetting|TrackerSettings The stored table of the scope
 ---@field stores fun(key: string): boolean True while the scope stores its own value of the key
@@ -143,16 +143,22 @@ for _, tracker in ipairs(BR.AURA_TRACKER_SCOPE_ORDER) do
     }
 end
 
----@type table<CategoryName|AuraTrackerScope, InheritingScope>
+---@type table<InheritingScopeName, InheritingScope>
 local scopeByName = {}
 for _, entry in ipairs(Cascade.INHERITING_SCOPES) do
     scopeByName[entry.scope] = entry
 end
 
----@param scope PreviewScope
+---@param scope InheritingScopeName
 ---@return InheritingScope
 function Cascade.InheritingScopeOf(scope)
     return scopeByName[scope]
+end
+
+---@param name? string
+---@return InheritingScope? scope nil for a name with no scope on this client
+function Cascade.FindInheritingScope(name)
+    return scopeByName[name]
 end
 
 ---The reset tooltip of a mark.
@@ -169,7 +175,7 @@ end
 ---@field keys string[]
 
 ---The mark of a control in a scope that inherits: the override state of the keys of its unit.
----@param scope CategoryName|AuraTrackerScope
+---@param scope InheritingScopeName
 ---@param keys string[]
 ---@param text? MarkText Without it, the state has no tooltip text
 ---@return ScopeMark

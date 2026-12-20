@@ -96,11 +96,10 @@ local function KeepOwnText(owners)
     return pattern:format(JoinScopeNames(owners))
 end
 
----How many settings a scope stores itself. The "all" scope is the source, so it has none.
----@param scope PreviewScope
+---How many settings a scope stores itself.
+---@param entry InheritingScope
 ---@return number
-local function CountOwnValues(scope)
-    local entry = Cascade.InheritingScopeOf(scope)
+local function CountOwnValues(entry)
     local keys = {}
     -- A table that is not a value itself can hold values, for example the content visibility leaves.
     local function CollectIn(settings, prefix)
@@ -459,7 +458,7 @@ local function Build(content, scrollFrame)
                 parts = { text = text, dot = dot }
                 countParts[item] = parts
             end
-            local count = opt.value ~= ALL_SCOPE and CountOwnValues(opt.value) or 0
+            local count = opt.value ~= ALL_SCOPE and CountOwnValues(Cascade.InheritingScopeOf(opt.value)) or 0
             parts.text:SetText(tostring(count))
             parts.text:SetShown(count > 0)
             parts.dot:SetShown(count > 0)
@@ -498,15 +497,16 @@ local function Build(content, scrollFrame)
             return
         end
         local count = 0
-        if scope == ALL_SCOPE then
-            statusText:SetText(L["Scope.Status.All"])
-        else
-            count = CountOwnValues(scope)
+        local entry = Cascade.FindInheritingScope(scope)
+        if entry then
+            count = CountOwnValues(entry)
             if count == 0 then
                 statusText:SetText(L["Scope.Status.Follows"])
             else
                 statusText:SetText(count == 1 and L["Scope.Status.Own.One"] or L["Scope.Status.Own"]:format(count))
             end
+        else
+            statusText:SetText(L["Scope.Status.All"])
         end
         statusDot:SetShown(count > 0)
         statusText:SetPoint("LEFT", count > 0 and markTokens.dotSize + 5 or 0, 0)
@@ -544,7 +544,7 @@ local function Build(content, scrollFrame)
         -- A write to a scope changes the followers of the unit.
         if keepBar:IsShown() then
             local scope = path:match("^categorySettings%.([^.]+)%.") or TRACKER_SCOPES[path:match("^([^.]+)%.")]
-            if Cascade.InheritingScopeOf(scope) then
+            if Cascade.FindInheritingScope(scope) then
                 keepBar:Update()
             end
         end

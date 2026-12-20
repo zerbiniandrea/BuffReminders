@@ -32,7 +32,8 @@ local WipeStyleCaches = Internals.WipeStyleCaches
 -- click overlay, snooze or render pass reaches them. The render functions of Display paint fake
 -- entries on them, and the display modes draw plain sub-icons on a frame with _br_sample.
 
----@alias PreviewScope "all"|CategoryName|AuraTrackerScope
+---@alias InheritingScopeName CategoryName|AuraTrackerScope
+---@alias PreviewScope "all"|InheritingScopeName
 ---@alias PreviewSampleState "missing"|"expiring"|"count"
 ---@alias PreviewRefreshCause "setting"|"profile"|"buffLists"
 
