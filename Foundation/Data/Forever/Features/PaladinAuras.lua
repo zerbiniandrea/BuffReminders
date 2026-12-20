@@ -218,6 +218,7 @@ local PALADIN_AURA = {
         end,
     },
     overlayText = L["Overlay.NoAura"],
+    expiryWarning = "never", -- A paladin aura has no duration.
     casterCheck = CheckOwnPaladinAura,
     choiceOrder = PALADIN_AURA_GRID,
     chatRequestable = true,

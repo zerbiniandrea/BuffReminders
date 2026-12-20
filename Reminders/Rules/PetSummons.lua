@@ -354,19 +354,21 @@ local function GetPetActions(class)
 end
 
 ---The pet actions of a buff: its own list, else the class list for a missing pet reminder.
----nil for a buff of another class.
 ---@param buff BuffDef
 ---@param class ClassName?
----@return PetActionList?
+---@return PetActionList? nil for a buff of another class, and in place of an empty list
 local function GetBuffPetActions(buff, class)
     if buff.class and buff.class ~= class then
         return nil
     end
+    local actions
     if buff.getPetActions then
-        return buff.getPetActions()
+        actions = buff.getPetActions()
+    elseif IsMissingPetReminder(buff) then
+        actions = GetPetActions(class)
     end
-    if IsMissingPetReminder(buff) then
-        return GetPetActions(class)
+    if actions and #actions > 0 then
+        return actions
     end
     return nil
 end

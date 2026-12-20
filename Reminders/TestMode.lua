@@ -2,18 +2,16 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Test mode publishes sample entries in place of the computed state, and the options preview
--- draws the same samples. The sample entries stay out of Reminders.entries, so that no click acts
--- on a fake state.
+-- Test mode publishes sample entries in place of the computed state. The sample entries stay out
+-- of Reminders.entries, so that no click acts on a fake state.
 
 local Reminders = BR.Reminders
-local TextPositions = BR.TextPositions
 local CallbackRegistry = BR.CallbackRegistry
 local IsBuffEnabled = BR.Config.IsBuffEnabled
 local SettingKeyOf = BR.BuffIndex.SettingKeyOf
+local CanBuffExpire = BR.CanBuffExpire
 local BUFF_TABLES = BR.BuffData.buffTables
 local CATEGORY_ORDER = BR.CATEGORY_ORDER
-local CATEGORIES = BR.CATEGORIES
 local PLAYER_CLASS = BR.GameContext.PLAYER_CLASS
 local GetTime = GetTime
 local max, min = math.max, math.min
@@ -41,14 +39,6 @@ local function SampleExpiringLead(category)
     return BR.Auras.Lead.Of(3600, threshold * 60, nil, share) or 0
 end
 
----Whether a sample of the buff can show the expiration countdown.
----@param category CategoryName
----@param def BuffDef
----@return boolean
-local function SampleCanExpire(category, def)
-    return CATEGORIES[category].canExpire and def.expiryWarning ~= "never" and TextPositions.HasLabel(category, "timer")
-end
-
 ---Fill the fake entry of a sample buff: its text, and the icon and the label of a loadout rule.
 ---@param entry ReminderEntry Its category is set
 ---@param def BuffDef
@@ -56,13 +46,16 @@ end
 ---@return boolean expiring
 local function FillSampleEntry(entry, def, expiresAt)
     local category = entry.category
-    entry.overlayText = BR.OverlayTextOf(def)
-    -- A loadout rule has no saved icon.
     if category == "loadout" then
-        entry.dynamicIcon = BR.GameContext.Loadouts.GetRuleIcon(def --[[@as LoadoutRule]])
-        entry.subLabel = def.name
+        local rule = def --[[@as LoadoutRule]]
+        entry.overlayText = BR.LoadoutTagOf(rule)
+        -- A loadout rule has no saved icon.
+        entry.dynamicIcon = BR.GameContext.Loadouts.GetRuleIcon(rule)
+        entry.subLabel = rule.name
+    else
+        entry.overlayText = BR.OverlayTextOf(def)
     end
-    if expiresAt and SampleCanExpire(category, def) then
+    if expiresAt and CanBuffExpire(category, def) then
         entry.displayType = "expiring"
         entry.expiresAt = expiresAt
         return true
@@ -102,7 +95,7 @@ local function Compute()
                 entry.visible = true
 
                 if category == "raid" then
-                    if lead > 0 and not expiringShown then
+                    if lead > 0 and not expiringShown and CanBuffExpire(category, buff) then
                         entry.displayType = "expiring"
                         entry.expiresAt = seed.startedAt + remaining
                         expiringShown = true
@@ -117,10 +110,7 @@ local function Compute()
                     raidIndex = raidIndex + 1
                 elseif category == "pet" then
                     FillSampleEntry(entry, buff, nil)
-                    local actions = BR.PetSummons.GetBuffPetActions(buff, PLAYER_CLASS)
-                    if actions and #actions > 0 then
-                        entry.petActions = actions
-                    end
+                    entry.petActions = BR.PetSummons.GetBuffPetActions(buff, PLAYER_CLASS)
                 else
                     -- The first buff that can expire previews the expiration countdown.
                     local expiresAt = lead > 0 and not expiringShown and seed.startedAt + remaining or nil
@@ -164,13 +154,6 @@ local function Toggle()
     CallbackRegistry:TriggerEvent("RenderRequested", true)
     return on
 end
-
--- The timer label decides which sample buff shows the countdown, and a label change computes nothing.
-CallbackRegistry:RegisterCallback("VisualsRefresh", function()
-    if on then
-        CallbackRegistry:TriggerEvent("RenderRequested", true)
-    end
-end)
 
 BR.TestMode = {
     SampleExpiringLead = SampleExpiringLead,

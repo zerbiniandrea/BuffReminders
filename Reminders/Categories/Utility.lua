@@ -2,8 +2,7 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Chores: class-gated and driven by customCheck. A chore with renewAuraID also warns
--- before its aura ends. Chores never depend on group state.
+-- Chores: class-gated and driven by customCheck. Chores never depend on group state.
 
 local Reminders = BR.Reminders
 local ExpiryWanted = Reminders.CategoryAPI.ExpiryWanted
@@ -33,9 +32,14 @@ local handler = {
             out.state = "missing"
         else
             out.state = "present"
-            if buff.renewAuraID and ExpiryWanted(buff) and (not buff.canRenew or buff.canRenew(isAuraRestricted)) then
+            local renewAuraID = buff.renewAuraID
+            if
+                ExpiryWanted("utility", buff)
+                and renewAuraID
+                and (not buff.canRenew or buff.canRenew(isAuraRestricted))
+            then
                 local _, duration
-                _, out.remaining, _, duration = UnitHasBuff("player", buff.renewAuraID)
+                _, out.remaining, _, duration = UnitHasBuff("player", renewAuraID)
                 local leadKey = buff.expiryLead
                 out.lead = leadKey and ctx.db.defaults[leadKey] or LeadOf(duration, ctx.threshold, ctx.floor, ctx.share)
             end

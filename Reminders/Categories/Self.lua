@@ -21,7 +21,7 @@ local handler = {
             out.state = "missing"
         elseif shouldShow == false then
             out.state = "present"
-            if ExpiryWanted(buff) then
+            if ExpiryWanted("self", buff) then
                 -- A weapon imbue times out on the enchant, not on an aura.
                 local remaining, expiringCastID, duration
                 local auraID = buff.buffIdOverride or buff.spellID

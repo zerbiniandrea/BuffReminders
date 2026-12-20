@@ -4,6 +4,7 @@ local BR = ns
 
 local L = BR.L
 local IsMissingPetReminder = BR.IsMissingPetReminder
+local CanBuffExpire = BR.CanBuffExpire
 local ChargeCountText = BR.ChargeCountText
 
 -- ============================================================================
@@ -53,10 +54,7 @@ local OTHERS_KEYS = { raid = "stamina" }
 
 -- The key of the expiring sample buff of a category that does not show its main sample buff.
 ---@type table<CategoryName, string>
-local EXPIRING_KEYS = {
-    raid = "versatility",
-    presence = BR.ByClient({ retail = BR.NONE, forever = "soulstone" }),
-}
+local EXPIRING_KEYS = { raid = "versatility" }
 -- The categories whose expiring sample buff other players give.
 ---@type table<CategoryName, true>
 local EXPIRING_OTHERS = { raid = true }
@@ -162,24 +160,21 @@ function BR.PreviewSamples.PetOf(def)
     return nil
 end
 
----The buff of the expiring sample icon of a category. A pet is present or missing, and a loadout is
----met or not.
+---The buff of the expiring sample icon of a category: the main sample buff if it can expire, else
+---the first buff of the category that can.
 ---@param category CategoryName
 ---@return BuffDef? nil when the icons of the category never warn that a buff runs out
 function BR.PreviewSamples.ExpiringBuff(category)
-    if not BR.CATEGORIES[category].canExpire then
-        return nil
-    end
     local key = EXPIRING_KEYS[category]
     if key then
         return FindBuff(category, key)
     end
-    if category ~= "utility" then
-        return BR.PreviewSamples.Buff(category)
+    local main = BR.PreviewSamples.Buff(category)
+    if main and CanBuffExpire(category, main) then
+        return main
     end
-    -- A utility chore expires only if it gives a timed aura.
-    for _, def in ipairs(BR.BuffData.buffTables.utility) do
-        if def.renewAuraID then
+    for _, def in ipairs(BR.BuffData.buffTables[category]) do
+        if CanBuffExpire(category, def) then
             return def
         end
     end

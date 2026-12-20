@@ -35,6 +35,7 @@ local BR = ns
 local tinsert = table.insert
 local GetTime = GetTime
 local OverlayTextOf = BR.OverlayTextOf
+local CanBuffExpire = BR.CanBuffExpire
 
 local TargetMemory = BR.TargetMemory
 local GameContext = BR.GameContext
@@ -376,12 +377,11 @@ end
 local emitRecord = {}
 
 ---Whether the expiring state of a present buff can show in this refresh.
+---@param category CategoryName
 ---@param buff BuffDef
 ---@return boolean
-local function ExpiryWanted(buff)
-    return buff.expiryWarning ~= "never"
-        and not buff.showWhenPresent
-        and (buff.expiryWarning == "inCombat" or not refreshCtx.hideExpiring)
+local function ExpiryWanted(category, buff)
+    return CanBuffExpire(category, buff) and (buff.expiryWarning == "inCombat" or not refreshCtx.hideExpiring)
 end
 
 local function ClearEmitRecord()
@@ -430,7 +430,7 @@ local function EmitEntry(entry, buff)
         elseif lead then
             NoteTimedChange(out.remaining, lead, out.nextSlack)
         end
-    elseif state == "present" and ExpiryWanted(buff) then
+    elseif state == "present" and ExpiryWanted(entry.category, buff) then
         TrySetEntryExpiring(entry, out.remaining, lead, out.nextSlack)
     end
     local shown = entry.visible

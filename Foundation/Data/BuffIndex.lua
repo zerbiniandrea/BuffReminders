@@ -3,6 +3,7 @@ local _, ns = ...
 local BR = ns
 
 local L = BR.L
+local CATEGORIES = BR.CATEGORIES
 
 ---@type table<string, BuffGroup>
 local BuffGroups = {
@@ -177,6 +178,18 @@ local function OverlayTextOf(def)
     return def.overlayText
 end
 
+---Whether the icon of a buff can warn that the buff runs out. A utility chore warns only before
+---the aura that it gives ends.
+---@param category CategoryName
+---@param def BuffDef
+---@return boolean
+local function CanBuffExpire(category, def)
+    if not CATEGORIES[category].canExpire or def.expiryWarning == "never" or def.showWhenPresent then
+        return false
+    end
+    return category ~= "utility" or def.renewAuraID ~= nil
+end
+
 ---Whether a buff is a reminder of a missing pet.
 ---@param def BuffDef
 ---@return boolean
@@ -209,6 +222,7 @@ BR.BuffIndex = BuffIndex
 BR.GroupCountText = GroupCountText
 BR.ChargeCountText = ChargeCountText
 BR.OverlayTextOf = OverlayTextOf
+BR.CanBuffExpire = CanBuffExpire
 BR.IsMissingPetReminder = IsMissingPetReminder
 BR.CHARGED_CONSUMABLE = chargedConsumable
 -- A low stock alerts like a buff that runs out.

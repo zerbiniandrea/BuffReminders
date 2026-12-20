@@ -83,7 +83,7 @@ local handler = {
         elseif shouldShow == false then
             out.state = "present"
             local threshold = buff.expirationThreshold
-            if threshold and threshold > 0 and buff.spellID and ExpiryWanted(buff) then
+            if threshold and threshold > 0 and buff.spellID and ExpiryWanted("custom", buff) then
                 local _, duration
                 _, out.remaining, _, duration = UnitHasBuff("player", buff.spellID)
                 -- No proportional lead: the per-buff threshold is exact. An aura that

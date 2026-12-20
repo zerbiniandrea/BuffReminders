@@ -58,10 +58,7 @@ local handler = {
     end,
     ---@param buff SelfBuff
     decorate = function(buff, _, entry)
-        local actions = BR.PetSummons.GetBuffPetActions(buff, playerClass)
-        if actions and #actions > 0 then
-            entry.petActions = actions
-        end
+        entry.petActions = BR.PetSummons.GetBuffPetActions(buff, playerClass)
     end,
 }
 

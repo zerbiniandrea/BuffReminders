@@ -25,6 +25,13 @@ local cachedLoadoutState = {}
 -- rule shows one. Never mutate it.
 local SATISFIED_LOADOUT_STATE = { satisfied = true }
 
+---The tag on the icon of an unmet rule.
+---@param rule LoadoutRule
+---@return string?
+local function TagOf(rule)
+    return LOADOUT_TAGS[rule.require] or rule.overlayText
+end
+
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.loadout,
@@ -52,7 +59,7 @@ local handler = {
             end
         end
         if not state.satisfied then
-            out.state, out.text, out.icon = "missing", LOADOUT_TAGS[rule.require] or rule.overlayText, state.icon
+            out.state, out.text, out.icon = "missing", TagOf(rule), state.icon
         end
     end,
     ---@param rule LoadoutRule
@@ -66,3 +73,5 @@ Reminders.RegisterCategory("loadout", handler)
 GameContext.RegisterCache("loadout", function()
     cachedLoadoutState = {}
 end)
+
+BR.LoadoutTagOf = TagOf
