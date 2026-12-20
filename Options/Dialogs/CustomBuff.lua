@@ -135,11 +135,11 @@ local Dialog = BR.Options.DialogShell.Create({
 
 ---Place a control centered in one ROW_H slot and advance a full row pitch, so
 ---the gap between two rows never depends on which widgets they hold.
----@param layout table
----@param holder table
+---@param layout VerticalLayout
+---@param holder Frame
 ---@param x? number Left offset, default 0. Pass FIELD_X for a label-less control.
 local function AddControl(layout, holder, x)
-    local height = (holder.GetHeight and holder:GetHeight()) or ROW_H
+    local height = holder:GetHeight()
     local pad = math.max(0, math.floor((ROW_H - height) / 2))
     layout:Space(pad)
     if x and x ~= 0 then
@@ -151,9 +151,14 @@ local function AddControl(layout, holder, x)
     return holder
 end
 
+-- The section headers of each layout. A layout that continues a section starts at 1.
+local sectionCounts = setmetatable({}, { __mode = "k" }) ---@type table<VerticalLayout, number>
+
+---@param layout VerticalLayout
 local function SectionHeader(layout, parent, text)
-    layout._sections = (layout._sections or 0) + 1
-    if layout._sections > 1 then
+    local count = (sectionCounts[layout] or 0) + 1
+    sectionCounts[layout] = count
+    if count > 1 then
         layout:Space(BEFORE_HEADER_GAP)
     end
 
@@ -180,6 +185,7 @@ local function SectionHeader(layout, parent, text)
     return header
 end
 
+---@param layout VerticalLayout
 local function SectionNote(layout, parent, text, x)
     local note = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     note:SetWidth(CONTENT_W - (x or 0))
@@ -231,7 +237,7 @@ end
 ---@class CustomBuffIdRow
 ---@field frame table
 ---@field editBox table
----@field removeBtn table
+---@field removeBtn PanelButton
 ---@field validated boolean
 ---@field id number?
 ---@field name string?
@@ -250,7 +256,7 @@ end
 ---@param ctx table
 ---@param block table
 ---@param opts CustomBuffIdListOpts
----@return { rows: CustomBuffIdRow[], addBtn: table, Add: fun(initialID: number?): CustomBuffIdRow }
+---@return { rows: CustomBuffIdRow[], addBtn: PanelButton, Add: fun(initialID: number?): CustomBuffIdRow }
 local function CreateIdList(ctx, block, opts)
     local list = { rows = {} }
     local rows = list.rows
@@ -445,7 +451,7 @@ local function BuildBuffTab(ctx, frame)
     -- Bar glow closes the Spells section, because it also tells how the addon
     -- detects the buff, through the action bar.
     local restLayout = Components.VerticalLayout(rest, { x = 0, y = 0 })
-    restLayout._sections = 1
+    sectionCounts[restLayout] = 1
 
     AddControl(
         restLayout,
@@ -863,7 +869,7 @@ local function BuildUseTab(ctx, frame)
     local itemsHead = CreateFrame("Frame", nil, frame)
     itemsHead:SetPoint("TOPLEFT", clickBlock, "BOTTOMLEFT", 0, 0)
     local headLayout = Components.VerticalLayout(itemsHead, { x = 0, y = 0 })
-    headLayout._sections = 1
+    sectionCounts[headLayout] = 1
     SectionHeader(headLayout, itemsHead, L["CustomBuff.Section.Items"])
     local headHeight = -headLayout:GetY()
     itemsHead:SetSize(CONTENT_W, headHeight)

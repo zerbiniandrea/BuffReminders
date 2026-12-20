@@ -49,8 +49,8 @@ local function ThresholdFormat(read)
     return Cascade.MinutesFormat(read("expirationThreshold"))
 end
 
----@param ctx table
----@param layout table
+---@param ctx SectionContext
+---@param layout VerticalLayout
 local function Build(ctx, layout)
     local parent = ctx.content
     local scope = Cascade.SectionScope(ctx.category)

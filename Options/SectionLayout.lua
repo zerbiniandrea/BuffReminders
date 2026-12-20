@@ -43,11 +43,14 @@ local AFTER_HEADER_GAP = BR.Options.Constants.AFTER_HEADER_GAP
 local BEFORE_HEADER_GAP = BR.Options.Constants.BEFORE_HEADER_GAP
 local CONTENT_INDENT = BR.Options.Constants.CONTENT_INDENT
 
+-- The section headers of each layout since its last band header.
+local sectionCounts = setmetatable({}, { __mode = "k" }) ---@type table<VerticalLayout, number>
+
 ---The count of the own units of a section, at the right end of its title line. A click makes every
 ---own unit of the section follow All categories.
----@param container table
+---@param container Frame
 ---@param collect fun(): SectionMark[] The marks of the section now
----@return table count
+---@return FollowCount count
 local function AddOwnCount(container, collect)
     ---The marks of the section, and the keys of their units.
     ---@return ScopeMark[], string[]
@@ -104,7 +107,7 @@ local function AddOwnCount(container, collect)
     return count
 end
 
----@param layout table
+---@param layout VerticalLayout
 ---@param parent table
 ---@param text string
 ---@param trailing? Frame Sits at the right end of the title line. The title is cut before it, with a tooltip
@@ -112,11 +115,11 @@ end
 function SectionLayout.Header(layout, parent, text, trailing)
     layout:SetX(COL_PADDING)
 
-    layout._sectionCount = layout._sectionCount or 0
-    if layout._sectionCount > 0 then
+    local sectionCount = sectionCounts[layout] or 0
+    if sectionCount > 0 then
         layout:Space(BEFORE_HEADER_GAP)
     end
-    layout._sectionCount = layout._sectionCount + 1
+    sectionCounts[layout] = sectionCount + 1
 
     local container = CreateFrame("Frame", nil, parent)
 
@@ -167,10 +170,10 @@ end
 -- label sits above the first section header of the band, which then adds no gap.
 function SectionLayout.BandHeader(layout, parent, text)
     layout:SetX(COL_PADDING)
-    if (layout._sectionCount or 0) > 0 then
+    if (sectionCounts[layout] or 0) > 0 then
         layout:Space(BEFORE_HEADER_GAP + SECTION_GAP)
     end
-    layout._sectionCount = 0
+    sectionCounts[layout] = 0
     local label = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     BR.ApplyNoteColor(label)
     label:SetText(text:upper())
@@ -214,16 +217,19 @@ function SectionLayout.Note(layout, parent, text)
     return note
 end
 
+---@class DynamicNote : ComponentHolder
+---@field Refresh fun(self: DynamicNote) Reads getText again
+
 ---A note at x with the text of getText. While the text is nil, the note hides and takes no height.
----@param layout table
+---@param layout VerticalLayout
 ---@param parent table
 ---@param x number
 ---@param width number
 ---@param getText fun(): string?
 ---@param relayout? fun() Called when :Refresh changes the text
----@return table holder Registered in BR.RefreshableComponents, with :Refresh
+---@return DynamicNote holder Registered in BR.RefreshableComponents
 function SectionLayout.DynamicNote(layout, parent, x, width, getText, relayout)
-    local holder = CreateFrame("Frame", nil, parent)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as DynamicNote]]
     holder:SetSize(width, 1)
     local note = holder:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     note:SetPoint("TOPLEFT")

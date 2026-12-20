@@ -10,8 +10,8 @@ local BR = ns
 local L = BR.L
 local SectionLayout = BR.Options.SectionLayout
 
----@param ctx table
----@param layout table
+---@param ctx SectionContext
+---@param layout VerticalLayout
 local function Build(ctx, layout)
     local content = ctx.content
 

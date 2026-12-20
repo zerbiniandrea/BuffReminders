@@ -45,6 +45,8 @@ local function HasGroupRanks()
     return false
 end
 
+---@param ctx SectionContext
+---@param layout VerticalLayout
 local function Build(ctx, layout)
     local category = ctx.category
     local parent = ctx.content

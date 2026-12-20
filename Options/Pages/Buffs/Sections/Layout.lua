@@ -16,8 +16,8 @@ local Groups = BR.Groups
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local GROUP_FIELD_MIN_W = 140
 
----@param ctx table
----@param layout table
+---@param ctx SectionContext
+---@param layout VerticalLayout
 local function Build(ctx, layout)
     local category = ctx.category ---@type CategoryName
     local parent = ctx.content

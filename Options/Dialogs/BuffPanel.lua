@@ -38,8 +38,9 @@ local PANEL_W = 378
 ---@field freeConsumable? boolean
 
 local editor, editorBody
-local editorHolders = {}
+local editorHolders = {} ---@type Frame[]
 
+---@param holder Frame
 local function TrackEditorHolder(holder)
     tinsert(editorHolders, holder)
 end
@@ -286,7 +287,7 @@ end
 ---@field choiceKey string
 
 -- One row of choice toggles per row of the grid in profile.defaults[setting].
----@param layout table
+---@param layout VerticalLayout
 ---@param setting string
 ---@param hintText? string
 ---@param choices ContentGridChoice[]
@@ -440,7 +441,7 @@ end
 ---@field x number
 ---@field y number
 ---@field width number
----@field registerHolder fun(holder: table) The panel unregisters each holder on teardown
+---@field registerHolder fun(holder: Frame) The panel unregisters each holder on teardown
 
 -- Renders a buff's inline editor at the layout cursor, then advances the layout past it.
 ---@param builder fun(parent: table, opts: InlineEditorOpts): number
@@ -493,7 +494,7 @@ local function StanceGridNeedsSetup(grid)
     return true
 end
 
----@param layout table
+---@param layout VerticalLayout
 ---@param grid StanceGrid
 local function AddStanceGrid(layout, grid)
     local choices = {}
@@ -882,7 +883,7 @@ end
 
 -- One row per grid row: the main choice, then the backups. A backup applies when
 -- another caster already gives the choice before it.
----@param layout table
+---@param layout VerticalLayout
 ---@param grid ChoiceOrderGrid
 ---@param spec ChoiceOrderSpec
 local function AddChoiceOrderGrid(layout, grid, spec)
@@ -1185,8 +1186,8 @@ end
 -- shows a door to the focused editor, which renders that module inline.
 -- `drawer(layout)` adds controls above that door.
 ---@class SpecialSection
----@field build? fun(layout: table, relayout?: fun(), info?: BuffPanelInfo)
----@field drawer? fun(layout: table)
+---@field build? fun(layout: VerticalLayout, relayout?: fun(), info?: BuffPanelInfo)
+---@field drawer? fun(layout: VerticalLayout)
 ---@field editor? string The key of the module in BR.Options.Dialogs
 ---@field warn? fun(): boolean
 
@@ -1957,7 +1958,7 @@ end
 ---Render a section into the current body: the module's editor, or the
 ---section's own inline controls.
 ---@param section SpecialSection
----@param layout table
+---@param layout VerticalLayout
 ---@param relayout? fun() Fits the surface after an :AddDynamic block changes height
 ---@param info? BuffPanelInfo
 local function BuildSpecial(section, layout, relayout, info)
@@ -1993,7 +1994,7 @@ local function MakeBuffSoundModel(key)
 end
 
 ---A note under the field of a drawer dropdown, hidden while getText returns nil.
----@param layout table
+---@param layout VerticalLayout
 ---@param getText fun(): string?
 ---@param relayout? fun()
 local function AddFieldNote(layout, getText, relayout)
@@ -2001,7 +2002,7 @@ local function AddFieldNote(layout, getText, relayout)
     trackHolder(BR.Options.SectionLayout.DynamicNote(layout, body, x, bodyW - x, getText, relayout))
 end
 
----@param layout table
+---@param layout VerticalLayout
 ---@param info BuffPanelInfo
 local function AddShowRow(layout, info)
     local key = info.entry.settingKey
@@ -2045,7 +2046,7 @@ local function AddShowRow(layout, info)
     layout:Add(drop, 26, COMPONENT_GAP)
 end
 
----@param layout table
+---@param layout VerticalLayout
 ---@param key string
 ---@param relayout fun()
 local function AddWhereRow(layout, key, relayout)
@@ -2095,9 +2096,9 @@ end
 ---Override checkbox plus a live inheritance state label, added to the layout.
 ---The wording is generic, so every override in the panel reads the same way.
 ---@param parent table
----@param layout table
+---@param layout VerticalLayout
 ---@param opts OverrideRowOpts
----@return table holder
+---@return CheckboxHolder
 local function AddOverrideRow(parent, layout, opts)
     local holder = Components.Checkbox(parent, {
         label = L["Options.Override"],
@@ -2141,7 +2142,7 @@ end
 
 ---One sound control. With `model.override`, the row gains an Override checkbox, and while the
 ---override is off the dropdown shows the inherited sound, dimmed.
----@param layout table
+---@param layout VerticalLayout
 ---@param model SoundModel
 local function AddSoundRow(layout, model)
     local override = model.override
@@ -2200,7 +2201,7 @@ local function AddSoundRow(layout, model)
     layout:Add(soundRow, 24, COMPONENT_GAP)
 end
 
----@param layout table
+---@param layout VerticalLayout
 ---@param entry BuffIndexEntry
 local function AddGroupRow(layout, entry)
     local drop = BR.Options.GroupChoices.Dropdown(body, { kind = "buff", entry = entry }, {
@@ -2326,7 +2327,7 @@ BR.Options.Dialogs.BuffPanel = {
     Show = Show,
     ShowSound = ShowSound,
     ---Add the shared sound row to a body of `Drawer.Open`. Valid only inside its fill callback.
-    ---@param layout table
+    ---@param layout VerticalLayout
     ---@param drawerBody table
     ---@param width number
     ---@param model SoundModel

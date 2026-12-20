@@ -18,8 +18,8 @@ local function IconStyleBorderReason()
     return L["DisabledReason.IconStyleFrame"]:format(L["Options.IconStyle.Modern"])
 end
 
----@param ctx table The section context. ctx.category nil is All categories
----@param layout table
+---@param ctx SectionContext
+---@param layout VerticalLayout
 local function BuildAppearance(ctx, layout)
     local category = ctx.category ---@type CategoryName?
     local parent = ctx.content

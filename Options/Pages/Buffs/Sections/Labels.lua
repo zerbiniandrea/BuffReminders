@@ -32,7 +32,7 @@ local FONT = "GameFontHighlightSmall"
 
 ---@class LabelExtraContext
 ---@field parent table
----@field layout table
+---@field layout VerticalLayout
 ---@field isOn fun(): boolean
 ---@field reason string
 ---@field width number
@@ -248,7 +248,7 @@ end
 ---of the grid, whatever the indent.
 ---@param scope SectionScope
 ---@param parent table
----@param layout table
+---@param layout VerticalLayout
 ---@param columns ColumnGrid
 ---@param config LabelControlsConfig
 ---@return fun(): boolean isOn
@@ -525,7 +525,7 @@ local ROW_ORDER = { "count", "timer", "statusWord", "caption", "stackCount", "it
 ---The row of one label, and under it the extra controls of the category.
 ---@param scope SectionScope
 ---@param parent table
----@param layout table
+---@param layout VerticalLayout
 ---@param label IconLabel
 ---@param columns ColumnGrid
 ---@param lacking? CategoryName In All categories, the one category that does not draw the label
@@ -582,7 +582,7 @@ end
 ---The row with the text color and the text opacity, which every label of the scope uses.
 ---@param scope SectionScope
 ---@param parent table
----@param layout table
+---@param layout VerticalLayout
 ---@param columns ColumnGrid
 local function BuildSharedRow(scope, parent, layout, columns)
     local row = CreateFrame("Frame", nil, parent)
@@ -674,8 +674,8 @@ local function InEveryCategory(uses)
     return true, lacking
 end
 
----@param ctx table
----@param layout table
+---@param ctx SectionContext
+---@param layout VerticalLayout
 local function Build(ctx, layout)
     local category = ctx.category ---@type CategoryName?
     local parent = ctx.content

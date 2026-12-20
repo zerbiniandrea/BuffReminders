@@ -179,7 +179,7 @@ local function IsFreeSeparate()
 end
 
 ---@param parent Frame
----@param layout table
+---@param layout VerticalLayout
 local function AddFreeConsumablesRow(parent, layout)
     local label = L["Options.FreeConsumables.Separate"]
     local checkbox = Components.Checkbox(parent, {
@@ -205,8 +205,8 @@ local function AddFreeConsumablesRow(parent, layout)
     layout:AddRow({ { checkbox, x }, { bar, x + checkbox:GetWidth() + LABEL_GAP } }, SECTION_GAP)
 end
 
----@param ctx table
----@param layout table
+---@param ctx SectionContext
+---@param layout VerticalLayout
 local function Build(ctx, layout)
     local category = ctx.category ---@type CategoryName?
     local parent = ctx.content

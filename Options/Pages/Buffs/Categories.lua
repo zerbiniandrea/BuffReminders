@@ -121,15 +121,20 @@ local KEEP_LINE_H = 34
 local KEEP_OWN_LINE_H = 28
 local KEEP_BAR_MAX_H = KEEP_LINE_H + KEEP_OWN_LINE_H
 
+---@class KeepBar : Frame
+---@field Update fun(self: KeepBar)
+---@field Track fun(self: KeepBar, key: string, oldValue: any)
+---@field Dismiss fun(self: KeepBar)
+
 ---The bar at the bottom of the viewport that follows an edit in All categories. It offers to keep
 ---the old value of the unit in each scope that followed it. A second line names the scopes that
 ---keep their own value of the unit, and offers to make them follow.
 ---@param scrollFrame table
 ---@param level number
----@return table bar With :Track(key, oldValue), :Update() and :Dismiss()
+---@return KeepBar
 local function CreateKeepBar(scrollFrame, level)
     local tokens = BR.Theme.keepBar
-    local bar = CreateFrame("Frame", nil, scrollFrame)
+    local bar = CreateFrame("Frame", nil, scrollFrame) --[[@as KeepBar]]
     bar:SetPoint("BOTTOMLEFT", scrollFrame, "BOTTOMLEFT", 0, 0)
     bar:SetPoint("BOTTOMRIGHT", scrollFrame, "BOTTOMRIGHT", -SCROLLBAR_WIDTH, 0)
     bar:SetHeight(KEEP_LINE_H)

@@ -51,6 +51,7 @@ local function NewModel(scope)
     return m
 end
 
+---@param layout VerticalLayout
 ---@param columns ColumnGrid
 local function BuildLayout(parent, layout, m, columns)
     SectionLayout.Header(layout, parent, L["Options.Layout"])
@@ -70,6 +71,7 @@ local function BuildLayout(parent, layout, m, columns)
     layout:Add(dirHolder, nil, COMPONENT_GAP)
 end
 
+---@param layout VerticalLayout
 ---@param columns ColumnGrid
 local function BuildAppearance(parent, layout, m, columns)
     SectionLayout.Header(layout, parent, L["Options.Appearance"])
@@ -114,6 +116,7 @@ local function BuildAppearance(parent, layout, m, columns)
     layout:Space(grid.height)
 end
 
+---@param layout VerticalLayout
 local function BuildOverlays(parent, layout, m)
     SectionLayout.Header(layout, parent, L["Options.TextOverlays"])
 
@@ -207,6 +210,7 @@ local function BuildOverlays(parent, layout, m)
     swipeHolder:SetPoint("LEFT", countdownLast, "RIGHT", 14, 0)
 end
 
+---@param layout VerticalLayout
 local function BuildInteraction(parent, layout, m)
     SectionLayout.Header(layout, parent, L["Options.Interaction"])
 
@@ -223,6 +227,8 @@ local function BuildInteraction(parent, layout, m)
     layout:Add(tooltipHolder, nil, COMPONENT_GAP)
 end
 
+---@param ctx SectionContext
+---@param layout VerticalLayout
 local function Build(ctx, layout)
     local parent = ctx.content
     local m = NewModel(ctx.scope)
