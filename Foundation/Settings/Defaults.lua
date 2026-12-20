@@ -456,7 +456,6 @@ end
 ---@field rememberedPets? table<number, number> Memory key -> summon spell of the last pet out
 ---@field customAnchorFrames? string[]
 ---@field textScalePending? table<string, number> Setting path -> text size that waits for the pixel scale
----@field position? CategoryPosition
 
 ---@type BRProfile
 BR.defaults = {

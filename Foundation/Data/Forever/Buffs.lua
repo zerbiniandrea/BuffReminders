@@ -1101,8 +1101,7 @@ local BUFF_TABLES = {
                 return REPAIR_LABEL .. "\n" .. floor(BR.GameContext.Equipment.GetLowestDurability() * 100) .. "%"
             end,
             customCheck = function()
-                return BR.GameContext.Equipment.GetLowestDurability()
-                    < (BR.Config.Get("defaults.repairThreshold", 20) / 100)
+                return BR.GameContext.Equipment.GetLowestDurability() < (BR.profile.defaults.repairThreshold / 100)
             end,
             combatVisibility = BR.BuffGateSettings.RepairCombat,
         },

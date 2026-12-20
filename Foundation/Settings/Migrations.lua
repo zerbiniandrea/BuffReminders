@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 96
+BR.Migrations.DB_VERSION = 97
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1929,6 +1929,15 @@ function BR.Migrations.RunProfile(profile, isImport)
                 if visibility then
                     visibility.hideInPvPMatch = nil
                 end
+            end
+        end,
+
+        -- [97] No code reads a root or an All categories position. The groups and the trackers keep their own.
+        [97] = function()
+            profile.position = nil
+            local profileDefaults = TableAt(profile, "defaults")
+            if profileDefaults then
+                profileDefaults.position = nil
             end
         end,
     }

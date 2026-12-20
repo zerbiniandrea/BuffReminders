@@ -1430,7 +1430,7 @@ local SPECIAL_SECTIONS = {
                     { label = L["Common.Always"], value = "always" },
                 },
                 get = function()
-                    return BR.Config.Get("defaults.righteousFuryShow", "tank")
+                    return BR.Config.Get("defaults.righteousFuryShow")
                 end,
                 tooltip = { title = L["BuffPanel.RighteousFuryShow"], desc = L["BuffPanel.RighteousFuryShow.Desc"] },
                 onChange = function(val)
@@ -1602,10 +1602,10 @@ local SPECIAL_SECTIONS = {
     driveByBuffs = {
         build = function(layout, relayout)
             local function GreetingMode()
-                return BR.Config.Get("defaults.driveByGreeting", "none")
+                return BR.Config.Get("defaults.driveByGreeting")
             end
             local function EmoteChoice()
-                return BR.Config.Get("defaults.driveByEmote", "WAVE")
+                return BR.Config.Get("defaults.driveByEmote")
             end
             -- The chat server rejects a message with an escape sequence. nil keeps the localized default.
             local function CleanGreetingText(text, defaultText)

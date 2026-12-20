@@ -24,7 +24,6 @@ BR.Config.DebugMode = false
 -- Root-level settings (path = key directly)
 ---@type table<string, RefreshEvent|false>
 local RootSettings = {
-    position = false, -- Table with x, y
     buffTrackingMode = "VisibilityRefresh",
     outsideInstancesMode = "DisplayRefresh",
     combatMode = "DisplayRefresh",
@@ -286,7 +285,6 @@ local DefaultSettingKeys = {
     fontFace = "VisualsRefresh",
     textOutline = "VisualsRefresh",
     slugOutline = "VisualsRefresh",
-    position = false, -- No auto-refresh, saved directly by movers
 }
 
 -- Choice grids (path = defaults.{grid}.{row}.{choice})
@@ -346,9 +344,6 @@ local function ValidatePath(segments)
     if RootSettings[root] ~= nil then
         if #segments == 1 then
             return true, RootSettings[root]
-        end
-        if root == "position" and #segments == 2 then
-            return true, nil
         end
         return false, nil
     end
@@ -515,20 +510,10 @@ function BR.Config.PruneEmptyTables(t, key)
     end
 end
 
----@param path string Dot-separated path like "main.iconSize"
----@param default? any Default value if not found
+---@param path string Dot-separated path like "defaults.iconSize"
 ---@return any
-function BR.Config.Get(path, default)
-    local db = BR.profile
-    if not db then
-        return default
-    end
-
-    local value = BR.Config.ValueAt(db, path)
-    if value == nil then
-        return default
-    end
-    return value
+function BR.Config.Get(path)
+    return BR.Config.ValueAt(BR.profile, path)
 end
 
 ---Each refresh event fires once for the whole batch.
