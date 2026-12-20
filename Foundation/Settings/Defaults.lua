@@ -755,15 +755,18 @@ local CATEGORY_LABEL_LOOKS = {
     itemDetails = { size = 14, zone = "INSIDE_TL" },
     badge = { size = BR.ByClient({ retail = 15, forever = 16 }), zone = "INSIDE_L" },
 }
-for label, categories in pairs(BR.TextPositions.CATEGORY_LABELS) do
-    local keys, look = BR.TextPositions.KEYS[label], CATEGORY_LABEL_LOOKS[label]
-    for category in pairs(categories) do
-        local settings = BR.defaults.categorySettings[category]
-        settings[keys.show] = true
-        settings[keys.size] = look.size
-        settings[keys.zone] = look.zone
-        settings[keys.x] = 0
-        settings[keys.y] = 0
+for _, category in ipairs(BR.CATEGORY_ORDER) do
+    local labels = BR.CATEGORIES[category].labels
+    for label in pairs(labels) do
+        if not BR.ALL_CATEGORIES_LABELS[label] then
+            local keys, look = BR.TextPositions.KEYS[label], CATEGORY_LABEL_LOOKS[label]
+            local settings = BR.defaults.categorySettings[category]
+            settings[keys.show] = true
+            settings[keys.size] = look.size
+            settings[keys.zone] = look.zone
+            settings[keys.x] = 0
+            settings[keys.y] = 0
+        end
     end
 end
 
@@ -772,13 +775,17 @@ local SUB_LABEL_LOOKS = {
     stackCount = { shown = true, zone = "INSIDE_BR" },
     badge = { shown = false, zone = "INSIDE_TL" },
 }
-for label, keys in pairs(BR.TextPositions.SUB_KEYS) do
-    local settings, look = BR.defaults.categorySettings.consumable, SUB_LABEL_LOOKS[label]
-    settings[keys.show] = look.shown
-    settings[keys.size] = CATEGORY_LABEL_LOOKS[label].size
-    settings[keys.zone] = look.zone
-    settings[keys.x] = 0
-    settings[keys.y] = 0
+for _, category in ipairs(BR.CATEGORY_ORDER) do
+    if BR.CATEGORIES[category].subIconLabels then
+        for label, keys in pairs(BR.TextPositions.SUB_KEYS) do
+            local settings, look = BR.defaults.categorySettings[category], SUB_LABEL_LOOKS[label]
+            settings[keys.show] = look.shown
+            settings[keys.size] = CATEGORY_LABEL_LOOKS[label].size
+            settings[keys.zone] = look.zone
+            settings[keys.x] = 0
+            settings[keys.y] = 0
+        end
+    end
 end
 
 for category, info in pairs(BR.CATEGORIES) do

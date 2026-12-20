@@ -20,6 +20,9 @@ local L = BR.L
 ---@field ownsClicks boolean The frames of the category take their own mouse and clicks
 ---@field itemRowModeKey? string The display mode setting of a category whose icons hold an item row
 ---@field choiceRow boolean A buff of the category offers a row of choice icons
+---@field labels table<IconLabel, true> The labels that the icons of the category draw
+---@field subIconLabels boolean The sub-icons of the category draw labels
+---@field captionChoices? CaptionContent[] The caption contents the user can choose from
 
 ---@class GroupBuffDefaults
 ---@field category GroupBuffCategory
@@ -40,6 +43,23 @@ end
 ---@field canExpire? boolean Absent means true
 ---@field ownsClicks? boolean
 ---@field itemRowModeKey? string
+---@field labels? table<IconLabel, true> Absent means ALL_CATEGORIES_LABELS
+---@field subIconLabels? boolean Absent means false
+---@field captionChoices? CaptionContent[]
+
+-- The label set of All categories (category nil).
+---@type table<IconLabel, true>
+local ALL_CATEGORIES_LABELS = { timer = true, statusWord = true, caption = true }
+
+---@param labels IconLabel[]
+---@return table<IconLabel, true>
+local function LabelSet(labels)
+    local set = {}
+    for _, label in ipairs(labels) do
+        set[label] = true
+    end
+    return set
+end
 
 ---@param name CategoryName
 ---@param label string
@@ -64,13 +84,20 @@ local function Category(name, label, title, traits)
         ownsClicks = traits.ownsClicks == true,
         itemRowModeKey = traits.itemRowModeKey,
         choiceRow = choiceRow,
+        labels = traits.labels or ALL_CATEGORIES_LABELS,
+        subIconLabels = traits.subIconLabels == true,
+        captionChoices = traits.captionChoices,
     }
 end
 
 -- In display order.
 ---@type CategoryInfo[]
 local CATEGORY_LIST = {
-    Category("raid", L["Category.Raid"], L["Category.RaidBuffs"], { showsInVehicle = true }),
+    Category("raid", L["Category.Raid"], L["Category.RaidBuffs"], {
+        showsInVehicle = true,
+        labels = LabelSet({ "count", "timer", "caption" }),
+        captionChoices = { "name", "ownBuff" },
+    }),
     Category("presence", L["Category.Presence"], L["Category.PresenceBuffs"], { showsInVehicle = true }),
     Category("targeted", L["Category.Targeted"], L["Category.TargetedBuffs"]),
     Category("self", L["Category.Self"], L["Category.SelfBuffs"]),
@@ -80,19 +107,23 @@ local CATEGORY_LIST = {
         L["Category.PetReminders"],
         { itemRowModeKey = "petDisplayMode", canExpire = false }
     ),
-    Category(
-        "consumable",
-        L["Category.Consumable"],
-        L["Category.Consumables"],
-        { itemRowModeKey = "consumableDisplayMode" }
-    ),
-    Category("utility", L["Category.Utility"], L["Category.UtilityReminders"]),
-    Category("custom", L["Category.Custom"], L["Category.CustomBuffs"], { userAuthored = true }),
+    Category("consumable", L["Category.Consumable"], L["Category.Consumables"], {
+        itemRowModeKey = "consumableDisplayMode",
+        labels = LabelSet({ "count", "timer", "statusWord", "caption", "stackCount", "itemDetails", "badge" }),
+        subIconLabels = true,
+    }),
+    Category("utility", L["Category.Utility"], L["Category.UtilityReminders"], {
+        labels = LabelSet({ "timer", "statusWord", "caption", "stackCount" }),
+    }),
+    Category("custom", L["Category.Custom"], L["Category.CustomBuffs"], {
+        userAuthored = true,
+        labels = LabelSet({ "timer", "statusWord", "caption", "stackCount" }),
+    }),
     Category(
         "loadout",
         L["Category.Loadout"],
         L["Category.LoadoutReminders"],
-        { userAuthored = true, canExpire = false, ownsClicks = true }
+        { userAuthored = true, canExpire = false, ownsClicks = true, labels = LabelSet({ "statusWord", "caption" }) }
     ),
 }
 
@@ -147,6 +178,7 @@ end
 
 BR.CATEGORIES = CATEGORIES
 BR.CATEGORY_ORDER = CATEGORY_ORDER
+BR.ALL_CATEGORIES_LABELS = ALL_CATEGORIES_LABELS
 BR.GROUP_DEFAULTS = GROUP_DEFAULTS
 BR.STATIC_CATEGORIES = STATIC_CATEGORIES
 BR.USER_CATEGORIES = USER_CATEGORIES

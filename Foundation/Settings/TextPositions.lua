@@ -90,23 +90,8 @@ for label, keys in pairs(KEYS) do
     end
 end
 
--- The labels that only some categories draw, with those categories. Each of them stores the
--- label itself, so All categories stores no value of it.
----@type table<IconLabel, table<CategoryName, true>>
-BR.TextPositions.CATEGORY_LABELS = {
-    count = { raid = true, consumable = true },
-    stackCount = { consumable = true, utility = true, custom = true },
-    itemDetails = { consumable = true },
-    badge = { consumable = true },
-}
-local CATEGORY_LABELS = BR.TextPositions.CATEGORY_LABELS
-
----@type CaptionContent[]
-local RAID_CAPTION_CHOICES = { "name", "ownBuff" }
-
----Whether the icons of a scope can draw a label. All categories has every label but the labels
----that only some categories draw.
----@param category? string nil is All categories
+---Whether the icons of a scope can draw a label.
+---@param category? CategoryName nil is All categories
 ---@param label IconLabel
 ---@return boolean
 function BR.TextPositions.HasLabel(category, label)
@@ -117,18 +102,8 @@ function BR.TextPositions.HasLabel(category, label)
     if label == "count" and category == "consumable" and not BR.CHARGED_CONSUMABLE then
         return false
     end
-    local categories = CATEGORY_LABELS[label]
-    if categories then
-        return category ~= nil and categories[category] == true
-    end
-    if label == "statusWord" then
-        return category ~= "raid"
-    end
-    if label == "timer" then
-        -- A loadout icon shows only its status word.
-        return category ~= "loadout"
-    end
-    return true
+    local labels = category and BR.CATEGORIES[category].labels or BR.ALL_CATEGORIES_LABELS
+    return labels[label] == true
 end
 
 ---Whether a scope uses a setting key. A key of a label that the scope lacks is unused.
@@ -141,13 +116,10 @@ function BR.TextPositions.UsesKey(category, key)
 end
 
 ---The caption contents that a category lets the user choose from. Callers must not change the list.
----@param category? string nil is All categories
+---@param category? CategoryName nil is All categories
 ---@return CaptionContent[]? nil where the caption always shows the name
 function BR.TextPositions.CaptionChoices(category)
-    if category == "raid" then
-        return RAID_CAPTION_CHOICES
-    end
-    return nil
+    return category and BR.CATEGORIES[category].captionChoices
 end
 
 ---What the caption of a category shows. Only raid stores a choice.
@@ -262,8 +234,7 @@ function BR.TextPositions.IsShown(category, label)
     return BR.Config.GetScopeSetting(category, KEYS[label].show) == true
 end
 
----The placement, size and toggle of a label on the sub-icons of a category. Only consumable
----draws labels on its sub-icons, so any other category shows none.
+---The placement, size and toggle of a label on the sub-icons of a category.
 ---@param category CategoryName
 ---@param label SubIconLabel
 ---@return TextZone zone
@@ -272,7 +243,7 @@ end
 ---@return number? size
 ---@return boolean shown
 function BR.TextPositions.GetSub(category, label)
-    if category ~= "consumable" then
+    if not BR.CATEGORIES[category].subIconLabels then
         return "INSIDE_C", 0, 0, nil, false
     end
     local keys = BR.TextPositions.SUB_KEYS[label]
