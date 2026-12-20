@@ -696,13 +696,13 @@ local function PaintLearned(icon, slash, learned)
     slash:SetShown(not learned)
 end
 
----@class ChoiceFlyoutItem : MenuItem
+---@class ChoiceFlyoutRow
+---@field item MenuItem
 ---@field icon? Texture
 ---@field slash? table
 ---@field note FontString
 ---@field choice? StanceChoice nil for the Clear row
 ---@field textLeft number
----@field isCurrent boolean
 
 ---The picker under a slot: every choice, a separator, then Clear. Escape or a click
 ---outside closes it. The flyout is a child of the body, so a teardown removes it.
@@ -720,19 +720,22 @@ local function CreateChoiceFlyout(grid, isLearned, inMainNote)
     local itemColors = Theme.menuItem
 
     local inBackupNote = L["BuffPanel.Blessing.InBackup"]
-    local items = {}
-    local function AddItem(choice)
-        local item = BR.CreateMenuItem(flyout) --[[@as ChoiceFlyoutItem]]
+    local rows = {} ---@type ChoiceFlyoutRow[]
+    ---@param choice? StanceChoice nil for the Clear row
+    ---@return ChoiceFlyoutRow
+    local function AddRow(choice)
+        local item = BR.CreateMenuItem(flyout)
         item:SetHeight(FLYOUT_ITEM_H)
         item.check:Hide()
         local textLeft = 6
+        local icon, slash
         if choice then
             local iconHolder = CreateFrame("Frame", nil, item)
             iconHolder:SetSize(16, 16)
             iconHolder:SetPoint("LEFT", 6, 0)
-            item.icon = BR.CreateBuffIcon(iconHolder, 16, C_Spell.GetSpellTexture(choice.spellIDs[#choice.spellIDs]))
-            item.icon:SetPoint("CENTER")
-            item.slash = AddNotLearnedSlash(iconHolder)
+            icon = BR.CreateBuffIcon(iconHolder, 16, C_Spell.GetSpellTexture(choice.spellIDs[#choice.spellIDs]))
+            icon:SetPoint("CENTER")
+            slash = AddNotLearnedSlash(iconHolder)
             textLeft = 28
         end
         item.label:ClearAllPoints()
@@ -741,28 +744,27 @@ local function CreateChoiceFlyout(grid, isLearned, inMainNote)
             choice and (BR.GetSpellName(choice.spellIDs[#choice.spellIDs]) or choice.key)
                 or L["BuffPanel.Blessing.Clear"]
         )
-        item.note = item:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-        item.note:SetPoint("RIGHT", -6, 0)
-        item.note:SetJustifyH("RIGHT")
-        item.choice = choice
-        item.textLeft = textLeft
-        item.isCurrent = false
-        item:SetScript("OnClick", function(self)
+        local note = item:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        note:SetPoint("RIGHT", -6, 0)
+        note:SetJustifyH("RIGHT")
+        item:SetScript("OnClick", function()
             local order = RowChoiceOrder(grid, flyout.rowKey)
-            SetChoiceSlot(order, flyout.slot, self.choice and self.choice.key)
+            SetChoiceSlot(order, flyout.slot, choice and choice.key)
             flyout:Close()
             WriteRowOrder(grid, flyout.rowKey, order)
         end)
-        items[#items + 1] = item
-        return item
+        ---@type ChoiceFlyoutRow
+        local row = { item = item, icon = icon, slash = slash, note = note, choice = choice, textLeft = textLeft }
+        rows[#rows + 1] = row
+        return row
     end
     for _, choice in ipairs(grid.choices) do
-        AddItem(choice)
+        AddRow(choice)
     end
     local separator = flyout:CreateTexture(nil, "ARTWORK")
     separator:SetHeight(1)
     BR.SetThemeColorTexture(separator, Theme.cell.separator)
-    local clearItem = AddItem(nil)
+    local clearRow = AddRow(nil)
 
     BR.CloseOnOutsideClick(flyout, function()
         local anchor = flyout.anchor
@@ -783,30 +785,32 @@ local function CreateChoiceFlyout(grid, isLearned, inMainNote)
         self.anchor, self.rowKey, self.slot = anchor, rowKey, slot
         local order = RowChoiceOrder(grid, rowKey)
         local width = 0
-        for _, item in ipairs(items) do
+        for _, row in ipairs(rows) do
+            local item, choice = row.item, row.choice
             local note
-            item.isCurrent = false
-            if item.choice then
-                local learned = isLearned(item.choice)
-                PaintLearned(item.icon, item.slash, learned)
-                item.isCurrent = order[slot] == item.choice.key
+            local isCurrent = false
+            if choice then
+                local learned = isLearned(choice)
+                PaintLearned(row.icon, row.slash, learned)
+                isCurrent = order[slot] == choice.key
                 for i, key in ipairs(order) do
-                    if key == item.choice.key and i ~= slot then
+                    if key == choice.key and i ~= slot then
                         note = i == 1 and inMainNote or inBackupNote
                     end
                 end
                 note = note or (not learned and L["BuffPanel.Blessing.NotLearnedShort"]) or nil
             end
-            item.idleColor = item.isCurrent and Theme.cell.check or itemColors.text
+            item.idleColor = isCurrent and Theme.cell.check or itemColors.text
             item:PaintIdle()
-            item.note:SetText(note or "")
-            local noteW = note and item.note:GetStringWidth() + 12 or 0
-            width = math.max(width, item.textLeft + item.label:GetStringWidth() + noteW + 10)
+            row.note:SetText(note or "")
+            local noteW = note and row.note:GetStringWidth() + 12 or 0
+            width = math.max(width, row.textLeft + item.label:GetStringWidth() + noteW + 10)
         end
         local hasClear = slot <= #order
         local y = -FLYOUT_PAD
-        for _, item in ipairs(items) do
-            if item == clearItem then
+        for _, row in ipairs(rows) do
+            local item = row.item
+            if row == clearRow then
                 item:SetShown(hasClear)
                 if hasClear then
                     separator:ClearAllPoints()

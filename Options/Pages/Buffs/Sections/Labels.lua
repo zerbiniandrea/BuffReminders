@@ -37,7 +37,7 @@ local FONT = "GameFontHighlightSmall"
 ---@field reason string
 ---@field width number
 ---@field columns ColumnGrid
----@field scope LabelScope
+---@field scope SectionScope
 ---@field category CategoryName
 ---@field label IconLabel
 ---@field spec LabelSpec
@@ -174,8 +174,19 @@ local function TextWidth(text)
     return Components.MeasureSharedLabelWidth({ text }, FONT, 0)
 end
 
----@class LabelScope : SectionScope
----@field unit fun(keys: string[], name: string, format: CascadeFormat, setting?: string): OverrideState? mark, but nil in a category that does not inherit the first key
+---The mark of a control, but nil in a category that does not inherit the first key.
+---@param scope SectionScope
+---@param keys string[]
+---@param name string
+---@param format CascadeFormat
+---@param setting? string
+---@return OverrideState?
+local function Unit(scope, keys, name, format, setting)
+    local category = scope.category
+    if not category or Cascade.InheritingScopeOf(category).inherits(keys[1]) then
+        return scope.mark(keys, name, { format = format }, setting)
+    end
+end
 
 ---@return number
 local function SpotWidth()
@@ -188,14 +199,14 @@ end
 
 ---The link that opens the X and Y offsets of a label in the drawer. In a category, the reset clears
 ---the own offset, so the label follows All categories again.
----@param scope LabelScope
+---@param scope SectionScope
 ---@param parent table
 ---@param keys IconLabelKeys
 ---@param name string The name of the row
 ---@param gate OffsetLinkGate
 ---@return TextLink
 local function OffsetLink(scope, parent, keys, name, gate)
-    local unit = scope.unit({ keys.x, keys.y }, OFFSET_UNIT:format(name), TextRows.OffsetFormat(keys), name)
+    local unit = Unit(scope, { keys.x, keys.y }, OFFSET_UNIT:format(name), TextRows.OffsetFormat(keys), name)
     local canReset
     if unit then
         canReset = unit.isOwn
@@ -235,7 +246,7 @@ end
 ---A row of label controls: the toggle, the size, the spot, and the link that opens the offsets.
 ---While the label is off, every control but the toggle is disabled. The controls sit on the lines
 ---of the grid, whatever the indent.
----@param scope LabelScope
+---@param scope SectionScope
 ---@param parent table
 ---@param layout table
 ---@param columns ColumnGrid
@@ -272,7 +283,7 @@ local function BuildControls(scope, parent, layout, columns, config)
         end,
         enabled = gate,
         disabledReason = config.gateReason,
-        override = scope.unit({ keys.show }, SHOWN_UNIT:format(name), Cascade.ToggleFormat(keys.show), name),
+        override = Unit(scope, { keys.show }, SHOWN_UNIT:format(name), Cascade.ToggleFormat(keys.show), name),
     })
     check:SetPoint("LEFT", row, "LEFT", 0, 0)
 
@@ -290,7 +301,7 @@ local function BuildControls(scope, parent, layout, columns, config)
         end,
         enabled = Enabled,
         disabledReason = Reason,
-        override = scope.unit({ keys.size }, SIZE_UNIT:format(name), function(get)
+        override = Unit(scope, { keys.size }, SIZE_UNIT:format(name), function(get)
             return UnitText(get(keys.size), "px")
         end, name),
     })
@@ -310,7 +321,7 @@ local function BuildControls(scope, parent, layout, columns, config)
         end,
         enabled = Enabled,
         disabledReason = Reason,
-        override = scope.unit({ keys.zone }, SPOT_UNIT:format(name), function(get)
+        override = Unit(scope, { keys.zone }, SPOT_UNIT:format(name), function(get)
             return ZONE_NAMES[knownZone(get(keys.zone))]
         end, name),
     })
@@ -512,7 +523,7 @@ local SPECS = {
 local ROW_ORDER = { "count", "timer", "statusWord", "caption", "stackCount", "itemDetails", "badge" }
 
 ---The row of one label, and under it the extra controls of the category.
----@param scope LabelScope
+---@param scope SectionScope
 ---@param parent table
 ---@param layout table
 ---@param label IconLabel
@@ -569,7 +580,7 @@ local function BuildRow(scope, parent, layout, label, columns, lacking)
 end
 
 ---The row with the text color and the text opacity, which every label of the scope uses.
----@param scope LabelScope
+---@param scope SectionScope
 ---@param parent table
 ---@param layout table
 ---@param columns ColumnGrid
@@ -588,7 +599,7 @@ local function BuildSharedRow(scope, parent, layout, columns)
         onChange = function(r, g, b)
             scope.write("textColor", { r, g, b })
         end,
-        override = scope.unit({ "textColor" }, colorName, function(get)
+        override = Unit(scope, { "textColor" }, colorName, function(get)
             return Components.FormatColor(get("textColor"))
         end),
     })
@@ -613,7 +624,7 @@ local function BuildSharedRow(scope, parent, layout, columns)
         onChange = function(value)
             scope.write("textAlpha", value / 100)
         end,
-        override = scope.unit({ "textAlpha" }, opacityName, function(get)
+        override = Unit(scope, { "textAlpha" }, opacityName, function(get)
             return UnitText(Percent(get("textAlpha")), "%")
         end),
     })
@@ -669,12 +680,7 @@ local function Build(ctx, layout)
     local category = ctx.category ---@type CategoryName?
     local parent = ctx.content
 
-    local scope = Cascade.SectionScope(category) --[[@as LabelScope]]
-    scope.unit = function(keys, name, format, setting)
-        if not category or Cascade.InheritingScopeOf(category).inherits(keys[1]) then
-            return scope.mark(keys, name, { format = format }, setting)
-        end
-    end
+    local scope = Cascade.SectionScope(category)
 
     SectionLayout.Header(layout, parent, L["Options.Labels"])
     local columns = ctx.columns

@@ -22,9 +22,6 @@ local COL_PADDING = BR.Options.Constants.COL_PADDING
 local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 local SCROLLBAR_WIDTH = BR.Options.Constants.SCROLLBAR_WIDTH
 
----@class ScopeOption : DropdownOption
----@field ownCount? number The values that the scope stores itself, absent when it stores none
-
 -- The aura tracker scopes are not in CATEGORY_ORDER, because no consumer of that list
 -- applies to a Blizzard-rendered container.
 -- Their body is a standalone section, not the shared template.
@@ -409,9 +406,9 @@ local function Build(content, scrollFrame)
     end
 
     -- Dividers part All categories, the categories, and the aura trackers.
-    ---@return (ScopeOption|"divider")[]
+    ---@return DropdownEntry[]
     local function ScopeOptions()
-        local options = {} ---@type (ScopeOption|"divider")[]
+        local options = {} ---@type DropdownEntry[]
         local wasTracker = false
         for i, scope in ipairs(SCOPES) do
             local isTracker = TRACKER_SCOPES[scope] ~= nil
@@ -420,12 +417,7 @@ local function Build(content, scrollFrame)
                 options[#options + 1] = "divider"
             end
             wasTracker = isTracker
-            local count = scope ~= ALL_SCOPE and CountOwnValues(scope) or 0
-            options[#options + 1] = {
-                label = Cascade.ScopeLabel(scope),
-                value = scope,
-                ownCount = count > 0 and count or nil,
-            }
+            options[#options + 1] = { label = Cascade.ScopeLabel(scope), value = scope }
         end
         return options
     end
@@ -450,25 +442,27 @@ local function Build(content, scrollFrame)
     ruleRight:SetPoint("BOTTOMRIGHT")
 
     local markTokens = BR.Theme.overrideMark
+    local countParts = {} ---@type table<MenuItem, { text: FontString, dot: table }>
     local countWidth = Components.MeasureSharedLabelWidth({ "00" }, "GameFontHighlightSmall", 0)
     scopeDropdown = Components.TitleDropdown(bar, {
         options = ScopeOptions(),
         width = 200,
         itemTailWidth = OWN_COUNT_GAP + markTokens.dotSize + DOT_GAP + countWidth,
         itemInit = function(item, _, opt)
-            local countText = item.ownCountText
-            if not countText then
-                countText = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-                countText:SetPoint("RIGHT", -8, 0)
-                BR.ApplyNoteColor(countText)
+            local parts = countParts[item]
+            if not parts then
+                local text = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                text:SetPoint("RIGHT", -8, 0)
+                BR.ApplyNoteColor(text)
                 local dot = Components.Dot(item, markTokens.dotSize, markTokens.dot)
-                dot:SetPoint("RIGHT", countText, "LEFT", -DOT_GAP, 0)
-                item.ownCountText, item.ownCountDot = countText, dot
+                dot:SetPoint("RIGHT", text, "LEFT", -DOT_GAP, 0)
+                parts = { text = text, dot = dot }
+                countParts[item] = parts
             end
-            local count = (opt --[[@as ScopeOption]]).ownCount
-            countText:SetText(count and tostring(count) or "")
-            countText:SetShown(count ~= nil)
-            item.ownCountDot:SetShown(count ~= nil)
+            local count = opt.value ~= ALL_SCOPE and CountOwnValues(opt.value) or 0
+            parts.text:SetText(tostring(count))
+            parts.text:SetShown(count > 0)
+            parts.dot:SetShown(count > 0)
         end,
         get = function()
             return activeScope
@@ -532,14 +526,8 @@ local function Build(content, scrollFrame)
         onPartsChange = PlaceStatusEnd,
     })
 
-    -- The counts follow every write and every profile switch.
-    local function RefreshScopeCounts()
-        scopeDropdown.dropdown:SetOptions(ScopeOptions())
-        scopeDropdown:SetValue(activeScope)
-        UpdateStatus()
-    end
-    BR.CallbackRegistry:RegisterCallback("SettingChanged", RefreshScopeCounts)
-    BR.CallbackRegistry:RegisterCallback("ProfileChanged", RefreshScopeCounts)
+    BR.CallbackRegistry:RegisterCallback("SettingChanged", UpdateStatus)
+    BR.CallbackRegistry:RegisterCallback("ProfileChanged", UpdateStatus)
 
     -- The bar hides with the hidden viewport, so its OnHide does not fire on this dismiss.
     scrollFrame:HookScript("OnHide", function()
@@ -566,8 +554,6 @@ local function Build(content, scrollFrame)
     end)
 
     Activate(ALL_SCOPE)
-    -- The counts find the units through the controls of All categories, which Activate builds.
-    RefreshScopeCounts()
 end
 
 BR.Options.Pages.categories = {

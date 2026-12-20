@@ -15,17 +15,18 @@ local Cascade = {}
 
 ---The override state of keys that form one unit in one scope: own while the scope stores any
 ---of them, and a reset removes them all.
----@param getSettings fun(): table? The stored table of the scope
----@param pathOf fun(key: string): string
+---@param entry InheritingScope
 ---@param keys string[] Dotted keys reach into nested tables, for example a content visibility leaf
----@return OverrideState
-local function ScopeOverride(getSettings, pathOf, keys)
-    local ValueAt = BR.Config.ValueAt
+---@return ScopeMark
+local function ScopeOverride(entry, keys)
+    local getSettings, pathOf, stores = entry.settings, entry.path, entry.stores
+    ---@type ScopeMark
     return {
+        scope = entry,
+        keys = keys,
         isOwn = function()
-            local settings = getSettings()
             for _, key in ipairs(keys) do
-                if ValueAt(settings, key) ~= nil then
+                if stores(key) then
                     return true
                 end
             end
@@ -38,7 +39,7 @@ local function ScopeOverride(getSettings, pathOf, keys)
             end
             for _, key in ipairs(keys) do
                 -- A write of nil creates the tables on its path, so an absent value stays untouched.
-                if ValueAt(settings, key) ~= nil then
+                if stores(key) then
                     BR.Config.Set(pathOf(key), nil)
                     BR.Config.PruneEmptyTables(settings, key)
                 end
@@ -71,10 +72,19 @@ function Cascade.ScopeLabel(scope)
     return L[SCOPE_LABEL_KEYS[scope]]
 end
 
+---@param settings fun(): table? The stored table of a scope
+---@return fun(key: string): boolean
+local function StoresIn(settings)
+    return function(key)
+        return BR.Config.ValueAt(settings(), key) ~= nil
+    end
+end
+
 ---@class InheritingScope
 ---@field scope CategoryName|AuraTrackerScope
 ---@field tracker? AuraTrackerScope Absent for a category
 ---@field settings fun(): table? The stored table of the scope
+---@field stores fun(key: string): boolean True while the scope stores its own value of the key
 ---@field read fun(key: string): any The value that the scope uses, own or inherited
 ---@field wider fun(key: string): any The value that the scope inherits
 ---@field widerName string Names the scope that wider reads
@@ -85,11 +95,13 @@ end
 ---@type InheritingScope[]
 Cascade.INHERITING_SCOPES = {}
 for _, category in ipairs(BR.AvailableCategories()) do
+    local function settings()
+        return BR.profile.categorySettings[category]
+    end
     Cascade.INHERITING_SCOPES[#Cascade.INHERITING_SCOPES + 1] = {
         scope = category,
-        settings = function()
-            return BR.profile.categorySettings[category]
-        end,
+        settings = settings,
+        stores = StoresIn(settings),
         read = function(key)
             return BR.Config.GetScopeSetting(category, key)
         end,
@@ -109,12 +121,14 @@ for _, category in ipairs(BR.AvailableCategories()) do
     }
 end
 for _, tracker in ipairs(BR.AURA_TRACKER_SCOPE_ORDER) do
+    local function settings()
+        return BR.profile[tracker]
+    end
     Cascade.INHERITING_SCOPES[#Cascade.INHERITING_SCOPES + 1] = {
         scope = tracker,
         tracker = tracker,
-        settings = function()
-            return BR.profile[tracker]
-        end,
+        settings = settings,
+        stores = StoresIn(settings),
         read = function(key)
             return BR.GetTrackerSetting(tracker, key)
         end,
@@ -161,8 +175,7 @@ end
 ---@return ScopeMark
 function Cascade.MarkOverride(scope, keys, text)
     local entry = scopeByName[scope]
-    local state = ScopeOverride(entry.settings, entry.path, keys) --[[@as ScopeMark]]
-    state.scope, state.keys = entry, keys
+    local state = ScopeOverride(entry, keys)
     if not text then
         return state
     end
@@ -200,10 +213,7 @@ function Cascade.MarkOverride(scope, keys, text)
     end
     if text.listOwn then
         state.values = function()
-            local own = format(entry.read, function(key)
-                local stored = entry.settings()
-                return stored ~= nil and BR.Config.ValueAt(stored, key) ~= nil
-            end)
+            local own = format(entry.read, entry.stores)
             return own ~= "" and own or nil
         end
     end
@@ -224,7 +234,7 @@ local function UnitOverride(entry, keys)
     if #inherited == 0 then
         return nil
     end
-    return ScopeOverride(entry.settings, entry.path, inherited)
+    return ScopeOverride(entry, inherited)
 end
 
 ---The scopes that inherit a key of the unit, split by whether they store their own value of it.
@@ -300,7 +310,7 @@ end
 ---@field category? CategoryName nil is All categories
 ---@field path fun(key: string): string The saved path of the key in the scope
 ---@field read fun(key: string): any The value that the scope uses, own or inherited
----@field settings fun(): table? The table that stores the own values of the scope
+---@field stores fun(key: string): boolean True while the scope stores its own value of the key
 ---@field write fun(key: string, value: any) Stores the value, then refreshes the panel
 ---@field set fun(key: string, value: any) Stores the value with no panel refresh, for a slider that writes on each drag
 ---step. Only for a control whose value no other control reads
@@ -311,18 +321,18 @@ end
 ---@param category? CategoryName nil is All categories
 ---@return SectionScope
 function Cascade.SectionScope(category)
-    local path, read, settings
+    local path, read, stores
     if category then
         local entry = Cascade.InheritingScopeOf(category)
-        path, read, settings = entry.path, entry.read, entry.settings
+        path, read, stores = entry.path, entry.read, entry.stores
     else
         path = BR.Config.AllSettingPath
         read = function(key)
             return BR.Config.GetScopeSetting(nil, key)
         end
-        settings = function()
+        stores = StoresIn(function()
             return BR.profile.defaults
-        end
+        end)
     end
     local function mark(keys, name, text, setting)
         if category then
@@ -339,7 +349,7 @@ function Cascade.SectionScope(category)
         category = category,
         path = path,
         read = read,
-        settings = settings,
+        stores = stores,
         write = function(key, value)
             BR.Config.Set(path(key), value)
             Components.RefreshAll()
@@ -360,13 +370,9 @@ end
 ---@param keys string[]
 ---@return CascadeUnit[]
 function Cascade.OwnUnits(entry, keys)
-    local settings = entry.settings()
     local units, seen = {}, {}
-    if not settings then
-        return units
-    end
     for _, key in ipairs(keys) do
-        if entry.inherits(key) and BR.Config.ValueAt(settings, key) ~= nil then
+        if entry.inherits(key) and entry.stores(key) then
             local unit = unitByKey[key]
             if unit and not seen[unit] then
                 seen[unit] = true

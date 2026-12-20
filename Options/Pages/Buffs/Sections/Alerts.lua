@@ -18,10 +18,10 @@ local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
 local ROW_H = 26
 
----@class GlowScope : SectionScope
+---@class GlowScope
+---@field section SectionScope
 ---@field prefix GlowKeyPrefix
 ---@field name string The full unit name, which titles the drawer
----@field stored fun(key: string): boolean True while the scope stores a value of the key
 ---@field override? OverrideState The mark of the glow unit. Absent in All categories
 
 ---@param kind AlertKind
@@ -123,15 +123,14 @@ end
 ---@param name string
 ---@return GlowScope
 local function NewGlowScope(category, kind, name)
-    local scope = Cascade.SectionScope(category) --[[@as GlowScope]]
-    scope.prefix = GlowPrefix(kind)
-    scope.name = name
-    scope.override = scope.mark(GlowUnitKeys(kind), name, { format = GlowFormat(kind), listOwn = true })
-    scope.stored = function(key)
-        local settings = scope.settings()
-        return settings ~= nil and settings[key] ~= nil
-    end
-    return scope
+    local section = Cascade.SectionScope(category)
+    ---@type GlowScope
+    return {
+        section = section,
+        prefix = GlowPrefix(kind),
+        name = name,
+        override = section.mark(GlowUnitKeys(kind), name, { format = GlowFormat(kind), listOwn = true }),
+    }
 end
 
 ---Whether a row tooltip notes that the expiring alerts also fire on a low stock of consumable charges.
@@ -153,7 +152,8 @@ end
 local function LayoutGlowRow(ctx, layout, kind, name, label)
     local columns = ctx.columns
     local scope = NewGlowScope(ctx.category, kind, name)
-    local read, prefix = scope.read, scope.prefix
+    local section = scope.section
+    local read, prefix = section.read, scope.prefix
     local enableKey = GlowEnableKey(kind)
 
     local offReason = L["DisabledReason.TurnOnLabel"]:format(label)
@@ -175,7 +175,7 @@ local function LayoutGlowRow(ctx, layout, kind, name, label)
         tooltip = { title = label, desc = desc },
         get = IsOn,
         onChange = function(checked)
-            scope.write(enableKey, checked)
+            section.write(enableKey, checked)
         end,
         override = scope.override,
     })
@@ -190,7 +190,7 @@ local function LayoutGlowRow(ctx, layout, kind, name, label)
             return color[1], color[2], color[3], color[4] or 1
         end,
         onChange = function(r, g, b, a)
-            scope.write(prefix .. "Color", { r, g, b, a or 1 })
+            section.write(prefix .. "Color", { r, g, b, a or 1 })
         end,
         enabled = function()
             return IsOn() and not select(3, BR.Glow.ResolveLook(read, prefix))
@@ -213,7 +213,7 @@ local function LayoutGlowRow(ctx, layout, kind, name, label)
             return (BR.Glow.ResolveLook(read, prefix))
         end,
         onChange = function(value)
-            scope.write(prefix .. "Type", value)
+            section.write(prefix .. "Type", value)
         end,
         enabled = IsOn,
         disabledReason = offReason,

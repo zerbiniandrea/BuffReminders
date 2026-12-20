@@ -1564,6 +1564,21 @@ end
 
 BR.StyleEditBox = StyleEditBox
 
+---A styled one-line edit box of the options panel. The panel clears its focus.
+---@param parent Frame
+---@param font string
+---@return EditBox editBox
+---@return table container The caller sizes and places it.
+local function PanelEditBox(parent, font)
+    local editBox = CreateFrame("EditBox", nil, parent)
+    editBox:SetFontObject(font)
+    editBox:SetAutoFocus(false)
+    if panelEditBoxes then
+        tinsert(panelEditBoxes, editBox)
+    end
+    return editBox, StyleEditBox(editBox)
+end
+
 ---The track, fill and thumb textures keep their anchors, so the thumb position math holds.
 ---@return fun(state: "normal"|"hover"|"drag"|"disabled") paint
 local function DecorateSlider(trackBg, trackFill, thumbTex)
@@ -1806,10 +1821,7 @@ function Components.Slider(parent, config)
     -- A hide during a drag sends no mouse up.
     sliderFrame:HookScript("OnHide", EndDrag)
 
-    local editBox = CreateFrame("EditBox", nil, holder)
-    editBox:SetFontObject("GameFontHighlightSmall")
-    editBox:SetAutoFocus(false)
-    local editContainer = StyleEditBox(editBox)
+    local editBox, editContainer = PanelEditBox(holder, "GameFontHighlightSmall")
     editContainer:SetSize(max(35, valueWidth), 16)
     editContainer:SetPoint("LEFT", sliderFrame, "RIGHT", 6, 0)
     editContainer:Hide()
@@ -1836,10 +1848,6 @@ function Components.Slider(parent, config)
         editContainer:Hide()
         valueBtn:Show()
     end)
-
-    if panelEditBoxes then
-        tinsert(panelEditBoxes, editBox)
-    end
 
     valueBtn:SetScript("OnClick", function()
         valueBtn:Hide()
@@ -2675,7 +2683,7 @@ end
 ---@field label FontString
 ---@field check Texture
 ---@field idleColor RGBA The label color when the row is not hovered
----@field opt? table The dropdown option of the row
+---@field opt? DropdownOption The dropdown option of the row
 ---@field value? any
 ---@field onClick? fun() The action of a context menu row
 ---@field PaintIdle fun(self: MenuItem) Clear the hover paint and color the label with idleColor
@@ -4083,7 +4091,7 @@ end
 
 ---@class DropdownMenuConfig
 ---@field maxItems? number Visible items before the menu scrolls, nil for no limit
----@field itemInit? fun(item: table, label: FontString, opt: table) Runs at each render of a menu item
+---@field itemInit? fun(item: MenuItem, label: FontString, opt: DropdownOption) Runs at each render of a menu item
 ---@field itemTailWidth? number Room that each menu item keeps at its right end for what itemInit adds
 
 ---@class DropdownBaseConfig : ComponentConfig, DropdownMenuConfig
@@ -4411,10 +4419,7 @@ function Components.TextInput(parent, config)
     holder.label = label
     SetTextColor(label, Theme.text)
 
-    local editBox = CreateFrame("EditBox", nil, holder)
-    editBox:SetFontObject("GameFontHighlightSmall")
-    editBox:SetAutoFocus(false)
-    local inputContainer = StyleEditBox(editBox)
+    local editBox, inputContainer = PanelEditBox(holder, "GameFontHighlightSmall")
     inputContainer:SetSize(width, 18)
     inputContainer:SetPoint("LEFT", label, "RIGHT", LabelGap(labelWidth), 0)
     if config.numeric then
@@ -4425,10 +4430,6 @@ function Components.TextInput(parent, config)
         editBox:SetText(initialText)
     end
     holder.editBox = editBox
-
-    if panelEditBoxes then
-        tinsert(panelEditBoxes, editBox)
-    end
 
     -- A SetScript on OnEditFocusLost replaces the focus paint of StyleEditBox.
     if config.onChange then
@@ -4522,11 +4523,13 @@ local SEARCH_BOX = {
 ---@return SearchBox
 function Components.SearchBox(parent, config)
     local tokens = Theme.search
-    local holder = Components.TextInput(parent, { label = "", labelWidth = 0, width = config.width }) --[[@as SearchBox]]
+    local holder = CreateFrame("Frame", nil, parent) --[[@as SearchBox]]
     holder:SetSize(config.width, SEARCH_BOX.height)
-    local editBox = holder.editBox
-    local box = editBox:GetParent() --[[@as Frame]]
-    box:ClearAllPoints()
+    local editBox, box = PanelEditBox(holder, "GameFontHighlightSmall")
+    editBox:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+    end)
+    holder.editBox = editBox
     box:SetAllPoints(holder)
 
     local function PaintGlyph(tex, color)
@@ -4717,19 +4720,13 @@ function Components.NumberField(parent, config)
     end
     local isEnabled, isFocused = true, false
 
-    local editBox = CreateFrame("EditBox", nil, holder)
-    editBox:SetFontObject(FONT)
-    editBox:SetAutoFocus(false)
+    local editBox, field = PanelEditBox(holder, FONT)
     editBox:SetJustifyH("CENTER")
-    local field = StyleEditBox(editBox)
     field:SetSize(fieldWidth, NUMBER_BUTTON_SIZE)
     field:EnableMouse(true)
     -- The hover hooks of the styling turn the mouse of the edit box on. It takes the mouse only
     -- while it types, so that a click on the number reaches the field.
     editBox:EnableMouse(false)
-    if panelEditBoxes then
-        tinsert(panelEditBoxes, editBox)
-    end
 
     -- Every part shows the hint over the well, so the tooltip stays still while the cursor crosses them.
     local function ShowHint()

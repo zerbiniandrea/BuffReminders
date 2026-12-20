@@ -185,7 +185,7 @@ end
 ---@param field GlowToggleField
 ---@return boolean
 local function Toggled(scope, field)
-    local value = scope.read(scope.prefix .. field.key)
+    local value = scope.section.read(scope.prefix .. field.key)
     if value == nil then
         return field.default
     end
@@ -196,7 +196,7 @@ end
 ---@param field GlowAmountField
 ---@return number
 local function Amount(scope, field)
-    local value = scope.read(scope.prefix .. field.key)
+    local value = scope.section.read(scope.prefix .. field.key)
     if value == nil then
         return field.default
     end
@@ -208,7 +208,7 @@ end
 ---@return string?
 local function Tuned(scope)
     local lines = {}
-    for _, field in ipairs(TUNING[Glow.ResolveLook(scope.read, scope.prefix)]) do
+    for _, field in ipairs(TUNING[Glow.ResolveLook(scope.section.read, scope.prefix)]) do
         local text
         if field.kind == "toggle" then
             local value = Toggled(scope, field)
@@ -297,7 +297,7 @@ local function NewField(parent, scope, field, labelWidth, wellTexts)
                 return Toggled(scope, field)
             end,
             onChange = function(checked)
-                scope.write(key, checked)
+                scope.section.write(key, checked)
             end,
             override = scope.override,
         })
@@ -319,7 +319,7 @@ local function NewField(parent, scope, field, labelWidth, wellTexts)
             return Amount(scope, field)
         end,
         onChange = function(value)
-            scope.write(key, value)
+            scope.section.write(key, value)
         end,
         override = scope.override,
     })
@@ -346,7 +346,7 @@ local function NewSample(parent, scope)
     border:SetPoint("BOTTOMRIGHT", DEFAULT_BORDER_SIZE, -DEFAULT_BORDER_SIZE)
     border:SetColorTexture(0, 0, 0, 1)
 
-    local read, prefix = scope.read, scope.prefix
+    local read, prefix = scope.section.read, scope.prefix
     -- BuildAdvancedParams reads a settings table, so the proxy answers with the values of the scope.
     local source = setmetatable({}, {
         __index = function(_, key)
@@ -376,9 +376,9 @@ end
 ---@return string[]
 local function StoredTuning(scope)
     local keys = {}
-    for _, field in ipairs(TUNING[Glow.ResolveLook(scope.read, scope.prefix)]) do
+    for _, field in ipairs(TUNING[Glow.ResolveLook(scope.section.read, scope.prefix)]) do
         local key = scope.prefix .. field.key
-        if scope.stored(key) then
+        if scope.section.stores(key) then
             keys[#keys + 1] = key
         end
     end
@@ -417,7 +417,7 @@ local function Show(scope, anchor)
             block:SetSize(bodyWidth - MARK_GUTTER, height)
 
             local function IsCurrent()
-                return Glow.ResolveLook(scope.read, scope.prefix) == typeIndex
+                return Glow.ResolveLook(scope.section.read, scope.prefix) == typeIndex
             end
             function block:Refresh()
                 local current = IsCurrent()
@@ -442,14 +442,14 @@ local function Show(scope, anchor)
 
         local reset = BR.CreateButton(body, L["Options.Glow.ResetTuning"], function()
             for _, key in ipairs(StoredTuning(scope)) do
-                scope.write(key, nil)
+                scope.section.write(key, nil)
             end
         end)
         reset:SetDisabledReason(
-            scope.category and L["DisabledReason.GlowTuningFollows"] or L["DisabledReason.GlowTuningDefaults"]
+            scope.section.category and L["DisabledReason.GlowTuningFollows"] or L["DisabledReason.GlowTuningDefaults"]
         )
         reset:BindEnabled(function()
-            if scope.category then
+            if scope.section.category then
                 return #StoredTuning(scope) > 0
             end
             return Tuned(scope) ~= nil
