@@ -16,10 +16,13 @@ local IncludesNPCs = Roster.IncludesNPCs
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
 local HasFromPlayer = Auras.HasFromPlayer
-local IsPlayerSource = Auras.IsPlayerSource
+local HasOwnCopy = Auras.HasOwnCopy
 local IsAuraTrackable = Auras.IsTrackable
 local LeadOf = BR.WarningLead.Of
-local PickWarningCopy = BR.WarningCopy.Pick
+local WarningCopy = BR.WarningCopy
+local BeginScan = WarningCopy.BeginScan
+local AddCopy = WarningCopy.AddCopy
+local ScanResult = WarningCopy.ScanResult
 local Observe = BR.TargetMemory.Observe
 local BuffTargets = BR.BuffTargets
 local ResolveTarget = BuffTargets.Resolve
@@ -28,8 +31,6 @@ local PicksUnit = BuffTargets.PicksUnit
 local SCOPE_HIDDEN = BR.TrackingMode.HIDDEN
 local GetTrackingScope = BR.TrackingMode.ScopeFor
 local playerClass = GameContext.PLAYER_CLASS
-local Plain = BR.Secret.Plain
-local UnitIsUnit = UnitIsUnit
 local ipairs = ipairs
 
 ---Check if anyone in the group has a presence buff active
@@ -41,10 +42,10 @@ local ipairs = ipairs
 ---@param floor number Input of WarningLead.Of
 ---@param share number Input of WarningLead.Of
 ---@return boolean hasBuff
----@return number? minRemaining Remaining time of the copy that WarningCopy.Pick chose
----@return table? targetEntry First non-player unit entry that has the buff
----@return number? minLead Lead of that copy
----@return number? nextSlack Seconds until the next copy enters its window
+---@return number? minRemaining
+---@return RosterUnit? targetEntry
+---@return number? minLead
+---@return number? nextSlack
 local function HasPresenceBuff(spellIDs, playerOnly, playerCastOnly, partyOnly, threshold, floor, share)
     if playerOnly or #currentValidUnits <= 1 then
         local hasBuff, remaining, duration, _
@@ -57,36 +58,24 @@ local function HasPresenceBuff(spellIDs, playerOnly, playerCastOnly, partyOnly, 
         return hasBuff, lead and remaining, nil, lead
     end
 
-    local minRemaining, minLead, nextSlack = nil, nil, nil
-    local found = false
-    local targetEntry = nil
+    BeginScan(threshold, floor, share)
     local countNPCs = IncludesNPCs()
 
     for _, data in ipairs(currentValidUnits) do
         if (data.isPlayer or countNPCs) and (data.inPlayerParty or not partyOnly) then
-            local hasBuff, remaining, sourceUnit, duration = UnitHasBuff(data.unit, spellIDs)
-            -- The copy of another caster can hide the copy of the player.
-            if playerCastOnly and hasBuff and not IsPlayerSource(sourceUnit) then
-                hasBuff, remaining, duration = HasFromPlayer(data.unit, spellIDs)
+            local hasBuff, remaining, duration, _
+            if playerCastOnly then
+                hasBuff, remaining, duration = HasOwnCopy(data.unit, spellIDs)
+            else
+                hasBuff, remaining, _, duration = UnitHasBuff(data.unit, spellIDs)
             end
-            if hasBuff then
-                found = true
-                if not targetEntry and not Plain(UnitIsUnit(data.unit, "player")) then
-                    targetEntry = data
-                end
-                if not remaining then
-                    return true, nil, targetEntry -- a copy that never expires ends the scan
-                end
-                local lead = LeadOf(duration, threshold, floor, share)
-                if lead then
-                    minRemaining, minLead, nextSlack =
-                        PickWarningCopy(remaining, lead, minRemaining, minLead, nextSlack)
-                end
+            if hasBuff and AddCopy(data, remaining, duration) then
+                return ScanResult()
             end
         end
     end
 
-    return found, minRemaining, targetEntry, minLead, nextSlack
+    return ScanResult()
 end
 
 -- A casterCheck replaces the aura read for the caster class.

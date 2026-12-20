@@ -20,9 +20,13 @@ local IsInCombat = GameContext.IsInCombat
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
 local IsPlayerSource = Auras.IsPlayerSource
-local HasFromPlayer = Auras.HasFromPlayer
+local HasOwnCopy = Auras.HasOwnCopy
 local LeadOf = BR.WarningLead.Of
-local PickWarningCopy = BR.WarningCopy.Pick
+local WarningCopy = BR.WarningCopy
+local PickWarningCopy = WarningCopy.Pick
+local BeginScan = WarningCopy.BeginScan
+local AddCopy = WarningCopy.AddCopy
+local ScanResult = WarningCopy.ScanResult
 local Observe = BR.TargetMemory.Observe
 local ResolveTarget = BR.BuffTargets.Resolve
 local TrackingMode = BR.TrackingMode
@@ -46,41 +50,21 @@ local wipe = wipe
 ---@param floor number Input of WarningLead.Of
 ---@param share number Input of WarningLead.Of
 ---@return boolean
----@return number? minRemaining Remaining time of the copy that WarningCopy.Pick chose
----@return table? targetEntry Unit entry of a non-player target with the buff, for target memory
----@return number? minLead Lead of that copy
----@return number? nextSlack Seconds until the next copy enters its window
+---@return number? minRemaining
+---@return RosterUnit? targetEntry
+---@return number? minLead
+---@return number? nextSlack
 local function IsPlayerBuffActive(spellID, role, threshold, floor, share)
-    local minRemaining, minLead, nextSlack = nil, nil, nil
-    local found = false
-    local targetEntry = nil
+    BeginScan(threshold, floor, share)
     local hasBeneficiary = not role
     local countNPCs = IncludesNPCs()
     for _, data in ipairs(currentValidUnits) do
         if data.isPlayer or countNPCs then
             if not role or GetUnitRole(data) == role then
                 hasBeneficiary = true
-                local hasBuff, remaining, sourceUnit, duration = UnitHasBuff(data.unit, spellID)
-                if hasBuff then
-                    local isFromPlayer = IsPlayerSource(sourceUnit)
-                    if not isFromPlayer then
-                        -- The copy of another caster can hide the copy of the player.
-                        isFromPlayer, remaining, duration = HasFromPlayer(data.unit, spellID)
-                    end
-                    if isFromPlayer then
-                        found = true
-                        if not targetEntry and not Plain(UnitIsUnit(data.unit, "player")) then
-                            targetEntry = data
-                        end
-                        if not remaining then
-                            return true, nil, targetEntry
-                        end
-                        local lead = LeadOf(duration, threshold, floor, share)
-                        if lead then
-                            minRemaining, minLead, nextSlack =
-                                PickWarningCopy(remaining, lead, minRemaining, minLead, nextSlack)
-                        end
-                    end
+                local hasOwn, remaining, duration = HasOwnCopy(data.unit, spellID)
+                if hasOwn and AddCopy(data, remaining, duration) then
+                    return ScanResult()
                 end
             end
         end
@@ -89,7 +73,7 @@ local function IsPlayerBuffActive(spellID, role, threshold, floor, share)
     if not hasBeneficiary then
         return true
     end
-    return found, minRemaining, targetEntry, minLead, nextSlack
+    return ScanResult()
 end
 
 ---Reminder state of an "ally" or "allyOrSelf" buff: one copy of the player's cast on any member.

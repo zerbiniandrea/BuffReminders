@@ -312,6 +312,20 @@ local function HasFromPlayer(unit, spellIDs)
     return false, nil
 end
 
+---The copy that the player cast of a spell on a unit.
+---@param unit string
+---@param spellIDs SpellID
+---@return boolean found
+---@return number? remainingTime
+---@return number? duration
+local function HasOwnCopy(unit, spellIDs)
+    local hasBuff, remaining, sourceUnit, duration = Has(unit, spellIDs)
+    if not hasBuff or IsPlayerSource(sourceUnit) then
+        return hasBuff, remaining, duration
+    end
+    return HasFromPlayer(unit, spellIDs)
+end
+
 ---The first helpful aura on the player with this icon.
 ---@param iconID number
 ---@return table? auraData
@@ -432,6 +446,7 @@ end
 
 Auras.Has = Has
 Auras.HasFromPlayer = HasFromPlayer
+Auras.HasOwnCopy = HasOwnCopy
 Auras.IsPlayerSource = IsPlayerSource
 Auras.Find = Find
 Auras.FindPlayer = FindPlayer
