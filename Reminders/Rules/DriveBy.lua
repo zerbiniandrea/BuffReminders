@@ -71,7 +71,7 @@ end)
 local target = { name = "", shortName = "", class = "", level = -1, pvp = false }
 local targetState = nil ---@type boolean? nil = not read, false = no target that qualifies
 local NO_AURA, OTHER_AURA, OWN_AURA = 0, 1, 2
----@type table<table, integer> Aura ID list -> NO_AURA, OTHER_AURA or OWN_AURA
+---@type table<SpellID, integer> Aura IDs -> NO_AURA, OTHER_AURA or OWN_AURA
 local targetAuraState = {}
 ---@type table<function, boolean>
 local targetCastBlocked = {}
@@ -113,14 +113,14 @@ local function GetTarget()
 end
 
 -- Any rank from any caster counts as the buff.
----@param auraIDs number[]
+---@param auraIDs SpellID
 ---@return boolean has
 ---@return boolean own The player cast the aura
 local function TargetHasAura(auraIDs)
     local state = targetAuraState[auraIDs]
     if state == nil then
         state = NO_AURA
-        for _, id in ipairs(auraIDs) do
+        for _, id in ipairs(AsSpellList(auraIDs)) do
             local aura = FindAura("target", id)
             if aura then
                 local source = AuraField(aura, "sourceUnit")
@@ -151,7 +151,7 @@ end
 ---@param buff RaidBuff
 ---@return boolean
 local function TargetCanTake(buff)
-    return not TargetHasAura(AsSpellList(buff.spellID)) and not TargetBlocked(buff.castBlocked)
+    return not TargetHasAura(buff.spellID) and not TargetBlocked(buff.castBlocked)
 end
 
 ---A ChoiceRead of the target. A choice with no rank for the target level reads as blocked.
