@@ -247,7 +247,7 @@ BR.Secret = {
 ---The frame a stored anchor name points at, or nil when it cannot hold an anchor.
 ---The name is free user input, and a forbidden frame throws on every method call.
 ---@param name string? Global frame name
----@return table? frame
+---@return Region? frame
 function BR.ResolveAnchorFrame(name)
     if not name or name == "" then
         return nil

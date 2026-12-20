@@ -633,7 +633,7 @@ end
 ---The picker card: the buffs on the player that no entry covers, one click each.
 ---A card rather than a list on the page, so opening it never moves the rows.
 ---@param scope AuraTrackerScope
----@param anchor table Widget the card opens beside
+---@param anchor Frame The card opens beside it
 ---@param OnPick fun(spellID: number)
 local function OpenBuffPicker(scope, anchor, OnPick)
     Drawer.Open(L["Tracker.Custom.GrabTitle"], nil, anchor, function(layout, body, width)
@@ -715,12 +715,12 @@ end
 ---One spell ID of an entry: its icon, its name, its number, and a remove button. The
 ---number is static text, because a column of edit boxes reads as a form, not a list.
 ---@param scope AuraTrackerScope
----@param body table Card body
+---@param body Frame Card body
 ---@param width number
 ---@param spellID number
 ---@param exceptKey string Entry being edited, so it never reports itself as owner
 ---@param OnRemove function|nil nil hides the remove button
----@return table
+---@return Frame
 local function CreateEntryIDRow(scope, body, width, spellID, exceptKey, OnRemove)
     local row = CreateFrame("Frame", nil, body)
     row:SetSize(width, EDITOR_ROW_HEIGHT)
@@ -785,10 +785,10 @@ end
 ---as soon as its ID resolves, whether the player presses Enter or clicks away, so
 ---nothing typed is lost. Enter also reopens the card, which is what turns the row
 ---into a listed ID and offers a fresh field.
----@param body table Card body
+---@param body Frame Card body
 ---@param width number
 ---@param OnCommit fun(spellID: number, reopen: boolean)
----@return table
+---@return Frame
 local function CreateEntryIDInput(body, width, OnCommit)
     local row = CreateFrame("Frame", nil, body)
     row:SetSize(width, EDITOR_ROW_HEIGHT)
@@ -863,7 +863,7 @@ end
 ---A card sizes itself one time per open, so a change to the number of rows reopens it.
 ---@param scope AuraTrackerScope
 ---@param key string
----@param anchor table Row widget the card opens beside
+---@param anchor Frame The row widget that the card opens beside
 ---@param OnChanged function
 ---@param withBlankRow? boolean Draw the empty row the add button asks for
 local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)

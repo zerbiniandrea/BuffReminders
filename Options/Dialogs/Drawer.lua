@@ -110,8 +110,8 @@ end
 ---Open the drawer with a body built by `fill`, under the shared header.
 ---@param title string
 ---@param icon number|string|nil
----@param anchor? table Frame to anchor the drawer beside
----@param fill fun(layout: table, body: table, width: number, relayout: fun())
+---@param anchor? Frame The drawer opens beside it
+---@param fill fun(layout: table, body: Frame, width: number, relayout: fun())
 ---@param width? number Card width, nil = WIDTH
 local function Open(title, icon, anchor, fill, width)
     EnsureDrawer()

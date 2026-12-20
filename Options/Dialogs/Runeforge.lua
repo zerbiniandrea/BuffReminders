@@ -61,7 +61,7 @@ local function DefaultTabKey()
 end
 
 ---Render the runeforge editor into `parent`. Returns the height consumed (px).
----@param parent table Frame to parent the editor into
+---@param parent Frame The parent of the editor
 ---@param opts InlineEditorOpts
 ---@return number height
 local function BuildInline(parent, opts)

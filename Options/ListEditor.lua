@@ -42,8 +42,8 @@ end
 ---@field fillRow fun(row: table, item: table, render: fun()) Fills a pooled row
 
 ---Builds a list-editor page body. The returned render has run one time and reruns when the page shows.
----@param content table Page content frame (scroll child)
----@param scrollFrame table Page ScrollableContainer (for GetContentWidth)
+---@param content Frame Page content frame (scroll child)
+---@param scrollFrame ScrollableContainerFrame Page ScrollableContainer (for GetContentWidth)
 ---@param config ListEditorConfig
 ---@return function render
 function ListEditor.Build(content, scrollFrame, config)

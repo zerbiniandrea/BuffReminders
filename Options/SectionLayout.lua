@@ -45,7 +45,7 @@ local CONTENT_INDENT = BR.Options.Constants.CONTENT_INDENT
 
 ---The count of the own units of a section, at the right end of its title line. A click makes every
 ---own unit of the section follow All categories.
----@param container table
+---@param container Frame
 ---@param collect fun(): SectionMark[] The marks of the section now
 ---@return table count
 local function AddOwnCount(container, collect)
@@ -105,7 +105,7 @@ local function AddOwnCount(container, collect)
 end
 
 ---@param layout table
----@param parent table
+---@param parent Frame
 ---@param text string
 ---@param trailing? Frame Sits at the right end of the title line. The title is cut before it, with a tooltip
 ---@return FontString header
@@ -216,7 +216,7 @@ end
 
 ---A note at x with the text of getText. While the text is nil, the note hides and takes no height.
 ---@param layout table
----@param parent table
+---@param parent Frame
 ---@param x number
 ---@param width number
 ---@param getText fun(): string?

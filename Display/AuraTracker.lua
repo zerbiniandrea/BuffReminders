@@ -400,6 +400,7 @@ local function CreateTracker(spec)
     local anchorFrame, container
     -- Regions the addon creates, per button. State lives here, never on the button.
     -- Weak keys: Blizzard owns the buttons' lifetime.
+    ---@type table<Frame, TrackerRegions>
     local buttonRegions = setmetatable({}, { __mode = "k" })
     -- Set when a reconfigure or restyle was denied, so the lift watcher retries.
     local applyPending = false
@@ -488,7 +489,7 @@ local function CreateTracker(spec)
     end
 
     ---The frame this display is attached to, chosen in the mover coordinate popup.
-    ---@return table? frame, string? point nil when unset, or when the frame does not exist
+    ---@return Region? frame, string? point nil when unset, or when the frame does not exist
     local function ResolveAnchor()
         local frame = BR.ResolveAnchorFrame(BR.profile[scope].anchorFrame)
         if frame then

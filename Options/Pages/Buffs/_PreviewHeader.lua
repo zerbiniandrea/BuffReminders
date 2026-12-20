@@ -35,7 +35,7 @@ local previewHidden = false
 
 ---@class PreviewHeaderOpts
 ---@field bar Frame The pinned bar of the page
----@field scrollFrame table
+---@field scrollFrame ScrollableContainerFrame
 ---@field restHeight number The height of the bar without the stage
 ---@field rowY number The y of the title row center, from the top of the bar
 ---@field onResize fun(height: number) Places the body under the new height of the bar

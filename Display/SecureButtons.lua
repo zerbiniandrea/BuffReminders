@@ -47,7 +47,7 @@ local SPELL_ESCAPE = BR.ColorCode(TARGET_TIP.spell)
 local lastTargetTooltip
 local nativeOwner
 
----@param anchor table Frame to anchor to
+---@param anchor Frame
 ---@param name string Character name
 ---@param class? string English class token
 ---@param hint? string Gray text shown after the name, such as "(not in group)"
@@ -124,7 +124,7 @@ local function HideLastTargetTooltip()
 end
 
 ---@class HoverTip
----@field owner table The hovered frame
+---@field owner Frame The hovered frame
 ---@field frame BuffFrame The buff frame that the tooltip describes
 ---@field show fun() Draws the tooltip from the current state
 ---@field ticker? FunctionContainer
@@ -132,7 +132,7 @@ end
 ---@type HoverTip?
 local hoverTip
 
----@param owner table
+---@param owner Frame
 local function HideHoverTip(owner)
     HideLastTargetTooltip()
     BR.Display.EndHoverTooltip(owner)
@@ -149,7 +149,7 @@ local function ForgetHoverTip()
     hoverTip = nil
 end
 
----@param owner table The frame that the cursor left
+---@param owner Frame The frame that the cursor left
 local function EndHoverTip(owner)
     if hoverTip and hoverTip.owner == owner then
         ForgetHoverTip()
@@ -175,7 +175,7 @@ local function RefreshHoverTip()
 end
 
 ---Draw the tooltip of a hover. Pair every call with EndHoverTip on leave.
----@param owner table The hovered frame
+---@param owner Frame The hovered frame
 ---@param frame BuffFrame The buff frame that the tooltip describes
 ---@param show fun() Draws the tooltip from the current state
 local function StartHoverTip(owner, frame, show)
@@ -202,7 +202,7 @@ end
 -- It does not reliably fall back to the bare `type`, so a click resolves to no
 -- action unless every variant carries the type. This overwrites type2, so it
 -- clears the right-click mode and the next SetRightClickMode re-applies.
----@param button table Secure button (click overlay or consumable action button)
+---@param button SecureActionButton Secure button (click overlay or consumable action button)
 ---@param kind SecureActionKind
 local function SetActionType(button, kind)
     button._br_action_type = kind
@@ -218,7 +218,7 @@ end
 -- range gets no unit. Always write unit, because nil clears a unit that a previous
 -- action left, and a stale unit retargets the cast.
 
----@param button table Secure button
+---@param button SecureActionButton Secure button
 ---@param spell number|string|nil Spell ID or spell name
 ---@param unit string?
 local function WriteSpellCast(button, spell, unit)
@@ -226,13 +226,13 @@ local function WriteSpellCast(button, spell, unit)
     button:SetAttribute("unit", spell and unit and C_Spell.SpellHasRange(spell) and unit or nil)
 end
 
----@param button table Secure button
+---@param button SecureActionButton Secure button
 ---@param action BRSecureAction A spell action
 local function WriteActionCast(button, action)
     WriteSpellCast(button, action.spellName or action.spellID, action.unit)
 end
 
----@param button table Secure button
+---@param button SecureActionButton Secure button
 ---@param itemID number
 ---@param unit string?
 local function WriteItemUse(button, itemID, unit)
@@ -244,7 +244,7 @@ end
 -- "own" gives the button's own action to the right click.
 -- Call it after SetActionType, which overwrites type2. Self-gated, so callers can
 -- re-apply on every display cycle. Must run out of combat.
----@param button table
+---@param button SecureActionButton
 local function SetRightClickMode(button)
     local mode = BR.profile.defaults.rightClickMenu == false and "own" or "menu"
     if button._br_rightClick == mode then
@@ -255,7 +255,7 @@ local function SetRightClickMode(button)
 end
 
 ---Open the reminder menu on a right-click up event of a button in "menu" mode.
----@param button table The secure button
+---@param button SecureActionButton The secure button
 ---@param mouseButton string
 ---@param down boolean
 ---@param frame BuffFrame? The buff frame of the button
@@ -293,7 +293,7 @@ end
 ---@class ClickOverlay: SecureActionButton
 ---@field highlight Texture
 ---@field _br_hostFrame BuffFrame
----@field _br_chatRequestCooldown? Cooldown
+---@field _br_chatRequestCooldown? ArtCooldown
 ---@field _br_pet_hover_hooked? boolean
 ---@field _br_pet_hovering? boolean
 ---@field _br_pet_real_icon? number|string
@@ -322,14 +322,14 @@ end
 
 ---Copy the scratch action into the button's own table, which SameAction reads on
 ---the next cycle.
----@param button table
+---@param button SecureActionButton
 ---@param action BRSecureAction
 local function StoreAction(button, action)
     local stored = button._br_action
     if stored then
         wipe(stored)
     else
-        stored = {}
+        stored = { kind = action.kind, tag = action.tag }
         button._br_action = stored
     end
     for key, value in pairs(action) do
@@ -355,7 +355,7 @@ end
 ---every display cycle, but the action rarely changes, so SameAction gates the
 ---attribute writes. The right-click write stays outside that gate, because the
 ---right-click option can change while the action does not.
----@param button table Secure button (click overlay or consumable action button)
+---@param button SecureActionButton Secure button (click overlay or consumable action button)
 ---@param action BRSecureAction
 local function ApplyAction(button, action)
     button._br_has_action = true
@@ -391,6 +391,7 @@ end
 -- Weak keys are only a backstop: an overlay's script closures pin its frame, so
 -- removal paths call UnregisterSecureHost. A custom buff deleted in combat stays
 -- registered on purpose, so the next sync hides its orphaned overlay.
+---@type table<BuffFrame, true>
 local secureHostFrames = setmetatable({}, { __mode = "k" })
 
 ---The overlays sit on UIParent, so they follow a host only through a sync. A host can
@@ -420,7 +421,7 @@ local function RegisterSecureHost(frame)
     SyncOnVisibilityChange(frame)
 end
 
----@param frame table
+---@param frame BuffFrame
 local function UnregisterSecureHost(frame)
     secureHostFrames[frame] = nil
 end
@@ -471,10 +472,11 @@ end
 local NEXT_LEAD = L["Tooltip.Next"]
 
 -- Frames whose row is open in "hover" mode.
+---@type table<BuffFrame, true>
 local openRows = setmetatable({}, { __mode = "k" })
 
 ---Shown above the anchor, because the choice row can open below it.
----@param anchor table
+---@param anchor Frame
 ---@param unit string
 ---@param spellID number
 ---@param lead? string
@@ -606,7 +608,7 @@ end
 ---@param frame BuffFrame The buff frame of the overlay
 local function ShowRequestLockout(overlay, frame)
     if not overlay._br_chatRequestCooldown then
-        local cd = CreateFrame("Cooldown", nil, overlay, "CooldownFrameTemplate") --[[@as Cooldown]]
+        local cd = CreateFrame("Cooldown", nil, overlay, "CooldownFrameTemplate") --[[@as ArtCooldown]]
         cd:SetDrawBling(false)
         cd:SetHideCountdownNumbers(true)
         cd.noCooldownCount = true
@@ -882,7 +884,7 @@ end
 -- CONSUMABLE ACTION BUTTONS
 -- ============================================================================
 
----@param owner table An item row button
+---@param owner SubIconButton An item row button
 local function ShowItemRowTooltip(owner)
     local frame = owner._br_buff_frame
     if not frame then
@@ -895,7 +897,7 @@ local function ShowItemRowTooltip(owner)
     end
 end
 
----@return table btn The created button
+---@return SubIconButton btn The created button
 local function CreateActionButton()
     local btn = SubIcons.CreateButton()
     -- The refresh runs shortly after the click so the consumed buff disappears fast.
@@ -1087,7 +1089,7 @@ end
 ---A consumable action button that casts one choice of a choice row, or uses the
 ---item of an item choice.
 ---@param frame BuffFrame The buff frame
----@return table btn
+---@return SubIconButton btn
 local function CreateChoiceButton(frame)
     local btn = CreateActionButton()
     btn._br_buff_frame = frame
@@ -1291,7 +1293,7 @@ end
 ---Place a click overlay over its host and show it, or hide it. On a shown overlay,
 ---the caller sets the mouse.
 ---@param overlay ClickOverlay
----@param host table The frame that the overlay covers
+---@param host BuffFrame The frame that the overlay covers
 ---@param active boolean The overlay takes clicks
 ---@return OverlaySyncResult
 local function SyncOverlay(overlay, host, active)
@@ -1550,7 +1552,7 @@ local function SyncSecureButtons(entry)
                                     end
                                     if cdStart and cdDuration then
                                         if not btn._br_cooldown then
-                                            local cd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate") --[[@as Cooldown]]
+                                            local cd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate") --[[@as ArtCooldown]]
                                             cd:EnableMouse(false)
                                             btn._br_cooldown = cd
                                         end
@@ -1843,15 +1845,15 @@ end
 ---@class DescriptionTooltipOpts
 ---@field spellID? number Spell to show in place of the resolved subject
 ---@field itemID? number Item to show in place of the resolved subject
----@field addLines? fun(tooltip: table) Adds lines at the end, before the tooltip shows
+---@field addLines? fun(tooltip: GameTooltip) Adds lines at the end, before the tooltip shows
 ---@field fallback? fun() Draws a short tooltip while the tooltip key is up
 
----@param owner table
+---@param owner Frame
 ---@param def BuffDef? For the provider line
 ---@param kind TooltipSubjectKind? nil shows only the name
 ---@param id number?
 ---@param name string?
----@param addLines (fun(tooltip: table))?
+---@param addLines (fun(tooltip: GameTooltip))?
 local function DrawDescriptionTooltip(owner, def, kind, id, name, addLines)
     -- The tooltip key can redraw after combat starts.
     if InCombatLockdown() then
@@ -1886,7 +1888,7 @@ end
 
 ---Show the description tooltip of a frame. The single gate for description tooltips:
 ---callers do not check the setting.
----@param owner table The hovered frame, which anchors the tooltip
+---@param owner Frame The hovered frame, which anchors the tooltip
 ---@param frame BuffFrame The buff frame or extra frame that the tooltip describes
 ---@param opts DescriptionTooltipOpts?
 ---@return boolean shown false when the setting or combat blocks the tooltip, or when nothing describes the frame

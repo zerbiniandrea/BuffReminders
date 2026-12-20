@@ -951,13 +951,13 @@ end
 
 -- At a zoom between whole pixels per unit, the pixel grid can round a 1-unit line to zero pixels. Without the grid, a quad at least one pixel wide
 -- always covers a pixel center.
----@param texture Texture
+---@param texture TextureBase
 local function Unsnap(texture)
     texture:SetSnapToPixelGrid(false)
     texture:SetTexelSnappingBias(0)
 end
 
----@param texture Texture
+---@param texture TextureBase
 ---@param c RGBA
 local function SetColorTexture(texture, c)
     Unsnap(texture)

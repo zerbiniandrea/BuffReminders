@@ -229,8 +229,8 @@ local function Track(ctx, holder)
 end
 
 ---@class CustomBuffIdRow
----@field frame table
----@field editBox table
+---@field frame Frame
+---@field editBox EditBox
 ---@field removeBtn table
 ---@field validated boolean
 ---@field id number?
@@ -248,7 +248,7 @@ end
 ---A labeled list of ID rows with a "-" on each row and an add button below.
 ---The block height changes with the row count. opts.onResize runs after each change.
 ---@param ctx table
----@param block table
+---@param block Frame
 ---@param opts CustomBuffIdListOpts
 ---@return { rows: CustomBuffIdRow[], addBtn: table, Add: fun(initialID: number?): CustomBuffIdRow }
 local function CreateIdList(ctx, block, opts)

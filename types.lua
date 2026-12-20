@@ -264,7 +264,7 @@
 ---@field showWhenPresent? boolean Show the icon while the buff is on the player, not while it is missing
 ---@field overlayTextFn? fun(): string Live overlay text, wins over overlayText
 ---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
----@field tooltipLines? fun(tooltip: table) Adds lines at the end of the description tooltip
+---@field tooltipLines? fun(tooltip: GameTooltip) Adds lines at the end of the description tooltip
 ---@field noClickToCast? boolean Suppress the click-to-cast overlay, for a spell that CastSpellByID cannot toggle
 ---@field expiryWarning? ExpiryWarning
 

@@ -222,7 +222,7 @@ end
 ---@field Fill fun(self: MemberRow, groupId: string, data: MemberRowData, prev?: MemberRowData, next?: MemberRowData)
 
 ---One persistent row of the member list, at a fixed place in the list.
----@param parent table
+---@param parent Frame
 ---@param columns ColumnGrid
 ---@param position integer The number that the row shows
 ---@return MemberRow
@@ -351,7 +351,7 @@ local function LayoutSummary(group)
 end
 
 ---The Anchor frame row, and the Anchor point row indented under it.
----@param parent table
+---@param parent Frame
 ---@param layout table
 ---@param groupId string
 ---@param columns ColumnGrid
@@ -408,7 +408,7 @@ local function AddAnchorRows(parent, layout, groupId, columns)
 end
 
 ---The layout rows of a group, from Anchor frame to Spacing.
----@param parent table
+---@param parent Frame
 ---@param layout table
 ---@param groupId string
 ---@param columns ColumnGrid
@@ -590,7 +590,7 @@ local function FreeGroupName()
 end
 
 ---The Manage link of a block header, with the actions on the group.
----@param parent table
+---@param parent Frame
 ---@param groupId string
 ---@param onCreate fun(id: string) Shows a new group
 ---@return TextLink
@@ -638,7 +638,7 @@ end
 ---@field Update fun(self: GroupBlock)
 
 ---The block of one group.
----@param parent table
+---@param parent Frame
 ---@param groupId string
 ---@param width number
 ---@param columns ColumnGrid
@@ -798,9 +798,9 @@ local LAYOUT_ROW_KEYS = {
 }
 
 ---The Groups tab body. The returned functions scroll one block into view and create a group.
----@param frame table
+---@param frame Frame
 ---@param contentWidth number
----@param scrollFrame table
+---@param scrollFrame ScrollableContainerFrame
 ---@param onResize fun()
 ---@return fun(groupId: string) reveal
 ---@return fun() create

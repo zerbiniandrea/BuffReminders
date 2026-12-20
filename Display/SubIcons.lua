@@ -102,6 +102,7 @@ end
 ---@field _br_choice? boolean
 ---@field _br_subChoice? SubChoice The choice that the button casts or uses
 ---@field _br_item? BagItem The consumable item that the button uses, absent in a pet row
+---@field _br_petSpellID? number
 ---@field subQualityIcon? Texture
 ---@field subBadgeLabel? FontString
 ---@field _br_needs_sync? boolean
@@ -117,7 +118,7 @@ end
 ---@field _br_badge_x? number
 ---@field _br_badge_y? number
 ---@field _br_font_outline? string
----@field _br_cooldown? Cooldown
+---@field _br_cooldown? ArtCooldown
 
 ---A hidden sub-icon button with its icon, count and highlight. The caller adds the
 ---click and hover scripts. The sync positions it, then calls Activate.
@@ -169,7 +170,7 @@ end
 
 ---Give a sized button the icon style of the buff icons. The Blizzard style shows
 ---the full icon, because its frame art covers the icon edge.
----@param btn table
+---@param btn SubIconButton
 ---@param blizzardArt boolean
 function SubIcons.ApplyStyle(btn, blizzardArt)
     local inset = blizzardArt and 0 or BR.TEXCOORD_INSET
@@ -258,7 +259,7 @@ end
 
 ---Match the alpha of a button to its host icon. A button is a child of UIParent, so
 ---it does not inherit the icon alpha or a container dim. The fades end at this alpha.
----@param btn table
+---@param btn SubIconButton
 ---@param alpha number
 function SubIcons.SetAlpha(btn, alpha)
     if btn._br_alpha ~= alpha then
@@ -295,7 +296,7 @@ end
 
 ---Make the art of a button hop with its host icon. Only the regions and the unprotected child
 ---frames move, so the hit box stays still and no protected call runs. Safe to call on every sync.
----@param btn table
+---@param btn Frame
 ---@param on boolean
 function SubIcons.SetArtBounce(btn, on)
     BounceRegions(on, btn:GetRegions())
@@ -303,7 +304,7 @@ function SubIcons.SetArtBounce(btn, on)
 end
 
 ---Hand the visibility of a placed button to the combat driver.
----@param btn table
+---@param btn SubIconButton
 ---@return boolean activated True when the button was parked before this call
 function SubIcons.Activate(btn)
     if btn._br_driver_active then
@@ -316,7 +317,7 @@ function SubIcons.Activate(btn)
 end
 
 ---Hide a button until the next Activate. An active button forgets its position.
----@param btn table
+---@param btn SubIconButton
 function SubIcons.Park(btn)
     SubIcons.SetArtBounce(btn, false)
     if btn._br_driver_active then

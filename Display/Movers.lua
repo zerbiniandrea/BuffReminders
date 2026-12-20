@@ -201,7 +201,7 @@ local function RestoreContainer(groupId)
 end
 
 ---Absolute screen coordinates (scale-normalized) of a named point on a frame.
----@param frame table
+---@param frame Region
 ---@param point string Anchor point name (TOPLEFT, CENTER, BOTTOMRIGHT, ...)
 ---@return number? x, number? y nil when the frame has no laid-out rect yet
 local function GetPointCoords(frame, point)
@@ -261,7 +261,7 @@ end
 ---@return number x
 ---@return number y
 ---@return string point
----@return Frame relativeTo
+---@return Region relativeTo
 ---@return string relativePoint
 local function GroupMoverOffsets(mover, groupId)
     local extAnchor, extFrame, extPoint = ContainerAnchor(groupId)
@@ -523,18 +523,12 @@ local pickArmed
 -- each tick costs one client call.
 local PICK_INTERVAL = 0.1
 
----The frames receiving mouse focus, topmost first.
----@return table? list
-local function MouseFrames()
-    return GetMouseFoci()
-end
-
 ---The frame under the pointer plus its anchorable ancestors, innermost first, and
 ---which one of them a pick takes.
 local function BuildPickChain()
     wipe(pickChain)
     local unitIndex
-    local foci = MouseFrames()
+    local foci = GetMouseFoci()
     local frame = foci and foci[1]
     while frame do
         if IsForbidden(frame) then
@@ -719,27 +713,28 @@ local function AnchorFrameLabel(name)
     return label
 end
 
--- Movers and the coordinate popup are built once and never rebuilt, so a font
--- setting change must be pushed to their fontstrings explicitly. TrackFont
--- remembers each styled object plus its outline override (nil = follow the
--- shared outline setting) for RefreshFonts to re-apply.
----@param list table Accumulator of styled objects
----@param obj table FontString or EditBox
+---@class TrackedFont
+---@field obj FontString|EditBox
+---@field size number
+---@field outline? string nil follows the shared outline setting
+
+-- Movers and the coordinate popup are built once, so RefreshFonts pushes a font setting change to them.
+
+---@param list TrackedFont[]
+---@param obj FontString|EditBox
 ---@param size number
 ---@param outline? string explicit outline override
 local function TrackFont(list, obj, size, outline)
     BR.DisplayFonts.Apply(obj, size, outline)
-    obj._br_font_size = size
-    obj._br_font_explicit_outline = outline
-    list[#list + 1] = obj
+    list[#list + 1] = { obj = obj, size = size, outline = outline }
 end
 
----@param list table Accumulator filled by TrackFont
+---@param list TrackedFont[]
 local function RefreshFonts(list)
     local ApplyFont = BR.DisplayFonts.Apply
     for i = 1, #list do
-        local obj = list[i]
-        ApplyFont(obj, obj._br_font_size, obj._br_font_explicit_outline)
+        local tracked = list[i]
+        ApplyFont(tracked.obj, tracked.size, tracked.outline)
     end
 end
 
@@ -824,7 +819,7 @@ end
 
 -- Coordinate popup: shared singleton for typing exact X/Y positions and anchor settings
 local function CreateCoordinatePopup()
-    local popupFonts = {}
+    local popupFonts = {} ---@type TrackedFont[]
     local function ApplyFont(obj, size, outline)
         TrackFont(popupFonts, obj, size, outline)
     end

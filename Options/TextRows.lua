@@ -65,7 +65,7 @@ local function HasOffset(config)
 end
 
 ---@param config OffsetLinkConfig
----@param anchor table
+---@param anchor Frame
 local function OpenOffsetDrawer(config, anchor)
     local Drawer = BR.Options.Dialogs.Drawer
     local fields = {
@@ -114,7 +114,7 @@ local function OpenOffsetDrawer(config, anchor)
 end
 
 ---The link that opens the offsets of a text in the drawer. The caller places it.
----@param parent table
+---@param parent Frame
 ---@param config OffsetLinkConfig
 ---@param gate? OffsetLinkGate
 ---@return TextLink
@@ -159,7 +159,7 @@ local TEXT_ROW_INNER_GAP = 4
 ---@field set fun(value: number)
 
 ---@class TextRowList
----@field options table[]
+---@field options DropdownEntry[]
 ---@field get fun(): string
 ---@field set fun(value: string)
 
@@ -177,7 +177,7 @@ local TEXT_ROW_INNER_GAP = 4
 ---@field tooltip? TooltipText
 
 ---A number field of a text row.
----@param frame table
+---@param frame Frame
 ---@param labelWidth number
 ---@param spec TextRowField
 ---@param opts TextRowBase
@@ -204,7 +204,7 @@ local function FieldLabelWidth(label)
 end
 
 ---The checkbox at the start of a row, at its left edge, and the dropdown of `toggle.kinds` in the list column.
----@param row table
+---@param row Frame
 ---@param opts TextRowBase
 ---@param toggle TextRowToggle
 ---@param tooltip? TooltipText
@@ -250,9 +250,9 @@ end
 ---One text row with every control on its line, added to the layout. A row with marks is one
 ---cascade unit: one dot covers all its controls.
 ---@param layout table
----@param parent table
+---@param parent Frame
 ---@param opts TextRowOpts
----@return table row
+---@return Frame row
 ---@return table last The rightmost control, for a caller that appends one
 function TextRows.Layout(layout, parent, opts)
     local row = CreateFrame("Frame", nil, parent)

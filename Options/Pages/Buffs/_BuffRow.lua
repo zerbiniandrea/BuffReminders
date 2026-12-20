@@ -68,9 +68,18 @@ local function OpenPanel(entry, icons, readyCheckOnly, freeConsumable, anchor)
     }, anchor)
 end
 
+---@class BuffRowGlyph : Button
+---@field paint fun(hovered: boolean)
+---@field dynamicTitle? string
+---@field dynamicDesc? string
+---@field content? ConsumableContent
+---@field empty? boolean
+---@field groupName? string
+---@field groupOff? boolean
+
 ---A glyph face of one texture.
----@param applyTexture fun(tex: table)
----@return fun(btn: table): fun(hovered: boolean)
+---@param applyTexture fun(tex: Texture)
+---@return fun(btn: BuffRowGlyph): fun(hovered: boolean)
 local function TextureFace(applyTexture)
     return function(btn)
         local tex = btn:CreateTexture(nil, "ARTWORK")
@@ -84,9 +93,9 @@ end
 
 -- One state glyph in the trailing cluster. buildFace draws on the button and returns its painter.
 -- The glyph starts hidden, and the sync pass shows it.
----@param buildFace fun(btn: table): fun(hovered: boolean)
+---@param buildFace fun(btn: BuffRowGlyph): fun(hovered: boolean)
 local function CreateGlyph(parent, buildFace, tooltipTitle, tooltipDesc)
-    local btn = CreateFrame("Button", nil, parent)
+    local btn = CreateFrame("Button", nil, parent) --[[@as BuffRowGlyph]]
     btn:SetSize(GLYPH_SIZE, GLYPH_SIZE)
     btn:SetFrameLevel(parent:GetFrameLevel() + 5)
     local paint = buildFace(btn)
@@ -105,7 +114,7 @@ local function CreateGlyph(parent, buildFace, tooltipTitle, tooltipDesc)
 end
 
 -- The narrowed content of a consumable, as segments of the content bar.
----@param btn table
+---@param btn BuffRowGlyph
 ---@return fun(hovered: boolean)
 local function WhereFace(btn)
     local chip = Components.ContentChip(btn, GLYPH_SIZE)
@@ -120,7 +129,7 @@ local function WhereFace(btn)
 end
 
 -- The name of the own group of a buff, cut at TAG_MAX_WIDTH. The tooltip title holds the whole name.
----@param btn table
+---@param btn BuffRowGlyph
 ---@return fun(hovered: boolean)
 local function GroupTagFace(btn)
     btn:SetHeight(TAG_HEIGHT)
@@ -145,7 +154,7 @@ local function GroupTagFace(btn)
         elseif hovered then
             color = Tokens.glyphHover
         end
-        text:SetTextColor(unpack(color))
+        BR.SetThemeTextColor(text, color)
     end
 end
 

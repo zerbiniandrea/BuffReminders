@@ -369,7 +369,7 @@ local function ClickStr(v)
 end
 
 ---Calls a method of the object and joins its results with commas.
----@param obj table
+---@param obj ScriptRegion
 ---@param method string
 ---@return string
 local function Ask(obj, method, ...)
@@ -390,7 +390,7 @@ local function Ask(obj, method, ...)
     return join(pcall(fn, obj, ...))
 end
 
----@param frame table?
+---@param frame ScriptRegion?
 ---@return string
 local function FrameName(frame)
     if not frame then
@@ -412,7 +412,7 @@ local function FrameName(frame)
 end
 
 ---The rect of the frame in screen pixels, or nil when the frame has no rect.
----@param frame table
+---@param frame Region
 ---@return number?, number?, number?, number?
 local function PixelRect(frame)
     local okRect, left, bottom, width, height = pcall(frame.GetRect, frame)
@@ -423,8 +423,8 @@ local function PixelRect(frame)
     return left * scale, bottom * scale, width * scale, height * scale
 end
 
----@param host table
----@param overlay table
+---@param host BuffFrame
+---@param overlay ClickOverlay
 ---@return string
 local function RectMatch(host, overlay)
     local hl, hb, hw, hh = PixelRect(host)
@@ -441,7 +441,7 @@ end
 
 ---@param lines string[]
 ---@param label string
----@param host table
+---@param host BuffFrame
 ---@param overlay ClickOverlay?
 local function AddOverlayLines(lines, label, host, overlay)
     if not overlay then
@@ -554,8 +554,7 @@ local function ShowClickDebug()
         return tostring(a.key) < tostring(b.key)
     end)
 
-    ---@type table<table, string>
-    local ownButtons = {}
+    local ownButtons = {} ---@type table<Frame, string>
     for _, frame in ipairs(hosts) do
         local key = tostring(frame.key)
         if frame.clickOverlay then

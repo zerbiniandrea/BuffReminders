@@ -54,8 +54,8 @@ end
 
 ---The section context and the layout of a body. The body sizes its frame after its last section and
 ---after every relayout, then calls onResize so the page can grow.
----@param content table Frame the sections render into
----@param scrollFrame table Owning scroll container, for the content width
+---@param content Frame The frame that the sections render into
+---@param scrollFrame ScrollableContainerFrame Owning scroll container, for the content width
 ---@param category? string nil is All categories or an aura tracker
 ---@param padding number Room under the last section
 ---@param onResize? fun()
@@ -90,8 +90,8 @@ function Template.NewContext(content, scrollFrame, category, padding, onResize)
     return ctx, layout, FitHeight
 end
 
----@param content table Frame the sections render into (the tab frame)
----@param scrollFrame table Owning scroll container (for content width)
+---@param content Frame The tab frame that the sections render into
+---@param scrollFrame ScrollableContainerFrame Owning scroll container (for content width)
 ---@param category string Category key driving the section set
 ---@param opts? table { appearancePadding?: number, onAppearanceResize?: fun() }
 ---        The template sizes the tab frame after the last section and after every

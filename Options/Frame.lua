@@ -227,7 +227,14 @@ local function CreateFooterToggle(parent, opts)
     return btn
 end
 
----@param btn table
+---@class SidebarButton : Button
+---@field bg Texture
+---@field accent Texture
+---@field label FontString
+---@field isActive boolean
+---@field SetActive fun(self: SidebarButton, active: boolean)
+
+---@param btn SidebarButton
 ---@param hovered boolean
 local function PaintSidebarButton(btn, hovered)
     local nav = Theme.nav
@@ -244,7 +251,7 @@ end
 
 ---@param labelX number x of the label column origin inside the sidebar
 local function CreateSidebarButton(parent, text, labelX)
-    local btn = CreateFrame("Button", nil, parent)
+    local btn = CreateFrame("Button", nil, parent) --[[@as SidebarButton]]
     btn:SetHeight(24)
 
     local bg = btn:CreateTexture(nil, "BACKGROUND")

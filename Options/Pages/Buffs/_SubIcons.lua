@@ -34,7 +34,7 @@ end
 ---@alias GatedStyle "dim"|"hide"
 
 ---A dropdown of the side where the row of alternatives of a category opens.
----@param parent table
+---@param parent Frame
 ---@param category CategoryName
 ---@param labelWidth number
 ---@param width number
@@ -106,7 +106,7 @@ end
 
 ---The row of the icon display mode, with the side of the alternatives on line 2.
 ---@param layout table
----@param parent table
+---@param parent Frame
 ---@param opts IconDisplayModeRowOpts
 function SubIcons.LayoutIconDisplayModeRow(layout, parent, opts)
     local columns = opts.columns

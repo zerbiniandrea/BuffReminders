@@ -9,6 +9,12 @@ local BR = ns
 ---@class IconContainer: Frame
 ---@field wrapExtra number How far the lines after the first reach past it on the cross axis
 
+---@class ArtCooldown: Cooldown
+---@field _br_region? Region
+---@field _br_insetX? number
+---@field _br_insetY? number
+---@field _br_actionLook? boolean
+
 ---@class BuffFrame: Frame
 ---@field key string
 ---@field _br_visibility_hooked? boolean
@@ -37,7 +43,7 @@ local BR = ns
 ---@field isExtraFrame? boolean
 ---@field mainFrame? BuffFrame
 ---@field _br_pet_action? PetAction
----@field _br_item? table                   -- Consumable item an expanded extra frame shows
+---@field _br_item? BagItem                 -- Consumable item an expanded extra frame shows
 ---@field _br_subIcon? boolean             -- A plain sub-icon of test mode or the preview, not a layout frame
 ---@field _br_pet_label_key? string        -- Cache key for pet label updates
 ---@field _br_count_word? boolean        -- The count text holds a word, like NO PET, so the status word label owns it
@@ -51,12 +57,12 @@ local BR = ns
 ---@field _br_pet_name_text? FontString    -- Pet name label below icon
 ---@field _br_pet_family_text? FontString  -- Pet spec label below name
 ---@field _br_pet_extra_text? FontString   -- Spirit Beast label below spec
----@field _cachedItems? table|false
----@field countdown? Cooldown
+---@field _cachedItems? BagItem[]|false
+---@field countdown? ArtCooldown
 ---@field countdownTextHost? Frame Keeps the texts above countdown
 ---@field iconFrameArt? Texture
 ---@field iconMask? MaskTexture
----@field itemCooldown? Cooldown
+---@field itemCooldown? ArtCooldown
 ---@field _br_rowItems? table[]
 ---@field _br_rowStart? number
 ---@field _br_rowKind? RowKind
@@ -630,7 +636,7 @@ do
     ---container, so the first icon stays at the saved position.
     ---@param groupId string
     ---@return FramePoint point
-    ---@return Frame? anchorFrame nil anchors to the screen center
+    ---@return Region? anchorFrame nil anchors to the screen center
     ---@return FramePoint? anchorPoint
     function ContainerAnchor(groupId)
         local direction = Groups.Get(groupId).layoutDirection
@@ -812,7 +818,7 @@ end
 ---Width of the icon art inside the border, for the overlays that scale with the icon. It
 ---reads the settings, not the snapped frame size, so a UI scale change keeps every font
 ---size, and the set of shared Font objects stays small.
----@param frame table
+---@param frame BuffFrame
 ---@return number
 local function ArtSize(frame)
     local catSettings = GetCategorySettings(frame.buffCategory)
@@ -832,7 +838,7 @@ local function SizeBlizzardIconArt(frame, width, height)
 end
 
 ---Create the hidden action-button frame and mask on a frame with an `icon` texture.
----@param frame table
+---@param frame BuffFrame|SubIconButton
 function BLIZZARD_ICON_ART.CreateArt(frame)
     -- Above the icon, below the count and overlay text.
     frame.iconFrameArt = frame:CreateTexture(nil, "ARTWORK", nil, 7)
@@ -854,9 +860,9 @@ end
 
 ---Anchor a cooldown over an icon region. With the frame art shown, the swipe keeps
 ---inside the art. Safe to call every render pass.
----@param cd table The Cooldown frame
----@param region table The region that the swipe covers
----@param artFrame table The frame that holds the art
+---@param cd ArtCooldown
+---@param region Region The region that the swipe covers
+---@param artFrame BuffFrame|SubIconButton The frame that holds the art
 function BLIZZARD_ICON_ART.AnchorCooldown(cd, region, artFrame)
     local insetX, insetY = 0, 0
     if artFrame._br_masked then
@@ -876,8 +882,8 @@ end
 
 ---Give an item cooldown the look of an action-bar cooldown while the frame art shows:
 ---no bling. Safe to call every render pass.
----@param cd table The Cooldown frame
----@param artFrame table The frame that holds the art
+---@param cd ArtCooldown
+---@param artFrame BuffFrame|SubIconButton The frame that holds the art
 function BLIZZARD_ICON_ART.StyleItemCooldown(cd, artFrame)
     local actionLook = artFrame._br_masked == true
     if cd._br_actionLook == actionLook then
@@ -1028,7 +1034,7 @@ end)
 
 ---Run `show` now, or, if the user set a tooltip modifier, each time that key goes
 ---down while the cursor stays on `owner`. Pair every call with EndHoverTooltip on leave.
----@param owner table The hovered frame
+---@param owner Frame The hovered frame
 ---@param show fun() Draws the tooltip on owner
 ---@param fallback? fun() Draws a short tooltip while the key is up
 local function ShowHoverTooltip(owner, show, fallback)
@@ -1047,7 +1053,7 @@ local function ShowHoverTooltip(owner, show, fallback)
     end
 end
 
----@param owner table The frame that the cursor left
+---@param owner Frame The frame that the cursor left
 local function EndHoverTooltip(owner)
     if hoverOwner ~= owner then
         return
@@ -1210,7 +1216,7 @@ end
 
 ---Build a signature string from a list of frames: the buff key of each, and the snapped reach
 ---of its labels, which sets the gap between wrapped rows.
----@param frames table[]
+---@param frames BuffFrame[]
 ---@return string
 local function BuildLayoutSignature(frames)
     if #frames == 0 then
@@ -1340,7 +1346,7 @@ local function ApplyItemCooldown(frame, item)
         return
     end
     if not frame.itemCooldown then
-        local cd = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate") --[[@as Cooldown]]
+        local cd = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate") --[[@as ArtCooldown]]
         cd:SetFrameLevel(frame:GetFrameLevel() + 1)
         cd:EnableMouse(false)
         frame.itemCooldown = cd
@@ -1364,7 +1370,7 @@ local function ApplyCountdown(frame, endTime, duration)
         return
     end
     if not widget then
-        widget = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate") --[[@as Cooldown]]
+        widget = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate") --[[@as ArtCooldown]]
         widget:SetDrawBling(false)
         widget:SetDrawEdge(false)
         widget.noCooldownCount = true
@@ -1715,7 +1721,7 @@ end
 ---Apply consumable display mode (sub-icons or expanded extra frames) to a consumable frame.
 ---@param frame BuffFrame
 ---@param entry ReminderEntry
----@param frameList table[] List to append extra frames to (for positioning)
+---@param frameList BuffFrame[] List to append extra frames to (for positioning)
 ---@param parentFrame Frame? Parent for extra frames
 local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
     -- Hide the extra frames first, so a state change leaves no orphan.
@@ -1886,7 +1892,7 @@ end
 ---Apply pet display mode to a frame: one icon with sub-icons, extra frames, or one generic icon.
 ---@param frame BuffFrame
 ---@param entry ReminderEntry
----@param frameList? table[] List to append extra frames to (for positioning)
+---@param frameList? BuffFrame[] List to append extra frames to (for positioning)
 local function ApplyPetDisplayMode(frame, entry, frameList)
     local plain = IsPlainFrame(frame)
     if plain then

@@ -46,7 +46,7 @@ local PICKER_LEVEL = BR.Options.Constants.DIALOG_LEVEL + 40
 local shell, title, scrollFrame, listContent, emptyText, hintText, copyField, allText, copyAllBtn, timeColumn
 local copiedText = ""
 local hintToken = 0
-local rows, headers = {}, {}
+local rows, headers = {}, {} ---@type AuraPickerRow[], FontString[]
 local state = { unit = "player", onPick = nil, showAll = false, selected = nil }
 local COPIED_HINT_SECONDS = 2
 
@@ -93,7 +93,7 @@ local function UpdateHint(copied)
 end
 
 ---An addon cannot read the clipboard, so the key press is the only sign of a copy.
----@param editBox table
+---@param editBox EditBox
 local function HookCopyKey(editBox)
     editBox:HookScript("OnKeyDown", function(_, key)
         if key == "C" and (IsControlKeyDown() or IsMetaKeyDown()) then
@@ -102,6 +102,21 @@ local function HookCopyKey(editBox)
     end)
 end
 
+---@class AuraPickerRow : Button
+---@field bg Texture
+---@field bar Texture
+---@field icon Texture
+---@field id FontString
+---@field copy Button
+---@field time FontString
+---@field source FontString
+---@field stacks FontString
+---@field name FontString
+---@field hover? boolean
+---@field spellID? number
+---@field copyText? string
+
+---@param row AuraPickerRow
 local function PaintRow(row)
     local selected = row == state.selected
     if row.hover or selected then
@@ -114,12 +129,14 @@ local function PaintRow(row)
     row.bar:SetShown(selected)
 end
 
+---@param row AuraPickerRow
+---@param hover boolean
 local function SetRowHover(row, hover)
     row.hover = hover
     PaintRow(row)
 end
 
----@param row? table nil = clear the selection
+---@param row? AuraPickerRow nil = clear the selection
 ---@param text? string
 local function Select(row, text)
     local previous = state.selected
@@ -140,7 +157,7 @@ local function Select(row, text)
 end
 
 ---A second click on the same content of the selected row deselects it.
----@param row table
+---@param row AuraPickerRow
 ---@param text string
 local function ToggleSelect(row, text)
     if state.selected == row and copiedText == text then
@@ -168,9 +185,9 @@ end
 
 ---Two overlapped page outlines. The back page draws only the edges that the front
 ---page leaves visible, because the row behind has no solid color to mask them.
----@param parent table
+---@param parent AuraPickerRow
 ---@param onClick fun()
----@return table
+---@return Button
 local function CreateCopyIcon(parent, onClick)
     local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(COPY_W, COPY_W)
@@ -224,7 +241,7 @@ local function AcquireRow(index)
     if row then
         return row
     end
-    row = CreateFrame("Button", nil, listContent)
+    row = CreateFrame("Button", nil, listContent) --[[@as AuraPickerRow]]
     row:SetSize(ROW_W, ROW_H)
 
     row.bg = row:CreateTexture(nil, "BACKGROUND")
@@ -484,10 +501,10 @@ local function ApplyView()
     end
 end
 
----@param parent table
+---@param parent Frame
 ---@param key string
 ---@param width? number nil = a left-aligned column
----@return table
+---@return FontString
 local function ColumnHeader(parent, key, width)
     local column = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     column:SetText(L[key])

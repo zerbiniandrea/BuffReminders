@@ -31,7 +31,7 @@ local SIZE_MIN = 6
 local FONT = "GameFontHighlightSmall"
 
 ---@class LabelExtraContext
----@field parent table
+---@field parent Frame
 ---@field layout table
 ---@field isOn fun(): boolean
 ---@field reason string
@@ -200,7 +200,7 @@ end
 ---The link that opens the X and Y offsets of a label in the drawer. In a category, the reset clears
 ---the own offset, so the label follows All categories again.
 ---@param scope SectionScope
----@param parent table
+---@param parent Frame
 ---@param keys IconLabelKeys
 ---@param name string The name of the row
 ---@param gate OffsetLinkGate
@@ -247,7 +247,7 @@ end
 ---While the label is off, every control but the toggle is disabled. The controls sit on the lines
 ---of the grid, whatever the indent.
 ---@param scope SectionScope
----@param parent table
+---@param parent Frame
 ---@param layout table
 ---@param columns ColumnGrid
 ---@param config LabelControlsConfig
@@ -524,7 +524,7 @@ local ROW_ORDER = { "count", "timer", "statusWord", "caption", "stackCount", "it
 
 ---The row of one label, and under it the extra controls of the category.
 ---@param scope SectionScope
----@param parent table
+---@param parent Frame
 ---@param layout table
 ---@param label IconLabel
 ---@param columns ColumnGrid
@@ -581,7 +581,7 @@ end
 
 ---The row with the text color and the text opacity, which every label of the scope uses.
 ---@param scope SectionScope
----@param parent table
+---@param parent Frame
 ---@param layout table
 ---@param columns ColumnGrid
 local function BuildSharedRow(scope, parent, layout, columns)

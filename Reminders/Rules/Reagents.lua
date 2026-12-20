@@ -95,7 +95,7 @@ local function Low()
     return lowest, lowestCount
 end
 
----@param tooltip table
+---@param tooltip GameTooltip
 local function AddTooltipLines(tooltip)
     tooltip:AddLine(" ")
     tooltip:AddLine(L["Tooltip.ReagentCounts"])

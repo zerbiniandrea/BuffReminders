@@ -37,8 +37,8 @@ local NOTE_KEYS = {
 }
 
 ---@class AllBuffsSection
----@field header table
----@field note? table Absent for a category whose title needs no note
+---@field header FontString
+---@field note? FontString Absent for a category whose title needs no note
 ---@field title string Lowercase section title
 ---@field rows BuffRowSearch[]
 ---@field visibleRows table[] Row frames that the current query keeps, in list order

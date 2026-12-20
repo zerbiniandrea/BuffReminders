@@ -279,7 +279,7 @@ local function BuildTrackingOverridesSection(content, layout, columns)
 end
 
 ---@param content Frame
----@param scrollFrame table
+---@param scrollFrame ScrollableContainerFrame
 local function Build(content, scrollFrame)
     local columns = Columns(scrollFrame:GetContentWidth())
     local layout = Components.VerticalLayout(content, { x = COL_PADDING, y = PAGE_TOP_PADDING })

@@ -124,7 +124,7 @@ local KEEP_BAR_MAX_H = KEEP_LINE_H + KEEP_OWN_LINE_H
 ---The bar at the bottom of the viewport that follows an edit in All categories. It offers to keep
 ---the old value of the unit in each scope that followed it. A second line names the scopes that
 ---keep their own value of the unit, and offers to make them follow.
----@param scrollFrame table
+---@param scrollFrame ScrollableContainerFrame
 ---@param level number
 ---@return table bar With :Track(key, oldValue), :Update() and :Dismiss()
 local function CreateKeepBar(scrollFrame, level)

@@ -128,7 +128,7 @@ end
 
 ---A dropdown of the group choices of a subject. Its check marks the current choice, so the entries
 ---leave out the " (here)" suffix.
----@param parent table
+---@param parent Frame
 ---@param subject GroupSubject
 ---@param config GroupDropdownConfig
 ---@return table holder

@@ -106,7 +106,7 @@ local function Columns(contentWidth)
 end
 
 ---@param content Frame
----@param scrollFrame table
+---@param scrollFrame ScrollableContainerFrame
 local function Build(content, scrollFrame)
     local columns = Columns(scrollFrame:GetContentWidth())
     local labelWidth = columns:LabelWidth()

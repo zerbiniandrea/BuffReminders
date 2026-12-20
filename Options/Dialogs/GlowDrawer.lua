@@ -333,7 +333,7 @@ local function NewField(parent, scope, field, labelWidth, wellTexts)
 end
 
 ---A buff icon on a well, with the glow of the scope.
----@param parent table
+---@param parent Frame
 ---@param scope GlowScope
 ---@return table well
 local function NewSample(parent, scope)
@@ -393,7 +393,7 @@ end
 
 ---Open the glow drawer of an alert kind beside its link.
 ---@param scope GlowScope
----@param anchor table
+---@param anchor Frame
 local function Show(scope, anchor)
     local Drawer = BR.Options.Dialogs.Drawer
     local labelWidth = SharedLabelWidth()

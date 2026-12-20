@@ -650,8 +650,8 @@ local FLYOUT_PAD = 4
 local WHITE8 = "Interface\\Buttons\\WHITE8x8"
 
 ---A thin diagonal slash over an icon: the choice is not learned.
----@param frame table
----@return table line
+---@param frame Frame
+---@return Line line
 local function AddNotLearnedSlash(frame)
     local slash = frame:CreateLine(nil, "OVERLAY")
     slash:SetThickness(2)
@@ -662,9 +662,9 @@ local function AddNotLearnedSlash(frame)
 end
 
 ---A dashed 1 px edge of short textures around the frame.
----@param frame table
+---@param frame Frame
 ---@param size number Side length of the square frame
----@return table[] dashes
+---@return Texture[] dashes
 local function AddDashedEdge(frame, size)
     local dashes = {}
     for offset = 0, size - 3, 5 do
@@ -683,7 +683,7 @@ local function AddDashedEdge(frame, size)
     return dashes
 end
 
----@param parts table[] Color textures or lines
+---@param parts TextureBase[]
 ---@param color RGBA
 local function PaintParts(parts, color)
     for _, part in ipairs(parts) do
@@ -692,8 +692,8 @@ local function PaintParts(parts, color)
 end
 
 ---Paint an icon as learned or not learned.
----@param icon table
----@param slash table
+---@param icon Texture
+---@param slash Line
 ---@param learned boolean
 local function PaintLearned(icon, slash, learned)
     icon:SetDesaturated(not learned)
@@ -705,7 +705,7 @@ end
 ---@class ChoiceFlyoutRow
 ---@field item MenuItem
 ---@field icon? Texture
----@field slash? table
+---@field slash? Line
 ---@field note FontString
 ---@field choice? StanceChoice nil for the Clear row
 ---@field textLeft number
@@ -871,14 +871,14 @@ end
 ---@class ChoiceSlot : Button, BackdropTemplate
 ---@field size number
 ---@field icon Texture
----@field slash table
+---@field slash Line
 ---@field plus FontString
 ---@field row ChoiceOrderRow
 ---@field index integer
 ---@field edge RGBA
 ---@field hovered? boolean
 ---@field isAdd? boolean
----@field dashes? table[]
+---@field dashes? Texture[]
 
 -- One row per grid row: the main choice, then the backups. A backup applies when
 -- another caster already gives the choice before it.
@@ -2092,9 +2092,12 @@ end
 ---@field enabled? fun(): boolean
 ---@field disabledReason? string
 
+---@class OverrideStateText : FontString
+---@field Refresh fun()
+
 ---Override checkbox plus a live inheritance state label, added to the layout.
 ---The wording is generic, so every override in the panel reads the same way.
----@param parent table
+---@param parent Frame
 ---@param layout table
 ---@param opts OverrideRowOpts
 ---@return table holder
@@ -2108,7 +2111,7 @@ local function AddOverrideRow(parent, layout, opts)
         onChange = opts.onChange,
     })
 
-    local stateText = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local stateText = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") --[[@as OverrideStateText]]
     stateText:SetPoint("LEFT", holder.infoIcon or holder.label, "RIGHT", 10, 0)
 
     local function refreshState()
@@ -2263,7 +2266,7 @@ end
 
 ---Point the build surface at a drawer body. A fill callback of `Drawer.Open` calls it
 ---before a shared row helper writes to the body.
----@param drawerBody table
+---@param drawerBody Frame
 ---@param width number
 local function UseDrawerSurface(drawerBody, width)
     body = drawerBody
@@ -2273,7 +2276,7 @@ end
 
 ---Open the quick-settings drawer for a buff, anchored beside the row link.
 ---@param info BuffPanelInfo
----@param anchor? table Frame to anchor the drawer beside (the row's link)
+---@param anchor? Frame The drawer opens beside it (the row's link)
 local function Show(info, anchor)
     local key = info.entry.settingKey
     Drawer.Open(info.entry.name, info.icons and info.icons[1], anchor, function(layout, drawerBody, width, relayout)
@@ -2314,7 +2317,7 @@ end
 
 ---Open a sound-only drawer for an entry that has no other setting.
 ---@param info { title: string, icon: number?, model: SoundModel }
----@param anchor? table Frame to anchor the drawer beside (the row's glyph)
+---@param anchor? Frame The drawer opens beside it (the row's glyph)
 local function ShowSound(info, anchor)
     Drawer.Open(info.title, info.icon, anchor, function(layout, drawerBody, width)
         UseDrawerSurface(drawerBody, width)
@@ -2327,7 +2330,7 @@ BR.Options.Dialogs.BuffPanel = {
     ShowSound = ShowSound,
     ---Add the shared sound row to a body of `Drawer.Open`. Valid only inside its fill callback.
     ---@param layout table
-    ---@param drawerBody table
+    ---@param drawerBody Frame
     ---@param width number
     ---@param model SoundModel
     AddSoundRow = function(layout, drawerBody, width, model)
