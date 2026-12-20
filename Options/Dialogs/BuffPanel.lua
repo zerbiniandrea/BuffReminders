@@ -135,12 +135,11 @@ local SHOW_MODELS = {
     healthstone = function()
         return MakeModeShowModel("healthstoneVisibility", { SHOW_READY_CHECK, SHOW_CASTER, SHOW_ALWAYS })
     end,
-    ---@param info table
-    soulstone = function(info)
-        -- An "ally" buff never shows solo, so the solo value needs a target that includes the player.
-        local options = info.target == "ally" and { SHOW_READY_CHECK, SHOW_CASTER, SHOW_ALWAYS }
-            or { SHOW_READY_CHECK, SHOW_READY_CHECK_SOLO, SHOW_CASTER, SHOW_ALWAYS }
-        return MakeModeShowModel("soulstoneVisibility", options)
+    soulstone = function()
+        return MakeModeShowModel(
+            "soulstoneVisibility",
+            { SHOW_READY_CHECK, SHOW_READY_CHECK_SOLO, SHOW_CASTER, SHOW_ALWAYS }
+        )
     end,
     manaGem = function()
         return MakeModeShowModel("manaGemVisibility", { SHOW_READY_CHECK, SHOW_ALWAYS_PLAIN })

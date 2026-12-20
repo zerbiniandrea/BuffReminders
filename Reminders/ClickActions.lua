@@ -149,6 +149,9 @@ function ClickActions.GetCastUnit(buff, category)
     if target == "anyone" then
         return nil
     end
+    if target == "allyOrSelf" and BR.GameContext.IsAlone() then
+        return "player"
+    end
     local pinned = buff.pinnedTarget and buff.pinnedTarget()
     if pinned then
         local unit = ValidUnitOfName(pinned)
@@ -172,9 +175,6 @@ function ClickActions.GetCastUnit(buff, category)
     unit = buff.fallbackRole and ValidUnitOfRole(buff.fallbackRole)
     if unit then
         return unit
-    end
-    if target == "allyOrSelf" and BR.GameContext.IsAlone() then
-        return "player"
     end
     return nil
 end
