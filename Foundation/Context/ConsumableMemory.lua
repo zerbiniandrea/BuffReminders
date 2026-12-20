@@ -57,12 +57,11 @@ end
 -- ============================================================================
 
 ---Remember a consumable spell for the current spec.
----@param specId number?
 ---@param category string
 ---@param spellID number
 ---@param updateOnly? boolean When true, only update an existing entry of the spec and category
-local function Remember(specId, category, spellID, updateOnly)
-    specId = BR.GameContext.GetMemoryKey(specId)
+local function Remember(category, spellID, updateOnly)
+    local specId = BR.GameContext.Spec.GetMemoryKey()
     if not specId or not category or not spellID then
         return
     end
@@ -85,12 +84,11 @@ local function Remember(specId, category, spellID, updateOnly)
     mem[specId][category] = spellID
 end
 
----Get the remembered spell ID for a category and spec.
----@param specId number?
+---Get the remembered spell ID of a category for the current spec.
 ---@param category string
 ---@return number? spellID
-local function GetRemembered(specId, category)
-    specId = BR.GameContext.GetMemoryKey(specId)
+local function GetRemembered(category)
+    local specId = BR.GameContext.Spec.GetMemoryKey()
     if not specId then
         return nil
     end
@@ -118,11 +116,10 @@ local function RememberChoice(itemID, buffFrame)
     end
     local resolvedFrame = buffFrame.mainFrame or buffFrame
     local cat = BR.CONSUMABLE_KIND_OF_BUFF[resolvedFrame.key]
-    local specId = BR.GameContext.GetMemoryKey(BR.GameContext.GetPlayerSpecId())
-    if not cat or not specId then
+    if not cat then
         return
     end
-    Remember(specId, cat, useSpellID)
+    Remember(cat, useSpellID)
 end
 
 -- ============================================================================
@@ -134,10 +131,8 @@ local previousCounts = {}
 
 ---Remember the use spell of each food or weapon item whose count dropped since the last snapshot.
 ---@param buckets BagBuckets
----@param specId number?
-local function DetectConsumedItems(buckets, specId)
-    specId = BR.GameContext.GetMemoryKey(specId)
-    if not specId then
+local function DetectConsumedItems(buckets)
+    if not BR.GameContext.Spec.GetMemoryKey() then
         return
     end
     local isEating = BR.GameContext.Eating.IsEating()
@@ -150,7 +145,7 @@ local function DetectConsumedItems(buckets, specId)
                     if newCount < old.count then
                         -- A food count drop outside of eating is a sale or a discard.
                         if category ~= "food" or isEating then
-                            Remember(specId, category, old.useSpellID)
+                            Remember(category, old.useSpellID)
                         end
                     end
                 end
@@ -302,7 +297,7 @@ local function ScanBags()
         end
     end
 
-    DetectConsumedItems(buckets, BR.GameContext.GetPlayerSpecId())
+    DetectConsumedItems(buckets)
     SnapshotCounts(buckets)
     bagBuckets = buckets
 end

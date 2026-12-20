@@ -56,7 +56,7 @@ end
 ---@return boolean
 local function IsPetlessHunter()
     return UNBREAKABLE_BOND ~= nil
-        and BR.GameContext.GetPlayerSpecId() == Spec.HunterMarksmanship
+        and BR.GameContext.Spec.GetPlayerSpecId() == Spec.HunterMarksmanship
         and not IsKnown(UNBREAKABLE_BOND)
 end
 
@@ -225,7 +225,7 @@ end
 ---@param preferred number
 ---@return PetAction?
 local function ResolveWarlockPick(actions, preferred)
-    if SUMMON_FELGUARD and BR.GameContext.GetPlayerSpecId() == Spec.WarlockDemonology then
+    if SUMMON_FELGUARD and BR.GameContext.Spec.GetPlayerSpecId() == Spec.WarlockDemonology then
         local felguard = ActionOfSpell(actions, SUMMON_FELGUARD)
         if felguard then
             return felguard

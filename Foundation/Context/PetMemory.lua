@@ -9,11 +9,6 @@ local GameContext = BR.GameContext
 -- Whether the memory has seen the current pet.
 local petSeen = false
 
----@return number?
-local function CurrentKey()
-    return GameContext.GetMemoryKey(GameContext.GetPlayerSpecId())
-end
-
 ---Whether the memory still waits to see the current pet.
 ---@return boolean
 local function WantsPet()
@@ -23,7 +18,7 @@ end
 ---Mark the current pet seen, and remember its summon spell. nil marks it seen with no record.
 ---@param spellID number?
 local function SeePet(spellID)
-    local key = CurrentKey()
+    local key = GameContext.Spec.GetMemoryKey()
     if not key then
         return
     end
@@ -41,7 +36,7 @@ end
 
 ---@return number? spellID
 local function GetRemembered()
-    local key = CurrentKey()
+    local key = GameContext.Spec.GetMemoryKey()
     local mem = BR.profile.rememberedPets
     return key and mem and mem[key]
 end

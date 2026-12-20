@@ -13,7 +13,6 @@ local AsSpellList = GameContext.Spells.AsList
 local GetItemCountCached = GameContext.Items.Count
 local GetTempWeaponEnchant = GameContext.Weapons.GetTempEnchant
 local HasCasterForBuff = GameContext.Roster.HasCasterForBuff
-local GetPlayerSpecId = GameContext.GetPlayerSpecId
 local EatingCountdown = GameContext.Eating.Countdown
 local ConsumableMemory = BR.ConsumableMemory
 local RememberConsumable = ConsumableMemory.Remember
@@ -168,7 +167,6 @@ end)
 
 ---@param buckets BagBuckets
 local function BuildClickOrder(buckets)
-    local specId = GetPlayerSpecId()
     local itemSets = BR.ConsumableData.items
     local defs = BR.profile.defaults
     local hideLegacy = defs.hideLegacyConsumables
@@ -196,7 +194,7 @@ local function BuildClickOrder(buckets)
             items = runeFallback
         end
         if #items > 0 then
-            local rememberedSpell = GetRemembered(specId, category)
+            local rememberedSpell = GetRemembered(category)
             local activeSpell = activeConsumableSpells[category]
             tsort(items, function(a, b)
                 local aPlaced = a.placed == true
@@ -377,7 +375,7 @@ local function ShouldShowConsumableBuff(buff)
                 -- A count-tracked category remembers the item use spell, which can
                 -- differ from the aura (a food applies Well Fed).
                 if category and not IsCountTracked(category) and not IsUnrememberedSpell(id) then
-                    RememberConsumable(GetPlayerSpecId(), category, id, true)
+                    RememberConsumable(category, id, true)
                 end
                 if category then
                     SetActiveConsumableSpell(category, id)

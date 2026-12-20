@@ -17,7 +17,7 @@ local Define = BR.BuffCatalog.Define
 ---@param hand RuneforgeHand
 ---@return table<number, boolean>? accepted Enchant ID -> true, nil when the spec has no runes set
 local function AcceptedRunes(hand)
-    local specPrefs = BR.profile.dkRunePreferences[BR.GameContext.GetPlayerSpecId()]
+    local specPrefs = BR.profile.dkRunePreferences[BR.GameContext.Spec.GetPlayerSpecId()]
     return specPrefs and specPrefs[hand]
 end
 

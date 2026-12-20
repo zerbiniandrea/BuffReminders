@@ -16,7 +16,7 @@ local Loadouts = {}
 local LoadoutFacts = BR.GameContext.Loadouts
 local TalentLoadoutEx = BR.GameContext.TalentLoadoutEx
 local IsTLXRule = TalentLoadoutEx.IsTLXRule
-local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
+local GetPlayerSpecId = BR.GameContext.Spec.GetPlayerSpecId
 
 ---@param rule LoadoutRule.Gear|LoadoutRule.Loadout
 ---@return boolean

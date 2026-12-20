@@ -38,7 +38,7 @@ end
 
 function UserBuffs.RebuildCustom()
     FillSorted(CustomBuffs, BR.profile.customBuffs)
-    GameContext.RebuildGlowRegistry()
+    GameContext.Glows.RebuildRegistry()
 end
 
 function UserBuffs.RebuildLoadout()

@@ -4,7 +4,7 @@ local BR = ns
 
 -- Target and copies rules of a group buff: who receives each cast and how many copies count.
 
-local IsAlone = BR.GameContext.IsAlone
+local IsAlone = BR.GameContext.Roster.IsAlone
 local GROUP_DEFAULTS = BR.GROUP_DEFAULTS
 
 local BuffTargets = {}

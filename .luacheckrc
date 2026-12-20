@@ -205,7 +205,7 @@ read_globals = {
     "LibStub",
 }
 
--- WoW Forever has no specializations. Shared code reads the spec through BR.GameContext.GetPlayerSpecId().
+-- WoW Forever has no specializations. Shared code reads the spec through BR.GameContext.Spec.GetPlayerSpecId().
 local SPEC_API = { "GetSpecialization", "GetSpecializationInfo" }
 files["Foundation/Core/Core.lua"] = { read_globals = SPEC_API }
 files["Foundation/Context/GameContext/TalentLoadoutEx.lua"] = { read_globals = SPEC_API }

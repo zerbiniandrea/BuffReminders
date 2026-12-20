@@ -276,7 +276,7 @@ local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 
 local GetBuffIcons = BR.Icons.GetBuffIcons
 local GetBuffTexture = BR.Icons.GetBuffTexture
-local GetPlayerRole = GameContext.GetPlayerRole
+local GetPlayerRole = GameContext.Spec.GetPlayerRole
 
 ---Resolve the role-dependent texture for a buff at render time. The caller must make
 ---sure that `def.icons.byRole` is present.
@@ -1511,7 +1511,7 @@ local function CaptionText(frame, entry)
     local settings = GetCategorySettings(frame.buffCategory)
     local content = settings.shownCaption
     if content == "ownBuff" then
-        local inGroup = IsPlainFrame(frame) or not GameContext.IsAlone()
+        local inGroup = IsPlainFrame(frame) or not GameContext.Roster.IsAlone()
         if frame.isPlayerBuff and inGroup then
             return L["Overlay.Buff"]
         end

@@ -190,7 +190,7 @@ local function HideAllReason(db)
     if GameContext.GetDifficultyID() == Difficulty.DecorDuel then
         return "decorDuel"
     end
-    if db.showOnlyInGroup and GameContext.IsAlone() then
+    if db.showOnlyInGroup and GameContext.Roster.IsAlone() then
         return "solo"
     end
     -- A sleeping bag makes the player rest, but its countdown must stay visible.

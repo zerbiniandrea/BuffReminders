@@ -117,7 +117,7 @@ local function Show(existingKey, refreshPanelCallback)
     local sets = LoadoutFacts.ListEquipmentSets()
     local selectedSetID = editingRule and editingRule.gear and editingRule.gear.setID
 
-    local specID = BR.GameContext.GetPlayerSpecId()
+    local specID = BR.GameContext.Spec.GetPlayerSpecId()
     local loadoutEntries = {}
     for _, lo in ipairs(LoadoutFacts.ListLoadouts(specID)) do
         loadoutEntries[#loadoutEntries + 1] = {

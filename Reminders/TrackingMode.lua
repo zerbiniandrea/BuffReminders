@@ -6,7 +6,7 @@ local BR = ns
 
 local GameContext = BR.GameContext
 local GetContentType = GameContext.GetContentType
-local IsAlone = GameContext.IsAlone
+local IsAlone = GameContext.Roster.IsAlone
 local BuffTargets = BR.BuffTargets
 
 local playerClass = GameContext.PLAYER_CLASS

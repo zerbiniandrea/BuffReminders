@@ -51,7 +51,7 @@ end
 -- Tab to open on each build: the player's current spec. Frost splits into
 -- dual-wield and two-handed.
 local function DefaultTabKey()
-    local specId = BR.GameContext.GetPlayerSpecId()
+    local specId = BR.GameContext.Spec.GetPlayerSpecId()
     if specId == Spec.DeathKnightFrost then
         return BR.GameContext.Equipment.HasOffHandWeapon() and "frostdw" or "frost2h"
     elseif specId == Spec.DeathKnightUnholy then

@@ -34,139 +34,11 @@ local DISMOUNT_SUPPRESS_SECONDS = 1.5
 local SOULWELL_SPELL_IDS = { [29893] = true, [6201] = true } -- Create Soulwell, Create Healthstone
 
 local _, playerClass = UnitClass("player")
-local IsSpellOverlayed = C_SpellActivationOverlay and C_SpellActivationOverlay.IsSpellOverlayed
-local Plain = BR.Secret.Plain
-
--- Spell IDs whose action-bar overlay glow is up. The overlay events set any spell ID,
--- so this set does not depend on the registry.
----@type table<number, true>
-local glowingSpells = {}
----@type table<number, BuffDef>
-local glowSpellToBuff = {}
 
 local GameContext = {}
 
 ---The class file name of the player. Constant for the session.
 GameContext.PLAYER_CLASS = playerClass
-
--- ============================================================================
--- GROUP
--- ============================================================================
-
----@type boolean?
-local cachedIsAlone = nil
-
----Whether the player has no allies in the group: open-world solo or a solo scenario.
----GetNumGroupMembers() reports 0 in open-world solo and 1 in a solo scenario.
----@return boolean
-local function IsAlone()
-    if cachedIsAlone == nil then
-        cachedIsAlone = GetNumGroupMembers() <= 1
-    end
-    return cachedIsAlone
-end
-
-local function InvalidateAloneCache()
-    cachedIsAlone = nil
-end
-
----@type boolean?
-local cachedHealerInGroup = nil
-
----Whether any group member has the HEALER role. Roles read as plain values outside restricted
----contexts only, so a secret role reads as no healer.
----@return boolean
-local function HasHealerInGroup()
-    if cachedHealerInGroup ~= nil then
-        return cachedHealerInGroup
-    end
-    local result = false
-    local num = GetNumGroupMembers()
-    if num > 1 then
-        local inRaid = IsInRaid()
-        for i = 1, num do
-            local unit = inRaid and ("raid" .. i) or (i == 1 and "player" or "party" .. (i - 1))
-            if UnitExists(unit) and Plain(UnitGroupRolesAssigned(unit)) == "HEALER" then
-                result = true
-                break
-            end
-        end
-    end
-    cachedHealerInGroup = result
-    return result
-end
-
-local function InvalidateHealerCache()
-    cachedHealerInGroup = nil
-end
-
-GameContext.IsAlone = IsAlone
-GameContext.HasHealerInGroup = HasHealerInGroup
-
--- ============================================================================
--- SPECIALIZATION
--- ============================================================================
-
--- A nil answer stays uncached, because the spec reads nil until it loads.
----@type number?
-local cachedSpecId = nil
----@type number?
-local cachedSpecGroup = nil
----@type RoleType?
-local cachedPlayerRole = nil
-
----The player's spec ID. Always nil on WoW Forever.
----@return number?
-local function GetPlayerSpecId()
-    if not cachedSpecId then
-        cachedSpecId = BR.Client.GetSpecID()
-    end
-    return cachedSpecId
-end
-
----@return number groupIndex 1 or 2
-local function GetPlayerSpecGroup()
-    if not cachedSpecGroup then
-        cachedSpecGroup = C_SpecializationInfo.GetActiveSpecGroup()
-    end
-    return cachedSpecGroup
-end
-
----The role of the player's spec. Always nil on WoW Forever.
----@return RoleType?
-local function GetPlayerRole()
-    if not cachedPlayerRole then
-        local _, specIndex = BR.Client.GetSpecID()
-        if specIndex then
-            cachedPlayerRole = GetSpecializationRole(specIndex)
-        end
-    end
-    return cachedPlayerRole
-end
-
-local KEY_BY_TALENT_GROUP = BR.ByClient({ retail = false, forever = true })
-
----Key of a spec in a per-spec memory: the spec ID, or the talent group on WoW Forever.
----nil while the spec is unknown.
----@param specId number?
----@return number?
-local function GetMemoryKey(specId)
-    if KEY_BY_TALENT_GROUP then
-        return GetPlayerSpecGroup()
-    end
-    return specId
-end
-
-local function InvalidateSpecCache()
-    cachedSpecId = nil
-    cachedSpecGroup = nil
-    cachedPlayerRole = nil
-end
-
-GameContext.GetPlayerSpecId = GetPlayerSpecId
-GameContext.GetMemoryKey = GetMemoryKey
-GameContext.GetPlayerSpecGroup = GetPlayerSpecGroup
-GameContext.GetPlayerRole = GetPlayerRole
 
 -- ============================================================================
 -- INSTANCE CONTEXT
@@ -325,7 +197,7 @@ end
 
 ---@return boolean
 local function ShouldTriggerDungeonEntry()
-    if IsAlone() then
+    if GameContext.Roster.IsAlone() then
         return false
     end
     if GetContentType() ~= "dungeon" then
@@ -466,29 +338,6 @@ local function EndDismountSuppression()
     NotifyChanged(false)
 end
 
--- Catches glows that were up before the overlay events were registered.
-local function SeedGlowingSpells()
-    if not IsSpellOverlayed then
-        return
-    end
-    for spellID, buff in pairs(glowSpellToBuff) do
-        if (not buff.class or buff.class == playerClass) and IsSpellOverlayed(spellID) then
-            glowingSpells[spellID] = true
-        end
-    end
-end
-
--- A talent swap can drop a spell while its glow is up. The matching
--- SPELL_ACTIVATION_OVERLAY_GLOW_HIDE never arrives, so the flag outlives the
--- spell and fires again when the talent returns.
-local function PruneGlowingSpells()
-    for spellID in pairs(glowingSpells) do
-        if not C_SpellBook.IsSpellKnown(spellID) then
-            glowingSpells[spellID] = nil
-        end
-    end
-end
-
 -- The events after which each cache is stale. The file that holds a cache registers its
 -- clear function with RegisterCache.
 ---@enum (key) CacheId
@@ -605,7 +454,7 @@ end
 -- An external loadout addon rebuilds its list after a short delay, so the loadout verdicts
 -- clear again.
 local function OnTalentsChanged()
-    PruneGlowingSpells()
+    GameContext.Glows.Prune()
     C_Timer.After(0.5, InvalidateLoadout)
 end
 
@@ -622,7 +471,7 @@ local EVENT_HANDLERS = {
         onTaxi = UnitOnTaxi("player")
         ComputePvPPrep()
         C_Timer.After(1, OnEnteredWorldSettled)
-        SeedGlowingSpells()
+        GameContext.Glows.Seed()
         GameContext.Eating.Scan()
     end,
     ZONE_CHANGED_NEW_AREA = function()
@@ -681,10 +530,10 @@ local EVENT_HANDLERS = {
     PLAYER_SPECIALIZATION_CHANGED = OnTalentsChanged,
     TRAIT_CONFIG_UPDATED = OnTalentsChanged,
     SPELL_ACTIVATION_OVERLAY_GLOW_SHOW = function(spellID)
-        glowingSpells[spellID] = true
+        GameContext.Glows.Show(spellID)
     end,
     SPELL_ACTIVATION_OVERLAY_GLOW_HIDE = function(spellID)
-        glowingSpells[spellID] = nil
+        GameContext.Glows.Hide(spellID)
     end,
     UNIT_AURA = function(_, updateInfo)
         GameContext.Eating.Update(updateInfo)
@@ -746,9 +595,6 @@ function GameContext.RegisterCache(id, fn)
 end
 
 GameContext.RegisterCache("contentType", InvalidateInstanceCache)
-GameContext.RegisterCache("alone", InvalidateAloneCache)
-GameContext.RegisterCache("healer", InvalidateHealerCache)
-GameContext.RegisterCache("spec", InvalidateSpecCache)
 
 ---Clear one cache. An unknown id is a programming error.
 ---@param id CacheId
@@ -878,48 +724,6 @@ end
 ---@return boolean suppressed True for DISMOUNT_SUPPRESS_SECONDS after a dismount
 function GameContext.IsPetDismountSuppressed()
     return petDismountSuppressed
-end
-
----The refresh path calls this for each tracked spell, so it stays a plain table read.
----@param spellID number
----@return boolean
-function GameContext.IsSpellGlowing(spellID)
-    return glowingSpells[spellID] == true
-end
-
----@param buff BuffDef
----@return boolean
-local function IsGlowTracked(buff)
-    return not (buff.enchantID or buff.customCheck or not buff.glowMode)
-end
-
----Add the spell IDs of the buff to the glow registry, if the buff qualifies.
----@param buff BuffDef
-local function RegisterGlowBuff(buff)
-    if not IsGlowTracked(buff) then
-        return
-    end
-    for _, id in ipairs(GameContext.Spells.AsList(buff.spellID)) do
-        if id and id ~= 0 then
-            glowSpellToBuff[id] = buff
-        end
-    end
-end
-
----Wipe the glow registry and fill it from the buff tables and the active profile.
-function GameContext.RebuildGlowRegistry()
-    wipe(glowSpellToBuff)
-    local buffTables = BR.BuffData.buffTables
-    -- A loadout rule checks a talent, not an aura, so it never joins.
-    for _, category in ipairs(BR.STATIC_CATEGORIES) do
-        for _, buff in ipairs(buffTables[category]) do
-            RegisterGlowBuff(buff)
-        end
-    end
-    -- Custom buffs register last, so a custom buff keeps a spell ID that a built-in buff also uses.
-    for _, buff in ipairs(buffTables.custom) do
-        RegisterGlowBuff(buff)
-    end
 end
 
 BR.GameContext = GameContext

@@ -2,13 +2,13 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Cached facts of the group roster: the valid members of the current refresh, raid
--- subgroups, tanks, and the last plain spec, class and role of each ally.
+-- Cached facts of the group and its members. The module keeps the last plain spec, class
+-- and role of each ally.
 
 local Plain = BR.Secret.Plain
 local Difficulty = BR.Difficulty
 local GetDifficultyIDCached = BR.GameContext.GetDifficultyID
-local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
+local GetPlayerSpecId = BR.GameContext.Spec.GetPlayerSpecId
 
 -- LibSpecialization: provides ally spec IDs via addon comms. Optional.
 local LibSpec = LibStub and LibStub("LibSpecialization", true)
@@ -64,6 +64,20 @@ local activeNames = {}
 ---@type RosterUnit[]
 local unitEntryPool = {}
 local unitEntryPoolSize = 0
+
+---The unit token of the group member at an index: raidN in a raid, else the player and then partyN.
+---@param inRaid boolean
+---@param index number
+---@return string
+local function GroupUnit(inRaid, index)
+    if inRaid then
+        return "raid" .. index
+    end
+    if index == 1 then
+        return "player"
+    end
+    return "party" .. (index - 1)
+end
 
 ---Get a unit entry from the pool or create a new one
 ---@param unit string
@@ -222,14 +236,7 @@ function Roster.Snapshot()
     local playerSubgroup = subgroups and subgroups.player
 
     for i = 1, memberCount do
-        local unit
-        if inRaid then
-            unit = "raid" .. i
-        elseif i == 1 then
-            unit = "player"
-        else
-            unit = "party" .. (i - 1)
-        end
+        local unit = GroupUnit(inRaid, i)
 
         if UnitExists(unit) then
             local name = GetUnitName(unit, true)
@@ -395,6 +402,53 @@ function Roster.GroupRankTargets(spellID)
     return groupRankTargets
 end
 
+---@type boolean?
+local cachedIsAlone = nil
+
+---Whether the player has no allies in the group: open-world solo or a solo scenario.
+---GetNumGroupMembers() reports 0 in open-world solo and 1 in a solo scenario.
+---@return boolean
+function Roster.IsAlone()
+    if cachedIsAlone == nil then
+        cachedIsAlone = GetNumGroupMembers() <= 1
+    end
+    return cachedIsAlone
+end
+
+local function InvalidateAloneCache()
+    cachedIsAlone = nil
+end
+
+---@type boolean?
+local cachedHealerInGroup = nil
+
+---Whether any group member has the HEALER role. Roles read as plain values outside restricted
+---contexts only, so a secret role reads as no healer.
+---@return boolean
+function Roster.HasHealerInGroup()
+    if cachedHealerInGroup ~= nil then
+        return cachedHealerInGroup
+    end
+    local result = false
+    local num = GetNumGroupMembers()
+    if num > 1 then
+        local inRaid = IsInRaid()
+        for i = 1, num do
+            local unit = GroupUnit(inRaid, i)
+            if UnitExists(unit) and Plain(UnitGroupRolesAssigned(unit)) == "HEALER" then
+                result = true
+                break
+            end
+        end
+    end
+    cachedHealerInGroup = result
+    return result
+end
+
+local function InvalidateHealerCache()
+    cachedHealerInGroup = nil
+end
+
 ---@return boolean changed Whether the player's tank state changed
 local function InvalidateTankCache()
     wipe(cachedMainTanks)
@@ -462,3 +516,5 @@ BR.GameContext.Roster = Roster
 BR.GameContext.RegisterCache("tank", InvalidateTankCache)
 BR.GameContext.RegisterCache("subgroup", InvalidateSubgroupCache)
 BR.GameContext.RegisterCache("allies", PruneAllyCaches)
+BR.GameContext.RegisterCache("alone", InvalidateAloneCache)
+BR.GameContext.RegisterCache("healer", InvalidateHealerCache)

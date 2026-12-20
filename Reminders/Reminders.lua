@@ -49,8 +49,8 @@ local activeNames = Roster.GetActiveNames()
 local GetCurrentContentType = GameContext.GetContentType
 local GetCurrentDifficultyKey = GameContext.GetDifficultyKey
 local IsInCompetitivePvP = GameContext.IsInCompetitivePvP
-local IsAlone = GameContext.IsAlone
-local GetPlayerSpecId = GameContext.GetPlayerSpecId
+local IsAlone = GameContext.Roster.IsAlone
+local GetPlayerSpecId = GameContext.Spec.GetPlayerSpecId
 local Visibility = BR.Visibility
 local IsCategoryVisibleForContent = Visibility.IsCategoryVisibleForContent
 local Snoozes = BR.Snoozes
@@ -344,7 +344,7 @@ function BuffGates.GlowShows(buff)
     for _, id in ipairs(AsSpellList(spellID)) do
         if IsPlayerSpellCached(id) then
             anyKnown = true
-            if GameContext.IsSpellGlowing(id) then
+            if GameContext.Glows.IsSpellGlowing(id) then
                 anyGlowing = true
                 break
             end

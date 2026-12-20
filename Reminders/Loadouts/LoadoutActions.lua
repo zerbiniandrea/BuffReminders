@@ -16,7 +16,7 @@ local LoadoutActions = {}
 
 local LoadoutFacts = BR.GameContext.Loadouts
 local IsTLXRule = BR.GameContext.TalentLoadoutEx.IsTLXRule
-local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
+local GetPlayerSpecId = BR.GameContext.Spec.GetPlayerSpecId
 
 -- The talent loadout dropdown shows the last selected saved config of the spec. A stamp
 -- before the config commits is lost, so a LoadInProgress swap defers the stamp to the

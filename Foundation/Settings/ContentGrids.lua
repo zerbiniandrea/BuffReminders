@@ -29,7 +29,7 @@ end
 ---Row of a per-talent-group grid setting for the active talent group.
 ---@return TalentGroupRow
 local function TalentGroupRow()
-    return "spec" .. BR.GameContext.GetPlayerSpecGroup()
+    return "spec" .. BR.GameContext.Spec.GetPlayerSpecGroup()
 end
 
 ---Whether a grid allows a choice. An unchecked choice is stored as false.

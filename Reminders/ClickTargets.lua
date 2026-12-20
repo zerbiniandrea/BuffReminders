@@ -143,7 +143,7 @@ function ClickTargets.GetCastUnit(buff, category)
     if target == "anyone" then
         return nil
     end
-    if target == "allyOrSelf" and BR.GameContext.IsAlone() then
+    if target == "allyOrSelf" and BR.GameContext.Roster.IsAlone() then
         return "player"
     end
     local pinned = buff.pinnedTarget and buff.pinnedTarget()
@@ -377,14 +377,14 @@ function ClickTargets.GetCastableSpell(buff)
         return nil
     end
     if buff.requireSpecId then
-        local specId = BR.GameContext.GetPlayerSpecId()
+        local specId = BR.GameContext.Spec.GetPlayerSpecId()
         if specId and specId ~= buff.requireSpecId then
             return nil
         end
     end
     -- Prefer the role spell so the cast matches the icon the player sees.
     if not buff.castSpellID and buff.icons and buff.icons.byRole then
-        local role = BR.GameContext.GetPlayerRole()
+        local role = BR.GameContext.Spec.GetPlayerRole()
         local roleSpell = role and buff.icons.byRole[role]
         if roleSpell and IsKnown(roleSpell) then
             return roleSpell

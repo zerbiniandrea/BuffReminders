@@ -103,6 +103,8 @@ Foundation\Context\PetMemory.lua
 Reminders\TargetMemory.lua
 Reminders\ClassChoices.lua
 Foundation\Context\GameContext\Spells.lua
+Foundation\Context\GameContext\Spec.lua
+Foundation\Context\GameContext\Glows.lua
 Foundation\Context\GameContext\Items.lua
 Foundation\Context\GameContext\Stances.lua
 Foundation\Context\GameContext\Pets.lua

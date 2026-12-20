@@ -53,7 +53,7 @@ local auraEventsNarrow -- nil forces the first call to register
 
 ---@return boolean
 local function GroupStateIgnored()
-    return GameContext.IsInCombat() or GameContext.IsAlone()
+    return GameContext.IsInCombat() or GameContext.Roster.IsAlone()
 end
 
 local function UpdateAuraEventRegistration()

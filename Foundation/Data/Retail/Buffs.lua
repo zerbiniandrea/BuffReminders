@@ -113,10 +113,10 @@ end
 local STANCE_RULES = {
     WARRIOR = {
         allowed = function()
-            return WARRIOR_EXPECTED_STANCES[BR.GameContext.GetPlayerSpecId()]
+            return WARRIOR_EXPECTED_STANCES[BR.GameContext.Spec.GetPlayerSpecId()]
         end,
         castID = function()
-            local specId = BR.GameContext.GetPlayerSpecId()
+            local specId = BR.GameContext.Spec.GetPlayerSpecId()
             if specId == Spec.WarriorProtection then
                 return STANCE_DEFENSIVE
             end
@@ -128,10 +128,10 @@ local STANCE_RULES = {
     },
     DRUID = {
         allowed = function()
-            return DRUID_ALLOWED_FORMS[BR.GameContext.GetPlayerSpecId()]
+            return DRUID_ALLOWED_FORMS[BR.GameContext.Spec.GetPlayerSpecId()]
         end,
         castID = function()
-            return DRUID_EXPECTED_FORMS[BR.GameContext.GetPlayerSpecId()]
+            return DRUID_EXPECTED_FORMS[BR.GameContext.Spec.GetPlayerSpecId()]
         end,
     },
 }
@@ -846,7 +846,7 @@ local BUFF_TABLES = {
                 if ct == "openWorld" or ct == "housing" then
                     return false
                 end
-                return BR.GameContext.GetPlayerRole() == "HEALER"
+                return BR.GameContext.Spec.GetPlayerRole() == "HEALER"
             end,
         },
         -- Oils and stones, not for a class with imbues
@@ -939,7 +939,7 @@ local BUFF_TABLES = {
                 end
                 -- Only mana users drink from the table, so the reminder needs a healer
                 -- in the party.
-                if not BR.GameContext.HasHealerInGroup() then
+                if not BR.GameContext.Roster.HasHealerInGroup() then
                     return false
                 end
                 return BR.GameContext.Spells.CooldownState(190336) == "ready"
