@@ -85,7 +85,7 @@ Foundation\Context\Classes.lua
 Foundation\Context\Icons.lua
 Foundation\Data\BuffIndex.lua
 Foundation\Data\PreviewSamples.lua
-Foundation\Data\Defaults.lua
+Foundation\Settings\Defaults.lua
 Foundation\Data\Beneficiaries.lua
 Foundation\Data\Externals.lua
 Foundation\Data\AlertSounds.lua
