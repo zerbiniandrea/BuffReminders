@@ -44,9 +44,9 @@ local handler = {
     detect = function(rule, _, out)
         local state = cachedLoadoutState[rule.key]
         if not state then
-            local Loadouts = BR.Loadouts
-            local satisfied, known = Loadouts.IsSatisfied(rule)
-            state = satisfied and SATISFIED_LOADOUT_STATE or { satisfied = false, icon = Loadouts.GetRuleIcon(rule) }
+            local satisfied, known = BR.Loadouts.IsSatisfied(rule)
+            state = satisfied and SATISFIED_LOADOUT_STATE
+                or { satisfied = false, icon = GameContext.Loadouts.GetRuleIcon(rule) }
             if known then
                 cachedLoadoutState[rule.key] = state
             end

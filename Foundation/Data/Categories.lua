@@ -149,8 +149,9 @@ for i, info in ipairs(CATEGORY_LIST) do
     list[#list + 1] = info.name
 end
 
+local LOADOUT_AVAILABLE = BR.ByClient({ retail = true, forever = false })
+
 ---A category with nothing to show on this client stays out of the options UI and the movers.
----Loadout reads as unavailable until the loadout module loads.
 ---@param category string
 ---@return boolean
 local function IsCategoryAvailable(category)
@@ -158,7 +159,7 @@ local function IsCategoryAvailable(category)
         return true
     end
     if category == "loadout" then
-        return BR.Loadouts ~= nil
+        return LOADOUT_AVAILABLE
     end
     local buffs = BR.BuffData.buffTables[category]
     return buffs ~= nil and buffs[1] ~= nil

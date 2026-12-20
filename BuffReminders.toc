@@ -100,9 +100,6 @@ Reminders\ChatRequest.lua
 Foundation\Context\ConsumableMemory.lua
 Foundation\Context\PetMemory.lua
 Reminders\TargetMemory.lua
-Reminders\Loadouts\TalentLoadoutEx.lua
-Reminders\Loadouts\Loadouts.lua
-Reminders\Loadouts\LoadoutActions.lua
 Reminders\Visibility.lua
 Reminders\ClassChoices.lua
 Foundation\Context\GameContext\Spells.lua
@@ -113,6 +110,8 @@ Foundation\Context\GameContext\Equipment.lua
 Foundation\Context\GameContext\Weapons.lua
 Foundation\Context\GameContext\Roster.lua
 Foundation\Context\GameContext\Eating.lua
+Foundation\Context\GameContext\TalentLoadoutEx.lua
+Foundation\Context\GameContext\Loadouts.lua
 Foundation\Context\Ranks.lua
 Reminders\Rules\StanceRules.lua
 Reminders\Rules\PetHelpers.lua
@@ -131,6 +130,8 @@ Reminders\Categories\Targeted.lua
 Reminders\Categories\Pet.lua
 Reminders\Categories\Consumable.lua
 Reminders\Categories\Custom.lua
+Reminders\Loadouts\Loadouts.lua
+Reminders\Loadouts\LoadoutActions.lua
 Reminders\Categories\Loadout.lua
 Reminders\ClickActions.lua
 Reminders\Rules\DriveBy.lua

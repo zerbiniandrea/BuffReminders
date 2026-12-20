@@ -14,7 +14,9 @@ end
 
 local LoadoutActions = {}
 
-local Loadouts = BR.Loadouts
+local LoadoutFacts = BR.GameContext.Loadouts
+local IsTLXRule = BR.GameContext.TalentLoadoutEx.IsTLXRule
+local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
 
 -- The talent loadout dropdown shows the last selected saved config of the spec. A stamp
 -- before the config commits is lost, so a LoadInProgress swap defers the stamp to the
@@ -70,14 +72,14 @@ end
 ---@param rule LoadoutRule
 ---@return boolean
 local function LoadWoWLoadout(rule)
-    if not (C_ClassTalents and C_ClassTalents.LoadConfig) then
+    if not C_ClassTalents.LoadConfig then
         return false
     end
-    local specID = rule.specID or Loadouts.GetCurrentSpecID()
+    local specID = rule.specID or GetPlayerSpecId()
     local name = rule.loadout and rule.loadout.name
     local configID
     if name then
-        for _, entry in ipairs(Loadouts.ListLoadouts(specID)) do
+        for _, entry in ipairs(LoadoutFacts.ListLoadouts(specID)) do
             if entry.name == name then
                 configID = entry.configID
                 break
@@ -131,7 +133,7 @@ function LoadoutActions.ApplyFix(rule)
     end
     -- Talent Loadout Ex loadouts are not WoW configs, so they fall through to
     -- opening the UI.
-    if rule.require == "loadout" and rule.loadout and not Loadouts.IsTLXRule(rule) then
+    if rule.require == "loadout" and rule.loadout and not IsTLXRule(rule) then
         local ok, loaded = pcall(LoadWoWLoadout, rule)
         if ok and loaded then
             return

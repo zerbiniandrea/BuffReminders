@@ -66,7 +66,7 @@ end
 
 ---What this rule was saved on (the bound spec or character), class-colored.
 local function FormatBinding(rule)
-    local binding, classToken = BR.Loadouts.GetBindingLabel(rule)
+    local binding, classToken = BR.GameContext.Loadouts.GetBindingLabel(rule)
     if not binding then
         return nil
     end
@@ -93,7 +93,7 @@ local function FillRowBody(body, key, rule, onEdit, onDelete)
     local iconTex = body:CreateTexture(nil, "ARTWORK")
     iconTex:SetSize(ICON_SIZE, ICON_SIZE)
     iconTex:SetPoint("LEFT", checkbox, "RIGHT", 6, 0)
-    iconTex:SetTexture(BR.Loadouts.GetRuleIcon(rule))
+    iconTex:SetTexture(BR.GameContext.Loadouts.GetRuleIcon(rule))
     iconTex:SetTexCoord(TEXCOORD_INSET, 1 - TEXCOORD_INSET, TEXCOORD_INSET, 1 - TEXCOORD_INSET)
 
     local deleteBtn = CreateButton(body, L["Options.Delete"], onDelete)
@@ -155,7 +155,7 @@ local function Build(content, scrollFrame)
     -- Name Talent Loadout Ex only when it is installed. Other users must see no
     -- mention of an addon they do not have.
     local note = L["Category.LoadoutNote"]
-    if BR.TalentLoadoutEx.IsAvailable() then
+    if BR.GameContext.TalentLoadoutEx.IsAvailable() then
         note = note .. "\n" .. L["Category.LoadoutTLXNote"]
     end
 

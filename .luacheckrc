@@ -208,4 +208,4 @@ read_globals = {
 -- WoW Forever has no specializations. Shared code reads the spec through BR.GameContext.GetPlayerSpecId().
 local SPEC_API = { "GetSpecialization", "GetSpecializationInfo" }
 files["Foundation/Core/Core.lua"] = { read_globals = SPEC_API }
-files["Reminders/Loadouts/TalentLoadoutEx.lua"] = { read_globals = SPEC_API }
+files["Foundation/Context/GameContext/TalentLoadoutEx.lua"] = { read_globals = SPEC_API }

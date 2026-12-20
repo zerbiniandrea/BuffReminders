@@ -381,11 +381,13 @@
 ---@alias LoadoutRule LoadoutRule.Gear|LoadoutRule.Talent|LoadoutRule.Loadout
 
 ---Content scope for a loadout rule. `scope` is a content tier that the player sees.
+---@alias LoadoutInstanceKind "dungeon"|"raid"
+
 ---`instances` narrows the rule to dungeons or raids by name. nil or empty: any.
 ---@class LoadoutWhen
 ---@field scope? string
 ---@field readyCheckOnly? boolean
----@field instances? { id: number, mapID: number?, name: string, kind: string }[]
+---@field instances? { id: number, mapID: number?, name: string, kind: LoadoutInstanceKind }[]
 
 ---A utility reminder is a chore, not an aura. It never tracks an aura and never shows
 ---the expiration glow.

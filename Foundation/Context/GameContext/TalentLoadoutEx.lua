@@ -6,16 +6,10 @@ if BR.CLIENT ~= BR.ClientType.Retail then
     return
 end
 
--- ============================================================================
--- TALENT LOADOUT EX INTEGRATION
--- ============================================================================
--- Reads the loadouts of the Talent Loadout Ex addon. Its loadouts are not WoW
--- named loadouts, so `C_ClassTalents` cannot see them at all.
---
--- READINESS. The addon answers from a list it builds in a frame initializer that
--- runs only after Blizzard_PlayerSpells loads. Until then it reports an empty
--- list, which reads the same as "no loadout matches". Every negative answer
--- passes the readiness gate first, so an addon that cannot answer yet says so.
+-- The loadouts of the Talent Loadout Ex addon. They are not WoW named loadouts, so
+-- `C_ClassTalents` cannot see them. The addon reports an empty list until its frame
+-- initializer runs after Blizzard_PlayerSpells loads, so every negative answer passes a
+-- readiness gate.
 
 local TalentLoadoutEx = {}
 
@@ -25,6 +19,17 @@ local GetSpecialization = GetSpecialization
 local C_AddOns = C_AddOns
 local C_ClassTalents = C_ClassTalents
 local C_Traits = C_Traits
+
+-- Marks a rule whose loadout Talent Loadout Ex stores. A WoW loadout stores a configID and no source.
+local SOURCE = "tlex"
+TalentLoadoutEx.SOURCE = SOURCE
+
+---Whether a rule points at a Talent Loadout Ex loadout.
+---@param rule LoadoutRule
+---@return boolean
+function TalentLoadoutEx.IsTLXRule(rule)
+    return rule.require == "loadout" and rule.loadout ~= nil and rule.loadout.source == SOURCE
+end
 
 -- Memoized once true, because an addon cannot unload. Probed again while false,
 -- because the addon can load after BuffReminders.
@@ -101,7 +106,7 @@ local function GetSpecTable()
         return nil
     end
     local class = BR.GameContext.PLAYER_CLASS
-    local specIndex = GetSpecialization and GetSpecialization()
+    local specIndex = GetSpecialization()
     if not class or not specIndex then
         return nil
     end
@@ -159,8 +164,8 @@ local function ResolveLoadoutActiveByString(name)
     if not data or not data.text then
         return false
     end
-    local configID = C_ClassTalents and C_ClassTalents.GetActiveConfigID()
-    if not configID or not C_Traits then
+    local configID = C_ClassTalents.GetActiveConfigID()
+    if not configID then
         return false
     end
     return C_Traits.GenerateImportString(configID) == data.text
@@ -215,4 +220,4 @@ function TalentLoadoutEx.ListLoadouts()
     return out
 end
 
-BR.TalentLoadoutEx = TalentLoadoutEx
+BR.GameContext.TalentLoadoutEx = TalentLoadoutEx

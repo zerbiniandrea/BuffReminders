@@ -59,7 +59,7 @@ local function FillSampleEntry(entry, def, expiresAt)
     entry.overlayText = BR.OverlayTextOf(def)
     -- A loadout rule has no saved icon.
     if category == "loadout" then
-        entry.dynamicIcon = BR.Loadouts.GetRuleIcon(def --[[@as LoadoutRule]])
+        entry.dynamicIcon = BR.GameContext.Loadouts.GetRuleIcon(def --[[@as LoadoutRule]])
         entry.subLabel = def.name
     end
     if expiresAt and SampleCanExpire(category, def) then
