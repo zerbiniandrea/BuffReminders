@@ -26,41 +26,14 @@ local INTER_SECTION_GAP = 10
 -- Without a note, for example during a search, rows follow the header. The gap keeps the descenders clear.
 local HEADER_TO_ROWS_GAP = 20
 
-local SECTIONS = {
-    {
-        category = "raid",
-        titleKey = "Category.RaidBuffs",
-        noteKey = "Category.RaidNote",
-    },
-    {
-        category = "presence",
-        titleKey = "Category.PresenceBuffs",
-        noteKey = "Category.PresenceNote",
-    },
-    {
-        category = "targeted",
-        titleKey = "Category.TargetedBuffs",
-        noteKey = "Category.TargetedNote",
-    },
-    {
-        category = "self",
-        titleKey = "Category.SelfBuffs",
-        noteKey = "Category.SelfNote",
-    },
-    {
-        category = "pet",
-        titleKey = "Category.PetReminders",
-    },
-    {
-        category = "consumable",
-        titleKey = "Category.Consumables",
-        noteKey = "Category.ConsumableNote",
-    },
-    {
-        category = "utility",
-        titleKey = "Category.UtilityReminders",
-        noteKey = "Category.UtilityNote",
-    },
+---@type table<CategoryName, string>
+local NOTE_KEYS = {
+    raid = "Category.RaidNote",
+    presence = "Category.PresenceNote",
+    targeted = "Category.TargetedNote",
+    self = "Category.SelfNote",
+    consumable = "Category.ConsumableNote",
+    utility = "Category.UtilityNote",
 }
 
 ---@class AllBuffsSection
@@ -219,12 +192,13 @@ local function Build(content, scrollFrame)
     local Render = BR.Options.BuffRow.Render
     ---@type AllBuffsSection[]
     local rendered = {}
-    for _, section in ipairs(SECTIONS) do
-        if BR.IsCategoryAvailable(section.category) then
-            local title = L[section.titleKey]
-            local header, note = CreateSection(content, title, section.noteKey and L[section.noteKey])
+    for _, category in ipairs(BR.STATIC_CATEGORIES) do
+        if BR.IsCategoryAvailable(category) then
+            local title = BR.CATEGORIES[category].title
+            local noteKey = NOTE_KEYS[category]
+            local header, note = CreateSection(content, title, noteKey and L[noteKey])
             local rows = {}
-            Render(content, 0, 0, BR.BuffIndex.EntriesOf(section.category), rowWidth, rows)
+            Render(content, 0, 0, BR.BuffIndex.EntriesOf(category), rowWidth, rows)
             rendered[#rendered + 1] =
                 { header = header, note = note, title = title:lower(), rows = rows, visibleRows = {} }
         end

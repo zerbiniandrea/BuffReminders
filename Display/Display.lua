@@ -452,7 +452,7 @@ local function UnregisterBuffFrame(key)
     buffFrames[key] = nil
 end
 
-local CATEGORIES = BR.CATEGORY_ORDER
+local CATEGORY_ORDER = BR.CATEGORY_ORDER
 
 local previouslyVisibleKeys = {} ---@type table<string, boolean>
 
@@ -462,14 +462,6 @@ local soundPlayedThisCycle = {} ---@type table<string, boolean>
 
 -- A layout signature joins the visible frame keys. An unchanged signature skips the repositioning.
 local lastSignatures = {} ---@type table<string, string>
-
--- The options UI and the movers list only these. Frames, defaults and state keep every category.
-BR.AVAILABLE_CATEGORIES = {}
-for _, category in ipairs(CATEGORIES) do
-    if BR.IsCategoryAvailable(category) then
-        BR.AVAILABLE_CATEGORIES[#BR.AVAILABLE_CATEGORIES + 1] = category
-    end
-end
 
 -- Created early, so that the split modules can add to it.
 BR.Display = BR.Display or {}
@@ -1303,7 +1295,7 @@ local function UpdateIconStyling(frame, catSettings)
     frame.icon:SetTexCoord(xInset, 1 - xInset, yInset, 1 - yInset)
 end
 
-local BUFF_KEY_TO_CATEGORY = BR.BUFF_KEY_TO_CATEGORY
+local CONSUMABLE_KIND_OF_BUFF = BR.CONSUMABLE_KIND_OF_BUFF
 
 ---True when the category shows a tooltip on hover. A loadout frame owns its mouse.
 ---@param category? string
@@ -1749,7 +1741,7 @@ end
 ---@return table[]|false|nil items nil when the frame shows no bag items
 local function GetCachedItems(frame)
     local items = frame._cachedItems
-    if items == nil and BUFF_KEY_TO_CATEGORY[frame.key] then
+    if items == nil and CONSUMABLE_KIND_OF_BUFF[frame.key] then
         items = BR.ClickActions.GetConsumableItems(frame.buffDef) or false
         frame._cachedItems = items
     end
@@ -2284,19 +2276,6 @@ local function ClearSnoozes()
     print("|cff00ccffBuffReminders:|r " .. L["Display.UnsnoozeChat"])
 end
 
--- The names that a category snooze shows in the menu and in chat.
-local SNOOZE_CATEGORY_LABELS = {
-    raid = L["Category.RaidBuffs"],
-    presence = L["Category.PresenceBuffs"],
-    targeted = L["Category.TargetedBuffs"],
-    self = L["Category.SelfBuffs"],
-    pet = L["Category.PetReminders"],
-    consumable = L["Category.Consumables"],
-    utility = L["Category.UtilityReminders"],
-    custom = L["Category.CustomBuffs"],
-    loadout = L["Category.LoadoutReminders"],
-}
-
 ---Open the right-click menu of a reminder. Out of combat only.
 ---@param frame BuffFrame The buff frame, or one of its extra frames
 function BR.Display.OpenReminderMenu(frame)
@@ -2311,7 +2290,7 @@ function BR.Display.OpenReminderMenu(frame)
     end
     local key = entry.settingKey
     local name = entry.name
-    local categoryLabel = SNOOZE_CATEGORY_LABELS[category] or category
+    local categoryLabel = BR.CATEGORIES[category].title
     BR.Components.OpenContextMenu(frame, {
         {
             label = format(L["Menu.Snooze"], name),
@@ -2421,7 +2400,7 @@ do
             wipe(categorySettingsCache)
         else
             WipeStyleCaches()
-            for key in pairs(BUFF_KEY_TO_CATEGORY) do
+            for key in pairs(CONSUMABLE_KIND_OF_BUFF) do
                 local frame = buffFrames[key]
                 if frame then
                     InvalidateCachedItems(frame)
@@ -2449,7 +2428,7 @@ do
 
         -- The entries of a buff with a group of its own wait for the place of its member.
         local anyVisible = false
-        for _, category in ipairs(CATEGORIES) do
+        for _, category in ipairs(CATEGORY_ORDER) do
             local entries = visibleByCategory[category]
             if entries and #entries > 0 then
                 if not entries._sorted then

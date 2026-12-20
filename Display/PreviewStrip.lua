@@ -104,7 +104,7 @@ end
 ---@return string
 local function SampleName(sample)
     local category = sample.category
-    local categoryName, stateName = BR.CATEGORY_LABELS[category], STATE_NAMES[sample.state]
+    local categoryName, stateName = BR.CATEGORIES[category].label, STATE_NAMES[sample.state]
     if not ShowsOwnBuff(category) then
         return SAMPLE_FORMAT:format(categoryName, stateName)
     end
@@ -352,7 +352,7 @@ local function RefreshStrip(strip, cause)
     local scope = strip.scope
     local tracker ---@type AuraTrackerScope?
     if scope == "all" then
-        for _, category in ipairs(BR.AVAILABLE_CATEGORIES) do
+        for _, category in ipairs(BR.AvailableCategories()) do
             local def = BR.PreviewSamples.Buff(category)
             if def then
                 samples[#samples + 1] = { category = category, def = def, state = SampleStates(category)[1] }

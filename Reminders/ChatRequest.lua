@@ -11,9 +11,9 @@ local L = BR.L
 
 local ChatRequest = {}
 
--- The scan order fixes the order of the results. The virtual categories (custom and
+-- The scan order fixes the order of the results. The user-authored categories (custom and
 -- loadout) are absent: no UI can flag them, so they never carry `chatRequestable`.
-local CATEGORY_ORDER = BR.STATIC_CATEGORIES
+local STATIC_CATEGORIES = BR.STATIC_CATEGORIES
 
 ---@type table<string, table[]>
 local buffsByCategory
@@ -26,7 +26,7 @@ local function build()
     buffsByCategory = {}
     categoryList = {}
     categorySet = {}
-    for _, cat in ipairs(CATEGORY_ORDER) do
+    for _, cat in ipairs(STATIC_CATEGORIES) do
         local tbl = BR.BuffData.buffTables[cat]
         if tbl then
             for _, def in ipairs(tbl) do

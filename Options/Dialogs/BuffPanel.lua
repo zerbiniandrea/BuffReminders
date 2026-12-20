@@ -1786,7 +1786,7 @@ local SPECIAL_SECTIONS = {
                 enabled = function()
                     return BR.Config.CanOpenRow(category)
                 end,
-                disabledReason = L["DisabledReason.CategoryClickToCast"]:format(BR.CATEGORY_LABELS[category]),
+                disabledReason = L["DisabledReason.CategoryClickToCast"]:format(BR.CATEGORIES[category].label),
                 onChange = function(checked)
                     BR.Config.Set("defaults.poisonChoiceRow", checked)
                 end,

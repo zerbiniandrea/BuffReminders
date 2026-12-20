@@ -471,8 +471,10 @@ for label, keys in pairs(BR.TextPositions.SUB_KEYS) do
     settings[keys.y] = 0
 end
 
-for category in pairs(BR.SUB_ICON_CATEGORIES) do
-    BR.defaults.categorySettings[category].subIconSide = "BOTTOM"
+for category, info in pairs(BR.CATEGORIES) do
+    if info.choiceRow or info.itemRowModeKey ~= nil then
+        BR.defaults.categorySettings[category].subIconSide = "BOTTOM"
+    end
 end
 
 ---@class CategorySeed

@@ -79,6 +79,7 @@ Foundation\Data\Forever\Features\HeadmastersCharge.lua
 Foundation\Data\Forever\Features\MageConjures.lua
 Foundation\Data\Forever\Buffs.lua
 Foundation\Data\Forever\Externals.lua
+Foundation\Data\Categories.lua
 Foundation\Context\GameContext.lua
 Foundation\Context\Classes.lua
 Foundation\Context\Icons.lua

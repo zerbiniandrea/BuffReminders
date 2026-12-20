@@ -11,9 +11,6 @@ local BR = ns
 -- TYPE DEFINITIONS
 -- ============================================================================
 
----@alias CategoryName "raid"|"presence"|"targeted"|"self"|"pet"|"consumable"|"utility"|"custom"|"loadout"
----@alias GroupBuffCategory "raid"|"presence"|"targeted"
-
 ---@class CategoryPosition
 ---@field point string
 ---@field x number
@@ -636,56 +633,6 @@ local ContentGridKeys = {
     trackingSpells = true,
 }
 
--- Canonical buff category list.
--- Every other category list derives from this one, so a new category needs
--- only this edit.
-BR.CATEGORY_ORDER = { "raid", "presence", "targeted", "self", "pet", "consumable", "utility", "custom", "loadout" }
-
----@type table<CategoryName, string>
-BR.CATEGORY_LABELS = {
-    raid = BR.L["Category.Raid"],
-    presence = BR.L["Category.Presence"],
-    targeted = BR.L["Category.Targeted"],
-    self = BR.L["Category.Self"],
-    pet = BR.L["Category.Pet"],
-    consumable = BR.L["Category.Consumable"],
-    utility = BR.L["Category.Utility"],
-    custom = BR.L["Category.Custom"],
-    loadout = BR.L["Category.Loadout"],
-}
-
--- A virtual category holds user entries from db.customBuffs or db.loadoutReminders,
--- not from BR.BuffData.buffTables.
-BR.VIRTUAL_CATEGORIES = { custom = true, loadout = true }
-
--- The categories with entries in BR.BuffData.buffTables, in display order.
-BR.STATIC_CATEGORIES = {}
-for _, cat in ipairs(BR.CATEGORY_ORDER) do
-    if not BR.VIRTUAL_CATEGORIES[cat] then
-        BR.STATIC_CATEGORIES[#BR.STATIC_CATEGORIES + 1] = cat
-    end
-end
-
----A category with nothing to show on this client stays out of the options UI and the movers.
----Loadout reads as unavailable until the loadout module loads.
----@param category string
----@return boolean
-function BR.IsCategoryAvailable(category)
-    if category == "custom" then
-        return true
-    end
-    if category == "loadout" then
-        return BR.Loadouts ~= nil
-    end
-    local buffs = BR.BuffData and BR.BuffData.buffTables[category]
-    return buffs ~= nil and buffs[1] ~= nil
-end
-
-local ValidCategories = {}
-for _, cat in ipairs(BR.CATEGORY_ORDER) do
-    ValidCategories[cat] = true
-end
-
 -- Group settings (path = groups.{groupId}.{key}). A path of a whole group adds or removes it.
 ---@type table<string, RefreshEvent|false>
 local GroupSettingKeys = {
@@ -773,7 +720,7 @@ local function ValidatePath(segments)
             return true, nil
         end
         local category = segments[2]
-        if not ValidCategories[category] then
+        if not BR.CATEGORIES[category] then
             return false, nil
         end
         if #segments == 2 then
@@ -1047,7 +994,7 @@ end
 ---@return boolean
 function BR.Config.IsInheritedKey(category, key)
     if key == "showOnlyOnReadyCheck" or BR.Config.ParseVisibilityKey(key) then
-        return not BR.VIRTUAL_CATEGORIES[category]
+        return not BR.CATEGORIES[category].userAuthored
     end
     if not BR.TextPositions.UsesKey(category, key) then
         return false
@@ -1072,10 +1019,6 @@ function BR.Config.GetCategorySetting(category, key)
     return db.defaults[key]
 end
 
--- The display mode setting of each category whose icons hold an item row.
----@type table<CategoryName, string>
-BR.ITEM_ROW_MODE_KEYS = { consumable = "consumableDisplayMode", pet = "petDisplayMode" }
-
 ---@alias ContentGridRow "world"|"dungeon"|"raid"|"pvp"
 
 -- Content type -> row of a per-content grid setting. Other content uses the world row.
@@ -1087,22 +1030,22 @@ BR.CONTENT_GRID_ROWS = { dungeon = "dungeon", scenario = "dungeon", raid = "raid
 BR.CONSUMABLE_CONTENT_ROWS = { instance = { "dungeon", "raid" }, dungeon = { "dungeon" }, raid = { "raid" } }
 
 ---Whether the display mode of a category shows its items as a row of sub-icons.
----@param category string
+---@param category CategoryName
 ---@return boolean
 function BR.Config.ItemRowOpens(category)
-    local modeKey = BR.ITEM_ROW_MODE_KEYS[category]
+    local modeKey = BR.CATEGORIES[category].itemRowModeKey
     return modeKey ~= nil and BR.profile.defaults[modeKey] == "sub_icons"
 end
 
 ---Whether the settings let the icons of a category open a row of sub-icons. A choice row only
 ---casts, so it needs click-to-cast.
----@param category string
+---@param category CategoryName
 ---@return boolean
 function BR.Config.CanOpenRow(category)
     if BR.Config.ItemRowOpens(category) then
         return true
     end
-    return BR.CHOICE_ROW_CATEGORIES[category] == true and BR.Config.GetCategorySetting(category, "clickable") == true
+    return BR.CATEGORIES[category].choiceRow and BR.Config.GetCategorySetting(category, "clickable") == true
 end
 
 ---@param visibility any A stored content visibility table

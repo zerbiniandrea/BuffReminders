@@ -117,7 +117,7 @@ local function RememberChoice(itemID, buffFrame)
         return
     end
     local resolvedFrame = buffFrame.mainFrame or buffFrame
-    local cat = BR.BUFF_KEY_TO_CATEGORY[resolvedFrame.key]
+    local cat = BR.CONSUMABLE_KIND_OF_BUFF[resolvedFrame.key]
     local specId = BR.GameContext.GetMemoryKey(BR.GameContext.GetPlayerSpecId())
     if not cat or not specId then
         return

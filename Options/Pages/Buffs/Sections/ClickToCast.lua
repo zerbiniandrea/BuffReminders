@@ -26,7 +26,8 @@ local GROUP_CAST_OPTIONS = {
 ---@param category CategoryName
 ---@return boolean
 local function SetsSideHere(category)
-    return BR.CHOICE_ROW_CATEGORIES[category] == true and not BR.ITEM_ROW_MODE_KEYS[category]
+    local info = BR.CATEGORIES[category]
+    return info.choiceRow and info.itemRowModeKey == nil
 end
 
 ---@return boolean
@@ -157,7 +158,7 @@ end
 ---@return ColumnTracks
 local function Columns()
     local side = { name = 0, field = 0 }
-    for category in pairs(BR.CHOICE_ROW_CATEGORIES) do
+    for _, category in ipairs(BR.CATEGORY_ORDER) do
         if SetsSideHere(category) then
             side = Helpers.SubIconSideColumns()
             break

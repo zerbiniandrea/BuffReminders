@@ -27,7 +27,8 @@ local GetWeaponSubclass = BR.GameContext.Equipment.GetWeaponSubclass
 local GetPlayerSpecId = BR.GameContext.GetPlayerSpecId
 local GetBagItems = BR.ConsumableMemory.GetBagItems
 local GetRemembered = BR.ConsumableMemory.GetRemembered
-local BUFF_KEY_TO_CATEGORY = BR.BUFF_KEY_TO_CATEGORY
+local CONSUMABLE_KIND_OF_BUFF = BR.CONSUMABLE_KIND_OF_BUFF
+local GROUP_DEFAULTS = BR.GROUP_DEFAULTS
 local tsort = table.sort
 local pairs = pairs
 local wipe = wipe
@@ -181,12 +182,13 @@ end
 
 ---The unit that a click on the buff casts on, from the target rule of its category.
 ---@param def BuffDef?
----@param category string
+---@param category CategoryName
 ---@return string? unit nil: default targeting
 ---@return boolean? blocked The click casts nothing
 function ClickActions.GetTarget(def, category)
-    if def and BuffTargets.DEFAULT_TARGET[category] then
-        return ClickActions.GetCastUnit(def --[[@as GroupBuff]], category)
+    local group = GROUP_DEFAULTS[category]
+    if def and group then
+        return ClickActions.GetCastUnit(def --[[@as GroupBuff]], group.category)
     end
     if category == "self" then
         return "player"
@@ -196,11 +198,11 @@ end
 
 ---Whether a click on the buff casts on one member that the addon picks.
 ---@param def BuffDef
----@param category string
----@return boolean?
+---@param category CategoryName
+---@return boolean
 function ClickActions.PicksMember(def, category)
-    return BuffTargets.DEFAULT_TARGET[category]
-        and BuffTargets.PicksUnit(BuffTargets.Resolve(def, category --[[@as GroupBuffCategory]]))
+    local group = GROUP_DEFAULTS[category]
+    return group ~= nil and BuffTargets.PicksUnit(BuffTargets.Resolve(def, group.category))
 end
 
 -- Range of each listed member, read once per pick.
@@ -561,7 +563,7 @@ function ClickActions.GetConsumableItems(buff)
     if not buff then
         return nil
     end
-    local category = BUFF_KEY_TO_CATEGORY[buff.key]
+    local category = CONSUMABLE_KIND_OF_BUFF[buff.key]
     if not category then
         return nil
     end

@@ -102,7 +102,7 @@ function Template.Build(content, scrollFrame, category, opts)
         Template.NewContext(content, scrollFrame, category, opts.appearancePadding or 30, opts.onAppearanceResize)
 
     local Sections = BR.Options.BuffSections
-    local userAuthored = BR.VIRTUAL_CATEGORIES[category] == true
+    local userAuthored = BR.CATEGORIES[category].userAuthored
 
     -- Look: what the reminder shows, how it is drawn, and where its icons sit.
     Helpers.LayoutBandHeader(layout, content, L["Band.Look"])

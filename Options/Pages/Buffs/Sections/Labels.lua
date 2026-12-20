@@ -68,7 +68,7 @@ local function PreviewBuff(category, label)
     if category then
         return PreviewSamples.Buff(category)
     end
-    for _, each in ipairs(BR.AVAILABLE_CATEGORIES) do
+    for _, each in ipairs(BR.AvailableCategories()) do
         if TextPositions.HasLabel(each, label) then
             return PreviewSamples.Buff(each)
         end

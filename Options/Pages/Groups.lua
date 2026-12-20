@@ -180,14 +180,14 @@ local function MemberRows(groupId)
             rows[#rows + 1] = {
                 index = index,
                 subject = { kind = "category", category = category },
-                name = BR.CATEGORY_LABELS[category],
+                name = BR.CATEGORIES[category].label,
                 note = note,
                 noteTip = tip,
             }
         else
             local buff = BR.BuffIndex.BySettingKey(member.key)
             if buff then
-                local label = BR.CATEGORY_LABELS[buff.category]
+                local label = BR.CATEGORIES[buff.category].label
                 local off = not BR.Config.IsBuffEnabled(member.key)
                 rows[#rows + 1] = {
                     index = index,
@@ -541,7 +541,7 @@ local function PageColumns(contentWidth)
     end
     local categoryLabels = {}
     for _, category in ipairs(BR.CATEGORY_ORDER) do
-        categoryLabels[#categoryLabels + 1] = BR.CATEGORY_LABELS[category]
+        categoryLabels[#categoryLabels + 1] = BR.CATEGORIES[category].label
     end
     local field = Components.DropdownWidth(fieldLabels, DIRECTION_FIELD_W)
     return Helpers.PageColumns(contentWidth, {

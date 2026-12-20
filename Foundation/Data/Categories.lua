@@ -1,0 +1,132 @@
+local _, ns = ...
+---@class BR
+local BR = ns
+
+-- The traits of each reminder category. The choice row traits derive from the buff tables, so the
+-- file loads after both client folders.
+
+local L = BR.L
+
+---@alias CategoryName "raid"|"presence"|"targeted"|"self"|"pet"|"consumable"|"utility"|"custom"|"loadout"
+---@alias GroupBuffCategory "raid"|"presence"|"targeted"
+
+---@class CategoryInfo
+---@field name CategoryName
+---@field label string
+---@field title string The name of its list of reminders, longer than the label
+---@field userAuthored boolean Its entries come from the profile, not from BR.BuffData.buffTables
+---@field itemRowModeKey? string The display mode setting of a category whose icons hold an item row
+---@field choiceRow boolean A buff of the category offers a row of choice icons
+
+---@class GroupBuffDefaults
+---@field category GroupBuffCategory
+---@field target BuffTarget The target of a group buff that names none
+---@field copies BuffCopies The copies of a group buff that names none
+
+---Whether a buff offers a row of choice icons: its own subChoices, or the variant of a group-cast
+---buff that the main click does not cast.
+---@param def BuffDef
+---@return boolean
+local function HasChoiceRow(def)
+    return def.subChoices ~= nil or (def.groupCast ~= nil and def.castOnMissing == true)
+end
+
+---@param name CategoryName
+---@param label string
+---@param title string
+---@param traits? { userAuthored?: boolean, itemRowModeKey?: string }
+---@return CategoryInfo
+local function Category(name, label, title, traits)
+    traits = traits or {}
+    local choiceRow = false
+    for _, def in ipairs(BR.BuffData.buffTables[name]) do
+        if HasChoiceRow(def) then
+            choiceRow = true
+        end
+    end
+    return {
+        name = name,
+        label = label,
+        title = title,
+        userAuthored = traits.userAuthored == true,
+        itemRowModeKey = traits.itemRowModeKey,
+        choiceRow = choiceRow,
+    }
+end
+
+-- In display order.
+---@type CategoryInfo[]
+local CATEGORY_LIST = {
+    Category("raid", L["Category.Raid"], L["Category.RaidBuffs"]),
+    Category("presence", L["Category.Presence"], L["Category.PresenceBuffs"]),
+    Category("targeted", L["Category.Targeted"], L["Category.TargetedBuffs"]),
+    Category("self", L["Category.Self"], L["Category.SelfBuffs"]),
+    Category("pet", L["Category.Pet"], L["Category.PetReminders"], { itemRowModeKey = "petDisplayMode" }),
+    Category(
+        "consumable",
+        L["Category.Consumable"],
+        L["Category.Consumables"],
+        { itemRowModeKey = "consumableDisplayMode" }
+    ),
+    Category("utility", L["Category.Utility"], L["Category.UtilityReminders"]),
+    Category("custom", L["Category.Custom"], L["Category.CustomBuffs"], { userAuthored = true }),
+    Category("loadout", L["Category.Loadout"], L["Category.LoadoutReminders"], { userAuthored = true }),
+}
+
+---@type table<GroupBuffCategory, GroupBuffDefaults>
+local GROUP_DEFAULTS = {
+    raid = { category = "raid", target = "group", copies = "any" },
+    presence = { category = "presence", target = "anyone", copies = "any" },
+    targeted = { category = "targeted", target = "ally", copies = "own" },
+}
+
+---@type table<CategoryName, CategoryInfo>
+local CATEGORIES = {}
+---@type CategoryName[]
+local CATEGORY_ORDER = {}
+---@type CategoryName[]
+local STATIC_CATEGORIES = {}
+---@type CategoryName[]
+local USER_CATEGORIES = {}
+for i, info in ipairs(CATEGORY_LIST) do
+    CATEGORIES[info.name] = info
+    CATEGORY_ORDER[i] = info.name
+    local list = info.userAuthored and USER_CATEGORIES or STATIC_CATEGORIES
+    list[#list + 1] = info.name
+end
+
+---A category with nothing to show on this client stays out of the options UI and the movers.
+---Loadout reads as unavailable until the loadout module loads.
+---@param category string
+---@return boolean
+local function IsCategoryAvailable(category)
+    if category == "custom" then
+        return true
+    end
+    if category == "loadout" then
+        return BR.Loadouts ~= nil
+    end
+    local buffs = BR.BuffData.buffTables[category]
+    return buffs ~= nil and buffs[1] ~= nil
+end
+
+---The available categories, in display order. Frames, defaults and state keep every category.
+---@return CategoryName[]
+local function AvailableCategories()
+    local available = {}
+    for _, category in ipairs(CATEGORY_ORDER) do
+        if IsCategoryAvailable(category) then
+            available[#available + 1] = category
+        end
+    end
+    return available
+end
+
+BR.CATEGORIES = CATEGORIES
+BR.CATEGORY_ORDER = CATEGORY_ORDER
+BR.GROUP_DEFAULTS = GROUP_DEFAULTS
+BR.STATIC_CATEGORIES = STATIC_CATEGORIES
+BR.USER_CATEGORIES = USER_CATEGORIES
+BR.HasChoiceRow = HasChoiceRow
+BR.IsCategoryAvailable = IsCategoryAvailable
+BR.AvailableCategories = AvailableCategories

@@ -5,13 +5,9 @@ local BR = ns
 -- Target and copies rules of a group buff: who receives each cast and how many copies count.
 
 local IsAlone = BR.GameContext.IsAlone
+local GROUP_DEFAULTS = BR.GROUP_DEFAULTS
 
-local BuffTargets = {
-    ---@type table<string, BuffTarget>
-    DEFAULT_TARGET = { raid = "group", presence = "anyone", targeted = "ally" },
-    ---@type table<string, BuffCopies>
-    DEFAULT_COPIES = { raid = "any", presence = "any", targeted = "own" },
-}
+local BuffTargets = {}
 
 ---@param buff BuffDef
 ---@param category GroupBuffCategory
@@ -21,14 +17,14 @@ function BuffTargets.Resolve(buff, category)
     if type(target) == "function" then
         target = target()
     end
-    return target or BuffTargets.DEFAULT_TARGET[category]
+    return target or GROUP_DEFAULTS[category].target
 end
 
 ---@param buff BuffDef
 ---@param category GroupBuffCategory
 ---@return BuffCopies
 function BuffTargets.Copies(buff, category)
-    return buff.copies or BuffTargets.DEFAULT_COPIES[category]
+    return buff.copies or GROUP_DEFAULTS[category].copies
 end
 
 ---Whether each cast goes on one unit that the caster picks, so target memory applies.

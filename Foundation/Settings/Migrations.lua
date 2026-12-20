@@ -1794,7 +1794,7 @@ function BR.Migrations.RunProfile(profile, isImport)
                         y = tonumber(saved.y) or OLD_Y[category],
                     }
                     local member = { kind = "category", key = category }
-                    local group = NewGroup(BR.CATEGORY_LABELS[category], member, position)
+                    local group = NewGroup(BR.CATEGORIES[category].label, member, position)
                     for _, key in ipairs(LAYOUT_KEYS) do
                         local value = settings[key]
                         if value == nil then
@@ -1827,7 +1827,7 @@ function BR.Migrations.RunProfile(profile, isImport)
             ---@return string? name
             local function DetachedBuff(key)
                 for category, buffs in pairs(BR.BuffData.buffTables) do
-                    if not BR.VIRTUAL_CATEGORIES[category] then
+                    if not BR.CATEGORIES[category].userAuthored then
                         for _, buff in ipairs(buffs) do
                             if (buff.groupId or buff.key) == key then
                                 local buffGroup = buff.groupId and BR.BuffGroups[buff.groupId]

@@ -54,9 +54,6 @@ for _, category in ipairs(BR.STATIC_CATEGORIES) do
     end
 end
 
----@type CategoryName[]
-local USER_CATEGORIES = { "custom", "loadout" }
-
 ---@param def BuffDef
 ---@param category CategoryName
 ---@return BuffIndexEntry
@@ -67,7 +64,7 @@ end
 ---@param key string
 ---@return BuffIndexEntry?
 local function UserEntry(key)
-    for _, category in ipairs(USER_CATEGORIES) do
+    for _, category in ipairs(BR.USER_CATEGORIES) do
         for _, def in ipairs(BR.BuffData.buffTables[category]) do
             if def.key == key then
                 return UserEntryOf(def, category)
@@ -118,13 +115,14 @@ function BuffIndex.IsDefaultEnabled(settingKey)
     return not defaultDisabled[settingKey]
 end
 
-local buffKeyToCategory = {}
+---@type table<string, ConsumableCategory>
+local consumableKindOfBuff = {}
 for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
     if buff.consumableCategory then
-        buffKeyToCategory[buff.key] = buff.consumableCategory
+        consumableKindOfBuff[buff.key] = buff.consumableCategory
     end
 end
-BR.BUFF_KEY_TO_CATEGORY = buffKeyToCategory
+BR.CONSUMABLE_KIND_OF_BUFF = consumableKindOfBuff
 
 -- A group is narrowable only while each of its members is.
 ---@type table<string, true>
@@ -157,34 +155,6 @@ function BR.NarrowedContent(narrowed, key)
         return narrowed[key]
     end
     return nil
-end
-
----Whether a buff offers a row of choice icons: its own subChoices, or the variant of a group-cast
----buff that the main click does not cast.
----@param def BuffDef
----@return boolean
-local function HasChoiceRow(def)
-    return def.subChoices ~= nil or (def.groupCast ~= nil and def.castOnMissing == true)
-end
-
----@type table<string, true>
-local choiceRowCategories = {}
-for category, buffs in pairs(BR.BuffData.buffTables) do
-    for _, buff in ipairs(buffs) do
-        if HasChoiceRow(buff) then
-            choiceRowCategories[category] = true
-        end
-    end
-end
-
----The categories whose icons can open a row of alternatives: an item row or a choice row.
----@type table<CategoryName, true>
-local subIconCategories = {}
-for category in pairs(BR.ITEM_ROW_MODE_KEYS) do
-    subIconCategories[category] = true
-end
-for category in pairs(choiceRowCategories) do
-    subIconCategories[category] = true
 end
 
 ---The consumable whose icon counts its charges. nil when no consumable of the client has charges.
@@ -236,13 +206,10 @@ end
 
 BR.BuffGroups = BuffGroups
 BR.BuffIndex = BuffIndex
-BR.HasChoiceRow = HasChoiceRow
 BR.GroupCountText = GroupCountText
 BR.ChargeCountText = ChargeCountText
 BR.OverlayTextOf = OverlayTextOf
 BR.IsMissingPetReminder = IsMissingPetReminder
-BR.CHOICE_ROW_CATEGORIES = choiceRowCategories
-BR.SUB_ICON_CATEGORIES = subIconCategories
 BR.CHARGED_CONSUMABLE = chargedConsumable
 -- A low stock alerts like a buff that runs out.
 ---@type AlertKind

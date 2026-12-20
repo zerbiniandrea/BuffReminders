@@ -19,11 +19,6 @@ local categoryGroup = {} ---@type table<CategoryName, string>
 local buffGroup = {} ---@type table<string, string>
 local membersOf = {} ---@type table<string, GroupMember[]>
 
-local isCategory = {}
-for _, category in ipairs(BR.CATEGORY_ORDER) do
-    isCategory[category] = true
-end
-
 ---@param id string
 ---@return integer?
 local function GroupNumber(id)
@@ -64,7 +59,7 @@ local function Rebuild()
         for _, member in ipairs(type(stored) == "table" and stored or {}) do
             if type(member) == "table" then
                 local key = member.key
-                local available = member.kind == "category" and isCategory[key] and BR.IsCategoryAvailable(key)
+                local available = member.kind == "category" and BR.CATEGORIES[key] and BR.IsCategoryAvailable(key)
                 if available and not categoryGroup[key] then
                     categoryGroup[key] = id
                     members[#members + 1] = member
@@ -178,7 +173,7 @@ function Groups.SetMembers(id, members, changes)
     end
     local stored = Groups.Get(id).members
     for _, member in ipairs(type(stored) == "table" and stored or {}) do
-        if type(member) == "table" and member.kind == "category" and isCategory[member.key] then
+        if type(member) == "table" and member.kind == "category" and BR.CATEGORIES[member.key] then
             if not BR.IsCategoryAvailable(member.key) then
                 list[#list + 1] = member
             end

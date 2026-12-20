@@ -446,17 +446,9 @@ end
 -- ============================================================================
 -- The scopes that inherit the values of All categories, for the controls of that scope.
 
+-- The scopes that are no category.
 local SCOPE_LABEL_KEYS = {
     all = "Scope.AllCategories",
-    raid = "Category.Raid",
-    presence = "Category.Presence",
-    targeted = "Category.Targeted",
-    self = "Category.Self",
-    pet = "Category.Pet",
-    consumable = "Category.Consumable",
-    utility = "Category.Utility",
-    custom = "Category.Custom",
-    loadout = "Category.Loadout",
     externals = "Externals.Title",
     combatBuffs = "CombatBuffs.Title",
 }
@@ -471,6 +463,10 @@ end
 ---@param scope PreviewScope
 ---@return string
 function Helpers.ScopeLabel(scope)
+    local category = BR.CATEGORIES[scope]
+    if category then
+        return category.label
+    end
     return L[SCOPE_LABEL_KEYS[scope]]
 end
 
@@ -495,7 +491,7 @@ end
 ---In the order of the scope bar.
 ---@type InheritingScope[]
 Helpers.INHERITING_SCOPES = {}
-for _, category in ipairs(BR.AVAILABLE_CATEGORIES) do
+for _, category in ipairs(BR.AvailableCategories()) do
     Helpers.INHERITING_SCOPES[#Helpers.INHERITING_SCOPES + 1] = {
         scope = category,
         settings = function()
@@ -952,7 +948,7 @@ end
 ---@return CategoryName? lacking The one category that does not use the control, which its tooltip names
 function Helpers.InEveryCategory(uses)
     local lacking
-    for _, category in ipairs(BR.AVAILABLE_CATEGORIES) do
+    for _, category in ipairs(BR.AvailableCategories()) do
         if not uses(category) then
             if lacking then
                 return false, nil
@@ -1780,32 +1776,6 @@ function Helpers.CreateDialog(config)
 end
 
 -- ============================================================================
--- PAGE CONTEXT
--- ============================================================================
-
--- Built on first use, after BR.L holds the locale strings.
-local categoryLabelsCache = nil
-local function GetCategoryLabels()
-    if categoryLabelsCache then
-        return categoryLabelsCache
-    end
-    categoryLabelsCache = {
-        raid = L["Category.RaidBuffs"],
-        presence = L["Category.PresenceBuffs"],
-        targeted = L["Category.TargetedBuffs"],
-        self = L["Category.SelfBuffs"],
-        pet = L["Category.PetReminders"],
-        consumable = L["Category.Consumables"],
-        utility = L["Category.UtilityReminders"],
-        custom = L["Category.CustomBuffs"],
-        loadout = L["Category.LoadoutReminders"],
-    }
-    return categoryLabelsCache
-end
-
-BR.Options.GetCategoryLabels = GetCategoryLabels
-
--- ============================================================================
 -- GROUP CHOICES
 -- ============================================================================
 
@@ -1840,7 +1810,7 @@ local function ChooseGroup(subject, value)
         local category = subject.category
         local toId = value
         if value == CHOICE_NEW then
-            toId = Groups.Create(Groups.OfCategory(category), BR.CATEGORY_LABELS[category])
+            toId = Groups.Create(Groups.OfCategory(category), BR.CATEGORIES[category].label)
         end
         Groups.MoveCategory(category, toId)
     else

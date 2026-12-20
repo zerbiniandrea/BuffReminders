@@ -12,7 +12,7 @@ local CallbackRegistry = BR.CallbackRegistry
 local IsBuffEnabled = BR.Config.IsBuffEnabled
 local SettingKeyOf = BR.BuffIndex.SettingKeyOf
 local BUFF_TABLES = BR.BuffData.buffTables
-local CATEGORIES = BR.CATEGORY_ORDER
+local CATEGORY_ORDER = BR.CATEGORY_ORDER
 local PLAYER_CLASS = BR.GameContext.PLAYER_CLASS
 local GetTime = GetTime
 local max, min = math.max, math.min
@@ -79,7 +79,7 @@ local function Compute()
     end
 
     local raidIndex = 1
-    for _, category in ipairs(CATEGORIES) do
+    for _, category in ipairs(CATEGORY_ORDER) do
         local lead = SampleExpiringLead(category)
         local remaining = min(seed.fakeRemaining, lead)
         local expiringShown = false

@@ -105,11 +105,10 @@ local function Show()
     }))
     layout:Add(cooldownHolder, nil, 0)
 
-    local labels = BR.Options.GetCategoryLabels()
     for _, cat in ipairs(ChatRequest.Categories()) do
         -- Rows of one shape give no group cue, so the gap before each header carries the grouping.
         layout:Space(BEFORE_HEADER_GAP - SECTION_GAP)
-        Helpers.LayoutSubsectionHeader(layout, body, labels[cat])
+        Helpers.LayoutSubsectionHeader(layout, body, BR.CATEGORIES[cat].title)
         for _, def in ipairs(ChatRequest.BuffsIn(cat)) do
             local row = { key = def.key, name = def.name, default = ChatRequest.DefaultMessage(def.key, def.name) }
             local frame = CreateFrame("Frame", nil, body)
