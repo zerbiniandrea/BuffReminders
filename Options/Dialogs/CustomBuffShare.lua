@@ -127,12 +127,16 @@ local function DescribeAction(buff)
     return nil
 end
 
+---@class CustomBuffShareBox : Frame, BackdropTemplate
+---@field Fit fun(self: CustomBuffShareBox): number
+---@field SetBuff fun(self: CustomBuffShareBox, buff: CustomBuff): number
+
 -- The box exists only while a string decodes, so the dialog stays a paste box
 -- until there is something to describe. The box grows to fit, because the reader
 -- must see a macro of several lines in full. Fit() returns the new height, and
 -- the caller resizes the dialog around it.
 local function CreatePreview(parent)
-    local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local box = CreateFrame("Frame", nil, parent, "BackdropTemplate") --[[@as CustomBuffShareBox]]
     box:SetSize(CONTENT_W, BOX_PAD * 2 + PREVIEW_ICON)
     BR.SetThemeBackdrop(box, {
         bgFile = "Interface\\Buttons\\WHITE8x8",

@@ -28,6 +28,15 @@ local BUTTON_H = 22
 
 ---@alias ProfileImportTarget "replace"|"new"
 
+---@class ProfileImportDialog : BRPanel
+---@field replaceOption table
+---@field nameInput table
+---@field holders table[]
+---@field baseHeight number
+---@field errorText FontString
+---@field commitBtn table
+
+---@type ProfileImportDialog
 local dialog
 ---@type ProfileImportTarget
 local target = "new"
@@ -79,7 +88,7 @@ local function EnsureDialog()
     dialog = BR.CreatePanel("BuffRemindersProfileImport", DIALOG_W, 100, {
         level = BR.Options.Constants.DIALOG_LEVEL,
         dialog = true,
-    })
+    }) --[[@as ProfileImportDialog]]
     -- CreateFrame returns a shown frame, and the body is built after this.
     dialog:Hide()
 

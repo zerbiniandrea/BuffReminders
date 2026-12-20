@@ -279,6 +279,12 @@ end
 ---@field label string
 ---@field icon number?
 
+---@class ChoiceCell : Button, BackdropTemplate
+---@field icon Texture
+---@field check Texture
+---@field row string
+---@field choiceKey string
+
 -- One row of choice toggles per row of the grid in profile.defaults[setting].
 ---@param layout table
 ---@param setting string
@@ -352,7 +358,7 @@ local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
         end
 
         for c, choice in ipairs(rowChoices) do
-            local cell = CreateFrame("Button", nil, holder, "BackdropTemplate")
+            local cell = CreateFrame("Button", nil, holder, "BackdropTemplate") --[[@as ChoiceCell]]
             cell:SetSize(GRID_CELL, GRID_CELL)
             local line, column = math.floor((c - 1) / perLine), (c - 1) % perLine
             cell:SetPoint("TOPLEFT", labelW + GRID_GAP + column * step, y - line * step)
@@ -851,6 +857,29 @@ end
 ---@field noneDesc string
 ---@field defaultsReason string
 
+---@class ChoiceOrderRow : Frame
+---@field key string
+---@field labelText string
+---@field dot Texture
+---@field label FontString
+---@field slots ChoiceSlot[]
+---@field reset Button
+---@field order string[]
+---@field changed boolean
+---@field dimmed boolean
+
+---@class ChoiceSlot : Button, BackdropTemplate
+---@field size number
+---@field icon Texture
+---@field slash table
+---@field plus FontString
+---@field row ChoiceOrderRow
+---@field index integer
+---@field edge RGBA
+---@field hovered? boolean
+---@field isAdd? boolean
+---@field dashes? table[]
+
 -- One row per grid row: the main choice, then the backups. A backup applies when
 -- another caster already gives the choice before it.
 ---@param layout table
@@ -967,7 +996,7 @@ local function AddChoiceOrderGrid(layout, grid, spec)
 
     local y = -CHOICE_HEADER_H
     for r, rowKey in ipairs(grid.rows) do
-        local row = CreateFrame("Frame", nil, holder)
+        local row = CreateFrame("Frame", nil, holder) --[[@as ChoiceOrderRow]]
         row:SetPoint("TOPLEFT", 0, y)
         row:SetSize(bodyW, CHOICE_ROW_H)
         row:EnableMouse(true)
@@ -998,7 +1027,7 @@ local function AddChoiceOrderGrid(layout, grid, spec)
         row.slots = {}
         for s = 1, grid.slots do
             local size = CHOICE_SLOT_SIZES[s]
-            local slot = CreateFrame("Button", nil, row, "BackdropTemplate")
+            local slot = CreateFrame("Button", nil, row, "BackdropTemplate") --[[@as ChoiceSlot]]
             slot:SetSize(size, size)
             slot.size = size
             local colX = s == 1 and mainX + (CHOICE_MAIN_W - size) / 2

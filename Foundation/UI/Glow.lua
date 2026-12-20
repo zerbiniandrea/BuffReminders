@@ -24,17 +24,37 @@ local GlowType = BR.Glow.Type
 BR.Glow.DEFAULT_COLOR = { 0.95, 0.95, 0.32, 1 }
 
 local EXPIRATION_KEY = "BR_expiration"
-local GLOW_STATE_KEY = "_brGlowState"
+
+---@class PendingGlow
+---@field typeIndex number
+---@field color RGBA|nil
+---@field size number
+---@field xOff number
+---@field yOff number
+---@field params? GlowParams
+
+---@class ExpirationGlow : PendingGlow
+---@field showing boolean
+---@field started boolean
+
+---@class GlowHost : Frame
+---@field _brGlowPending? table<string, PendingGlow> Starts that wait for a size, by glow key
+---@field _brSizeRetryHooked? true
+---@field _brExpiration? ExpirationGlow
 
 -- All glow state lives on a child frame with a fixed parent. On release, the LCG pool clears
 -- GetParent()[frame.name], so a target that changes parent between Start and Stop throws
 -- "doesn't belong to this pool".
+local glowHosts = setmetatable({}, { __mode = "k" }) ---@type table<Frame, GlowHost>
+
+---@param frame Frame
+---@return GlowHost
 local function GetHost(frame)
-    local host = frame._brGlowHost
+    local host = glowHosts[frame]
     if not host then
-        host = CreateFrame("Frame", nil, frame)
+        host = CreateFrame("Frame", nil, frame) --[[@as GlowHost]]
         host:SetAllPoints(frame)
-        frame._brGlowHost = host
+        glowHosts[frame] = host
     end
     return host
 end
@@ -43,7 +63,7 @@ end
 -- PULSING BORDER (shared primitive)
 -- ============================================================================
 
----@param frame table
+---@param frame Frame
 ---@param key string Namespaces the border state on the frame
 ---@param color RGBA|nil nil for DEFAULT_COLOR
 ---@param thickness? number In pixels
@@ -137,10 +157,10 @@ local function PulsingBorderStart(frame, key, color, thickness, xOffset, yOffset
     end
 end
 
----@param frame table
+---@param frame Frame
 ---@param key string Must match the key used in PulsingBorderStart
 local function PulsingBorderStop(frame, key)
-    local host = frame._brGlowHost
+    local host = glowHosts[frame]
     if not host then
         return
     end
@@ -273,8 +293,7 @@ local function FlushPending(host)
             def.Start(host, req.color, key, req.size, req.xOff, req.yOff, req.params)
             -- SetExpiration dispatches again on the next render until state.started is true.
             if key == EXPIRATION_KEY then
-                local owner = host:GetParent()
-                local state = owner and owner[GLOW_STATE_KEY]
+                local state = host._brExpiration
                 if state then
                     state.started = true
                 end
@@ -292,7 +311,7 @@ local function EnsureSizeRetry(host)
     host:HookScript("OnSizeChanged", FlushPending)
 end
 
----@param frame table
+---@param frame Frame
 ---@param typeIndex number A BR.Glow.Type value
 ---@param color RGBA|nil nil for the library color
 ---@param key string Unique per glow instance on the frame
@@ -337,11 +356,11 @@ function BR.Glow.Start(frame, typeIndex, color, key, size, xOffset, yOffset, par
     return true
 end
 
----@param frame table
+---@param frame Frame
 ---@param typeIndex number A BR.Glow.Type value
 ---@param key string Must match the key used in Start
 function BR.Glow.Stop(frame, typeIndex, key)
-    local host = frame._brGlowHost
+    local host = glowHosts[frame]
     if not host then
         return
     end
@@ -360,7 +379,7 @@ function BR.Glow.Stop(frame, typeIndex, key)
 end
 
 ---For a caller that does not know the active glow type.
----@param frame table
+---@param frame Frame
 ---@param key string Must match the key used in Start
 function BR.Glow.StopAll(frame, key)
     for typeIndex in pairs(Types) do
@@ -480,11 +499,12 @@ function BR.Glow.BuildAdvancedParams(t, typeIndex, keyPrefix)
     return params
 end
 
----@param frame table
+---@param frame Frame
 ---@param show boolean
 ---@param cachedSettings? GlowSettings Nil reads the glow settings from db.defaults
 function BR.Glow.SetExpiration(frame, show, cachedSettings)
-    local state = frame[GLOW_STATE_KEY]
+    local host = glowHosts[frame]
+    local state = host and host._brExpiration
 
     if show then
         local typeIndex, color, size, params, xOff, yOff
@@ -527,7 +547,7 @@ function BR.Glow.SetExpiration(frame, show, cachedSettings)
         end
 
         local started = BR.Glow.Start(frame, typeIndex, color, EXPIRATION_KEY, size, xOff, yOff, params)
-        frame[GLOW_STATE_KEY] = {
+        GetHost(frame)._brExpiration = {
             showing = true,
             started = started,
             typeIndex = typeIndex,

@@ -41,6 +41,9 @@ local CHOICE_SPELL_FMT = L["Tooltip.ChoiceSpell"]
 
 local SPELL_ESCAPE = BR.ColorCode(TARGET_TIP.spell)
 
+---@class TargetTooltip : Frame, BackdropTemplate
+---@field name FontString
+
 local lastTargetTooltip
 local nativeOwner
 
@@ -76,7 +79,7 @@ local function ShowLastTargetTooltip(anchor, name, class, hint, lead, above, spe
         hint = CHOICE_SPELL_FMT:format(spellName)
     end
     if not lastTargetTooltip then
-        local tip = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+        local tip = CreateFrame("Frame", nil, UIParent, "BackdropTemplate") --[[@as TargetTooltip]]
         tip:SetFrameStrata("TOOLTIP")
         BR.SetThemeBackdrop(tip, {
             bgFile = "Interface\\Buttons\\WHITE8x8",

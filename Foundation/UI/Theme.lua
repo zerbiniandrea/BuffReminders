@@ -904,7 +904,7 @@ end
 -- Color escape for titles and headers.
 BR.TITLE_COLOR_CODE = BR.ColorCode(BR.Theme.titleText)
 
----@param fontString table
+---@param fontString FontString|EditBox
 ---@param c RGBA
 ---@param alpha? number Overrides the alpha of c
 local function SetTextColor(fontString, c, alpha)
@@ -912,12 +912,12 @@ local function SetTextColor(fontString, c, alpha)
 end
 BR.SetThemeTextColor = SetTextColor
 
----@param fontString table
+---@param fontString FontString
 function BR.ApplyTitleColor(fontString)
     SetTextColor(fontString, BR.Theme.title)
 end
 
----@param fontString table
+---@param fontString FontString
 function BR.ApplyNoteColor(fontString)
     SetTextColor(fontString, BR.Theme.note)
 end
@@ -933,7 +933,7 @@ local colorCache = setmetatable({}, { __mode = "k" })
 
 ---@param c RGBA
 ---@param alpha? number Overrides the alpha of c
----@return table color
+---@return colorRGBA color
 local function ThemeColor(c, alpha)
     local a = alpha or c[4] or 1
     local byAlpha = colorCache[c]
@@ -951,13 +951,13 @@ end
 
 -- At a zoom between whole pixels per unit, the pixel grid can round a 1-unit line to zero pixels. Without the grid, a quad at least one pixel wide
 -- always covers a pixel center.
----@param texture table
+---@param texture Texture
 local function Unsnap(texture)
     texture:SetSnapToPixelGrid(false)
     texture:SetTexelSnappingBias(0)
 end
 
----@param texture table
+---@param texture Texture
 ---@param c RGBA
 local function SetColorTexture(texture, c)
     Unsnap(texture)
@@ -965,13 +965,13 @@ local function SetColorTexture(texture, c)
 end
 BR.SetThemeColorTexture = SetColorTexture
 
----@param texture table
+---@param texture Texture
 ---@param c RGBA
 function BR.SetThemeVertexColor(texture, c)
     texture:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
 end
 
----@param frame table A BackdropTemplate frame
+---@param frame Frame|BackdropTemplate
 ---@param fill RGBA
 ---@param edge RGBA
 function BR.SetThemeBackdropColors(frame, fill, edge)
@@ -992,8 +992,8 @@ local BACKDROP_PIECES = {
 }
 
 ---Set a backdrop whose pieces skip the pixel grid, as a themed texture does.
----@param frame table A BackdropTemplate frame
----@param backdrop table
+---@param frame Frame|BackdropTemplate
+---@param backdrop backdropInfo
 function BR.SetThemeBackdrop(frame, backdrop)
     frame:SetBackdrop(backdrop)
     for _, key in ipairs(BACKDROP_PIECES) do
@@ -1005,7 +1005,7 @@ function BR.SetThemeBackdrop(frame, backdrop)
 end
 
 ---Paint a white texture with a gradient. SetGradient takes the bottom or left color first.
----@param texture table
+---@param texture Texture
 ---@param orientation "VERTICAL"|"HORIZONTAL"
 ---@param first RGBA Bottom or left color
 ---@param second RGBA Top or right color
@@ -1022,12 +1022,12 @@ BR.PaintGradient = PaintGradient
 
 ---A 1 px frame of four textures inside a region. With overlap, the top and bottom
 ---lines also cover the corners that the sides cover.
----@param frame table
+---@param frame Frame
 ---@param layer string
 ---@param sublevel number
 ---@param inset number
 ---@param overlap? boolean
----@return table[] sides Top, bottom, left, right
+---@return Texture[] sides Top, bottom, left, right
 local function CreateRing(frame, layer, sublevel, inset, overlap)
     local sides = {}
     for i = 1, 4 do
@@ -1052,7 +1052,7 @@ local function CreateRing(frame, layer, sublevel, inset, overlap)
 end
 BR.CreateRing = CreateRing
 
----@param sides table[]
+---@param sides Texture[]
 ---@param c RGBA
 local function PaintRing(sides, c)
     for i = 1, 4 do
@@ -1061,7 +1061,7 @@ local function PaintRing(sides, c)
 end
 BR.PaintRing = PaintRing
 
----@param sides table[]
+---@param sides Texture[]
 ---@param c {top: RGBA, bottom: RGBA}
 local function PaintGradientRing(sides, c)
     SetColorTexture(sides[1], c.top)
@@ -1071,13 +1071,13 @@ local function PaintGradientRing(sides, c)
 end
 
 ---@class ThemeSurface
----@field fill table
----@field edge table[]
----@field line table
+---@field fill Texture
+---@field edge Texture[]
+---@field line Texture
 
 ---A fill under a 1 px edge, and a 1 px line under the top edge. The fill spans
 ---the whole frame, so a translucent edge blends over it, as on a backdrop.
----@param frame table
+---@param frame Frame
 ---@return ThemeSurface
 local function CreateSurface(frame)
     local fill = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
@@ -1126,7 +1126,7 @@ BR.PaintSurface = PaintSurface
 
 ---Paint a style on a surface and its label: text color and pressed offset.
 ---@param surface ThemeSurface
----@param label table FontString
+---@param label FontString
 ---@param style LabeledStyle
 function BR.PaintStyled(surface, label, style)
     PaintSurface(surface, style)
@@ -1136,11 +1136,11 @@ end
 
 ---A 1 px line in two halves that the caller anchors to meet in the middle. Each
 ---half runs from the ends color to the center color.
----@param parent table
+---@param parent Frame
 ---@param layer string
 ---@param colors {ends: RGBA, center: RGBA}
----@return table left
----@return table right
+---@return Texture left
+---@return Texture right
 function BR.CreateRule(parent, layer, colors)
     local left = parent:CreateTexture(nil, layer)
     left:SetHeight(1)
@@ -1167,7 +1167,7 @@ local KNOT_INSET = 7
 
 ---Draw a panel shell: the frame lines, a header band when the theme has one, and
 ---the body. Every texture sits on the frame itself, so child frames stay above it.
----@param frame table
+---@param frame Frame
 ---@param shell ShellTokens
 ---@param bandHeight? number Bottom of the header band, from the top of the frame
 ---@return number inset Width of the frame lines
@@ -1196,7 +1196,7 @@ end
 ---Paint a 1 px line as a groove: the middle in the groove color, fades at the
 ---ends, and a shade line under it. The line keeps its anchors, so frames that
 ---hang from it do not move.
----@param line table Texture
+---@param line Texture
 ---@param groove {color: RGBA, shade: RGBA, fadeLeft: number, fadeRight: number}
 function BR.AddGroove(line, groove)
     local parent = line:GetParent()
@@ -1229,7 +1229,7 @@ function BR.AddGroove(line, groove)
     SetColorTexture(shade, groove.shade)
 end
 
----@param frame table
+---@param frame Frame
 function BR.AddCornerBrackets(frame)
     local c = BR.Theme.shell.bracket
     -- Each corner: anchor point, then the x and y signs that point inward.

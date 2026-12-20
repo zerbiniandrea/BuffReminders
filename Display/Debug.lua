@@ -234,6 +234,11 @@ local function BuffSpellRows(buff)
     return rows
 end
 
+---@class SpellDebugWindow : BRPanel
+---@field area table
+---@field hint FontString
+---@field title FontString
+
 local spellDebugWindow
 local COPY_HINT = "Press Ctrl+C, then Esc to close."
 local COPIED_HINT_SECONDS = 2
@@ -242,7 +247,7 @@ local COPIED_HINT_SECONDS = 2
 ---@param titleText string
 local function ShowCopyWindow(text, titleText)
     if not spellDebugWindow then
-        local panel = BR.CreatePanel("BuffRemindersSpellDebug", 720, 460, { escClose = true })
+        local panel = BR.CreatePanel("BuffRemindersSpellDebug", 720, 460, { escClose = true }) --[[@as SpellDebugWindow]]
         panel:SetPoint("CENTER")
         local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         BR.ApplyTitleColor(title)

@@ -10,7 +10,7 @@ local BR = ns
 local min, max = math.min, math.max
 -- Weak keys: a dialog that rebuilds its panel per open drops out of the set
 -- with the panel it replaced.
-local scaledFrames = setmetatable({}, { __mode = "k" }) ---@type table<table, PanelDensity>
+local scaledFrames = setmetatable({}, { __mode = "k" }) ---@type table<Frame, PanelDensity>
 local SCREEN_MARGIN = 40
 
 ---@alias PanelDensity "regular"|"compact"
@@ -50,7 +50,7 @@ end
 
 ---Frame scale for a child of UIParent in the options panel family, before the fit. The scale
 ---ignores the UIParent scale, so a panel unit stays a fixed number of screen pixels.
----@param frame table
+---@param frame Frame
 ---@param zoom number Percent
 ---@return number
 local function BaseScale(frame, zoom)
@@ -60,7 +60,7 @@ local function BaseScale(frame, zoom)
 end
 
 ---The largest scale at which the frame fits the screen.
----@param frame table
+---@param frame Frame
 ---@return number
 local function FitScale(frame)
     local scale = math.huge
@@ -75,7 +75,7 @@ local function FitScale(frame)
 end
 
 ---True while the frame at this zoom fits the screen with no shrink.
----@param frame table
+---@param frame Frame
 ---@param zoom number Percent
 ---@return boolean
 function BR.PanelZoomFits(frame, zoom)
@@ -83,7 +83,7 @@ function BR.PanelZoomFits(frame, zoom)
 end
 
 ---Match one frame to the options panel scale, shrunk to fit the screen. Safe to call on every open.
----@param frame table
+---@param frame Frame
 function BR.ApplyPanelScale(frame)
     local base = BaseScale(frame, BR.GetPanelZoom())
     -- The floor applies to the fit only, so a dialog never draws larger than the panel.
@@ -91,7 +91,7 @@ function BR.ApplyPanelScale(frame)
 end
 
 ---Add a frame to the panel family.
----@param frame table
+---@param frame Frame
 ---@param density? PanelDensity
 function BR.RegisterScaledFrame(frame, density)
     scaledFrames[frame] = density or "regular"
@@ -118,22 +118,27 @@ BR.CallbackRegistry:RegisterCallback("PixelGridChanged", BR.RefreshScaledFrames)
 -- Dialogs place their content relative to this title line. Restyle the line, but do not move it.
 local DIALOG_TITLE_LINE = 32
 
+---A frame whose close button centers in its title band.
+---@class BandedFrame : Frame
+---@field bandHeight? number Bottom of the title band, from the top of the frame
+
+---@class BRPanel : BandedFrame
+---@field shellInset? number Width of the frame lines. Nil on a dialog
+
 ---Create a draggable panel with the shell of the theme
 ---@param name string? Frame name (nil for anonymous)
 ---@param width number
 ---@param height number
 ---@param options? {strata?: string, level?: number, escClose?: boolean, dialog?: boolean, header?: number, brackets?: boolean}
 ---header: bottom of the header band. brackets: corner brackets.
----A panel that is not a dialog stores the width of its frame lines as shellInset.
----A panel with a title band stores its height as bandHeight.
----@return table
+---@return BRPanel
 function BR.CreatePanel(name, width, height, options)
     options = options or {}
     local isDialog = options.dialog
     local shell = BR.Theme.shell
 
-    local panel = CreateFrame("Frame", name, UIParent)
-    panel._br_optionsSurface = true
+    local panel = CreateFrame("Frame", name, UIParent) --[[@as BRPanel]]
+    BR.MarkOptionsSurface(panel)
     panel:SetSize(width, height)
     panel:SetPoint("CENTER")
     panel:SetMovable(true)
@@ -190,10 +195,10 @@ function BR.CreatePanel(name, width, height, options)
 end
 
 ---A square icon texture with the TEXCOORD_INSET crop.
----@param parent table
+---@param parent Frame
 ---@param size number
 ---@param textureID? number|string
----@return table
+---@return Texture
 function BR.CreateBuffIcon(parent, size, textureID)
     local icon = parent:CreateTexture(nil, "ARTWORK")
     icon:SetSize(size, size)

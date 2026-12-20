@@ -310,12 +310,16 @@ local function CreateSearchBar(parent)
     return holder, Update
 end
 
+---@class OptionsPanel : BRPanel
+---@field testToggle Button
+---@field ActivatePage fun(pageId: string)
+
 local function CreateOptionsPanel()
     local panel = CreatePanel("BuffRemindersOptions", PANEL_WIDTH, PANEL_HEIGHT, {
         escClose = true,
         header = HEADER_HEIGHT,
         brackets = true,
-    })
+    }) --[[@as OptionsPanel]]
     panel:Hide()
 
     -- Every edit box that a factory builds lands here, in dialogs too, so a panel hide clears focus.
@@ -340,7 +344,7 @@ local function CreateOptionsPanel()
     version:SetText(addonVersion)
     SetTextColor(version, Theme.version)
 
-    local dotAnchor = version
+    local dotAnchor = version ---@type Region
     local logoWidth = Theme.headerLogoWidth
     local expansionInfo = logoWidth > 0 and GetExpansionDisplayInfo(GetClientDisplayExpansionLevel())
     if expansionInfo and expansionInfo.logo then

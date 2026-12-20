@@ -30,7 +30,7 @@ local function PressState(isEnabled, isPressed, isHovered)
     return "normal"
 end
 
----@param label table FontString
+---@param label FontString
 ---@param enabled boolean
 local function SetLabelEnabled(label, enabled)
     SetTextColor(label, enabled and Theme.text or Theme.textDisabled)
@@ -224,12 +224,20 @@ local ownTooltip
 local GAME_TOOLTIP_TITLE = { 1, 1, 1 }
 local GAME_TOOLTIP_DESC = { 0.7, 0.7, 0.7 }
 
+local optionsSurfaces = setmetatable({}, { __mode = "k" }) ---@type table<Frame, true>
+
+---Mark a panel or drawer of the options UI, so that the tooltips over it take the options look.
+---@param frame Frame
+function BR.MarkOptionsSurface(frame)
+    optionsSurfaces[frame] = true
+end
+
 ---True when the frame sits inside a panel or drawer of the options UI.
----@param frame table
+---@param frame Region
 ---@return boolean
 local function IsOnOptionsSurface(frame)
     while frame do
-        if frame._br_optionsSurface then
+        if optionsSurfaces[frame] then
             return true
         end
         frame = frame:GetParent()
@@ -354,8 +362,8 @@ end
 BR.SetupTooltip = SetupTooltip
 
 ---Show the tooltip on hover over a label, which takes no mouse itself.
----@param parent table
----@param label table FontString
+---@param parent Frame
+---@param label FontString
 ---@param tooltip TooltipText
 function Components.LabelTooltip(parent, label, tooltip)
     local hover = CreateFrame("Frame", nil, parent)
@@ -389,9 +397,9 @@ function Components.TruncatingText(parent, font)
 end
 
 ---A small speaker button that plays the current sound.
----@param parent table
+---@param parent Frame
 ---@param getFile fun(): string|number|nil The sound file to play, nil plays nothing
----@return table button
+---@return Button button
 function Components.SoundPreviewButton(parent, getFile)
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(16, 16)
@@ -450,7 +458,7 @@ local function ControlName(config)
 end
 
 ---Shows the reason on hover while the control is disabled.
----@param holder table
+---@param holder Frame
 ---@param isEnabledFn fun(): boolean The same predicate that drives the enabled state of the control
 ---@param reason string|fun(): string Why the control is disabled and where to change that
 ---@param name? string The name of the control
@@ -499,8 +507,8 @@ local function AttachDisabledReason(holder, isEnabledFn, reason, name)
 end
 
 ---Shows a tooltip while the cursor is over the holder or one of the parts that take the mouse.
----@param holder table
----@param parts table[]
+---@param holder Frame
+---@param parts Frame[]
 ---@param show fun()
 local function HookHoverTooltip(holder, parts, show)
     holder:EnableMouse(true)
@@ -658,7 +666,7 @@ Components.CHEVRON_INLINE = CHEVRON_INLINE
 Components.CHEVRON_FIELD = CHEVRON_FIELD
 
 ---The chevron glyph in white. The caller places it and tints it with SetVertexColor.
----@param parent table
+---@param parent Frame
 ---@param size number
 ---@param direction ArrowDirection
 ---@param layer? DrawLayer Default: OVERLAY
@@ -766,7 +774,7 @@ end
 local ARROW_BUTTON_SIZE = 20
 
 ---A ghost button with a chevron, for a step through a list or an order.
----@param parent table
+---@param parent Frame
 ---@param config ArrowButtonConfig
 ---@return ArrowButton
 function Components.ArrowButton(parent, config)
@@ -1006,7 +1014,7 @@ end
 ---@field Refresh fun(self: Disclosure)
 
 ---A chevron before a label, with no surface, that shows or hides a part of the panel.
----@param parent table
+---@param parent Frame
 ---@param config DisclosureConfig
 ---@return Disclosure
 function Components.Disclosure(parent, config)
@@ -1045,7 +1053,7 @@ end
 ---@class TextLinkConfig : ComponentConfig, MarkConfig
 ---@field text fun(): string Read at build and on Refresh()
 ---@field isSet? fun(): boolean True while the settings behind the link hold a value. The link then shows the set color
----@field onClick fun(link: table)
+---@field onClick fun(link: TextLink)
 ---@field enabled? fun(): boolean
 ---@field shown? fun(): boolean Read at build and on Refresh()
 ---@field tooltip? TooltipText
@@ -1061,7 +1069,7 @@ function Components.TextLinkWidth(text)
 end
 
 ---A text with a right chevron after it, with no surface, that opens settings elsewhere.
----@param parent table
+---@param parent Frame
 ---@param config TextLinkConfig
 ---@return TextLink
 function Components.TextLink(parent, config)
@@ -1097,9 +1105,9 @@ local CLOSE_GLYPH_SIZE = 10
 local CLOSE_INSET = 5
 
 ---The close button, unplaced. UIPanelCloseButton does not match the addon chrome.
----@param parent table
+---@param parent Frame
 ---@param onClick function
----@return table button
+---@return ReasonButton button
 function BR.CreateCloseButton(parent, onClick)
     local btn = CreateFrame("Button", nil, parent) --[[@as ReasonButton]]
     btn:SetSize(CLOSE_SIZE, CLOSE_SIZE)
@@ -1115,9 +1123,9 @@ end
 
 ---The close button of every panel and dialog.
 ---The button centers in a square of the band height at the top right corner of the parent.
----@param parent table
+---@param parent BandedFrame
 ---@param onClick? function defaults to parent:Hide()
----@return table button
+---@return ReasonButton button
 function BR.AddCloseButton(parent, onClick)
     local btn = BR.CreateCloseButton(parent, onClick or function()
         parent:Hide()
@@ -1223,11 +1231,11 @@ local DOT_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\dot.tga"
 local RESET_SIZE = 12
 
 ---A round dot in a theme color. The caller places it.
----@param parent table
+---@param parent Frame
 ---@param size number
 ---@param color number[] A color token of BR.Theme
 ---@param layer? DrawLayer Default: ARTWORK
----@return table texture
+---@return Texture texture
 function Components.Dot(parent, size, color, layer)
     local dot = parent:CreateTexture(nil, layer or "ARTWORK")
     dot:SetSize(size, size)
@@ -1241,14 +1249,14 @@ end
 ---@field hover? number[] The glyph color on hover. Default: Theme.cell.resetHover
 
 ---A button with the reset glyph: a circular arrow that lights up on hover.
----@param parent table
+---@param parent Frame
 ---@param size number
 ---@param title string Tooltip title
 ---@param desc? string|fun(): string Tooltip text. A function runs at each show
 ---@param onClick fun()
 ---@param onLeave? fun() Runs after the button restores its idle look
 ---@param look? ResetButtonLook
----@return table button
+---@return Button button
 function Components.ResetButton(parent, size, title, desc, onClick, onLeave, look)
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(size, size)
@@ -1306,7 +1314,7 @@ end
 ---@field state OverrideState
 ---@field mark Button
 
-local holderMarks = setmetatable({}, { __mode = "k" }) ---@type table<table, HolderMark>
+local holderMarks = setmetatable({}, { __mode = "k" }) ---@type table<Frame, HolderMark>
 
 ---@param entry HolderMark
 local function PaintMark(entry)
@@ -1316,14 +1324,14 @@ end
 ---A control mark in a section of a marked VerticalLayout.
 ---@class SectionMark
 ---@field state OverrideState
----@field holder table
+---@field holder Frame
 
 ---Mark a control that edits a cascading value in a scope that inherits: a dot in the gutter left of
 ---the control while the scope stores its own value. On hover the dot turns into the reset glyph, and
 ---a click resets the value. The caller reserves the gutter, for example with a marked VerticalLayout.
 ---@param holder table A component holder, with its name vertically centered
 ---@param config MarkConfig
----@param anchor? table The frame whose left edge the gutter precedes. Default: holder
+---@param anchor? Frame The frame whose left edge the gutter precedes. Default: holder
 function Components.AttachMark(holder, config, anchor)
     local state = config.override
     if not state then
@@ -1373,7 +1381,7 @@ local followCounts = {} ---@type table<table, true>
 
 ---A count of own values, after a dot. On hover the dot turns into the reset glyph and the text names
 ---the click. The caller anchors its right edge.
----@param parent table
+---@param parent Frame
 ---@param config FollowCountConfig
 ---@return table button With :Refresh()
 function Components.FollowCount(parent, config)
@@ -1470,11 +1478,15 @@ BR.CallbackRegistry:RegisterCallback("SettingChanged", function()
     end
 end)
 
-local panelEditBoxes = nil ---@type table[]?
+local panelEditBoxes = nil ---@type EditBox[]?
 
----Adds container:SetBoxEnabled(enabled), container:IsBoxEnabled() and container:SetBoxTextColor(color).
+---@class EditBoxContainer : Frame
+---@field SetBoxEnabled fun(self: EditBoxContainer, enabled: boolean)
+---@field IsBoxEnabled fun(self: EditBoxContainer): boolean
+---@field SetBoxTextColor fun(self: EditBoxContainer, color: RGBA?)
+
 ---@param container table
----@param editBox table
+---@param editBox EditBox
 local function DecorateEditBox(container, editBox)
     local styles = Theme.editBox
     local surface = CreateSurface(container)
@@ -1538,10 +1550,10 @@ local function DecorateEditBox(container, editBox)
 end
 
 ---Wrap an EditBox in a themed container. Caller must set size and position on the returned container.
----@param editBox table The EditBox to style
----@return table container
+---@param editBox EditBox
+---@return EditBoxContainer container
 local function StyleEditBox(editBox)
-    local container = CreateFrame("Frame", nil, editBox:GetParent())
+    local container = CreateFrame("Frame", nil, editBox:GetParent()) --[[@as EditBoxContainer]]
     editBox:SetParent(container)
     -- The edit box exists before its container, so SetParent leaves the two on one frame level.
     -- At a tie, the client does not define which frame takes the click or draws on top.
@@ -1568,7 +1580,7 @@ BR.StyleEditBox = StyleEditBox
 ---@param parent Frame
 ---@param font string
 ---@return EditBox editBox
----@return table container The caller sizes and places it.
+---@return EditBoxContainer container The caller sizes and places it.
 local function PanelEditBox(parent, font)
     local editBox = CreateFrame("EditBox", nil, parent)
     editBox:SetFontObject(font)
@@ -1629,7 +1641,7 @@ local function SliderHolderWidth(labelWidth, sliderWidth, valueWidth)
     return labelWidth + sliderWidth + valueWidth + 12
 end
 
----@param parent table
+---@param parent Frame
 ---@param config SliderConfig
 ---@return table holder With .slider, .valueText, .SetValue(v), .GetValue()
 function Components.Slider(parent, config)
@@ -1920,7 +1932,7 @@ function Components.Slider(parent, config)
     return holder
 end
 
----@param parent table
+---@param parent Frame
 ---@param initialChecked boolean
 ---@param onChange fun(checked: boolean)
 ---@return table cb With .SetChecked(v), .GetChecked(), .SetHovered(v), .SetEnabled(v)
@@ -2032,7 +2044,7 @@ local TIP_ICON_GAP = 4
 Components.TIP_ICON_TRAILING = TIP_ICON_GAP + TIP_ICON_SIZE
 
 ---An icon after a text that shows a tooltip on hover.
----@param parent table
+---@param parent Frame
 ---@param text FontString The icon sits after it
 ---@param tooltip TooltipText
 ---@return Texture icon
@@ -2086,7 +2098,7 @@ end
 ---@field onRightClick? fun()
 ---@field labelFont? string Font object name
 
----@param parent table
+---@param parent Frame
 ---@param config CheckboxConfig
 ---@return table holder With .checkbox, .SetChecked(v), .GetChecked()
 function Components.Checkbox(parent, config)
@@ -2414,12 +2426,12 @@ local TITLE_FIELD = { height = 22, arrowGap = 6 }
 
 ---@alias DropdownFieldPaint fun(enabled: boolean, open: boolean, hovered: boolean)
 ---Builds the button of a dropdown. The fit function, if any, sizes the button after each text change.
----@alias DropdownFieldFactory fun(parent: table): table, FontString, DropdownFieldPaint, (fun())?
+---@alias DropdownFieldFactory fun(parent: Frame): Button, FontString, DropdownFieldPaint, (fun())?
 
 ---A button in the dropdown look: a label, and an arrow on a cap at the right that takes no mouse input.
----@param parent table
+---@param parent Frame
 ---@param width number
----@return table button
+---@return Button button
 ---@return FontString text
 ---@return DropdownFieldPaint paint
 local function CreateDropdownField(parent, width)
@@ -2473,8 +2485,8 @@ end
 
 ---A button in the title look: the value in the title font and a chevron after it, with no surface.
 ---The button follows the width of its text.
----@param parent table
----@return table button
+---@param parent Frame
+---@return Button button
 ---@return FontString text
 ---@return DropdownFieldPaint paint
 ---@return fun() fit Sizes the button to its text, after each text change
@@ -2508,8 +2520,8 @@ local function CreateTitleField(parent)
 end
 
 ---The thumb texture stays the drag handle, so its proportional height and hit area hold.
----@param scrollBar table
----@param thumb? table
+---@param scrollBar Frame
+---@param thumb? Texture
 ---@return fun()? endDrag Clears the drag paint, for a drag that ends without a mouse up on the bar
 local function DecorateScrollbar(scrollBar, thumb)
     local colors = Theme.scrollbar
@@ -2824,7 +2836,7 @@ function Components.OptionLabel(options, value)
     return nil
 end
 
----@param parent table
+---@param parent Frame
 ---@param width number The least width of the menu
 ---@param createField DropdownFieldFactory
 ---@param options DropdownEntry[]
@@ -3341,7 +3353,7 @@ local contextDividers = {}
 ---Open a menu of buttons at the cursor. A click outside, Escape, or a button click closes it.
 ---A menu that addon code opens through MenuUtil taints the shared menu state of the game,
 ---and later game menus then fail on secret values.
----@param opener table The frame that opens the menu. The menu draws above it
+---@param opener Frame The frame that opens the menu. The menu draws above it
 ---@param entries ContextMenuEntry[]
 function Components.OpenContextMenu(opener, entries)
     local LABEL_LEFT = 10
@@ -3584,7 +3596,15 @@ local function Tinted(style, c)
     return tint
 end
 
----@param btn table Segment button with .bg, .sheen, .label
+---@class SegmentParts
+---@field bg Texture
+---@field sheen Texture
+---@field label FontString
+
+---@class SegmentButton : Button, SegmentParts
+---@field UpdateVisual fun()
+
+---@param btn SegmentParts
 ---@param style SegmentStyle
 ---@param c? RGBA Per-content color
 local function PaintSegment(btn, style, c)
@@ -3596,11 +3616,11 @@ end
 
 ---Give a segment its parts. The caller places `.bg`, and the sheen and the label follow it.
 ---@param target table Receives .bg, .sheen, .label
----@param owner table The frame that holds the regions
+---@param owner Frame The frame that holds the regions
 ---@param layer DrawLayer
 ---@param font string
 ---@param labelY number
----@return table target
+---@return SegmentParts target
 local function AddSegmentParts(target, owner, layer, font, labelY)
     local bg = owner:CreateTexture(nil, layer)
     local sheen = owner:CreateTexture(nil, layer, nil, 1)
@@ -3617,10 +3637,10 @@ end
 -- dot after a name.
 local SEGMENT_DOT_SIZE = 4
 
----@param parent table
+---@param parent Frame
 ---@param barConfig SegmentedBarConfig
 ---@return table container
----@return table toggleButtons
+---@return SegmentButton[] toggleButtons
 local function CreateSegmentedBar(parent, barConfig)
     local toggleDefs = barConfig.toggleDefs
     local segW = barConfig.segmentWidth or DEFAULT_SEGMENT_W
@@ -3633,7 +3653,7 @@ local function CreateSegmentedBar(parent, barConfig)
     local barDisabled = false
     local toggleButtons = {}
     for i, toggle in ipairs(toggleDefs) do
-        local btn = CreateFrame("Button", nil, container)
+        local btn = CreateFrame("Button", nil, container) --[[@as SegmentButton]]
         btn:SetSize(segW, SEGMENT_H)
         local xOff = 1 + (i - 1) * (segW + DIVIDER_W)
         btn:SetPoint("TOPLEFT", container, "TOPLEFT", xOff, -1)
@@ -3704,7 +3724,7 @@ local function CreateSegmentedBar(parent, barConfig)
 end
 
 ---Content segments in the look of the content bar, sized for a state glyph. It takes no clicks.
----@param parent table
+---@param parent Frame
 ---@param size number The height, and the width of one segment with the edge
 ---@return table chip With :Paint(keys, state, hovered)
 function Components.ContentChip(parent, size)
@@ -3772,7 +3792,7 @@ end
 ---@field onChange fun(value: any)
 
 ---A row of text segments that picks one value. All the values show at once.
----@param parent table
+---@param parent Frame
 ---@param config SegmentedChoiceConfig
 ---@return table holder With :Refresh()
 function Components.SegmentedChoice(parent, config)
@@ -3845,7 +3865,7 @@ for _, toggle in ipairs(CONTENT_TOGGLE_DEFS) do
 end
 
 ---A content segment with difficulties opens its difficulty bar to the right.
----@param parent table
+---@param parent Frame
 ---@param config VisibilityTogglesConfig
 ---@return table holder
 function Components.VisibilityToggles(parent, config)
@@ -4185,7 +4205,7 @@ local function AttachDropdownCore(holder, config, width, createField)
     return dropdown
 end
 
----@param parent table
+---@param parent Frame
 ---@param config DropdownConfig
 ---@param _ string? Unused, kept for API compatibility
 ---@return table holder With .SetValue(v), .GetValue(), .SetEnabled(bool)
@@ -4234,7 +4254,7 @@ end
 
 ---A dropdown that names the page or the section it heads: the value in the title font with a chevron
 ---after it, with no label and no surface.
----@param parent table
+---@param parent Frame
 ---@param config TitleDropdownConfig
 ---@return table holder With .SetValue(v), .GetValue(), .SetEnabled(bool)
 function Components.TitleDropdown(parent, config)
@@ -4252,7 +4272,7 @@ end
 ---@field width? number Minimum width. The tab grows to fit the label.
 ---@field height? number
 
----@param parent table
+---@param parent Frame
 ---@param config TabConfig
 ---@return table tab With .SetActive(bool), .isActive
 function Components.Tab(parent, config)
@@ -4324,10 +4344,10 @@ function Components.Tab(parent, config)
 end
 
 ---Hairline under a tab strip, on the BORDER layer, so the ARTWORK underline of each tab covers it.
----@param parent table
----@param anchorTab table The left-most tab of the strip
+---@param parent Frame
+---@param anchorTab Frame The left-most tab of the strip
 ---@param width number Width of the whole strip
----@return table line The left half of the line. The right half anchors to it.
+---@return Texture line The left half of the line. The right half anchors to it.
 function Components.TabBaseline(parent, anchorTab, width)
     local left, right = BR.CreateRule(parent, "BORDER", Theme.tabRule)
     left:SetPoint("BOTTOMLEFT", anchorTab, "BOTTOMLEFT", 0, 0)
@@ -4344,7 +4364,7 @@ local NEW_TAG_GLOW_HEIGHT = 22
 local NEW_TAG_PULSE_SECONDS = 1.2
 
 ---A glowing "NEW" for a feature that the user did not see yet. It starts hidden, and the caller anchors it.
----@param parent table
+---@param parent Frame
 ---@return Frame tag
 function Components.NewTag(parent)
     local colors = Theme.newTag
@@ -4398,7 +4418,7 @@ end
 ---@field tooltip? TooltipText
 ---@field onChange? fun(text: string) Runs on Enter and on focus loss
 
----@param parent table
+---@param parent Frame
 ---@param config TextInputConfig
 ---@return table holder With .editBox, .SetValue(v), .GetValue(), .SetTextColor(c)
 function Components.TextInput(parent, config)
@@ -4516,7 +4536,7 @@ local SEARCH_BOX = {
 ---@field SetRightInset fun(self: SearchBox, width: number) Reserves the width of a caller part while the box has text
 
 ---A text box with a search glyph, a placeholder, and a clear button. Escape is the choice of the caller.
----@param parent table
+---@param parent Frame
 ---@param config SearchBoxConfig
 ---@return SearchBox
 function Components.SearchBox(parent, config)
@@ -4655,7 +4675,7 @@ end
 
 ---A number in an edit box well, with its unit inside, between a - and a + button. A click on the
 ---number types a value, and the buttons step it.
----@param parent table
+---@param parent Frame
 ---@param config NumberFieldConfig
 ---@return table holder With .SetValue(n), .GetValue(), .SetEnabled(bool), .Refresh()
 function Components.NumberField(parent, config)
@@ -4997,7 +5017,7 @@ function Components.ColorSwatchWidth(labelWidth, hasOpacity)
 end
 
 ---A click opens ColorPickerFrame.
----@param parent table
+---@param parent Frame
 ---@param config ColorSwatchConfig
 ---@return table holder With .SetColor(r,g,b,a?), .GetColor(), .SetEnabled(bool)
 function Components.ColorSwatch(parent, config)
@@ -5173,7 +5193,7 @@ end
 ---@field onFocusLost? fun()
 
 ---Multiline, with no scrollbar. The mouse wheel scrolls.
----@param parent table
+---@param parent Frame
 ---@param config TextAreaConfig
 ---@return table holder With .editBox, .SetText(v), .GetText(), .HighlightText(), .SetFocus()
 function Components.TextArea(parent, config)
@@ -5625,7 +5645,7 @@ function Components.AppearanceGrid(parent, config)
     }
 end
 
----@param editBoxes table[] The edit box list of the options panel
+---@param editBoxes EditBox[] The edit box list of the options panel
 function Components.SetEditBoxesRef(editBoxes)
     panelEditBoxes = editBoxes
 end
@@ -5679,7 +5699,7 @@ function Components.RefreshAll()
 end
 
 ---Stops RefreshAll from calling :Refresh() on a torn-down component.
----@param holder table
+---@param holder Frame
 function Components.Unregister(holder)
     if not holder then
         return
@@ -5711,7 +5731,7 @@ local PINNED_LEVEL = 200
 ---@param parent Frame
 ---@param config ScrollableContainerConfig
 ---@return ScrollableContainerFrame scrollFrame
----@return table content
+---@return Frame content
 function Components.ScrollableContainer(parent, config)
     local contentHeight = config.contentHeight or 600
     local scrollbarWidth = config.scrollbarWidth or 24
@@ -5885,7 +5905,7 @@ function Components.ColumnGrid(config)
     return grid
 end
 
----@param parent table
+---@param parent Frame
 ---@param config VerticalLayoutConfig
 ---@return table layout
 function Components.VerticalLayout(parent, config)
@@ -5897,7 +5917,7 @@ function Components.VerticalLayout(parent, config)
     local section ---@type table[]? The frames that the layout adds after the last :StartRows
 
     ---Put the dot of a row in the gutter, whatever the indent of the row.
-    ---@param component table
+    ---@param component Frame
     ---@param atX number
     local function PinMark(component, atX)
         local entry = markX and holderMarks[component]
@@ -5947,7 +5967,7 @@ function Components.VerticalLayout(parent, config)
         currentY = currentY - heightFn() - (spacing or 0)
     end
 
-    ---@param fontString table
+    ---@param fontString FontString
     ---@param height number
     ---@param spacing? number
     function layout:AddText(fontString, height, spacing)
@@ -6074,7 +6094,7 @@ end
 
 ---Without config.height, the caller must anchor both sides of the banner, then call :FitHeight(),
 ---so that later siblings see the final height. VerticalLayout:Add does this.
----@param parent table
+---@param parent Frame
 ---@param config {text: string, icon?: string, color?: string, visible?: function, height?: number, bgAlpha?: number}
 ---@return table holder With :Refresh(), :SetText(), :FitHeight()
 function Components.Banner(parent, config)

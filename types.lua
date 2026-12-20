@@ -28,6 +28,10 @@
 ---@field noCooldownCount? boolean
 ---@field SetCountdownFormatter fun(self: Cooldown, formatter?: NumericRuleFormatter)
 
+-- The annotation library lacks the cursor color of an edit box.
+---@class EditBox
+---@field SetCursorColor? fun(self: EditBox, r: number, g: number, b: number)
+
 -- The annotation library lacks the engine formatter of countdown numbers.
 ---@class NumericRuleFormatter
 ---@field SetBreakpoints fun(self: NumericRuleFormatter, breakpoints: NumericRuleBreakpoint[])

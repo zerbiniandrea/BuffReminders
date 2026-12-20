@@ -1154,6 +1154,8 @@ local function CopyLoadConditions(editing)
     return lc
 end
 
+---@class CustomBuffPreview : Frame, BackdropTemplate
+
 local function Show(existingKey, refreshPanelCallback)
     local editing = existingKey and BR.profile.customBuffs[existingKey] or nil
 
@@ -1186,7 +1188,7 @@ local function Show(existingKey, refreshPanelCallback)
     ruleRight:SetPoint("BOTTOMLEFT", header, "BOTTOM")
     ruleRight:SetPoint("BOTTOMRIGHT")
 
-    local preview = CreateFrame("Frame", nil, header, "BackdropTemplate")
+    local preview = CreateFrame("Frame", nil, header, "BackdropTemplate") --[[@as CustomBuffPreview]]
     preview:SetSize(PREVIEW_SIZE, PREVIEW_SIZE)
     preview:SetPoint("LEFT", MARGIN - 2, 0)
     BR.SetThemeBackdrop(preview, {

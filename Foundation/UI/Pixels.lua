@@ -29,7 +29,7 @@ end
 Pixels.ScreenHeight = ScreenHeight
 
 ---Size of one screen pixel in UI units at the effective scale of a frame.
----@param frame table
+---@param frame Region
 ---@return number
 local function OnePixel(frame)
     local screenHeight = ScreenHeight()
@@ -51,7 +51,7 @@ end
 ---Snap a distance to whole screen pixels, in UI units. A positive value keeps at least one
 ---pixel. A negative pixel count stays negative: a negative spacing overlaps the icons.
 ---@param value number Distance in UI units, or in screen pixels with inPixels
----@param frame table Frame whose effective scale applies
+---@param frame Region Region whose effective scale applies
 ---@param inPixels? boolean The value counts screen pixels: spacing and border widths
 ---@return number
 function Pixels.Snap(value, frame, inPixels)
@@ -71,7 +71,7 @@ end
 
 ---Round a coordinate or an offset to the nearest whole screen pixel, in UI units.
 ---@param value number UI units
----@param frame table Frame whose effective scale applies
+---@param frame Region Region whose effective scale applies
 ---@return number
 function Pixels.Round(value, frame)
     local onePixel = OnePixel(frame)
@@ -82,7 +82,7 @@ end
 ---and inner lengths differ by an odd number of pixels, else 0.
 ---@param outerLength number UI units
 ---@param innerLength number UI units
----@param frame table Frame whose effective scale applies
+---@param frame Region Region whose effective scale applies
 ---@return number
 function Pixels.CenterOffset(outerLength, innerLength, frame)
     local onePixel = OnePixel(frame)
@@ -109,7 +109,7 @@ local function AlignOffset(offset, length, centered, parentOdd, onePixel)
 end
 
 ---Anchor a sized container to the UIParent center so that its edges land on whole pixels.
----@param frame table
+---@param frame Region
 ---@param point string Anchor point of the container
 ---@param x number Offset in UI units
 ---@param y number Offset in UI units

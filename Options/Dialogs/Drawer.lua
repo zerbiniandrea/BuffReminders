@@ -55,7 +55,7 @@ local function EnsureDrawer()
     catcher:SetScript("OnMouseDown", Hide)
 
     drawer = CreateFrame("Frame", "BuffRemindersDrawer", UIParent)
-    drawer._br_optionsSurface = true
+    BR.MarkOptionsSurface(drawer)
     drawer:SetSize(DRAWER_W, 100)
     drawer:SetFrameStrata("FULLSCREEN_DIALOG")
     drawer:SetFrameLevel(230)

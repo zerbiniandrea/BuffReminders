@@ -507,6 +507,10 @@ end
 -- catcher frame would become the frame under the pointer, and to hide it from that query
 -- needs a call that combat forbids.
 
+---@class PickHint : Frame, BackdropTemplate
+---@field name FontString
+---@field text FontString
+
 local pickHighlight, pickHint, pickKeys
 local pickChain, pickIndex = {}, 1
 local pickCallback, pickTicker
@@ -619,7 +623,7 @@ local function CreatePickFrames()
     pickHighlight:EnableMouse(false)
     pickHighlight:Hide()
 
-    pickHint = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    pickHint = CreateFrame("Frame", nil, UIParent, "BackdropTemplate") --[[@as PickHint]]
     pickHint:SetSize(460, 60)
     pickHint:SetPoint("TOP", UIParent, "TOP", 0, -120)
     BR.RegisterScaledFrame(pickHint)
@@ -805,7 +809,7 @@ local function SetAnchorFrame(key, frameName)
     end
 end
 
----@class CoordinatePopup: Frame, BackdropTemplate
+---@class CoordinatePopup: BandedFrame, BackdropTemplate
 ---@field key? string
 ---@field xEdit EditBox
 ---@field yEdit EditBox
