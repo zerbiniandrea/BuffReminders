@@ -415,9 +415,8 @@ local function ValidateItemID(itemID)
     return name ~= nil, name, iconID
 end
 
-local IsVerticalDirection = BR.Config.IsVerticalDirection
-
 local Groups = BR.Groups
+local IsVerticalDirection = Groups.IsVerticalDirection
 -- One container per group, by group id. Each is created on first use.
 local groupFrames = {} ---@type table<string, IconContainer>
 local framesReady = false

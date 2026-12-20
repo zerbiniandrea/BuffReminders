@@ -291,4 +291,11 @@ BR.CallbackRegistry:RegisterCallback("ProfileChanged", function()
     BR.CallbackRegistry:TriggerEvent("GroupsChanged")
 end)
 
+---True for a direction that grows the icons along the vertical axis.
+---@param direction LayoutDirection
+---@return boolean
+function Groups.IsVerticalDirection(direction)
+    return direction == "UP" or direction == "DOWN"
+end
+
 BR.Groups = Groups

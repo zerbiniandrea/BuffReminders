@@ -89,6 +89,7 @@ Foundation\Data\Defaults.lua
 Foundation\Data\Beneficiaries.lua
 Foundation\Data\Externals.lua
 Foundation\Data\AlertSounds.lua
+Foundation\Settings\Config.lua
 Foundation\Settings\Groups.lua
 Foundation\Settings\Sounds.lua
 Foundation\Settings\UserBuffs.lua

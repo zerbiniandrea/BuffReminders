@@ -301,7 +301,7 @@ end
 ---@param direction LayoutDirection
 ---@return DropdownOption[]
 local function WrapDirectionOptions(direction)
-    if BR.Config.IsVerticalDirection(direction) then
+    if BR.Groups.IsVerticalDirection(direction) then
         return {
             { label = L["Direction.Right"], value = "forward" },
             { label = L["Direction.Left"], value = "backward" },
