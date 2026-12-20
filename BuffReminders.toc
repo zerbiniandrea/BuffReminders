@@ -100,7 +100,6 @@ Reminders\ChatRequest.lua
 Foundation\Context\ConsumableMemory.lua
 Foundation\Context\PetMemory.lua
 Reminders\TargetMemory.lua
-Reminders\Visibility.lua
 Reminders\ClassChoices.lua
 Foundation\Context\GameContext\Spells.lua
 Foundation\Context\GameContext\Items.lua
@@ -116,8 +115,10 @@ Foundation\Context\Ranks.lua
 Reminders\Rules\StanceRules.lua
 Reminders\Rules\PetHelpers.lua
 Foundation\Context\Auras.lua
+Reminders\Visibility.lua
 Reminders\BuffTargets.lua
 Reminders\TrackingMode.lua
+Reminders\Snoozes.lua
 Reminders\Reminders.lua
 Reminders\TestMode.lua
 Reminders\Reach.lua

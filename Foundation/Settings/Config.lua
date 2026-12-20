@@ -325,6 +325,7 @@ local DynamicRoots = {
     loadoutReminders = "LoadoutRulesChanged",
     customBuffs = "CustomBuffsChanged",
     chatRequestMessages = false,
+    buffSounds = false,
     -- One event for the whole subtree: AuraButton styling is creation-window-only,
     -- so every tracker change takes the same reconfigure-or-defer path.
     externals = "AuraTrackersRefresh",

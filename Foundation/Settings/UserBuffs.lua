@@ -48,6 +48,24 @@ function UserBuffs.RebuildLoadout()
     FillSorted(LoadoutRules, BR.IsCategoryAvailable("loadout") and db and db.loadoutReminders or nil)
 end
 
+---A new key for a custom buff, unique in the profile.
+---@param spellID SpellID
+---@return string
+function UserBuffs.NewCustomKey(spellID)
+    local id = type(spellID) == "table" and spellID[1] or spellID
+    local base = "custom_" .. id .. "_" .. time()
+    -- time() has one-second resolution, so two buffs added in the same second get the same base key.
+    local existing = BR.profile.customBuffs
+    if not existing or not existing[base] then
+        return base
+    end
+    local suffix = 2
+    while existing[base .. "_" .. suffix] do
+        suffix = suffix + 1
+    end
+    return base .. "_" .. suffix
+end
+
 ---@param list UserBuffList
 ---@param path? string The config path of the edit. Without an entry key, the whole list changed.
 local function ApplyEdit(list, path)

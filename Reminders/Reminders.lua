@@ -47,12 +47,12 @@ local currentValidUnits = Roster.GetValidUnits()
 local activeNames = Roster.GetActiveNames()
 local GetCurrentContentType = GameContext.GetContentType
 local GetCurrentDifficultyKey = GameContext.GetDifficultyKey
-local GetDifficultyIDCached = GameContext.GetDifficultyID
-local Difficulty = BR.Difficulty
 local IsInCompetitivePvP = GameContext.IsInCompetitivePvP
 local IsAlone = GameContext.IsAlone
 local GetPlayerSpecId = GameContext.GetPlayerSpecId
-local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
+local Visibility = BR.Visibility
+local IsCategoryVisibleForContent = Visibility.IsCategoryVisibleForContent
+local Snoozes = BR.Snoozes
 local SettingKeyOf = BR.BuffIndex.SettingKeyOf
 local IsBuffEnabled = BR.Config.IsBuffEnabled
 
@@ -68,62 +68,6 @@ local Reminders = {
 }
 
 local playerClass = GameContext.PLAYER_CLASS
-
----@alias SnoozeScope "reminder"|"category"|"all"
-
----@class SnoozeRecord
----@field rest? boolean The snooze started in a rest area and ends when the player leaves it
-
--- A snooze ends at the next loading screen. A reload clears it.
----@type table<SnoozeScope, table<string, SnoozeRecord>> Id: the reminder key, the category, or "all"
-local snoozes = { reminder = {}, category = {}, all = {} }
-
-do
-    ---@param record SnoozeRecord
-    ---@return boolean
-    local function HasEnded(record)
-        return record.rest == true and not GameContext.IsResting()
-    end
-
-    ---@param which "ended"|"all" "ended": the snoozes whose rest area the player left
-    ---@return number remaining
-    function Reminders.EndSnoozes(which)
-        local remaining = 0
-        for _, records in pairs(snoozes) do
-            for id, record in pairs(records) do
-                if which == "all" or HasEnded(record) then
-                    records[id] = nil
-                else
-                    remaining = remaining + 1
-                end
-            end
-        end
-        return remaining
-    end
-
-    ---@return number count The active snoozes. Changes no state
-    function Reminders.CountSnoozes()
-        local count = 0
-        for _, records in pairs(snoozes) do
-            for _, record in pairs(records) do
-                if not HasEnded(record) then
-                    count = count + 1
-                end
-            end
-        end
-        return count
-    end
-
-    ---A reminder snooze of a grouped buff is stored under its groupId.
-    ---@param entry ReminderEntry
-    ---@return boolean
-    function Reminders.IsEntrySnoozed(entry)
-        if snoozes.all.all or snoozes.category[entry.category] or snoozes.reminder[entry.key] then
-            return true
-        end
-        return snoozes.reminder[SettingKeyOf(entry.key)] ~= nil
-    end
-end
 
 local Auras = BR.Auras
 local IsAuraTrackable = Auras.IsTrackable
@@ -662,7 +606,7 @@ local function IsWithheld(entry)
     if suppressor and suppressor.visible then
         return true
     end
-    return anySnoozed and Reminders.IsEntrySnoozed(entry)
+    return anySnoozed and Snoozes.IsEntrySnoozed(entry)
 end
 
 ---Publish the visible entries in visibleByCategory. Each list records whether it is in sortOrder.
@@ -764,74 +708,18 @@ local function Refresh(refreshMode)
         end
     end
 
-    anySnoozed = Reminders.EndSnoozes("ended") > 0
+    anySnoozed = Snoozes.PruneEnded() > 0
     PublishVisible(Reminders.entries, IsWithheld)
-end
-
----Start a snooze. A new snooze replaces the snooze of the same scope and id.
----@param scope SnoozeScope
----@param id? string The reminder key or the category. Ignored for "all"
----@return SnoozeRecord? record nil when a "reminder" or "category" snooze has no id
-function Reminders.Snooze(scope, id)
-    if scope == "all" then
-        id = "all"
-    elseif not id then
-        return nil
-    end
-    ---@type SnoozeRecord
-    local record = { rest = GameContext.IsResting() or nil }
-    snoozes[scope][id] = record
-    return record
 end
 
 ---Whether aura queries return secret values in the current context.
 ---@type fun(): boolean
 Reminders.IsRestricted = BR.Restrictions.AurasRestricted
 
----@alias HideAllReason "dead"|"decorDuel"|"solo"|"resting"|"combat"|"vehicle"|"taxi"|"mounted"|"legacyInstance"|"leveling"
-
----The reason to hide every display frame, or nil to show them. Safe to call every render pass.
----@param db BRProfile
----@return HideAllReason?
-local function GetHideAllReason(db)
-    if GameContext.IsDeadOrGhost() then
-        return "dead"
-    end
-    if GetDifficultyIDCached() == Difficulty.DecorDuel then
-        return "decorDuel"
-    end
-    if db.showOnlyInGroup and IsAlone() then
-        return "solo"
-    end
-    -- A sleeping bag makes the player rest, but its countdown must stay visible.
-    if db.hideWhileResting and GameContext.IsResting() and not Auras.SleepingBagRest() then
-        return "resting"
-    end
-    if db.hideInCombat and GameContext.IsInCombat() then
-        return "combat"
-    end
-    if db.hideAllInVehicle and GameContext.IsInVehicle() then
-        return "vehicle"
-    end
-    if db.hideOnTaxi and GameContext.IsOnTaxi() then
-        return "taxi"
-    end
-    if db.hideWhileMounted and GameContext.IsMounted() and not GameContext.IsOnTaxi() then
-        return "mounted"
-    end
-    if db.hideInLegacyInstances and GameContext.IsLegacyInstance() then
-        return "legacyInstance"
-    end
-    if db.hideWhileLeveling and GameContext.GetPlayerLevel() < GameContext.GetMaxExpansionLevel() then
-        return "leveling"
-    end
-    return nil
-end
-
 ---@param refreshMode? RefreshMode
 function Reminders.Compute(refreshMode)
     refreshMode = refreshMode or "full"
-    Reminders.hideReason = GetHideAllReason(BR.profile)
+    Reminders.hideReason = Visibility.HideAllReason(BR.profile)
     if not Reminders.hideReason then
         Refresh(refreshMode)
     end

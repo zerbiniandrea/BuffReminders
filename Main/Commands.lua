@@ -5,10 +5,10 @@ local BR = ns
 local L = BR.L
 
 local function SnoozeCommand()
-    if BR.Reminders.CountSnoozes() > 0 then
+    if BR.Snoozes.Count() > 0 then
         BR.Display.ClearSnoozes()
     else
-        BR.Snooze("all", nil, L["Menu.AllReminders"])
+        BR.Display.Snooze("all", nil, L["Menu.AllReminders"])
     end
 end
 

@@ -413,7 +413,7 @@ local function ImportCustomBuff(str)
         return nil, err
     end
 
-    local key = BR.Helpers.GenerateCustomBuffKey(buff.spellID)
+    local key = BR.UserBuffs.NewCustomKey(buff.spellID)
     buff.key = key
     BR.profile.enabledBuffs[key] = true
     BR.Config.Set("customBuffs." .. key, buff)

@@ -101,55 +101,7 @@ BuffReminders = {}
 local BUFF_TABLES = BR.BuffData.buffTables
 local BuffIndex = BR.BuffIndex
 local SettingKeyOf = BuffIndex.SettingKeyOf
-
--- ============================================================================
--- BUFF HELPER FUNCTIONS
--- ============================================================================
-
----Generate a unique key for a custom buff
----@param spellID SpellID
----@return string
-local function GenerateCustomBuffKey(spellID)
-    local id = type(spellID) == "table" and spellID[1] or spellID
-    local base = "custom_" .. id .. "_" .. time()
-    -- time() has one-second resolution, so two buffs added in the same second
-    -- get the same base key. The second one must not replace the first.
-    local existing = BR.profile and BR.profile.customBuffs
-    if not existing or not existing[base] then
-        return base
-    end
-    local suffix = 2
-    while existing[base .. "_" .. suffix] do
-        suffix = suffix + 1
-    end
-    return base .. "_" .. suffix
-end
-
----Validate a spell ID exists via GetSpellInfo
----@param spellID number
----@return boolean valid
----@return string? name
----@return number? iconID
-local function ValidateSpellID(spellID)
-    local name, _, iconID
-    pcall(function()
-        local info = C_Spell.GetSpellInfo(spellID)
-        if info then
-            name = info.name
-            iconID = info.iconID
-        end
-    end)
-    return name ~= nil, name, iconID
-end
-
-local function ValidateItemID(itemID)
-    local name, iconID
-    pcall(function()
-        name = C_Item.GetItemNameByID(itemID)
-        iconID = C_Item.GetItemIconByID(itemID)
-    end)
-    return name ~= nil, name, iconID
-end
+local Snoozes = BR.Snoozes
 
 local Groups = BR.Groups
 local IsVerticalDirection = Groups.IsVerticalDirection
@@ -1994,8 +1946,8 @@ end
 ---@param scope SnoozeScope
 ---@param id? string The reminder key or the category. Ignored for "all"
 ---@param label string The name of what the snooze hides
-function BR.Snooze(scope, id, label)
-    local record = BR.Reminders.Snooze(scope, id)
+local function Snooze(scope, id, label)
+    local record = Snoozes.Start(scope, id)
     if not record then
         return
     end
@@ -2005,7 +1957,7 @@ function BR.Snooze(scope, id, label)
 end
 
 local function ClearSnoozes()
-    BR.Reminders.EndSnoozes("all")
+    Snoozes.EndAll()
     BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
     print("|cff00ccffBuffReminders:|r " .. L["Display.UnsnoozeChat"])
 end
@@ -2029,23 +1981,23 @@ function BR.Display.OpenReminderMenu(frame)
         {
             label = format(L["Menu.Snooze"], name),
             onClick = function()
-                BR.Snooze("reminder", key, name)
+                Snooze("reminder", key, name)
             end,
         },
         {
             label = format(L["Menu.Snooze"], categoryLabel),
             onClick = function()
-                BR.Snooze("category", category, categoryLabel)
+                Snooze("category", category, categoryLabel)
             end,
         },
         {
             label = L["Menu.SnoozeAll"],
             onClick = function()
-                BR.Snooze("all", nil, L["Menu.AllReminders"])
+                Snooze("all", nil, L["Menu.AllReminders"])
             end,
         },
         "divider",
-        { label = L["Menu.UnsnoozeAll"], onClick = ClearSnoozes, disabled = BR.Reminders.CountSnoozes() == 0 },
+        { label = L["Menu.UnsnoozeAll"], onClick = ClearSnoozes, disabled = Snoozes.Count() == 0 },
         "divider",
         {
             label = L["Menu.Settings"],
@@ -2651,27 +2603,6 @@ if masqueGroup then
     end)
 end
 
-BR.Helpers = {
-    GetCategorySettings = GetCategorySettings,
-    ValidateSpellID = ValidateSpellID,
-    ValidateItemID = ValidateItemID,
-    GenerateCustomBuffKey = GenerateCustomBuffKey,
-    SetBuffSound = function(key, soundName)
-        local db = BR.profile
-        if soundName then
-            if not db.buffSounds then
-                db.buffSounds = {}
-            end
-            db.buffSounds[key] = soundName
-        elseif db.buffSounds then
-            db.buffSounds[key] = nil
-            if not next(db.buffSounds) then
-                db.buffSounds = nil
-            end
-        end
-    end,
-}
-
 local function IsFrameLocked()
     return frameLocked
 end
@@ -2694,6 +2625,7 @@ local function ToggleLock()
 end
 
 BR.Display.ToggleTestMode = BR.TestMode.Toggle
+BR.Display.Snooze = Snooze
 BR.Display.ClearSnoozes = ClearSnoozes
 BR.Display.ToggleLock = ToggleLock
 BR.Display.IsFrameLocked = IsFrameLocked
@@ -2865,7 +2797,7 @@ end
 
 BR.Scheduler.SetEventListener(eventHandlers)
 
----The Display internals that the preview strip draws its sample icons with.
+---The Display internals that other Display files read.
 BR.Display.Internals = {
     masqueGroup = masqueGroup,
     CreateIconFrame = CreateIconFrame,

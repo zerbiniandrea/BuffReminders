@@ -13,7 +13,7 @@ local L = BR.L
 local wipe = wipe
 
 local playerClass = BR.GameContext.PLAYER_CLASS
-local GetCategorySettings = BR.Helpers.GetCategorySettings
+local GetCategorySettings = BR.Display.Internals.GetCategorySettings
 local GroupOfFrame = BR.Display.GroupOfFrame
 local HandSlot = BR.HandSlot
 local ClassColor = BR.Classes.Color

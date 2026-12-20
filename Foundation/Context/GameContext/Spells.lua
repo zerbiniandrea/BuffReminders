@@ -25,6 +25,19 @@ function Spells.AsList(val)
 end
 local AsList = Spells.AsList
 
+---@param spellID number
+---@return boolean valid
+---@return string? name
+---@return number? iconID
+function Spells.Validate(spellID)
+    -- pcall: the ID is user-entered and an invalid ID can throw.
+    local ok, info = pcall(C_Spell.GetSpellInfo, spellID)
+    if not ok or not info then
+        return false
+    end
+    return true, info.name, info.iconID
+end
+
 local cachedSpellKnowledge = {}
 
 ---Check if player knows a spell (cached version of C_SpellBook.IsSpellKnown)

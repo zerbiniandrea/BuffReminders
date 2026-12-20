@@ -11,7 +11,7 @@ local Components = BR.Components
 local CreateButton = BR.CreateButton
 local StyleEditBox = BR.StyleEditBox
 
-local ValidateSpellID = BR.Helpers.ValidateSpellID
+local ValidateSpell = BR.GameContext.Spells.Validate
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local SECTION_GAP = BR.Options.Constants.SECTION_GAP
@@ -518,7 +518,7 @@ local function Show(existingKey, refreshPanelCallback)
             local spellID = tonumber(talentEditBox:GetText())
             local valid, spellName, spellIcon = false, nil, nil
             if spellID then
-                valid, spellName, spellIcon = ValidateSpellID(spellID)
+                valid, spellName, spellIcon = ValidateSpell(spellID)
             end
             if not valid then
                 UIErrorsFrame:AddMessage(L["Loadout.InvalidSpell"], 1, 0.3, 0.3)

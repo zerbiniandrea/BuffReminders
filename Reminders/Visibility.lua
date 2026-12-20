@@ -3,9 +3,12 @@ local _, ns = ...
 local BR = ns
 
 -- Content visibility: whether the settings allow a category, a custom buff, a loadout rule or a
--- free consumable in the current content.
+-- free consumable in the current content. The hide-all reason: whether the settings hide every
+-- display frame in the current state of the player.
 
 local GameContext = BR.GameContext
+local Auras = BR.Auras
+local Difficulty = BR.Difficulty
 local CATEGORIES = BR.CATEGORIES
 local GetCategoryVisibility = BR.Config.GetCategoryVisibility
 local GetCategorySetting = BR.Config.GetCategorySetting
@@ -175,9 +178,50 @@ local function IsFreeConsumableVisible(db)
     return true
 end
 
+---@alias HideAllReason "dead"|"decorDuel"|"solo"|"resting"|"combat"|"vehicle"|"taxi"|"mounted"|"legacyInstance"|"leveling"
+
+---The reason to hide every display frame, or nil to show them. Safe to call every render pass.
+---@param db BRProfile
+---@return HideAllReason?
+local function HideAllReason(db)
+    if GameContext.IsDeadOrGhost() then
+        return "dead"
+    end
+    if GameContext.GetDifficultyID() == Difficulty.DecorDuel then
+        return "decorDuel"
+    end
+    if db.showOnlyInGroup and GameContext.IsAlone() then
+        return "solo"
+    end
+    -- A sleeping bag makes the player rest, but its countdown must stay visible.
+    if db.hideWhileResting and GameContext.IsResting() and not Auras.SleepingBagRest() then
+        return "resting"
+    end
+    if db.hideInCombat and GameContext.IsInCombat() then
+        return "combat"
+    end
+    if db.hideAllInVehicle and GameContext.IsInVehicle() then
+        return "vehicle"
+    end
+    if db.hideOnTaxi and GameContext.IsOnTaxi() then
+        return "taxi"
+    end
+    if db.hideWhileMounted and GameContext.IsMounted() and not GameContext.IsOnTaxi() then
+        return "mounted"
+    end
+    if db.hideInLegacyInstances and GameContext.IsLegacyInstance() then
+        return "legacyInstance"
+    end
+    if db.hideWhileLeveling and GameContext.GetPlayerLevel() < GameContext.GetMaxExpansionLevel() then
+        return "leveling"
+    end
+    return nil
+end
+
 BR.Visibility = {
     IsCategoryVisibleForContent = IsCategoryVisibleForContent,
     IsCustomBuffVisibleForContent = IsCustomBuffVisibleForContent,
     IsLoadoutRuleVisibleForContent = IsLoadoutRuleVisibleForContent,
     IsFreeConsumableVisible = IsFreeConsumableVisible,
+    HideAllReason = HideAllReason,
 }

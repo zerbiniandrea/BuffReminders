@@ -1941,7 +1941,7 @@ local function MakeBuffSoundModel(key)
         end,
         set = function(value)
             -- Shipped storage holds a name or nothing, never the sentinel.
-            BR.Helpers.SetBuffSound(key, value ~= Sounds.NO_SOUND and value or nil)
+            BR.Config.Set("buffSounds." .. key, value ~= Sounds.NO_SOUND and value or nil)
         end,
     }
 end

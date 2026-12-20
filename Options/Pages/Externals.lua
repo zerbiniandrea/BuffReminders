@@ -500,7 +500,7 @@ end
 -- the sound engine gives each ID to one entry.
 
 local CreateButton = BR.CreateButton
-local ValidateSpellID = BR.Helpers.ValidateSpellID
+local ValidateSpell = BR.GameContext.Spells.Validate
 local AuraByIndex = BR.Secret.AuraByIndex
 local AuraField = BR.Secret.AuraField
 
@@ -569,7 +569,7 @@ end
 local function DescribeSpellIDs(scope, ids, exceptKey)
     local parts = {}
     for _, id in ipairs(ids) do
-        local valid, name, iconID = ValidateSpellID(id)
+        local valid, name, iconID = ValidateSpell(id)
         if not valid then
             parts[#parts + 1] = "|cffff4d4d" .. format(L["Tracker.Custom.Unknown"], id) .. "|r"
         else
@@ -624,7 +624,7 @@ local function CursorSpellID()
     if type(second) == "number" then
         return second
     end
-    if type(first) == "number" and second == nil and ValidateSpellID(first) then
+    if type(first) == "number" and second == nil and ValidateSpell(first) then
         return first
     end
     return nil
@@ -725,7 +725,7 @@ local function CreateEntryIDRow(scope, body, width, spellID, exceptKey, OnRemove
     local row = CreateFrame("Frame", nil, body)
     row:SetSize(width, EDITOR_ROW_HEIGHT)
 
-    local valid, name, iconID = ValidateSpellID(spellID)
+    local valid, name, iconID = ValidateSpell(spellID)
 
     local icon = row:CreateTexture(nil, "ARTWORK")
     icon:SetSize(ICON_SIZE, ICON_SIZE)
@@ -820,7 +820,7 @@ local function CreateEntryIDInput(body, width, OnCommit)
         local spellID = ParseSpellIDs(text)[1]
         local valid, name, iconID = false, nil, nil
         if spellID then
-            valid, name, iconID = ValidateSpellID(spellID)
+            valid, name, iconID = ValidateSpell(spellID)
         end
         icon:SetShown(valid)
         if valid then
@@ -1136,7 +1136,7 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
     Commit = function()
         local valid = {}
         for _, id in ipairs(ParseSpellIDs(idBox:GetText())) do
-            if ValidateSpellID(id) then
+            if ValidateSpell(id) then
                 valid[#valid + 1] = id
             end
         end

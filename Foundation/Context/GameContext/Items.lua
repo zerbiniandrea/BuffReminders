@@ -143,6 +143,18 @@ function Items.Name(itemID)
     return C_Item.GetItemNameByID(itemID) or tostring(itemID)
 end
 
+---@param itemID number
+---@return boolean valid
+---@return string? name
+---@return number? iconID
+function Items.Validate(itemID)
+    local ok, name = pcall(C_Item.GetItemNameByID, itemID)
+    if not ok or not name then
+        return false
+    end
+    return true, name, Items.Icon(itemID)
+end
+
 ---Run `callback` when the name of the item loads. A name that is already loaded runs nothing.
 ---@param itemID number
 ---@param callback fun()

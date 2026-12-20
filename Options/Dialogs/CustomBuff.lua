@@ -18,9 +18,8 @@ local CreateButton = BR.CreateButton
 local CreateBuffIcon = BR.CreateBuffIcon
 local StyleEditBox = BR.StyleEditBox
 
-local ValidateSpellID = BR.Helpers.ValidateSpellID
-local ValidateItemID = BR.Helpers.ValidateItemID
-local GenerateCustomBuffKey = BR.Helpers.GenerateCustomBuffKey
+local ValidateSpell = BR.GameContext.Spells.Validate
+local ValidateItem = BR.GameContext.Items.Validate
 
 local ceil = math.ceil
 
@@ -417,7 +416,7 @@ local function BuildBuffTab(ctx, frame)
         label = L["Common.SpellIDs"],
         addLabel = L["CustomBuff.AddSpellID"],
         notFoundText = L["CustomBuff.NotFound"],
-        validate = ValidateSpellID,
+        validate = ValidateSpell,
         onResize = function()
             ctx.UpdateBuffTabHeight()
         end,
@@ -813,7 +812,7 @@ local function BuildUseTab(ctx, frame)
         local id = tonumber(spellEditBox:GetText())
         local valid, name, iconID = false, nil, nil
         if id then
-            valid, name, iconID = ValidateSpellID(id)
+            valid, name, iconID = ValidateSpell(id)
         end
         spellIcon:SetShown(valid)
         if valid then
@@ -967,7 +966,7 @@ local function BuildUseTab(ctx, frame)
         addLabel = L["CustomBuff.AddItemID"],
         notFoundText = L["CustomBuff.NotFoundRetry"],
         validate = function(id)
-            local valid, name, iconID = ValidateItemID(id)
+            local valid, name, iconID = ValidateItem(id)
             if not valid then
                 RequestItemData(id)
             end
@@ -1061,7 +1060,7 @@ local function SaveBuff(ctx)
 
     local draft = ctx.draft
     local spellIDValue = #ids == 1 and ids[1] or ids
-    local key = ctx.existingKey or GenerateCustomBuffKey(spellIDValue)
+    local key = ctx.existingKey or BR.UserBuffs.NewCustomKey(spellIDValue)
 
     local displayName = strtrim(ctx.w.nameBox:GetText())
     if displayName == "" then
