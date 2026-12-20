@@ -22,7 +22,7 @@ local Plain = BR.Secret.Plain
 local ResolveAnchorFrame = BR.ResolveAnchorFrame
 
 local IconDimensions = BR.Display.IconDimensions
-local GetCategoryForBuff = BR.Helpers.GetCategoryForBuff
+local BySettingKey = BR.BuffIndex.BySettingKey
 local ContainerAnchor = BR.Display.ContainerAnchor
 local ANCHOR_POINT_OPTIONS = BR.Components.ANCHOR_POINT_OPTIONS
 
@@ -1244,7 +1244,8 @@ local function MoverSize(groupId)
     if member and member.kind == "category" then
         category = member.key
     elseif member then
-        category = GetCategoryForBuff(member.key)
+        local entry = BySettingKey(member.key)
+        category = entry and entry.category
     end
     return IconDimensions(category)
 end

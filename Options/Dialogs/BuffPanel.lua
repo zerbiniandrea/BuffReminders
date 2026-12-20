@@ -30,6 +30,13 @@ local CELL_CHECK = Theme.cell.check
 -- width that module declares instead.
 local PANEL_W = 378
 
+---What a buff row passes to the drawer and the editor.
+---@class BuffPanelInfo
+---@field entry BuffIndexEntry
+---@field icons number[]
+---@field readyCheckOnly boolean
+---@field freeConsumable? boolean
+
 local editor, editorBody
 local editorHolders = {}
 
@@ -123,6 +130,7 @@ local function MakeConjureShowModel(configKey, hint, desc)
     }, { label = L["BuffPanel.Show.Others"], hint = hint, desc = desc })
 end
 
+---@type table<string, fun(info: BuffPanelInfo): ShowModel>
 local SHOW_MODELS = {
     healthstone = function()
         return MakeModeShowModel("healthstoneVisibility", { SHOW_READY_CHECK, SHOW_CASTER, SHOW_ALWAYS })
@@ -1765,7 +1773,7 @@ local SPECIAL_SECTIONS = {
         warn = PoisonNeedsSetup,
         editor = "RoguePoison",
         drawer = function(layout)
-            local poisons = BR.Options.Helpers.BuffOfKey("roguePoisons")
+            local poisons = BR.BuffIndex.BySettingKey("roguePoisons")
             if not poisons or not BR.HasChoiceRow(poisons.def) then
                 return
             end
@@ -1855,13 +1863,14 @@ end
 -- The row of a consumable buff opens the item list of its category.
 local ConsumableItems = BR.Options.Dialogs.ConsumableItems
 local itemListRows = {}
-for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
-    local category = buff.consumableCategory
-    local rowKey = buff.groupId or buff.key
+for _, entry in ipairs(BR.BuffIndex.EntriesOf("consumable")) do
+    local category = entry.def.consumableCategory
+    local rowKey = entry.settingKey
     if category and not itemListRows[rowKey] then
         itemListRows[rowKey] = true
         local section = SPECIAL_SECTIONS[rowKey] or {}
         local baseBuild = section.build
+        ---@param info BuffPanelInfo
         section.build = function(layout, relayout, info)
             if baseBuild then
                 baseBuild(layout, relayout)
@@ -1871,7 +1880,7 @@ for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
                 or L["BuffPanel.TrackedItems"]
             local button = CreateButton(body, label, function()
                 Drawer.Hide()
-                ConsumableItems.Show(category, info.displayName or info.key, info.icons and info.icons[1])
+                ConsumableItems.Show(category, info.entry.name, info.icons and info.icons[1])
             end)
             button:SetSize(bodyW, 24)
             layout:Add(button, 24, COMPONENT_GAP)
@@ -1899,7 +1908,7 @@ end
 ---@param section table
 ---@param layout table
 ---@param relayout? fun() Fits the surface after an :AddDynamic block changes height
----@param info? table The drawer info of the buff
+---@param info? BuffPanelInfo
 local function BuildSpecial(section, layout, relayout, info)
     local module = EditorModule(section)
     if module then
@@ -1941,8 +1950,10 @@ local function AddFieldNote(layout, getText, relayout)
     trackHolder(BR.Options.Helpers.LayoutDynamicNote(layout, body, x, bodyW - x, getText, relayout))
 end
 
+---@param layout table
+---@param info BuffPanelInfo
 local function AddShowRow(layout, info)
-    local key = info.key
+    local key = info.entry.settingKey
     local showModelFactory = SHOW_MODELS[key]
     local showModel
     if showModelFactory then
@@ -2084,9 +2095,9 @@ local function AddSoundRow(layout, model)
 end
 
 ---@param layout table
----@param key string
-local function AddGroupRow(layout, key)
-    local drop = BR.Options.Helpers.GroupDropdown(body, { kind = "buff", key = key }, {
+---@param entry BuffIndexEntry
+local function AddGroupRow(layout, entry)
+    local drop = BR.Options.Helpers.GroupDropdown(body, { kind = "buff", entry = entry }, {
         label = L["Groups.Group"],
         labelWidth = DRAWER_LABEL_W,
         width = DRAWER_FIELD_W,
@@ -2114,13 +2125,14 @@ local EditorDialog = BR.Options.Helpers.CreateDialog({
     end,
 })
 
+---@param info BuffPanelInfo
 local function OpenEditor(info)
-    local key = info.key
+    local key = info.entry.settingKey
     local section = SPECIAL_SECTIONS[key]
     local module = EditorModule(section)
     local panelW = module and module.Width or PANEL_W
 
-    editorBody = EditorDialog:Open(BR.TITLE_COLOR_CODE .. (info.displayName or key) .. "|r")
+    editorBody = EditorDialog:Open(BR.TITLE_COLOR_CODE .. info.entry.name .. "|r")
     editor = EditorDialog.dialog
     EditorDialog:SetIcon(info.icons and info.icons[1] or 134400)
 
@@ -2156,49 +2168,44 @@ local function UseDrawerSurface(drawerBody, width)
 end
 
 ---Open the quick-settings drawer for a buff, anchored beside the row link.
----@param info table { key, displayName, icons, readyCheckOnly, freeConsumable }
+---@param info BuffPanelInfo
 ---@param anchor? table Frame to anchor the drawer beside (the row's link)
 local function Show(info, anchor)
-    local key = info.key
-    Drawer.Open(
-        info.displayName or key,
-        info.icons and info.icons[1],
-        anchor,
-        function(layout, drawerBody, width, relayout)
-            UseDrawerSurface(drawerBody, width)
-            local special = SPECIAL_SECTIONS[key]
-            if special then
-                local module = EditorModule(special)
-                if special.drawer then
-                    special.drawer(layout)
-                end
-                if module then
-                    local editBtn = CreateButton(
-                        body,
-                        string.format(L["BuffPanel.EditOption"], module.Name or key),
-                        function()
-                            Drawer.Hide()
-                            OpenEditor(info)
-                        end
-                    )
-                    editBtn:SetSize(bodyW, 24)
-                    layout:Add(editBtn, 24, COMPONENT_GAP)
-                else
-                    BuildSpecial(special, layout, relayout, info)
-                end
-                layout:Space(4)
-                local sep = body:CreateTexture(nil, "ARTWORK")
-                sep:SetSize(bodyW, 1)
-                BR.SetThemeColorTexture(sep, Theme.sectionSeparator)
-                layout:Add(sep, 0, 8)
+    local key = info.entry.settingKey
+    Drawer.Open(info.entry.name, info.icons and info.icons[1], anchor, function(layout, drawerBody, width, relayout)
+        UseDrawerSurface(drawerBody, width)
+        local special = SPECIAL_SECTIONS[key]
+        if special then
+            local module = EditorModule(special)
+            if special.drawer then
+                special.drawer(layout)
             end
-
-            AddShowRow(layout, info)
-            AddWhereRow(layout, key, relayout)
-            AddSoundRow(layout, MakeBuffSoundModel(key))
-            AddGroupRow(layout, key)
+            if module then
+                local editBtn = CreateButton(
+                    body,
+                    string.format(L["BuffPanel.EditOption"], module.Name or key),
+                    function()
+                        Drawer.Hide()
+                        OpenEditor(info)
+                    end
+                )
+                editBtn:SetSize(bodyW, 24)
+                layout:Add(editBtn, 24, COMPONENT_GAP)
+            else
+                BuildSpecial(special, layout, relayout, info)
+            end
+            layout:Space(4)
+            local sep = body:CreateTexture(nil, "ARTWORK")
+            sep:SetSize(bodyW, 1)
+            BR.SetThemeColorTexture(sep, Theme.sectionSeparator)
+            layout:Add(sep, 0, 8)
         end
-    )
+
+        AddShowRow(layout, info)
+        AddWhereRow(layout, key, relayout)
+        AddSoundRow(layout, MakeBuffSoundModel(key))
+        AddGroupRow(layout, info.entry)
+    end)
 end
 
 ---Open a sound-only drawer for an entry that has no other setting.

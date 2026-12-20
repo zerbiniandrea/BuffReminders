@@ -68,10 +68,9 @@ local SAMPLE_PET = BR.WarlockDemons.imp
 ---@param key string
 ---@return BuffDef? nil when the client lacks the buff
 local function FindBuff(category, key)
-    for _, def in ipairs(BR.BuffData.buffTables[category]) do
-        if def.key == key then
-            return def
-        end
+    local entry = BR.BuffIndex.ByKey(key)
+    if entry and entry.category == category then
+        return entry.def
     end
     return nil
 end

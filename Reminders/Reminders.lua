@@ -53,7 +53,7 @@ local IsInCompetitivePvP = GameContext.IsInCompetitivePvP
 local IsAlone = GameContext.IsAlone
 local GetPlayerSpecId = GameContext.GetPlayerSpecId
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
-local GetBuffSettingKey = BR.Config.GetBuffSettingKey
+local SettingKeyOf = BR.BuffIndex.SettingKeyOf
 local IsBuffEnabled = BR.Config.IsBuffEnabled
 
 -- ============================================================================
@@ -114,10 +114,6 @@ do
         return count
     end
 
-    -- The buff data is static, so the group of each key is read once.
-    ---@type table<string, string>?
-    local groupOfKey
-
     ---A reminder snooze of a grouped buff is stored under its groupId.
     ---@param entry ReminderEntry
     ---@return boolean
@@ -125,18 +121,7 @@ do
         if snoozes.all.all or snoozes.category[entry.category] or snoozes.reminder[entry.key] then
             return true
         end
-        if not groupOfKey then
-            groupOfKey = {}
-            for _, buffs in pairs(BR.BuffData.buffTables) do
-                for _, buff in ipairs(buffs) do
-                    if buff.groupId then
-                        groupOfKey[buff.key] = buff.groupId
-                    end
-                end
-            end
-        end
-        local groupId = groupOfKey[entry.key]
-        return groupId ~= nil and snoozes.reminder[groupId] ~= nil
+        return snoozes.reminder[SettingKeyOf(entry.key)] ~= nil
     end
 end
 
@@ -204,7 +189,7 @@ function BuffGates.PassesReadyCheck(buff, db)
         return false
     end
     local overrides = db.readyCheckOnlyOverrides
-    return overrides ~= nil and overrides[buff.groupId or buff.key] == false
+    return overrides ~= nil and overrides[SettingKeyOf(buff.key)] == false
 end
 
 ---How the caller detects the buff. glow: the action bar glow stands in for an unreadable aura.
@@ -243,7 +228,7 @@ local refreshCtx = {
 ---@return boolean passes
 ---@return GatePath? path
 function BuffGates.PassesGate(buff, handler, ctx)
-    if not IsBuffEnabled(GetBuffSettingKey(buff)) or not ctx.visible then
+    if not IsBuffEnabled(SettingKeyOf(buff.key)) or not ctx.visible then
         return false
     end
     local specId = buff.requireSpecId

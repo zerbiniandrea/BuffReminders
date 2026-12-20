@@ -224,7 +224,7 @@ local function Build(content, scrollFrame)
             local title = L[section.titleKey]
             local header, note = CreateSection(content, title, section.noteKey and L[section.noteKey])
             local rows = {}
-            Render(content, 0, 0, BUFF_TABLES[section.category] or {}, rowWidth, rows)
+            Render(content, 0, 0, BR.BuffIndex.EntriesOf(section.category), rowWidth, rows)
             rendered[#rendered + 1] =
                 { header = header, note = note, title = title:lower(), rows = rows, visibleRows = {} }
         end
@@ -273,13 +273,14 @@ BR.Options.Pages.allBuffs = {
 -- after this file loads.
 BR.Options.WhatsNew.RegisterProvider(function()
     local entries = {}
-    for _, arr in pairs(BUFF_TABLES) do
-        for _, buff in ipairs(arr) do
-            if buff.newTagExpires then
+    for category in pairs(BUFF_TABLES) do
+        for _, entry in ipairs(BR.BuffIndex.EntriesOf(category)) do
+            local expires = entry.def.newTagExpires
+            if expires then
                 entries[#entries + 1] = {
                     pageId = "allBuffs",
-                    key = buff.groupId or buff.key,
-                    expires = buff.newTagExpires,
+                    key = entry.settingKey,
+                    expires = expires,
                 }
             end
         end

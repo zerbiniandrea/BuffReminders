@@ -23,7 +23,7 @@ local function Build(ctx, layout)
     local columns = ctx.columns
     Helpers.LayoutSectionHeader(layout, parent, L["Options.Layout"])
 
-    local holder = Helpers.GroupDropdown(parent, { kind = "category", key = category }, {
+    local holder = Helpers.GroupDropdown(parent, { kind = "category", category = category }, {
         label = L["Groups.Group"],
         labelWidth = columns:LabelWidth(),
         width = columns:FieldWidth(),

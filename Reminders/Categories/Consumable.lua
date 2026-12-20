@@ -26,6 +26,7 @@ local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
 local HAS_FREE_CONSUMABLE_FILTER = BR.Visibility.HAS_FREE_CONSUMABLE_FILTER
 local GetContentType = GameContext.GetContentType
 local NarrowedContent = BR.NarrowedContent
+local SettingKeyOf = BR.BuffIndex.SettingKeyOf
 local ChargeCountText = BR.ChargeCountText
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
@@ -307,7 +308,7 @@ local handler = {
             visible = refresh.freeVisible
         else
             visible = buff.ignoresReadyCheckFilter and refresh.visibleNoReadyCheck or refresh.visible
-            local content = NarrowedContent(refresh.narrowed, buff.groupId or buff.key)
+            local content = NarrowedContent(refresh.narrowed, SettingKeyOf(buff.key))
             if content and not NARROWED_CONTENT[content][refresh.contentType] then
                 return false
             end

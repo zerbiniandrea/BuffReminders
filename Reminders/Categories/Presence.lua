@@ -8,7 +8,7 @@ local Reminders = BR.Reminders
 local GameContext = BR.GameContext
 local Roster = GameContext.Roster
 local IsBuffEnabled = BR.Config.IsBuffEnabled
-local GetBuffSettingKey = BR.Config.GetBuffSettingKey
+local SettingKeyOf = BR.BuffIndex.SettingKeyOf
 local HasCasterForBuff = Roster.HasCasterForBuff
 local currentValidUnits = Roster.GetValidUnits()
 local IsInCombat = GameContext.IsInCombat
@@ -68,7 +68,7 @@ local handler = {
             and PicksUnit(ResolveTarget(buff, "presence"))
             and not IsInCombat()
             and #currentValidUnits > 1
-            and IsBuffEnabled(GetBuffSettingKey(buff))
+            and IsBuffEnabled(SettingKeyOf(buff.key))
             and (not ctx.restricted or IsAuraTrackable(buff))
         then
             -- The buff lives on the target, so a player-only scan never finds it.

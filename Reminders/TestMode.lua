@@ -10,6 +10,7 @@ local Reminders = BR.Reminders
 local TextPositions = BR.TextPositions
 local CallbackRegistry = BR.CallbackRegistry
 local IsBuffEnabled = BR.Config.IsBuffEnabled
+local SettingKeyOf = BR.BuffIndex.SettingKeyOf
 local BUFF_TABLES = BR.BuffData.buffTables
 local CATEGORIES = BR.CATEGORY_ORDER
 local PLAYER_CLASS = BR.GameContext.PLAYER_CLASS
@@ -84,7 +85,7 @@ local function Compute()
         local expiringShown = false
 
         for i, buff in ipairs(BUFF_TABLES[category]) do
-            if IsBuffEnabled(buff.groupId or buff.key) then
+            if IsBuffEnabled(SettingKeyOf(buff.key)) then
                 local entry = entries[buff.key]
                 if not entry then
                     entry = {

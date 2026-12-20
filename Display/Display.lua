@@ -363,18 +363,8 @@ local masqueGroup = Masque and Masque:Group("BuffReminders")
 BuffReminders = {}
 
 local BUFF_TABLES = BR.BuffData.buffTables
-
-local SelfBuffs = BUFF_TABLES.self
-
--- A grouped buff stores its settings under its groupId.
-local buffKeyToSettingKey = {}
-for _, category in ipairs(BR.STATIC_CATEGORIES) do
-    for _, buff in ipairs(BUFF_TABLES[category]) do
-        if buff.groupId then
-            buffKeyToSettingKey[buff.key] = buff.groupId
-        end
-    end
-end
+local BuffIndex = BR.BuffIndex
+local SettingKeyOf = BuffIndex.SettingKeyOf
 
 -- ============================================================================
 -- BUFF HELPER FUNCTIONS
@@ -483,13 +473,6 @@ end
 
 -- Created early, so that the split modules can add to it.
 BR.Display = BR.Display or {}
-
----The setting key of a buff key: the groupId of a grouped buff, else the key.
----@param key string Buff key or groupId
----@return string
-local function SettingKeyOf(key)
-    return buffKeyToSettingKey[key] or key
-end
 
 ---The group that shows the frame of a buff. An extra frame shows in the group of its main frame.
 ---@param frame BuffFrame
@@ -1494,7 +1477,7 @@ local function CreateIconFrame(parent, name, category)
 end
 
 local function CreateBuffFrame(buff, category)
-    local parent = GetGroupFrame(Groups.OfBuff(BR.Config.GetBuffSettingKey(buff), category))
+    local parent = GetGroupFrame(Groups.OfBuff(SettingKeyOf(buff.key), category))
     local frame = CreateIconFrame(parent, "BuffReminders_" .. buff.key, category)
     frame.key = buff.key
     frame.spellIDs = buff.spellID
@@ -2322,10 +2305,12 @@ function BR.Display.OpenReminderMenu(frame)
     end
     local host = frame.isExtraFrame and frame.mainFrame or frame
     local category = host.buffCategory
-    local groupId = host.buffDef and host.buffDef.groupId
-    local group = groupId and BR.BuffGroups[groupId]
-    local key = groupId or host.key
-    local name = group and group.displayName or host.displayName or key
+    local entry = BuffIndex.ByKey(host.key)
+    if not entry then
+        return
+    end
+    local key = entry.settingKey
+    local name = entry.name
     local categoryLabel = SNOOZE_CATEGORY_LABELS[category] or category
     BR.Components.OpenContextMenu(frame, {
         {
@@ -2352,7 +2337,7 @@ function BR.Display.OpenReminderMenu(frame)
         {
             label = L["Menu.Settings"],
             onClick = function()
-                BR.Options.OpenReminderSettings(host.buffDef, category)
+                BR.Options.OpenReminderSettings(entry)
             end,
         },
     })
@@ -2685,24 +2670,6 @@ local function CreateCustomBuffFrameRuntime(customBuff)
     ResetLayoutSignatures()
 end
 
----Look up the category of a buff, from its frame or else from BUFF_TABLES.
----@param key string Buff key or groupId
----@return string? category
-local function GetCategoryForBuff(key)
-    local frame = buffFrames[key]
-    if frame then
-        return frame.buffCategory
-    end
-    for catName, buffArray in pairs(BUFF_TABLES) do
-        for _, buff in ipairs(buffArray) do
-            if buff.key == key or buff.groupId == key then
-                return catName
-            end
-        end
-    end
-    return nil
-end
-
 -- Parent each buff frame to the container of its group.
 ReparentBuffFrames = function()
     for _, frame in pairs(buffFrames) do
@@ -2973,7 +2940,6 @@ end
 
 BR.Helpers = {
     GetCategorySettings = GetCategorySettings,
-    GetCategoryForBuff = GetCategoryForBuff,
     ValidateSpellID = ValidateSpellID,
     ValidateItemID = ValidateItemID,
     GenerateCustomBuffKey = GenerateCustomBuffKey,
@@ -3064,11 +3030,9 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
         -- The client applies some cosmetic overrides after login, for example warlock green
         -- fire on Burning Rush. The resolve also covers a custom buff with the same spell ID.
         C_Timer.After(2, function()
-            for _, def in ipairs(SelfBuffs) do
-                if def.key == "burningRush" then
-                    InvalidateBuffIconBySpellID(def.spellID --[[@as number]])
-                    return
-                end
+            local burningRush = BuffIndex.ByKey("burningRush")
+            if burningRush then
+                InvalidateBuffIconBySpellID(burningRush.def.spellID --[[@as number]])
             end
         end)
     end

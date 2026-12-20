@@ -12,8 +12,6 @@ local Components = BR.Components
 local Helpers = BR.Options.Helpers
 local Groups = BR.Groups
 
-local BuffGroups = BR.BuffGroups
-
 local GetBuffIcons = BR.Icons.GetBuffIcons
 
 local ITEM_HEIGHT = BR.Options.Constants.ITEM_HEIGHT
@@ -60,10 +58,10 @@ end
 ---@type table<string, fun()>
 local openersByKey = {}
 
-local function OpenPanel(key, displayName, icons, readyCheckOnly, freeConsumable, anchor)
+---@param entry BuffIndexEntry
+local function OpenPanel(entry, icons, readyCheckOnly, freeConsumable, anchor)
     BR.Options.Dialogs.BuffPanel.Show({
-        key = key,
-        displayName = displayName,
+        entry = entry,
         icons = icons,
         readyCheckOnly = readyCheckOnly,
         freeConsumable = freeConsumable,
@@ -151,18 +149,9 @@ local function GroupTagFace(btn)
     end
 end
 
-local function CreateBuffRow(
-    parent,
-    x,
-    y,
-    icons,
-    key,
-    displayName,
-    infoTooltip,
-    readyCheckOnly,
-    freeConsumable,
-    rowWidth
-)
+---@param entry BuffIndexEntry The entry of the buff, or of the first member of a group
+local function CreateBuffRow(parent, x, y, icons, entry, infoTooltip, readyCheckOnly, freeConsumable, rowWidth)
+    local key, displayName = entry.settingKey, entry.name
     local holder = Components.Checkbox(parent, {
         label = displayName,
         icons = icons,
@@ -184,7 +173,7 @@ local function CreateBuffRow(
     local settingsBtn = CreateFrame("Button", nil, holder)
 
     local function openPanel()
-        OpenPanel(key, displayName, icons, readyCheckOnly, freeConsumable, settingsBtn)
+        OpenPanel(entry, icons, readyCheckOnly, freeConsumable, settingsBtn)
     end
     openersByKey[key] = openPanel
 
@@ -258,8 +247,7 @@ local function CreateBuffRow(
         if groupId then
             local name = Groups.Name(groupId)
             local off = not Groups.Get(groupId).enabled
-            local buff = Helpers.BuffOfKey(key) --[[@as BuffOfKey]]
-            local shownIn = Helpers.CategoryShowsIn(buff)
+            local shownIn = Helpers.CategoryShowsIn(entry)
             groupTag.groupName, groupTag.groupOff = name, off
             groupTag.dynamicTitle = L["BuffRow.Glyph.Group"]:format(name)
             groupTag.dynamicDesc = off and L["BuffRow.Glyph.GroupOff"]:format(name) .. "\n" .. shownIn or shownIn
@@ -375,11 +363,13 @@ local function SearchRow(holder, terms)
     return { frame = holder, terms = terms, lowerTerms = lowerTerms }
 end
 
+---@param entries BuffIndexEntry[]
 ---@param rows? BuffRowSearch[] Receives each row frame and its search terms
-local function RenderBuffArray(parent, x, y, buffArray, rowWidth, rows)
+local function RenderBuffArray(parent, x, y, entries, rowWidth, rows)
     -- Bucket grouped buffs so the row factory sees one logical entry per groupId.
     local groupMembers = {}
-    for _, buff in ipairs(buffArray) do
+    for _, entry in ipairs(entries) do
+        local buff = entry.def
         if buff.groupId then
             groupMembers[buff.groupId] = groupMembers[buff.groupId] or {}
             tinsert(groupMembers[buff.groupId], buff)
@@ -387,17 +377,16 @@ local function RenderBuffArray(parent, x, y, buffArray, rowWidth, rows)
     end
 
     local seenGroups = {}
-    for _, buff in ipairs(buffArray) do
+    for _, entry in ipairs(entries) do
+        local buff = entry.def
         if buff.groupId then
             if not seenGroups[buff.groupId] then
                 seenGroups[buff.groupId] = true
                 local members = groupMembers[buff.groupId]
-                local groupInfo = BuffGroups[buff.groupId]
                 local readyCheckOnly = false
                 local freeConsumable = false
-                local displayName = groupInfo and groupInfo.displayName or buff.name
                 local terms, seen = {}, {}
-                AddSearchTerm(terms, seen, displayName)
+                AddSearchTerm(terms, seen, entry.name)
                 for _, m in ipairs(members) do
                     if m.readyCheckMode or m.readyCheckSetting then
                         readyCheckOnly = true
@@ -413,8 +402,7 @@ local function RenderBuffArray(parent, x, y, buffArray, rowWidth, rows)
                     x,
                     y,
                     MergeGroupIcons(members),
-                    buff.groupId,
-                    displayName,
+                    entry,
                     buff.infoTooltip,
                     readyCheckOnly,
                     freeConsumable,
@@ -431,8 +419,7 @@ local function RenderBuffArray(parent, x, y, buffArray, rowWidth, rows)
                 x,
                 y,
                 GetBuffIcons(buff),
-                buff.key,
-                buff.name,
+                entry,
                 buff.infoTooltip,
                 (buff.readyCheckMode or buff.readyCheckSetting) ~= nil,
                 buff.freeConsumable,

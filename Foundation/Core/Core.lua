@@ -969,31 +969,6 @@ function BR.Config.SetMulti(changes)
     end
 end
 
----@param buff BuffDef
----@return string
-function BR.Config.GetBuffSettingKey(buff)
-    return buff.groupId or buff.key
-end
-
--- Opt-in buffs by setting key. Built on first read, because Core loads before the buff data.
----@type table<string, boolean>|nil
-local defaultEnabledByKey = nil
-local function GetDefaultEnabledLookup()
-    local lookup = defaultEnabledByKey
-    if not lookup then
-        lookup = {}
-        for _, category in pairs(BR.BuffData.buffTables) do
-            for _, buff in ipairs(category) do
-                if buff.defaultEnabled == false then
-                    lookup[buff.groupId or buff.key] = false
-                end
-            end
-        end
-        defaultEnabledByKey = lookup
-    end
-    return lookup
-end
-
 ---Whether a buff is enabled.
 ---@param key string setting key (groupId or individual key)
 ---@return boolean
@@ -1002,7 +977,7 @@ function BR.Config.IsBuffEnabled(key)
     if stored ~= nil then
         return stored
     end
-    return GetDefaultEnabledLookup()[key] ~= false
+    return BR.BuffIndex.IsDefaultEnabled(key)
 end
 
 -- ============================================================================

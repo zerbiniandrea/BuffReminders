@@ -151,14 +151,13 @@ local function NarrowedNote()
         return nil
     end
     local names, seen = {}, {}
-    for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
-        local key = buff.groupId or buff.key
+    for _, entry in ipairs(BR.BuffIndex.EntriesOf("consumable")) do
+        local key = entry.settingKey
         local content = BR.Options.Dialogs.BuffPanel.GetWhere(key)
         if content and not seen[key] then
             seen[key] = true
-            local group = buff.groupId and BR.BuffGroups[buff.groupId]
             names[content] = names[content] or {}
-            table.insert(names[content], group and group.displayName or buff.name)
+            table.insert(names[content], entry.name)
         end
     end
     local clauses = {}

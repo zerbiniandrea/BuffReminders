@@ -748,29 +748,28 @@ end
 
 ---Open the settings of one reminder: its drawer on the All Buffs page, or the
 ---editor of a custom or a loadout reminder.
----@param def BuffDef
----@param category CategoryName
-local function OpenReminderSettings(def, category)
+---@param entry BuffIndexEntry
+local function OpenReminderSettings(entry)
     ShowOptions()
     local refresh = BR.Components.RefreshAll
+    local category = entry.category
     if category == "custom" then
         BR.Options.ActivatePage("custom")
-        BR.Options.Dialogs.CustomBuff.Show(def.key, refresh)
+        BR.Options.Dialogs.CustomBuff.Show(entry.def.key, refresh)
         return
     end
     if category == "loadout" then
         local dialog = BR.Options.Dialogs.LoadoutReminder
         if dialog then
             BR.Options.ActivatePage("loadout")
-            dialog.Show(def.key, refresh)
+            dialog.Show(entry.def.key, refresh)
         end
         return
     end
-    local group = def.groupId and BR.BuffGroups[def.groupId]
-    BR.Options.SetSearch(group and group.displayName or def.name)
+    BR.Options.SetSearch(entry.name)
     -- The drawer anchors to the row, which the filter places on the next layout pass.
     C_Timer.After(0, function()
-        BR.Options.BuffRow.OpenSettings(def.groupId or def.key)
+        BR.Options.BuffRow.OpenSettings(entry.settingKey)
     end)
 end
 

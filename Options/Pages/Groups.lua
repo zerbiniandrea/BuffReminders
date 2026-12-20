@@ -117,24 +117,24 @@ StaticPopupDialogs["BUFFREMINDERS_DELETE_GROUP"] = {
 
 ---@class MemberRowData
 ---@field index integer The index of the member in Groups.Members
----@field member GroupMember
+---@field subject GroupSubject
 ---@field name string
 ---@field note string
 ---@field noteTip? string
 
----The setting keys of the buffs of a category, one for each row on All Buffs.
+---The entries of the buffs of a category, one for each row on All Buffs.
 ---@param category CategoryName
----@return string[]
-local function BuffKeysOf(category)
-    local keys, seen = {}, {}
-    for _, def in ipairs(BR.BuffData.buffTables[category] or {}) do
-        local key = BR.Config.GetBuffSettingKey(def)
+---@return BuffIndexEntry[]
+local function RowEntriesOf(category)
+    local entries, seen = {}, {}
+    for _, entry in ipairs(BR.BuffIndex.EntriesOf(category)) do
+        local key = entry.settingKey
         if not seen[key] then
             seen[key] = true
-            keys[#keys + 1] = key
+            entries[#entries + 1] = entry
         end
     end
-    return keys
+    return entries
 end
 
 ---The note of a category row: where its buffs with an own group show.
@@ -143,30 +143,29 @@ end
 ---@return string note
 ---@return string? tooltip
 local function ElsewhereNote(category, groupId)
-    local lines, count, where = {}, 0, nil
-    local several = false
-    for _, key in ipairs(BuffKeysOf(category)) do
-        local own = Groups.OwnGroup(key)
+    local lines, count, several = {}, 0, false
+    local where ---@type string?
+    for _, entry in ipairs(RowEntriesOf(category)) do
+        local own = Groups.OwnGroup(entry.settingKey)
         if own and own ~= groupId then
             count = count + 1
-            local buff = Helpers.BuffOfKey(key)
-            lines[#lines + 1] = L["Groups.BuffInGroup"]:format(buff and buff.name or key, Groups.Name(own))
+            lines[#lines + 1] = L["Groups.BuffInGroup"]:format(entry.name, Groups.Name(own))
             if where and where ~= own then
                 several = true
             end
             where = own
         end
     end
-    if count == 0 then
+    if not where then
         return "", nil
     end
     local tip = table.concat(lines, "\n")
     if several then
         return L["Groups.BuffsElsewhereMany"]:format(count), tip
     elseif count == 1 then
-        return L["Groups.BuffElsewhere"]:format(Groups.Name(where --[[@as string]])), tip
+        return L["Groups.BuffElsewhere"]:format(Groups.Name(where)), tip
     end
-    return L["Groups.BuffsElsewhere"]:format(count, Groups.Name(where --[[@as string]])), tip
+    return L["Groups.BuffsElsewhere"]:format(count, Groups.Name(where)), tip
 end
 
 ---The rows of a group. A buff that the client lacks has no row.
@@ -180,19 +179,19 @@ local function MemberRows(groupId)
             local note, tip = ElsewhereNote(category, groupId)
             rows[#rows + 1] = {
                 index = index,
-                member = member,
+                subject = { kind = "category", category = category },
                 name = BR.CATEGORY_LABELS[category],
                 note = note,
                 noteTip = tip,
             }
         else
-            local buff = Helpers.BuffOfKey(member.key)
+            local buff = BR.BuffIndex.BySettingKey(member.key)
             if buff then
                 local label = BR.CATEGORY_LABELS[buff.category]
                 local off = not BR.Config.IsBuffEnabled(member.key)
                 rows[#rows + 1] = {
                     index = index,
-                    member = member,
+                    subject = { kind = "buff", entry = buff },
                     name = buff.name,
                     note = (off and L["Groups.BuffOfOff"] or L["Groups.BuffOf"]):format(label),
                     noteTip = Helpers.CategoryShowsIn(buff),
@@ -270,7 +269,7 @@ local function CreateMemberRow(parent, columns, position)
             return L["Groups.MoveTo"]
         end,
         onClick = function(btn)
-            Components.OpenContextMenu(btn, Helpers.GroupChoices(data.member))
+            Components.OpenContextMenu(btn, Helpers.GroupChoices(data.subject))
         end,
     })
     link:SetPoint("LEFT", row, "LEFT", columns:X(3), 0)

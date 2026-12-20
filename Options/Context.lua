@@ -1819,74 +1819,67 @@ local CHOICE_NEW = "new"
 ---@field value GroupChoiceValue
 ---@field name string The label without the " (here)" suffix
 
----@class BuffOfKey
----@field name string
+---@class GroupSubject.Category
+---@field kind "category"
 ---@field category CategoryName
----@field def BuffDef
 
----The buff of a setting key.
----@param settingKey string The groupId of the buff, else its key
----@return BuffOfKey? nil when the client lacks the buff
-function Helpers.BuffOfKey(settingKey)
-    for category, buffs in pairs(BR.BuffData.buffTables) do
-        for _, def in ipairs(buffs) do
-            if BR.Config.GetBuffSettingKey(def) == settingKey then
-                local group = def.groupId and BR.BuffGroups[def.groupId]
-                return { name = group and group.displayName or def.name, category = category, def = def }
-            end
-        end
-    end
-    return nil
-end
+---@class GroupSubject.Buff
+---@field kind "buff"
+---@field entry BuffIndexEntry
 
----Move a member to the group of a choice. "New group" creates a group named after the member, with the
+---What a group choice moves. A check of `kind` narrows the variant.
+---@alias GroupSubject GroupSubject.Category|GroupSubject.Buff
+
+---Move a subject to the group of a choice. "New group" creates a group named after the subject, with the
 ---layout of the group that it leaves.
----@param member GroupMember
+---@param subject GroupSubject
 ---@param value GroupChoiceValue
-local function ChooseGroup(member, value)
+local function ChooseGroup(subject, value)
     local Groups = BR.Groups
-    if member.kind == "category" then
+    if subject.kind == "category" then
+        local category = subject.category
         local toId = value
         if value == CHOICE_NEW then
-            toId = Groups.Create(Groups.OfCategory(member.key), BR.CATEGORY_LABELS[member.key])
+            toId = Groups.Create(Groups.OfCategory(category), BR.CATEGORY_LABELS[category])
         end
-        Groups.MoveCategory(member.key, toId)
+        Groups.MoveCategory(category, toId)
     else
-        local buff = Helpers.BuffOfKey(member.key) --[[@as BuffOfKey]]
+        local entry = subject.entry
+        local key = entry.settingKey
         local toId = value ---@type string?
         if value == CHOICE_NEW then
-            toId = Groups.Create(Groups.OfBuff(member.key, buff.category), buff.name)
+            toId = Groups.Create(Groups.OfBuff(key, entry.category), entry.name)
         elseif value == CHOICE_CATEGORY then
             toId = nil
         end
-        Groups.MoveBuff(member.key, buff.category, toId)
+        Groups.MoveBuff(key, entry.category, toId)
     end
     Components.RefreshAll()
 end
 
 ---The tooltip line that names the group of the category of a buff.
----@param buff BuffOfKey
+---@param buff BuffIndexEntry
 ---@return string
 function Helpers.CategoryShowsIn(buff)
     local Groups = BR.Groups
     return L["Groups.CategoryShowsIn"]:format(Groups.Name(Groups.OfCategory(buff.category)))
 end
 
----Every choice of where a member shows: the groups in page order, a divider, then "New group". A buff
----gets "With its category" first. Each choice moves the member on click.
----@param member GroupMember A buff member only of a buff that the client has
+---Every choice of where a subject shows: the groups in page order, a divider, then "New group". A buff
+---gets "With its category" first. Each choice moves the subject on click.
+---@param subject GroupSubject
 ---@return (GroupChoice|"divider")[] choices
 ---@return GroupChoiceValue current
-function Helpers.GroupChoices(member)
+function Helpers.GroupChoices(subject)
     local Groups = BR.Groups
     local choices = {}
     local current ---@type GroupChoiceValue
-    if member.kind == "category" then
-        current = Groups.OfCategory(member.key)
+    if subject.kind == "category" then
+        current = Groups.OfCategory(subject.category)
     else
-        current = Groups.OwnGroup(member.key) or CHOICE_CATEGORY
-        local buff = Helpers.BuffOfKey(member.key) --[[@as BuffOfKey]]
-        local label = L["Groups.WithCategory"]:format(Groups.Name(Groups.OfCategory(buff.category)))
+        local entry = subject.entry
+        current = Groups.OwnGroup(entry.settingKey) or CHOICE_CATEGORY
+        local label = L["Groups.WithCategory"]:format(Groups.Name(Groups.OfCategory(entry.category)))
         local here = current == CHOICE_CATEGORY
         choices[1] = {
             label = here and L["Groups.Here"]:format(label) or label,
@@ -1894,7 +1887,7 @@ function Helpers.GroupChoices(member)
             value = CHOICE_CATEGORY,
             disabled = here,
             onClick = function()
-                ChooseGroup(member, CHOICE_CATEGORY)
+                ChooseGroup(subject, CHOICE_CATEGORY)
             end,
         }
         choices[2] = "divider"
@@ -1910,7 +1903,7 @@ function Helpers.GroupChoices(member)
             value = id,
             disabled = id == current,
             onClick = function()
-                ChooseGroup(member, id)
+                ChooseGroup(subject, id)
             end,
         }
     end
@@ -1920,7 +1913,7 @@ function Helpers.GroupChoices(member)
         name = L["Groups.NewGroupEntry"],
         value = CHOICE_NEW,
         onClick = function()
-            ChooseGroup(member, CHOICE_NEW)
+            ChooseGroup(subject, CHOICE_NEW)
         end,
     }
     return choices, current
@@ -1932,18 +1925,18 @@ end
 ---@field width number
 ---@field tooltip? TooltipText
 
----A dropdown of the group choices of a member. Its check marks the current choice, so the entries
+---A dropdown of the group choices of a subject. Its check marks the current choice, so the entries
 ---leave out the " (here)" suffix.
 ---@param parent table
----@param member GroupMember A buff member only of a buff that the client has
+---@param subject GroupSubject
 ---@param config GroupDropdownConfig
 ---@return table holder
-function Helpers.GroupDropdown(parent, member, config)
+function Helpers.GroupDropdown(parent, subject, config)
     local choices ---@type (GroupChoice|"divider")[]
     local current ---@type GroupChoiceValue
     ---@return DropdownEntry[]
     local function options()
-        choices, current = Helpers.GroupChoices(member)
+        choices, current = Helpers.GroupChoices(subject)
         local list = {}
         for i, choice in ipairs(choices) do
             list[i] = choice == "divider" and choice or { label = choice.name, value = choice.value }
