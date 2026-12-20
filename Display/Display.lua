@@ -174,20 +174,31 @@ local function IconDimensions(category)
     return GetSetting(category, "iconWidth"), height
 end
 
----Build the effective settings table for a category.
+---The effective settings of a category that style its frames.
+---@class CategoryStyle
+---@field iconWidth number
+---@field iconSize number
+---@field iconAlpha number
+---@field textAlpha number
+---@field textColor RGBA
+---@field iconZoom number
+---@field borderSize number
+---@field labels table<IconLabel, LabelStyle>
+---@field subLabels table<SubIconLabel, LabelStyle>
+---@field shownCaption? CaptionContent
+---@field showQualityIcon boolean
+---@field subIconSide? IconSide
+---@field expiringGlowOn boolean
+---@field missingGlowOn boolean
+---@field expiringBounceOn boolean
+---@field missingBounceOn boolean
+
 ---@param category CategoryName
----@return table A table with all effective settings for this category
+---@return CategoryStyle
 local function BuildCategorySettings(category)
     local GetSetting = BR.Config.GetCategorySetting
     local catSettings = BR.profile.categorySettings[category]
-
-    local result = {}
-    result.iconWidth, result.iconSize = IconDimensions(category)
-    result.iconAlpha = GetSetting(category, "iconAlpha")
-    result.textAlpha = GetSetting(category, "textAlpha")
-    result.textColor = GetSetting(category, "textColor")
-    result.iconZoom = GetSetting(category, "iconZoom")
-    result.borderSize = GetSetting(category, "borderSize")
+    local iconWidth, iconSize = IconDimensions(category)
 
     local labels = {} ---@type table<IconLabel, LabelStyle>
     for _, label in ipairs(LABELS) do
@@ -200,29 +211,35 @@ local function BuildCategorySettings(category)
             shown = TextPositions.IsShown(category, label),
         }
     end
-    result.labels = labels
     local subLabels = {} ---@type table<SubIconLabel, LabelStyle>
     for label in pairs(TextPositions.SUB_KEYS) do
         local zone, x, y, size, shown = TextPositions.GetSub(category, label)
         subLabels[label] = { zone = zone, x = x, y = y, size = size, shown = shown }
     end
-    result.subLabels = subLabels
-    result.shownCaption = TextPositions.ShownCaption(category)
-    result.showQualityIcon = category == "consumable" and BR.profile.categorySettings.consumable.showQualityIcon
-    result.subIconSide = catSettings.subIconSide
-
-    result.expiringGlowOn = GetSetting(category, "showExpirationGlow")
-    result.missingGlowOn = GetSetting(category, "showMissingGlow")
-    result.expiringBounceOn = GetSetting(category, "showExpirationBounce")
-    result.missingBounceOn = GetSetting(category, "showMissingBounce")
-
-    return result
+    return {
+        iconWidth = iconWidth,
+        iconSize = iconSize,
+        iconAlpha = GetSetting(category, "iconAlpha"),
+        textAlpha = GetSetting(category, "textAlpha"),
+        textColor = GetSetting(category, "textColor"),
+        iconZoom = GetSetting(category, "iconZoom"),
+        borderSize = GetSetting(category, "borderSize"),
+        labels = labels,
+        subLabels = subLabels,
+        shownCaption = TextPositions.ShownCaption(category),
+        showQualityIcon = category == "consumable" and BR.profile.categorySettings.consumable.showQualityIcon,
+        subIconSide = catSettings.subIconSide,
+        expiringGlowOn = GetSetting(category, "showExpirationGlow"),
+        missingGlowOn = GetSetting(category, "showMissingGlow"),
+        expiringBounceOn = GetSetting(category, "showExpirationBounce"),
+        missingBounceOn = GetSetting(category, "showMissingBounce"),
+    }
 end
 
 -- Memo for BuildCategorySettings, which render paths call per frame. A setting or profile
 -- change wipes it. Each render pass also wipes it, for a write that skips Config.Set.
 -- Callers must treat the returned table as read-only.
-local categorySettingsCache = {} ---@type table<string, table>
+local categorySettingsCache = {} ---@type table<string, CategoryStyle>
 
 local function WipeCategorySettingsCache()
     wipe(categorySettingsCache)
@@ -231,8 +248,8 @@ BR.CallbackRegistry:RegisterCallback("SettingChanged", WipeCategorySettingsCache
 BR.CallbackRegistry:RegisterCallback("ProfileChanged", WipeCategorySettingsCache)
 
 ---Get settings for a category with inheritance from defaults (memoized)
----@param category string
----@return table A table with all effective settings for this category
+---@param category CategoryName
+---@return table
 local function GetCategorySettings(category)
     local settings = categorySettingsCache[category]
     if not settings then
@@ -384,8 +401,8 @@ local function UsesBlizzardIconStyle()
 end
 
 -- Glow settings, filled once per render cycle.
-local expiringGlowCache = {} ---@type table<string, table>
-local missingGlowCache = {} ---@type table<string, table>
+local expiringGlowCache = {} ---@type table<string, GlowSettings>
+local missingGlowCache = {} ---@type table<string, GlowSettings>
 
 ---Wipe the per-cycle memos of the category settings and the glow settings.
 local function WipeStyleCaches()
@@ -397,7 +414,7 @@ end
 ---Get the glow settings for a category and alert kind, read once per render cycle.
 ---@param category string
 ---@param kind AlertKind
----@return table
+---@return GlowSettings
 local function GetCachedGlowSettings(category, kind)
     local cache = kind == "missing" and missingGlowCache or expiringGlowCache
     local cached = cache[category]
@@ -411,7 +428,7 @@ local function GetCachedGlowSettings(category, kind)
     local typeIndex, color = BR.Glow.ResolveLook(function(key)
         return GetSetting(category, key)
     end, prefix)
-    local size = GetSetting(category, prefix .. "Size") or 2
+    local size = GetSetting(category, prefix .. "Size") or BR.defaults.defaults.glowSize
     local xOff = GetSetting(category, prefix .. "XOffset") or 0
     local yOff = GetSetting(category, prefix .. "YOffset") or 0
 
@@ -493,7 +510,7 @@ end
 ---@param frame BuffFrame
 ---@param overlayText? string
 ---@param shouldGlow? boolean
----@param cachedGlow? {typeIndex: number, color: RGBA, size: number}
+---@param cachedGlow? GlowSettings
 local function ShowTextFrame(frame, overlayText, shouldGlow, cachedGlow)
     frame.stackCount:Hide()
     ClearConsumableOverlays(frame)
@@ -510,7 +527,7 @@ end
 ---The width of the caption of a frame. 0 leaves the text its own width. A name caption
 ---reaches a quarter of the gap on each side, so it never overlaps the caption of the next icon.
 ---@param frame BuffFrame
----@param settings table The settings of the category of the frame
+---@param settings CategoryStyle
 ---@return number
 local function CaptionWidth(frame, settings)
     if settings.shownCaption == "name" then
@@ -1277,7 +1294,7 @@ end
 ---Apply the item labels to a frame: the stat label, the quality letter in its color, and the
 ---quality icon.
 ---@param frame BuffFrame
----@param item table Bucket item with .statLabel, .badge, and .qualityAtlas fields
+---@param item BagItem
 ---@param iconSize number? Icon art width for the overlay sizes. Nil reads it from the frame.
 local function ApplyConsumableOverlays(frame, item, iconSize)
     local settings = GetCategorySettings(frame.buffCategory)
@@ -1310,7 +1327,7 @@ end
 -- A permanent item is never consumed, so its icon carries its cooldown where a
 -- consumed item carries a stack count. The Cooldown frame is built on first use.
 ---@param frame BuffFrame
----@param item table?
+---@param item BagItem?
 local function ApplyItemCooldown(frame, item)
     local start, duration
     if item and item.permanent then

@@ -5,7 +5,7 @@ local BR = ns
 -- Registry of buff definitions that live in feature files. A feature file defines its
 -- buffs, and the buff table file of the client takes each one at its place in the list.
 
----@type table<string, table>
+---@type table<string, { key: string }>
 local defined = {}
 ---@type table<string, true>
 local taken = {}

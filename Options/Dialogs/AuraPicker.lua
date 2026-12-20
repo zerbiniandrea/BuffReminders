@@ -50,7 +50,7 @@ local rows, headers = {}, {}
 local state = { unit = "player", onPick = nil, showAll = false, selected = nil }
 local COPIED_HINT_SECONDS = 2
 
----@param aura table
+---@param aura AuraData
 local function FormatRemaining(aura)
     if not aura.expirationTime or aura.expirationTime <= 0 then
         return ""

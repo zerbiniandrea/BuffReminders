@@ -26,7 +26,7 @@ for _, spell in ipairs(SPELLS) do
     RANK_LIST[spell.spellID] = { spell.spellID }
 end
 
----@return table? charDB nil before AceDB loads
+---@return BRCharDB? charDB nil before AceDB loads
 local function CharDB()
     return BR.aceDB and BR.aceDB.char
 end

@@ -215,7 +215,7 @@ end
 ---@param unit string
 ---@param index integer
 ---@param filter string
----@return any
+---@return AuraData?
 local function AuraByIndex(unit, index, filter)
     local ok, data = pcall(C_UnitAuras.GetAuraDataByIndex, unit, index, filter)
     if not ok then
@@ -227,7 +227,7 @@ end
 ---Nil when the call throws or the aura instance is gone.
 ---@param unit string
 ---@param instanceID number
----@return any
+---@return AuraData?
 local function AuraByInstanceID(unit, instanceID)
     local ok, data = pcall(C_UnitAuras.GetAuraDataByAuraInstanceID, unit, instanceID)
     if not ok then

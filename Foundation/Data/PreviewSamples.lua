@@ -18,7 +18,7 @@ BR.PreviewSamples = {}
 local SAMPLE_TOTAL, SAMPLE_MISSING = 20, 3
 
 -- The keys of the sample buffs of a category that does not show its first buff.
----@type table<CategoryName, string[]>
+---@type table<CategoryName, string[]?>
 local SAMPLE_KEYS = {
     pet = { "warlockPet", "petPassive" },
     consumable = { "flask", BR.ByClient({ retail = "food", forever = "weaponBuff" }) },
@@ -28,7 +28,7 @@ local SAMPLE_KEYS = {
 
 -- The samples of the categories whose buffs the user defines, so that the preview stays the same
 -- whatever the user adds.
----@type table<CategoryName, BuffDef>
+---@type table<CategoryName, BuffDef?>
 local FIXED_SAMPLES = {
     custom = {
         key = "previewCustom",

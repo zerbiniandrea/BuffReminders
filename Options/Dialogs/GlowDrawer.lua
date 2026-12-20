@@ -50,8 +50,15 @@ local SAMPLE_SPELL = 1459
 ---@alias GlowField GlowToggleField|GlowAmountField
 
 ---@type GlowAmountField
-local SIZE =
-    { kind = "amount", name = L["Options.Glow.Size"], key = "Size", min = 1, max = 10, default = 2, unit = "px" }
+local SIZE = {
+    kind = "amount",
+    name = L["Options.Glow.Size"],
+    key = "Size",
+    min = 1,
+    max = 10,
+    default = BR.defaults.defaults.glowSize,
+    unit = "px",
+}
 
 ---@type GlowAmountField[]
 local OFFSETS = {

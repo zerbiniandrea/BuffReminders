@@ -1155,6 +1155,13 @@ end
 -- section too big for the drawer names an `editor` module instead: the drawer
 -- shows a door to the focused editor, which renders that module inline.
 -- `drawer(layout)` adds controls above that door.
+---@class SpecialSection
+---@field build? fun(layout: table, relayout?: fun(), info?: BuffPanelInfo)
+---@field drawer? fun(layout: table)
+---@field editor? string The key of the module in BR.Options.Dialogs
+---@field warn? fun(): boolean
+
+---@type table<string, SpecialSection?>
 local SPECIAL_SECTIONS = {
     healthstone = {
         build = function(layout)
@@ -1912,7 +1919,7 @@ end
 ---Editor module of a section, or nil when the section builds inline or the
 ---client does not load the module. The section holds the module name, not the
 ---table, so a load-order change cannot break the link.
----@param section table
+---@param section SpecialSection
 ---@return table? module
 local function EditorModule(section)
     return section.editor and BR.Options.Dialogs[section.editor] or nil
@@ -1920,7 +1927,7 @@ end
 
 ---Render a section into the current body: the module's editor, or the
 ---section's own inline controls.
----@param section table
+---@param section SpecialSection
 ---@param layout table
 ---@param relayout? fun() Fits the surface after an :AddDynamic block changes height
 ---@param info? BuffPanelInfo
@@ -1942,7 +1949,7 @@ end
 ---The drawer takes a sound model, not a buff key, so a caller with its own
 ---storage can reuse the row.
 ---@param key string
----@return table
+---@return SoundModel
 local function MakeBuffSoundModel(key)
     return {
         get = function()
@@ -2092,11 +2099,21 @@ local function AddOverrideRow(parent, layout, opts)
     return holder
 end
 
----One sound control. `model.override` is optional: with it the row gains an
----Override checkbox, and while the override is off the dropdown shows the
----inherited sound, dimmed.
+---@class SoundOverride
+---@field isOn fun(): boolean
+---@field setOn fun(on: boolean)
+---@field desc string
+---@field effective fun(): string?
+
+---@class SoundModel
+---@field get fun(): string?
+---@field set fun(value: string)
+---@field override? SoundOverride
+
+---One sound control. With `model.override`, the row gains an Override checkbox, and while the
+---override is off the dropdown shows the inherited sound, dimmed.
 ---@param layout table
----@param model table { get, set, override? = { isOn, setOn, desc, effective } }
+---@param model SoundModel
 local function AddSoundRow(layout, model)
     local override = model.override
     local function effectiveValue()
@@ -2186,9 +2203,8 @@ local EditorDialog = BR.Options.DialogShell.Create({
 })
 
 ---@param info BuffPanelInfo
-local function OpenEditor(info)
-    local key = info.entry.settingKey
-    local section = SPECIAL_SECTIONS[key]
+---@param section SpecialSection
+local function OpenEditor(info, section)
     local module = EditorModule(section)
     local panelW = module and module.Width or PANEL_W
 
@@ -2245,7 +2261,7 @@ local function Show(info, anchor)
                     string.format(L["BuffPanel.EditOption"], module.Name or key),
                     function()
                         Drawer.Hide()
-                        OpenEditor(info)
+                        OpenEditor(info, special)
                     end
                 )
                 editBtn:SetSize(bodyW, 24)
@@ -2268,7 +2284,7 @@ local function Show(info, anchor)
 end
 
 ---Open a sound-only drawer for an entry that has no other setting.
----@param info table { title, icon, model }
+---@param info { title: string, icon: number?, model: SoundModel }
 ---@param anchor? table Frame to anchor the drawer beside (the row's glyph)
 local function ShowSound(info, anchor)
     Drawer.Open(info.title, info.icon, anchor, function(layout, drawerBody, width)
@@ -2284,7 +2300,7 @@ BR.Options.Dialogs.BuffPanel = {
     ---@param layout table
     ---@param drawerBody table
     ---@param width number
-    ---@param model table
+    ---@param model SoundModel
     AddSoundRow = function(layout, drawerBody, width, model)
         UseDrawerSurface(drawerBody, width)
         AddSoundRow(layout, model)

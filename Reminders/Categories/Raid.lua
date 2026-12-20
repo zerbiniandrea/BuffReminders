@@ -205,7 +205,7 @@ end
 ---so a foreign instance covers the unit, also when the player's own instance is present.
 ---@param unit string
 ---@param choice StanceChoice
----@param memo? table<string, table<string, table|false>> Scan results by unit, then choice key. nil = no scan,
+---@param memo? table<string, table<string, AuraData|false>> Scan results by unit, then choice key. nil = no scan,
 ---because no other caster is in the group
 ---@return ChoiceCopy
 ---@return number? remaining
@@ -283,8 +283,8 @@ for _, specTable in pairs(SpecBeneficiaries) do
 end
 
 ---Check if a unit benefits from a buff using spec (preferred) or class (fallback)
----@param specBeneficiaries table? Spec-level beneficiary table for this buff key
----@param beneficiaries table? Class-level beneficiary table for this buff key
+---@param specBeneficiaries table<SpecId, boolean>?
+---@param beneficiaries table<ClassName, boolean?>?
 ---@param specId number?
 ---@param class string?
 ---@return boolean

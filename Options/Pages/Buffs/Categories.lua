@@ -113,7 +113,7 @@ local function CountOwnValues(scope)
             end
         end
     end
-    CollectIn(entry.settings() or {}, "")
+    CollectIn(entry.settings(), "")
     return #Cascade.OwnSettings(entry, keys)
 end
 

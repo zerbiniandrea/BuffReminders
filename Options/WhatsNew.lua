@@ -19,10 +19,6 @@ local MAX_OPENS = 3
 ---@field key? string Row or control that gets a tag
 ---@field expires string Last day that shows the tag, as YYYY-MM-DD
 
----@class WhatsNewRecord
----@field opens integer Panel opens that showed the tag
----@field done boolean
-
 ---@type WhatsNewEntry[]
 local staticEntries = {}
 local providers = {}

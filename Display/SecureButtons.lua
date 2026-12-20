@@ -1735,7 +1735,7 @@ end
 -- ============================================================================
 
 ---@param frame BuffFrame The buff frame
----@param actionItems table[]? Cached consumable items
+---@param actionItems BagItem[]?
 ---@param frameHighlight boolean Per-frame highlight
 ---@param db BRProfile
 local function UpdateConsumableSubElements(frame, actionItems, frameHighlight, db)

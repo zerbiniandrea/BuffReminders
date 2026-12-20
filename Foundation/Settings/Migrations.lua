@@ -1644,6 +1644,7 @@ function BR.Migrations.RunProfile(profile, isImport)
             if side == nil then
                 return
             end
+            ---@type CategoryName[]
             local categories = BR.ByClient({
                 retail = { "consumable", "pet" },
                 forever = { "consumable", "pet", "raid", "utility" },

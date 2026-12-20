@@ -735,7 +735,7 @@ end
 
 ---Whether the UNIT_AURA payload of a group unit can change tracked buff state.
 ---@param unit string
----@param updateInfo table?
+---@param updateInfo UnitAuraUpdateInfo?
 ---@return boolean
 function Reminders.GroupAuraUpdateMatters(unit, updateInfo)
     for _, handler in pairs(CategoryHandlers) do

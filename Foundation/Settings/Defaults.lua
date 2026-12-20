@@ -414,6 +414,31 @@ end
 ---@field lineSpacing number Extra space between wrapped lines
 ---@field spacing number Gap in px between the icons
 
+---The library type requires each field. LibDBIcon writes the lock and the position only when the player sets them.
+---@class MinimapButtonSettings: LibDBIcon.button.DB
+---@field lock? boolean
+---@field minimapPos? integer
+
+---The saved data of one character.
+---@class BRCharDB
+---@field trackingSpell? number The tracking spell that the character last chose
+
+---@class WhatsNewRecord
+---@field opens integer Panel opens that showed the tag
+---@field done boolean
+
+---The settings that every profile of the account shares.
+---@class BRGlobal
+---@field minimap MinimapButtonSettings
+---@field language? string A locale code. nil: the locale of the client
+---@field whatsNew? table<string, WhatsNewRecord>
+-- Removed keys. The login clears them from old saved data.
+---@field snoozeNoticeShown? any
+---@field seenVersions? any
+---@field casterNameNoticeShown? any
+---@field reminderMenuNoticeShown? any
+---@field smartModeNoticeShown? any
+
 ---@class BRProfile
 ---@field dbVersion? integer
 ---@field enabledBuffs table<string, boolean> Explicit user choices only
@@ -442,8 +467,8 @@ end
 ---@field chatRequestCooldown boolean
 ---@field chatRequestMessages table<string, string>
 ---@field dkRunePreferences table<number, table<string, table<number, boolean>>>
----@field roguePoisonPreferences table
----@field minimap table
+---@field roguePoisonPreferences table<string, PoisonPreference[]>
+---@field minimap MinimapButtonSettings
 ---@field externals ExternalsSettings
 ---@field combatBuffs TrackerSettings
 ---@field defaults DefaultSettings

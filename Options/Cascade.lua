@@ -72,7 +72,7 @@ function Cascade.ScopeLabel(scope)
     return L[SCOPE_LABEL_KEYS[scope]]
 end
 
----@param settings fun(): table? The stored table of a scope
+---@param settings fun(): CategorySetting|TrackerSettings|DefaultSettings The stored table of a scope
 ---@return fun(key: string): boolean
 local function StoresIn(settings)
     return function(key)
@@ -83,7 +83,7 @@ end
 ---@class InheritingScope
 ---@field scope CategoryName|AuraTrackerScope
 ---@field tracker? AuraTrackerScope Absent for a category
----@field settings fun(): table? The stored table of the scope
+---@field settings fun(): CategorySetting|TrackerSettings The stored table of the scope
 ---@field stores fun(key: string): boolean True while the scope stores its own value of the key
 ---@field read fun(key: string): any The value that the scope uses, own or inherited
 ---@field wider fun(key: string): any The value that the scope inherits

@@ -49,7 +49,7 @@ local trackedAuraInstances = {}
 
 ---Record the instance ID of a found tracked aura. A secret auraInstanceID is not recorded.
 ---@param unit string
----@param auraData table
+---@param auraData AuraData
 local function RecordInstance(unit, auraData)
     local inst = AuraField(auraData, "auraInstanceID")
     if inst == nil then
@@ -73,7 +73,7 @@ end
 ---Whether an added aura is one that the addon tracks on group members. A secret spellId
 ---reads as not tracked, because in a restricted context the addon queries only
 ---NeverSecret spells on group members.
----@param aura table
+---@param aura AuraData
 ---@return boolean
 local function IsTrackedAddedAura(aura)
     local sid = AuraField(aura, "spellId")
@@ -94,7 +94,7 @@ end
 ---a recorded instance. A payload without incremental info matters. A secret container
 ---reads as empty, so its payload does not matter.
 ---@param unit string
----@param updateInfo table?
+---@param updateInfo UnitAuraUpdateInfo?
 ---@return boolean
 function Auras.GroupPayloadMatters(unit, updateInfo)
     if not updateInfo then
@@ -170,7 +170,7 @@ end
 ---unsanitized. Unlike Has, it records no instance for the group payload filter.
 ---@param unit string
 ---@param spellIDs SpellID
----@return table? auraData
+---@return AuraData? auraData
 ---@return number? queriedID The ID of the list that matched
 local function Find(unit, spellIDs)
     for _, id in ipairs(AsSpellList(spellIDs)) do
@@ -184,7 +184,7 @@ end
 
 ---Find on the player through GetPlayerAuraBySpellID, which matches the exact rank ID.
 ---@param spellIDs SpellID
----@return table? auraData
+---@return AuraData? auraData
 ---@return number? queriedID The ID of the list that matched
 local function FindPlayer(spellIDs)
     for _, id in ipairs(AsSpellList(spellIDs)) do
@@ -197,14 +197,14 @@ local function FindPlayer(spellIDs)
 end
 
 -- One iterator per filter, so a scan allocates no closure.
----@type table<string, fun(unit: string, index: integer): integer?, table?>
+---@type table<string, fun(unit: string, index: integer): integer?, AuraData?>
 local eachIterators = {}
 
 ---Iterate the auras of a unit that pass the filter, as index and aura. In a restricted
 ---context, the loop yields nothing.
 ---@param unit string
 ---@param filter string
----@return fun(unit: string, index: integer): integer?, table?
+---@return fun(unit: string, index: integer): integer?, AuraData?
 ---@return string unit
 ---@return integer index
 local function Each(unit, filter)
@@ -225,7 +225,7 @@ end
 
 -- Per-aura match tests. AuraField reads a secret field as nil, so a secret aura never
 -- matches and the call site needs no pcall.
----@param auraData table
+---@param auraData AuraData
 ---@param spellIDs SpellID
 ---@return boolean
 local function MatchesSpellIDs(auraData, spellIDs)
@@ -241,7 +241,7 @@ local function MatchesSpellIDs(auraData, spellIDs)
     return false
 end
 
----@param auraData table
+---@param auraData AuraData
 ---@param iconID number
 ---@return boolean
 local function MatchesIcon(auraData, iconID)
@@ -293,7 +293,7 @@ end
 
 ---The first helpful aura on the player with this icon.
 ---@param iconID number
----@return table? auraData
+---@return AuraData? auraData
 local function PlayerAuraByIcon(iconID)
     local i = 1
     local auraData = AuraByIndex("player", i, "HELPFUL")
@@ -311,7 +311,7 @@ end
 ---player. A nil source counts as another caster.
 ---@param unit string
 ---@param spellIDs SpellID
----@return table|false aura false when no such aura is on the unit
+---@return AuraData|false aura false when no such aura is on the unit
 local function ForeignCopy(unit, spellIDs)
     local index = 1
     local aura = AuraByIndex(unit, index, "HELPFUL")
@@ -398,7 +398,7 @@ end
 local SLEEPING_BAG_REST_AURA = BR.ByClient({ retail = BR.NONE, forever = 1331671 }) -- Resting, in a Cozy Sleeping Bag
 
 ---The aura of the player while the player lies in a sleeping bag.
----@return table? auraData
+---@return AuraData? auraData
 local function SleepingBagRest()
     return SLEEPING_BAG_REST_AURA and Find("player", SLEEPING_BAG_REST_AURA)
 end

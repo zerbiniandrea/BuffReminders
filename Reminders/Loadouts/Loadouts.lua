@@ -104,7 +104,7 @@ function Loadouts.IsSatisfied(rule)
 end
 
 ---True when the current instance is in the list. An empty list matches any instance.
----@param instances table[]?
+---@param instances LoadoutInstance[]?
 ---@return boolean
 function Loadouts.CurrentInstanceMatches(instances)
     if not instances or #instances == 0 then

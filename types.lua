@@ -7,8 +7,9 @@
 
 -- AceDB creates profile and global on a live database. The library type marks them optional.
 ---@class BRAceDB: AceDBObject-3.0
----@field profile table
----@field global table
+---@field profile BRProfile
+---@field global BRGlobal
+---@field char BRCharDB
 -- LibDualSpec:EnhanceDatabase adds the dual-spec methods.
 ---@field IsDualSpecEnabled? fun(self: BRAceDB): boolean
 ---@field SetDualSpecEnabled? fun(self: BRAceDB, enabled: boolean)
@@ -29,7 +30,14 @@
 
 -- The annotation library lacks the engine formatter of countdown numbers.
 ---@class NumericRuleFormatter
----@field SetBreakpoints fun(self: NumericRuleFormatter, breakpoints: table[])
+---@field SetBreakpoints fun(self: NumericRuleFormatter, breakpoints: NumericRuleBreakpoint[])
+
+---@class NumericRuleBreakpoint
+---@field threshold number
+---@field format string
+---@field rounding? number A value of Enum.NumericRuleFormatRounding
+---@field step? number
+---@field components? { div: number }[]
 
 -- ============================================================================
 -- SHARED ALIASES
@@ -95,7 +103,7 @@
 ---@alias EntryMode "also"|"only"
 ---@alias EntryWindow "dungeon"|"delve"
 ---@alias BeneficiaryKey "intellect"|"attackPower"|"spirit"
----@alias BuffBeneficiaries table<BeneficiaryKey, table<ClassName, boolean>>
+---@alias BuffBeneficiaries table<BeneficiaryKey, table<ClassName, boolean?>?>
 ---@alias SpecBeneficiaries table<string, table<SpecId, boolean>>
 
 -- ============================================================================
@@ -389,7 +397,13 @@
 ---@class LoadoutWhen
 ---@field scope? string
 ---@field readyCheckOnly? boolean
----@field instances? { id: number, mapID: number?, name: string, kind: LoadoutInstanceKind }[]
+---@field instances? LoadoutInstance[]
+
+---@class LoadoutInstance
+---@field id number
+---@field mapID? number
+---@field name string
+---@field kind LoadoutInstanceKind
 
 ---A utility reminder is a chore, not an aura. It never tracks an aura and never shows
 ---the expiration glow.

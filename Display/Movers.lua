@@ -90,6 +90,15 @@ local coordPopup
 -- Displays that are not groups but share the coordinate popup, keyed in the namespace
 -- of the group ids. Each adapter owns its own settings table and its own
 -- repositioning, so the popup stays the single place anchors are assigned.
+---@class MoverTarget
+---@field GetPosition fun(): {x: number, y: number}
+---@field SetPosition fun(x: number, y: number)
+---@field GetAnchor fun(): string?, string?
+---@field SetAnchorFrame fun(name?: string)
+---@field SetAnchorPoint fun(point: string)
+---@field UpdateLabel? fun()
+
+---@type table<string, MoverTarget>
 local moverTargets = {}
 
 -- Offset from anchor edge to frame center, in units of iconSize
@@ -292,6 +301,14 @@ end
 -- The anchor targets that the dropdown always offers. Any other frame reaches the
 -- dropdown through a pick from the screen, which adds it to the custom anchor list.
 -- So this list stays short and needs no update for a new interface.
+---An entry names its frame by a locale key, or by the addon and the role of the frame.
+---@class StaticAnchorFrame
+---@field name string
+---@field labelKey? string
+---@field source? string
+---@field role? string
+
+---@type StaticAnchorFrame[]
 local STATIC_ANCHOR_FRAMES = {
     { name = "PlayerFrame", source = "Blizzard", role = "player" },
     { name = "TargetFrame", source = "Blizzard", role = "target" },
@@ -339,7 +356,7 @@ for _, desc in ipairs(STATIC_ANCHOR_FRAMES) do
     STATIC_BY_NAME[desc.name] = desc
 end
 
----@param desc table Entry of STATIC_ANCHOR_FRAMES
+---@param desc StaticAnchorFrame
 ---@return string
 local function DescriptorLabel(desc)
     if desc.labelKey then
@@ -410,11 +427,16 @@ local function EntryLabel(name, frame)
     return role and format(FMT_UNIT_ENTRY, role, name) or name
 end
 
+---@class AnchorFrameEntry
+---@field name string
+---@field label string With the hidden tag
+---@field hidden boolean
+
 ---Anchor targets for the dropdown: the offered list, then every frame the user
 ---picked or typed. A frame that exists but is hidden stays on the list, tagged
 ---and last: hidden means idle as often as it means replaced (a party frame while
 ---solo), and only the player can tell which.
----@return table[] entries { name, label, hidden }, with the hidden tag in the label
+---@return AnchorFrameEntry[]
 local function ScanAnchorFrames()
     local visible, hidden = {}, {}
     local seen = {}
@@ -1425,11 +1447,9 @@ local function ConvertDirectionPositions()
     end
 end
 
----Let a display that is not a buff category use the coordinate popup. The adapter
----supplies GetPosition, SetPosition, GetAnchor, SetAnchorFrame, SetAnchorPoint and
----an optional UpdateLabel.
+---Let a display that is not a buff category use the coordinate popup.
 ---@param key string Popup key, in the namespace of the group ids
----@param adapter table
+---@param adapter MoverTarget
 local function RegisterTarget(key, adapter)
     moverTargets[key] = adapter
 end

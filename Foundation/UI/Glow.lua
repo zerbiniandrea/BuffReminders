@@ -161,7 +161,27 @@ end
 
 local L = BR.L
 
+---The advanced params of a glow, by param name. nil: the setting is unset, and the type default applies.
+---@class GlowParams
+---@field lines? number
+---@field frequency? number
+---@field length? number
+---@field particles? number
+---@field scale? number
+---@field duration? number
+---@field startAnim? boolean
+
+---The glow look of a category and an alert kind.
+---@class GlowSettings
+---@field typeIndex number A BR.Glow.Type value
+---@field color? RGBA nil for the library color
+---@field size number
+---@field params? GlowParams
+---@field glowXOffset number
+---@field glowYOffset number
+
 -- Read-only, shared by every Start call.
+---@type GlowParams
 local EMPTY_PARAMS = {}
 
 local Types = {
@@ -276,13 +296,12 @@ end
 ---@param typeIndex number A BR.Glow.Type value
 ---@param color RGBA|nil nil for the library color
 ---@param key string Unique per glow instance on the frame
----@param size? number Thickness or scale, by type
+---@param size number Thickness or scale, by type
 ---@param xOffset? number Outward offset on each side
 ---@param yOffset? number Outward offset on each side
----@param params? table From BuildAdvancedParams
+---@param params? GlowParams
 ---@return boolean started False for an unknown type, or when the host has no size and the start waits
 function BR.Glow.Start(frame, typeIndex, color, key, size, xOffset, yOffset, params)
-    size = size or 2
     xOffset = xOffset or 0
     yOffset = yOffset or 0
     local def = Types[typeIndex]
@@ -444,7 +463,7 @@ end
 ---@param t table Glow settings with prefixed keys, for example db.defaults
 ---@param typeIndex number
 ---@param keyPrefix? GlowKeyPrefix
----@return table? params Nil when no advanced setting is set
+---@return GlowParams? params Nil when no advanced setting is set
 function BR.Glow.BuildAdvancedParams(t, typeIndex, keyPrefix)
     local keys = ADVANCED_PARAM_KEYS[keyPrefix or "glow"][typeIndex]
     if not keys then
@@ -463,7 +482,7 @@ end
 
 ---@param frame table
 ---@param show boolean
----@param cachedSettings? table Nil reads the glow settings from db.defaults
+---@param cachedSettings? GlowSettings Nil reads the glow settings from db.defaults
 function BR.Glow.SetExpiration(frame, show, cachedSettings)
     local state = frame[GLOW_STATE_KEY]
 
@@ -477,12 +496,11 @@ function BR.Glow.SetExpiration(frame, show, cachedSettings)
             xOff = cachedSettings.glowXOffset or 0
             yOff = cachedSettings.glowYOffset or 0
         else
-            local db = BR.profile
-            local d = db and db.defaults or {}
+            local d = BR.profile.defaults
             typeIndex, color = BR.Glow.ResolveLook(function(key)
                 return d[key]
             end, "glow")
-            size = d.glowSize or 2
+            size = d.glowSize
             params = BR.Glow.BuildAdvancedParams(d, typeIndex)
             xOff = d.glowXOffset or 0
             yOff = d.glowYOffset or 0

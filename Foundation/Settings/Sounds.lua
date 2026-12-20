@@ -78,7 +78,7 @@ end
 ---Dropdown options: no sound, then the shared media names, then the client's own
 ---alert library by category. The list omits a row this client cannot name, so a
 ---sound that a patch removes disappears from the list.
----@return table[]
+---@return DropdownOption[]
 function Sounds.BuildOptions()
     local options = { { label = L["Common.None"], value = NO_SOUND } }
 

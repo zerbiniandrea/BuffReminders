@@ -26,7 +26,7 @@ local function GroupNumber(id)
 end
 
 ---Fill each layout key that a group lacks from the defaults of Main.
----@param group table
+---@param group GroupSettings
 local function FillDefaults(group)
     for key, value in pairs(BR.defaults.groups.main) do
         if group[key] == nil then

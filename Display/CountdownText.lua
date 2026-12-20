@@ -22,7 +22,7 @@ local formatters = {}
 
 ---@param style CountdownStyle
 ---@param roundUp boolean
----@return table[]
+---@return NumericRuleBreakpoint[]
 local function Breakpoints(style, roundUp)
     local rounding = Enum.NumericRuleFormatRounding
     local minutes = {
@@ -65,7 +65,7 @@ end
 ---Apply the countdown format of the profile, and the timer style of a category, to the number
 ---that a countdown widget draws.
 ---@param widget Cooldown
----@param settings table The effective settings of the style category of the frame
+---@param settings CategoryStyle The style category of the frame
 local function Style(widget, settings)
     local defs = BR.profile.defaults
     widget:SetCountdownFormatter(Get(defs.countdownStyle, defs.roundMinutesUp))

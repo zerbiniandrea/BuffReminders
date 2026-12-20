@@ -78,7 +78,7 @@ end
 ---The sound model for one entry. The row glyph and the card a player's own entry
 ---opens both drive the same drawer row through it.
 ---@param GetEntry fun(): TrackerEntry?
----@return table
+---@return SoundModel
 local function BuildSoundModel(GetEntry)
     local function Path(entry)
         return "externals.sounds." .. entry.key
@@ -586,7 +586,7 @@ end
 
 ---Helpful auras on the player that no entry of the scope covers yet.
 ---@param scope AuraTrackerScope
----@return table[]
+---@return { spellID: number, name: string, icon: number }[]
 local function CollectNewPlayerBuffs(scope)
     local list, seen = {}, {}
     for index = 1, AURA_SCAN_LIMIT do
@@ -665,7 +665,7 @@ local function OpenBuffPicker(scope, anchor, OnPick)
             local idText = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
             idText:SetPoint("RIGHT", 0, 0)
             idText:SetJustifyH("RIGHT")
-            idText:SetText(buff.spellID)
+            idText:SetText(tostring(buff.spellID))
 
             local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             label:SetPoint("LEFT", icon, "RIGHT", 7, 0)

@@ -38,7 +38,7 @@ function Eating.Scan()
 end
 
 ---Skips a secret payload. Eating cannot start in combat, so a scan at combat end recovers the state.
----@param updateInfo table? The updateInfo payload from UNIT_AURA
+---@param updateInfo UnitAuraUpdateInfo?
 function Eating.Update(updateInfo)
     if not updateInfo then
         return

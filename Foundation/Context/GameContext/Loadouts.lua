@@ -166,8 +166,11 @@ function Loadouts.ListEquipmentSets()
     return out
 end
 
+---@class CurrentInstance: LoadoutInstance
+---@field icon? number
+
 ---List the instances of the current season: the Mythic+ dungeons and the current raid tier.
----@return { id: number, mapID: number?, name: string, icon: number?, kind: LoadoutInstanceKind }[]
+---@return CurrentInstance[]
 function Loadouts.ListCurrentInstances()
     local out = {}
     -- An API error ends only the dungeon list early, so the raid list below still loads.
