@@ -1484,12 +1484,12 @@ local function ClickCastTexture(frame, entry)
         or frame.buffCategory ~= "raid"
         or not def
         or not def.castOnMissing
-        or not BR.ClickActions.RowOf(def)
+        or not BR.ClickTargets.RowOf(def)
         or not BR.Config.CanOpenRow("raid")
     then
         return nil
     end
-    local spellID = BR.ClickActions.RaidPickCast(def --[[@as RaidBuff]])
+    local spellID = BR.ClickTargets.RaidPickCast(def --[[@as RaidBuff]])
     return spellID and GetBuffTexture(spellID) or nil
 end
 

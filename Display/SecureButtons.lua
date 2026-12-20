@@ -23,6 +23,7 @@ local ChatRequest = BR.ChatRequest
 local GetTime = GetTime
 local Plain = BR.Secret.Plain
 local ClickActions = BR.ClickActions
+local ClickTargets = BR.ClickTargets
 local KeepsClickWhenCastOff = ClickActions.KeepsClickWhenCastOff
 local IsCategoryClickable = BR.Config.IsCategoryClickable
 local SubIcons = BR.SubIcons
@@ -164,7 +165,7 @@ local function RefreshHoverTip()
     local owner = tip.owner
     -- A frame that hides under the cursor can send no OnLeave.
     if not (tip.frame:IsVisible() and owner:IsVisible() and owner:IsMouseOver()) then
-        ClickActions.ReleasePick(tip.frame.key)
+        ClickTargets.ReleasePick(tip.frame.key)
         EndHoverTip(owner)
         return
     end
@@ -340,7 +341,7 @@ end
 local function HasRow(frame)
     local category = frame.buffCategory
     return frame._br_rowItems ~= nil
-        or (ClickActions.RowOf(frame.buffDef) ~= nil and category ~= nil and BR.Config.CanOpenRow(category))
+        or (ClickTargets.RowOf(frame.buffDef) ~= nil and category ~= nil and BR.Config.CanOpenRow(category))
 end
 
 ---Wire an action onto a secure button. UpdateActionButtons resolves every frame on
@@ -489,7 +490,7 @@ local function ShowNextPick(overlay, frame)
     if not def then
         return false
     end
-    local spellID, unit = ClickActions.CurrentPick(def)
+    local spellID, unit = ClickTargets.CurrentPick(def)
     if not spellID or not unit then
         return false
     end
@@ -498,7 +499,7 @@ local function ShowNextPick(overlay, frame)
         return true
     end
     -- A self pick names no person, so only the description tooltip shows it.
-    local pickItem = ClickActions.RowOf(def).pickItem
+    local pickItem = ClickTargets.RowOf(def).pickItem
     local itemID = pickItem and pickItem(def)
     BR.SecureButtons.ShowDescriptionTooltip(overlay, frame, itemID and { itemID = itemID } or { spellID = spellID })
     return true
@@ -565,7 +566,7 @@ local function EndHoverSoon(frame)
                 return
             end
         end
-        ClickActions.ReleasePick(frame.key)
+        ClickTargets.ReleasePick(frame.key)
         -- An "always" row never closes, and a close shows the covered texts for one frame.
         if RowRevealMode() == "hover" then
             CloseRow(frame)
@@ -625,9 +626,9 @@ local function ShowOverlayTooltip(overlay, frame)
     local def = frame.buffDef
     local pickDef = overlay._br_pickDef
     local name, class, hint
-    if def and ClickActions.PicksMember(def, frame.buffCategory) and not (def.class and def.class ~= playerClass) then
+    if def and ClickTargets.PicksMember(def, frame.buffCategory) and not (def.class and def.class ~= playerClass) then
         local pinned = def.pinnedTarget and def.pinnedTarget()
-        local unit, blocked = ClickActions.GetTarget(def, frame.buffCategory)
+        local unit, blocked = ClickTargets.GetTarget(def, frame.buffCategory)
         if blocked then
             name, hint = pinned, L["Tooltip.PinNotInGroup"]
         elseif overlay._br_action_type ~= "none" and unit and (pinned or Plain(UnitIsUnit(unit, "player")) ~= true) then
@@ -636,7 +637,7 @@ local function ShowOverlayTooltip(overlay, frame)
         end
     elseif pickDef and overlay._br_action_type ~= "none" then
         local stored = overlay._br_action
-        local _, unit, blocked, group = ClickActions.PickDefCast(pickDef, stored and stored.spellID)
+        local _, unit, blocked, group = ClickTargets.PickDefCast(pickDef, stored and stored.spellID)
         if blocked then
             name = L["Tooltip.NoneInRange"]
         elseif unit and (group or Plain(UnitIsUnit(unit, "player")) ~= true) then
@@ -729,7 +730,7 @@ local function CreateClickOverlay(frame)
         local pickDef = self._br_pickDef
         if pickDef and not InCombatLockdown() then
             -- With no pick, the click casts nothing, and PostClick writes the spell back.
-            local castID, castUnit = ClickActions.PickDefCast(pickDef, self._br_action.spellID)
+            local castID, castUnit = ClickTargets.PickDefCast(pickDef, self._br_action.spellID)
             WriteSpellCast(self, castID, castUnit or "player")
             self._br_spellCleared = castID == nil or nil
         end
@@ -751,7 +752,7 @@ local function CreateClickOverlay(frame)
         -- The down event can carry the cast, so the up event drops the pick. The
         -- refresh after the cast fills the row for the next pick.
         if not down then
-            ClickActions.ForgetPick(frame.key)
+            ClickTargets.ForgetPick(frame.key)
         end
         if self._br_action_type == "none" then
             return
@@ -803,7 +804,7 @@ local function CreateClickOverlay(frame)
     overlay:HookScript("OnEnter", StyleOverlayHighlight)
     overlay:HookScript("OnEnter", function()
         if HasRow(frame) then
-            ClickActions.HoldPick(frame.key)
+            ClickTargets.HoldPick(frame.key)
             OpenRow(frame)
         end
         StartHoverTip(overlay, frame, function()
@@ -1096,8 +1097,8 @@ local function CreateChoiceButton(frame)
         then
             return
         end
-        local unit = ClickActions.ChoiceUnit(def) or "player"
-        local castID = ClickActions.ChoiceCast(choice, unit)
+        local unit = ClickTargets.ChoiceUnit(def) or "player"
+        local castID = ClickTargets.ChoiceCast(choice, unit)
         WriteSpellCast(self, castID, unit)
     end)
     btn:SetScript("PostClick", function(self, button, down)
@@ -1117,18 +1118,18 @@ local function CreateChoiceButton(frame)
         if not def or not choice or choice.itemID then
             return
         end
-        local pickSpellID, pickUnit = ClickActions.CurrentPick(def)
+        local pickSpellID, pickUnit = ClickTargets.CurrentPick(def)
         if not pickSpellID or not pickUnit then
             return
         end
-        local unit = ClickActions.ChoiceUnit(def)
-        local castID = unit and ClickActions.ChoiceCast(choice, unit)
+        local unit = ClickTargets.ChoiceUnit(def)
+        local castID = unit and ClickTargets.ChoiceCast(choice, unit)
         if unit and castID then
             ShowPickTooltip(btn, unit, castID)
         end
     end
     btn:SetScript("OnEnter", function()
-        ClickActions.HoldPick(frame.key)
+        ClickTargets.HoldPick(frame.key)
         StartHoverTip(btn, frame, showTip)
     end)
     btn:SetScript("OnLeave", function()
@@ -1148,16 +1149,16 @@ local function UpdateChoiceRow(frame, active, shown)
     local others, unit
     local def = frame.buffDef
     if active and def then
-        local spellID, pickUnit = ClickActions.CurrentPick(def)
-        others = spellID and pickUnit and ClickActions.RowOf(def).others(def, pickUnit, spellID)
-        unit = others and ClickActions.ChoiceUnit(def)
+        local spellID, pickUnit = ClickTargets.CurrentPick(def)
+        others = spellID and pickUnit and ClickTargets.RowOf(def).others(def, pickUnit, spellID)
+        unit = others and ClickTargets.ChoiceUnit(def)
     end
     local valid, count = 0, 0
     if others and unit then
         local showHighlight = GetCategorySetting(frame.buffCategory, "clickableHighlight") ~= false
         for _, choice in ipairs(others) do
             local itemID = choice.itemID
-            local castID = ClickActions.ChoiceCast(choice, unit)
+            local castID = ClickTargets.ChoiceCast(choice, unit)
             local usable = itemID ~= nil or castID ~= nil
             if usable then
                 valid = valid + 1
@@ -1425,7 +1426,7 @@ local function SyncSecureButtons(entry)
         end
         local itemRow = frame._br_rowItems ~= nil
         local overlayShown = overlay ~= nil and overlay:IsShown()
-        if itemRow or (overlay and ClickActions.RowOf(frame.buffDef)) then
+        if itemRow or (overlay and ClickTargets.RowOf(frame.buffDef)) then
             if not frame:IsVisible() then
                 openRows[frame] = nil
             end

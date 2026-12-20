@@ -105,11 +105,11 @@ end
 ---@return number? spellID
 ---@return string? unit
 local function BlessingPick(def)
-    local spellID, unit = BR.ClickActions.GetGroupCast(def)
+    local spellID, unit = BR.ClickTargets.GetGroupCast(def)
     if spellID then
         return spellID, unit or "player"
     end
-    spellID, unit = BR.ClickActions.GetChoiceCast(def)
+    spellID, unit = BR.ClickTargets.GetChoiceCast(def)
     if not spellID then
         return nil
     end
@@ -144,7 +144,7 @@ local function OtherBlessings(_, unit, spellID)
     local choice = BLESSING_BY_SPELL[spellID]
     local version = choice
         and choice.groupCast
-        and BR.ClickActions.OtherVersion(choice.groupCast, choice.spellIDs, spellID)
+        and BR.ClickTargets.OtherVersion(choice.groupCast, choice.spellIDs, spellID)
     if version then
         otherBlessings[1] = version
     end

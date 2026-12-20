@@ -233,7 +233,7 @@ local function RecordClickTargetRange(buff, restricted)
     if restricted or IsInCombat() then
         return false
     end
-    local unit = BR.ClickActions.GetCastUnit(buff, "targeted")
+    local unit = BR.ClickTargets.GetCastUnit(buff, "targeted")
     if not unit then
         return false
     end
