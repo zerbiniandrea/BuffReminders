@@ -163,9 +163,7 @@ end
 local function ApplyProfile(data)
     -- An import is a full replacement, so a key that the string leaves out is cleared.
     for key in pairs(BR.defaults) do
-        if key ~= "minimap" then
-            BR.profile[key] = nil
-        end
+        BR.profile[key] = nil
     end
     for _, key in ipairs(EXTRA_PROFILE_KEYS) do
         BR.profile[key] = nil

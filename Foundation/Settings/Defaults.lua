@@ -468,7 +468,6 @@ end
 ---@field chatRequestMessages table<string, string>
 ---@field dkRunePreferences table<number, table<string, table<number, boolean>>>
 ---@field roguePoisonPreferences table<string, PoisonPreference[]>
----@field minimap MinimapButtonSettings
 ---@field externals ExternalsSettings
 ---@field combatBuffs TrackerSettings
 ---@field defaults DefaultSettings
@@ -483,6 +482,13 @@ end
 ---@field textScalePending? table<string, number> Setting path -> text size that waits for the pixel scale
 
 BR.HAS_FREE_CONSUMABLE_FILTER = BR.ByClient({ retail = true, forever = false })
+
+---@type BRGlobal
+BR.globalDefaults = {
+    minimap = {
+        hide = true,
+    },
+}
 
 ---@type BRProfile
 BR.defaults = {
@@ -527,10 +533,6 @@ BR.defaults = {
     -- Rogue poison preferences: ordered list per category, array index = priority (1 = highest).
     -- Shared with the buff tables. Each profile gets its own copy from the AceDB defaults.
     roguePoisonPreferences = BR.BuffData.poisonDefaults,
-
-    minimap = {
-        hide = true,
-    },
 
     -- Externals: a display of present auras, the inverse of the reminder pipeline. The
     -- game renders it through an AuraContainer, so it shows auras that the addon cannot read.

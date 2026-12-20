@@ -8,8 +8,6 @@ local L = BR.L
 -- ADDON BOOTSTRAP
 -- ============================================================================
 
-local defaults = BR.defaults
-
 local bootstrapFrame = CreateFrame("Frame")
 BR.Client.RegisterEvent(bootstrapFrame, "ADDON_LOADED")
 bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
@@ -29,17 +27,7 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
     BR.Migrations.StampUnversionedProfiles(BuffRemindersDB.profiles)
     BR.Migrations.RunAllProfiles(BuffRemindersDB.profiles)
 
-    local aceDefaults = {
-        profile = {},
-        global = { minimap = defaults.minimap },
-    }
-    for k, v in pairs(defaults) do
-        if k ~= "minimap" then
-            aceDefaults.profile[k] = v
-        end
-    end
-
-    BR.Profiles.Initialize(aceDefaults)
+    BR.Profiles.Initialize({ profile = BR.defaults, global = BR.globalDefaults })
 
     local db = BR.profile
 

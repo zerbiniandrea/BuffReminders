@@ -31,7 +31,7 @@ end
 -- INITIALIZATION
 -- ============================================================================
 
----@param aceDefaults { profile: table<string, any>, global: BRGlobal }
+---@param aceDefaults { profile: BRProfile, global: BRGlobal }
 function BR.Profiles.Initialize(aceDefaults)
     BR.aceDB = LibStub("AceDB-3.0"):New("BuffRemindersDB", aceDefaults, true) --[[@as BRAceDB]]
     -- LibDualSpec can switch profiles inside EnhanceDatabase, so this callback must register first.
@@ -65,14 +65,12 @@ end
 -- REFRESH AFTER PROFILE CHANGE
 -- ============================================================================
 
----Fill missing keys in `target` from code `source`, recursively. Skips `minimap`.
+---Fill missing keys in `target` from code `source`, recursively.
 ---@param source table code defaults (BR.defaults)
 ---@param target table profile table to fill
 local function DeepCopyDefault(source, target)
     for k, v in pairs(source) do
-        if k == "minimap" then -- luacheck: ignore 542
-            -- minimap lives in the AceDB global, not in the profile.
-        elseif target[k] == nil then
+        if target[k] == nil then
             if type(v) == "table" then
                 target[k] = {}
                 DeepCopyDefault(v, target[k])
