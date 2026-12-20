@@ -673,6 +673,13 @@ function BR.Config.GetCategorySetting(category, key)
     return db.defaults[key]
 end
 
+---Whether the click-to-cast setting of a category is on.
+---@param category CategoryName
+---@return boolean
+function BR.Config.IsCategoryClickable(category)
+    return BR.Config.GetCategorySetting(category, "clickable") == true
+end
+
 ---Whether the display mode of a category shows its items as a row of sub-icons.
 ---@param category CategoryName
 ---@return boolean
@@ -689,7 +696,7 @@ function BR.Config.CanOpenRow(category)
     if BR.Config.ItemRowOpens(category) then
         return true
     end
-    return BR.CATEGORIES[category].choiceRow and BR.Config.GetCategorySetting(category, "clickable") == true
+    return BR.CATEGORIES[category].choiceRow and BR.Config.IsCategoryClickable(category)
 end
 
 ---@param visibility any A stored content visibility table

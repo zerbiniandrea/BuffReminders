@@ -100,8 +100,7 @@ end
 ---@field _br_masked? boolean
 ---@field _br_visible? boolean
 ---@field _br_choice? boolean
----@field _br_ranks? number[]
----@field _br_spell? number
+---@field _br_subChoice? SubChoice The choice that the button casts or uses
 ---@field _br_item? BagItem The consumable item that the button uses, absent in a pet row
 ---@field subQualityIcon? Texture
 ---@field subBadgeLabel? FontString

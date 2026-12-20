@@ -2272,7 +2272,7 @@ local function WireLoadoutFrameClick(frame)
     frame:SetScript("OnMouseUp", function(self, button)
         local db = BR.profile
         if button == "RightButton" and db.defaults.rightClickMenu ~= false then
-            if BR.Config.GetCategorySetting("loadout", "clickable") == true then
+            if BR.Config.IsCategoryClickable("loadout") then
                 BR.Display.OpenReminderMenu(self)
             end
             return
@@ -2280,10 +2280,7 @@ local function WireLoadoutFrameClick(frame)
         if button ~= "LeftButton" and button ~= "RightButton" then
             return
         end
-        local rule = db and db.loadoutReminders and db.loadoutReminders[self.key]
-        if rule and rule.clickToFix then
-            BR.LoadoutActions.ApplyFix(rule)
-        end
+        BR.LoadoutActions.ApplyFix(self.key)
     end)
     -- The highlight matches the click-to-cast overlay and needs no opt-in.
     if not frame.loadoutHighlight then

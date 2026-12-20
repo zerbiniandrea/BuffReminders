@@ -186,6 +186,24 @@ function Equipment.IsRepairMountUsable()
     return C_MountJournal.GetMountUsabilityByID(mountID, IsIndoors()) == true
 end
 
+---Whether the repair macro uses the item, not the mount, where the player stands. With both
+---sources and a usable mount, the macro uses the item indoors only. The answer follows the
+---subzone, so it is not cached.
+---@return boolean
+function Equipment.RepairUsesItem()
+    local sources = Equipment.GetRepairSources()
+    if not sources.itemID then
+        return false
+    end
+    if not Equipment.IsRepairMountUsable() then
+        return true
+    end
+    if IsIndoors() then
+        return true
+    end
+    return false
+end
+
 local function InvalidateRepairSourceCache()
     cachedRepairSources = nil
 end

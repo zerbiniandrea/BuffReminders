@@ -114,10 +114,14 @@ local function OpenTalentUI()
     return false
 end
 
----Act on a clicked reminder: equip the gear set, load the talent loadout, or open
----the talent UI.
----@param rule LoadoutRule
-function LoadoutActions.ApplyFix(rule)
+---Act on a clicked reminder of a rule with click-to-fix: equip the gear set, load the
+---talent loadout, or open the talent UI.
+---@param key string Rule key
+function LoadoutActions.ApplyFix(key)
+    local rule = BR.profile.loadoutReminders[key]
+    if not rule or not rule.clickToFix then
+        return
+    end
     if InCombatLockdown() then
         print("|cff00ccffBuffReminders:|r " .. BR.L["Loadout.CombatBlocked"])
         return
