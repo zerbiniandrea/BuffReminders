@@ -123,6 +123,7 @@ end
 ---@field before string? Macro lines that run before the item use
 ---@field after string? Macro lines that run after the item use
 ---@field spellID number? kind == "spell"
+---@field spellName string? The cast writes this name in place of spellID, because a pet summon does not cast by ID
 ---@field unit string? Cast target (nil = default targeting)
 ---@field macroFn function? Builds the macro text, also re-run by PreClick
 ---@field macroSpellID number? Argument for macroFn
@@ -243,15 +244,17 @@ end
 ClickActions.ConsumableItemAction = ConsumableItemAction
 
 ---Summon a pet, wrapped in Fel Domination when the warlock has the option on.
----@param spell string Pet summon spell name
+---@param pet PetAction
 ---@return BRSecureAction
-local function PetSummonAction(spell)
-    local felMacro = PetSummonMacro(spell)
+local function PetSummonAction(pet)
+    local felMacro = PetSummonMacro(pet.spellName)
     if felMacro then
         return MacroAction("petmacro", felMacro)
     end
-    -- The spell attribute also takes a name.
-    return SpellAction(spell --[[@as number]])
+    local action = NewAction("spell", "petspell", pet.spellName)
+    action.spellID = pet.spellID
+    action.spellName = pet.spellName
+    return action
 end
 ClickActions.PetSummonAction = PetSummonAction
 
@@ -271,7 +274,7 @@ end
 ---What a resolve reads from the icon, beside its buff and category.
 ---@class ClickRequest
 ---@field key string Buff key of the icon
----@field petSpell? string Pet summon spell name of the icon
+---@field pet? PetAction Pet that the icon summons
 ---@field isPlayerBuff? boolean The player gives the buff, so a click never asks the group for it
 ---@field displayName? string Buff name for the chat request
 
@@ -302,12 +305,12 @@ end
 ---@param category CategoryName
 ---@param db BRProfile
 ---@param castableID number?
----@param petSpell string? Pet summon spell name, in place of castableID
+---@param pet PetAction? Pet to summon, in place of castableID
 ---@return BRSecureAction? action nil when the icon has no click action
-local function ResolveCastAction(req, def, category, db, castableID, petSpell)
-    if (castableID or petSpell) and not def.noClickToCast then
-        if petSpell then
-            return PetSummonAction(petSpell)
+local function ResolveCastAction(req, def, category, db, castableID, pet)
+    if (castableID or pet) and not def.noClickToCast then
+        if pet then
+            return PetSummonAction(pet)
         end
         if castableID then
             if def.clickMacro then
@@ -398,9 +401,9 @@ local function ResolveBuffAction(req, def, category, db)
         end
     end
 
-    local petSpell = req.petSpell
-    if petSpell then
-        return ResolveCastAction(req, def, category, db, nil, petSpell)
+    local pet = req.pet
+    if pet then
+        return ResolveCastAction(req, def, category, db, nil, pet)
     end
     return ResolveCastAction(req, def, category, db, GetCastableSpell(def))
 end
@@ -467,12 +470,12 @@ local CLICK_RESOLVERS = {
 ---@param key string Buff key of the icon
 ---@param def BuffDef?
 ---@param category CategoryName
----@param petSpell string? Pet summon spell name of the icon
+---@param pet PetAction? Pet that the icon summons
 ---@param isPlayerBuff boolean? The player gives the buff, so a click never asks the group for it
 ---@param displayName string? Buff name for the chat request
 ---@return BRSecureAction? action nil when the icon has no click action
 ---@return BagItem[]? actionItems Consumable items behind the action (consumable category only)
-function ClickActions.Resolve(key, def, category, petSpell, isPlayerBuff, displayName)
+function ClickActions.Resolve(key, def, category, pet, isPlayerBuff, displayName)
     -- A click must not spend again the item that started the countdown.
     local entry = BR.Reminders.entries[key]
     if entry and IsCountdownEntry(entry) then
@@ -482,7 +485,7 @@ function ClickActions.Resolve(key, def, category, petSpell, isPlayerBuff, displa
         return nil
     end
     request.key = key
-    request.petSpell = petSpell
+    request.pet = pet
     request.isPlayerBuff = isPlayerBuff
     request.displayName = displayName
     return (CLICK_RESOLVERS[category] or ResolveBuffAction)(request, def, category, BR.profile)

@@ -218,11 +218,17 @@ end
 -- action left, and a stale unit retargets the cast.
 
 ---@param button table Secure button
----@param spellID number?
+---@param spell number|string|nil Spell ID or spell name
 ---@param unit string?
-local function WriteSpellCast(button, spellID, unit)
-    button:SetAttribute("spell", spellID)
-    button:SetAttribute("unit", spellID and unit and C_Spell.SpellHasRange(spellID) and unit or nil)
+local function WriteSpellCast(button, spell, unit)
+    button:SetAttribute("spell", spell)
+    button:SetAttribute("unit", spell and unit and C_Spell.SpellHasRange(spell) and unit or nil)
+end
+
+---@param button table Secure button
+---@param action BRSecureAction A spell action
+local function WriteActionCast(button, action)
+    WriteSpellCast(button, action.spellName or action.spellID, action.unit)
 end
 
 ---@param button table Secure button
@@ -367,7 +373,7 @@ local function ApplyAction(button, action)
         if action.kind == "item" then
             WriteItemUse(button, action.itemID, action.unit)
         elseif action.kind == "spell" then
-            WriteSpellCast(button, action.spellID, action.unit)
+            WriteActionCast(button, action)
         else
             button:SetAttribute("unit", nil)
             if action.kind == "macro" then
@@ -743,7 +749,7 @@ local function CreateClickOverlay(frame)
         if self._br_spellCleared then
             self._br_spellCleared = nil
             if not InCombatLockdown() then
-                WriteSpellCast(self, self._br_action.spellID, self._br_action.unit)
+                WriteActionCast(self, self._br_action)
             end
         end
         if HandleMenuClick(self, button, down, frame) then
@@ -1005,7 +1011,7 @@ local function FillItemRow(frame)
         btn.icon:SetTexture(item.icon or 134400)
         if frame._br_rowKind == "pet" then
             ---@cast item PetAction
-            ApplyAction(btn, ClickActions.PetSummonAction(item.spellName))
+            ApplyAction(btn, ClickActions.PetSummonAction(item))
             btn._br_petSpellID = item.spellID
             btn._br_item = nil
         elseif def then
@@ -1775,15 +1781,15 @@ local function UpdateExtraFrameOverlays(frame, frameHighlight)
         return
     end
     for _, extra in ipairs(frame.extraFrames) do
-        local petSpell = extra._br_pet_action and extra._br_pet_action.spellName
-        if extra:IsShown() and petSpell then
+        local pet = extra._br_pet_action
+        if extra:IsShown() and pet then
             local eOverlay = extra.clickOverlay or CreateClickOverlay(extra)
-            ApplyAction(eOverlay, ClickActions.PetSummonAction(petSpell))
+            ApplyAction(eOverlay, ClickActions.PetSummonAction(pet))
             eOverlay:EnableMouse(true)
             if eOverlay.highlight then
                 eOverlay.highlight:SetShown(frameHighlight)
             end
-            if extra._br_pet_action.petSpecIcon then
+            if pet.petSpecIcon then
                 HookPetSpecIconHover(eOverlay, extra)
             end
         elseif extra.clickOverlay then
@@ -1816,12 +1822,11 @@ end
 ---@return BRSecureAction? action
 ---@return BagItem[]? actionItems
 local function ResolveFrameAction(frame)
-    local pet = frame._br_pet_action
     return ClickActions.Resolve(
         frame.key,
         frame.buffDef,
         frame.buffCategory,
-        pet and pet.spellName,
+        frame._br_pet_action,
         frame.isPlayerBuff,
         frame.displayName
     )
