@@ -996,7 +996,7 @@ local BUFF_TABLES = {
             end,
         },
         {
-            checkWeaponEnchant = true,
+            weaponSlot = BR.HandSlot.MainHand,
             enchantDuration = 1800, -- seconds
             key = "weaponBuff",
             name = L["Buff.Weapon"],
@@ -1010,7 +1010,7 @@ local BUFF_TABLES = {
             disabledInCompetitivePvP = true,
         },
         {
-            checkWeaponEnchantOH = true,
+            weaponSlot = BR.HandSlot.OffHand,
             enchantDuration = 1800, -- seconds
             key = "weaponBuffOH",
             name = L["Buff.WeaponOH"],

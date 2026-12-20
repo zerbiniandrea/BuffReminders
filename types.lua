@@ -284,9 +284,7 @@
 ---@field name string
 ---@field overlayText string
 ---@field groupId? string
----@field checkWeaponEnchant? boolean The reminder tracks a temporary enchant on the main hand: an oil, a stone or an
----imbue
----@field checkWeaponEnchantOH? boolean The reminder tracks a temporary enchant on the off hand
+---@field weaponSlot? HandSlot The reminder tracks a temporary enchant on this hand: an oil, a stone or an imbue
 ---@field enchantDuration? number Full weapon enchant duration in seconds. It sets the warning lead
 ---@field excludeSpellIDs? SpellID Hide when the player knows any of these spells
 ---@field buffIconID? number Any aura with this icon counts as the buff. Detection only: the displayed icon still needs

@@ -334,7 +334,7 @@ end
 ---@param buff BuffDef
 ---@return SpellID|false|nil ids false: the check scans the aura list by icon. nil: the check reads no aura
 local function QueryIDs(buff)
-    if buff.checkWeaponEnchant or buff.checkWeaponEnchantOH then
+    if buff.weaponSlot then
         return nil
     end
     if buff.itemID and not buff.spellID and not buff.buffIconID then

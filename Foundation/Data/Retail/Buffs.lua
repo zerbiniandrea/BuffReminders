@@ -851,7 +851,7 @@ local BUFF_TABLES = {
         },
         -- Oils and stones, not for a class with imbues
         {
-            checkWeaponEnchant = true,
+            weaponSlot = BR.HandSlot.MainHand,
             key = "weaponBuff",
             name = L["Buff.Weapon"],
             overlayText = L["Overlay.NoWeaponBuff"],
@@ -874,7 +874,7 @@ local BUFF_TABLES = {
         },
         -- Off-hand oils and stones, only with an off-hand weapon
         {
-            checkWeaponEnchantOH = true,
+            weaponSlot = BR.HandSlot.OffHand,
             key = "weaponBuffOH",
             name = L["Buff.WeaponOH"],
             overlayText = L["Overlay.NoWeaponBuff"],

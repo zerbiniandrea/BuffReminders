@@ -23,7 +23,6 @@ local GetRemembered = ConsumableMemory.GetRemembered
 local CONSUMABLE_KIND_OF_BUFF = BR.CONSUMABLE_KIND_OF_BUFF
 local GetWeaponSubclass = GameContext.Equipment.GetWeaponSubclass
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
-local HandSlot = BR.HandSlot
 local IsFreeConsumableVisible = BR.Visibility.IsFreeConsumableVisible
 local HAS_FREE_CONSUMABLE_FILTER = BR.HAS_FREE_CONSUMABLE_FILTER
 local GetContentType = GameContext.GetContentType
@@ -254,19 +253,6 @@ local WEAPON_CLASS_SUBCLASSES = {
     blunt = { [WEAPON.Mace1H] = true, [WEAPON.Mace2H] = true, [WEAPON.Staff] = true, [WEAPON.Unarmed] = true },
 }
 
----The hand whose temporary enchant the buff tracks.
----@param def BuffDef
----@return HandSlot? slot nil for a buff that is not a weapon buff
-local function WeaponSlotOf(def)
-    if def.checkWeaponEnchant then
-        return HandSlot.MainHand
-    end
-    if def.checkWeaponEnchantOH then
-        return HandSlot.OffHand
-    end
-    return nil
-end
-
 -- Filtered weapon item list per hand slot. It is rebuilt when the click order makes a
 -- new list or the weapon in the hand changes.
 ---@type table<HandSlot, { source: BagItem[], subclass: number?, list: BagItem[] }>
@@ -341,7 +327,7 @@ local function GetClickItems(buff)
         BuildClickOrder(buckets)
     end
     local items = clickOrder[category]
-    local slot = WeaponSlotOf(buff)
+    local slot = buff.weaponSlot
     if items and slot then
         items = FilterForWeapon(items, slot)
     end
@@ -414,7 +400,7 @@ local function ShouldShowConsumableBuff(buff)
         end
     end
 
-    local weaponSlot = WeaponSlotOf(buff)
+    local weaponSlot = buff.weaponSlot
     if weaponSlot then
         local tempID, remaining = GetTempWeaponEnchant(weaponSlot)
         if tempID then
@@ -547,5 +533,4 @@ Reminders.RegisterCategory("consumable", handler)
 
 BR.ConsumableCategory = {
     GetClickItems = GetClickItems,
-    WeaponSlotOf = WeaponSlotOf,
 }
