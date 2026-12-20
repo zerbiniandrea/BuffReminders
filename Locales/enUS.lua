@@ -1446,7 +1446,7 @@ english["Options.ResetToDefaults"] = "Reset to Defaults"
 english["Options.Min"] = "min"
 
 -- ============================================================================
--- COMPONENTS (UI/Components.lua)
+-- COMPONENTS
 -- ============================================================================
 -- Content filter tooltip
 english["Content.ClickToFilter"] = "Click to filter by %s difficulty"

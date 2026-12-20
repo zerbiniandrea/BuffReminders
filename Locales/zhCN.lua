@@ -750,7 +750,7 @@ L["Options.ResetToDefaults"] = "重置为默认值"
 L["Options.Min"] = "分钟"
 
 -- ============================================================================
--- COMPONENTS (UI/Components.lua)
+-- COMPONENTS
 -- ============================================================================
 -- Content filter tooltip
 L["Content.ClickToFilter"] = "点击以按 %s 难度过滤"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate Data/AlertSounds.lua from the client's own alert sound library.
+"""Regenerate Foundation/Data/AlertSounds.lua from the client's own alert sound library.
 
 The client exposes its alert sounds as sound KITS. C_UnitAuras.AddAuraSound takes
 a FILE, and no API converts one into the other, so the file column must be baked.
@@ -29,7 +29,7 @@ BLIZZARD_DATA = (
     "Blizzard_CooldownViewer/CooldownViewerSoundAlertData.lua"
 )
 WAGO_ENTRY = "https://wago.tools/db2/SoundKitEntry/csv?filter%5BSoundKitID%5D={kit}"
-OUTPUT = Path(__file__).resolve().parent.parent / "Data" / "AlertSounds.lua"
+OUTPUT = Path(__file__).resolve().parent.parent / "Foundation" / "Data" / "AlertSounds.lua"
 
 HEADER = """local _, ns = ...
 ---@class BR

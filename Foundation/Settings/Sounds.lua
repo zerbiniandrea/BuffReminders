@@ -8,7 +8,7 @@ local BR = ns
 -- One stored string per sound setting, resolved to a value that PlaySoundFile
 -- and C_UnitAuras.AddAuraSound both accept. Two namespaces:
 --
---   * "blizz:<key>" - a row in Data/AlertSounds.lua, resolved to its file id.
+--   * "blizz:<key>" - a row in Foundation/Data/AlertSounds.lua, resolved to its file id.
 --   * anything else - a LibSharedMedia name. Older saved values have this format and
 --     need no migration.
 

@@ -858,7 +858,7 @@ L["Options.ResetToDefaults"] = "기본값으로 초기화"
 L["Options.Min"] = "분"
 
 -- ============================================================================
--- COMPONENTS (UI/Components.lua)
+-- COMPONENTS
 -- ============================================================================
 -- Content filter tooltip
 L["Content.ClickToFilter"] = "클릭하면 %s 난이도별로 필터 설정을 합니다"

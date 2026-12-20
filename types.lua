@@ -490,8 +490,8 @@
 -- CLIENT DATA EXPORTS
 -- ============================================================================
 
--- Each client exports the same typed table from its file of the same name in Data/Retail and
--- Data/Forever. A field must not accept nil: LuaLS skips the missing-field check on a nil-able field.
+-- Each client exports the same typed table from its file of the same name in Foundation/Data/Retail
+-- and Foundation/Data/Forever. A field must not accept nil: LuaLS skips the missing-field check on a nil-able field.
 
 -- The export of Externals.lua is BR.EXTERNALS, a TrackerEntry[]. Within a section, the
 -- entries are ordered by their English name, because the options page renders them unsorted.

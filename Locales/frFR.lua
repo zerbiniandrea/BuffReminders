@@ -1129,7 +1129,7 @@ L["Options.ResetToDefaults"] = "Valeurs par défaut"
 L["Options.Min"] = "min"
 
 -- ============================================================================
--- COMPONENTS (UI/Components.lua)
+-- COMPONENTS
 -- ============================================================================
 -- Content filter tooltip
 L["Content.ClickToFilter"] = "Cliquez pour filtrer par difficulté %s"

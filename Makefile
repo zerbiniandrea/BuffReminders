@@ -26,9 +26,9 @@ ascii-check:
 	@! rg -n --glob '*.{md,sh}' -g '!Libs' '—|…|→' .
 
 # RegisterEvent throws on an event that the client lacks. BR.Client.RegisterEvent in
-# Core/Core.lua checks the event first, so it is the only direct caller.
+# Foundation/Core/Core.lua checks the event first, so it is the only direct caller.
 events-check:
-	@! rg -n -g '*.lua' -g '!Libs' -g '!.ignored' -g '!Core/Core.lua' ':Register(Unit)?Event\(' .
+	@! rg -n -g '*.lua' -g '!Libs' -g '!.ignored' -g '!Foundation/Core/Core.lua' ':Register(Unit)?Event\(' .
 
 format:
 	stylua .
