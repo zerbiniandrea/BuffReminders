@@ -159,11 +159,11 @@ local function GridStanceRule(grid)
         -- The set is reused, so a caller must read it before the next call.
         allowed = function()
             wipe(allowedSet)
-            local row = BR.Visibility.GetTalentGroupRow()
+            local row = BR.ContentGrids.TalentGroupRow()
             local any = false
             for _, choice in ipairs(grid.choices) do
                 local known = KnownChoiceSpell(choice)
-                if known and BR.Visibility.IsContentChoiceAllowed(grid.setting, row, choice.key) then
+                if known and BR.ContentGrids.IsChoiceAllowed(grid.setting, row, choice.key) then
                     any = true
                     allowedSet[known] = true
                     for _, id in ipairs(choice.spellIDs) do
@@ -174,10 +174,10 @@ local function GridStanceRule(grid)
             return any and allowedSet or nil
         end,
         castID = function()
-            local row = BR.Visibility.GetTalentGroupRow()
+            local row = BR.ContentGrids.TalentGroupRow()
             for _, choice in ipairs(grid.choices) do
                 local known = KnownChoiceSpell(choice)
-                if known and BR.Visibility.IsContentChoiceAllowed(grid.setting, row, choice.key) then
+                if known and BR.ContentGrids.IsChoiceAllowed(grid.setting, row, choice.key) then
                     return known
                 end
             end
@@ -210,7 +210,7 @@ end
 ---Highest known rank of the armor that the content row picks, else of the other armor.
 ---@return number?
 local function PreferredMageArmor()
-    local preferIce = BR.Visibility.IsContentChoiceAllowed("mageArmors", BR.Visibility.GetContentRow(), "ice")
+    local preferIce = BR.ContentGrids.IsChoiceAllowed("mageArmors", BR.ContentGrids.ContentRow(), "ice")
     local first, second = MAGE_ARMOR_IDS, ICE_ARMOR_IDS
     if preferIce then
         first, second = ICE_ARMOR_IDS, MAGE_ARMOR_IDS

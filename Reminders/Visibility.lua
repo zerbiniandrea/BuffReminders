@@ -3,7 +3,7 @@ local _, ns = ...
 local BR = ns
 
 -- Content visibility: whether the settings allow a category, a custom buff, a loadout rule or a
--- free consumable in the current content, and which row of a per-content grid applies.
+-- free consumable in the current content.
 
 local GameContext = BR.GameContext
 local CATEGORIES = BR.CATEGORIES
@@ -24,43 +24,6 @@ for contentType, diffDbKey in pairs({
     if BR.BuffData.instanceContent.difficulties[contentType] then
         CONTENT_DIFF_DB_KEYS[contentType] = diffDbKey
     end
-end
-
-local CONTENT_GRID_ROWS = BR.CONTENT_GRID_ROWS
-
----Row of the per-content grid settings for the current content.
----@return ContentGridRow
-local function GetContentRow()
-    return CONTENT_GRID_ROWS[GetCurrentContentType()] or "world"
-end
-
----Row of a per-talent-group grid setting for the active talent group.
----@return string
-local function GetTalentGroupRow()
-    return "spec" .. BR.GameContext.GetPlayerSpecGroup()
-end
-
----Whether a per-content grid allows a choice. A saved row holds only the keys
----that the user toggled, and an unchecked choice is stored as false. A missing
----key follows the code default.
----@param setting string Key of the grid in profile.defaults
----@param row string
----@param key string
----@return boolean
-local function IsContentChoiceAllowed(setting, row, key)
-    local defaults = BR.profile.defaults
-    local prefs = defaults and defaults[setting]
-    local saved = type(prefs) == "table" and prefs[row]
-    local allowed
-    if type(saved) == "table" then
-        allowed = saved[key]
-    end
-    if allowed == nil then
-        local defaultGrid = BR.defaults.defaults[setting]
-        local defaultRow = defaultGrid and defaultGrid[row]
-        allowed = defaultRow and defaultRow[key]
-    end
-    return allowed == true
 end
 
 ---Whether a category is visible for the current content type
@@ -189,8 +152,6 @@ local function IsLoadoutRuleVisibleForContent(rule)
     return true
 end
 
-local HAS_FREE_CONSUMABLE_FILTER = BR.ByClient({ retail = true, forever = false })
-
 ---Whether a free consumable is visible under its override visibility settings
 ---@param db BRProfile
 ---@return boolean
@@ -215,12 +176,8 @@ local function IsFreeConsumableVisible(db)
 end
 
 BR.Visibility = {
-    GetContentRow = GetContentRow,
-    GetTalentGroupRow = GetTalentGroupRow,
-    IsContentChoiceAllowed = IsContentChoiceAllowed,
     IsCategoryVisibleForContent = IsCategoryVisibleForContent,
     IsCustomBuffVisibleForContent = IsCustomBuffVisibleForContent,
     IsLoadoutRuleVisibleForContent = IsLoadoutRuleVisibleForContent,
     IsFreeConsumableVisible = IsFreeConsumableVisible,
-    HAS_FREE_CONSUMABLE_FILTER = HAS_FREE_CONSUMABLE_FILTER,
 }

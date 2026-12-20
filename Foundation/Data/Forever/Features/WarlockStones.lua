@@ -52,9 +52,9 @@ end
 ---The known stone that the active talent group picks, or nil when either stone counts.
 ---@return WarlockStone?
 local function PickedStone()
-    local row = BR.Visibility.GetTalentGroupRow()
+    local row = BR.ContentGrids.TalentGroupRow()
     for _, stone in ipairs(WARLOCK_STONES) do
-        if BR.Visibility.IsContentChoiceAllowed("warlockStones", row, stone.key) then
+        if BR.ContentGrids.IsChoiceAllowed("warlockStones", row, stone.key) then
             return BR.GameContext.Spells.FirstKnown(stone.create) and stone or nil
         end
     end

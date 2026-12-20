@@ -457,6 +457,8 @@ end
 ---@field customAnchorFrames? string[]
 ---@field textScalePending? table<string, number> Setting path -> text size that waits for the pixel scale
 
+BR.HAS_FREE_CONSUMABLE_FILTER = BR.ByClient({ retail = true, forever = false })
+
 ---@type BRProfile
 BR.defaults = {
     enabledBuffs = {},

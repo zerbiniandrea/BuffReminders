@@ -672,16 +672,6 @@ function BR.Config.GetCategorySetting(category, key)
     return db.defaults[key]
 end
 
----@alias ContentGridRow "world"|"dungeon"|"raid"|"pvp"
-
--- Content type -> row of a per-content grid setting. Other content uses the world row.
----@type table<ContentType, ContentGridRow>
-BR.CONTENT_GRID_ROWS = { dungeon = "dungeon", scenario = "dungeon", raid = "raid", pvp = "pvp" }
-
--- The grid rows that a narrowed consumable shows in, in the order of the content bar.
----@type table<ConsumableContent, ContentGridRow[]>
-BR.CONSUMABLE_CONTENT_ROWS = { instance = { "dungeon", "raid" }, dungeon = { "dungeon" }, raid = { "raid" } }
-
 ---Whether the display mode of a category shows its items as a row of sub-icons.
 ---@param category CategoryName
 ---@return boolean

@@ -230,7 +230,7 @@ local function Build(ctx, layout)
             NarrowedNote,
             ctx.relayout
         )
-        if BR.Visibility.HAS_FREE_CONSUMABLE_FILTER then
+        if BR.HAS_FREE_CONSUMABLE_FILTER then
             AddFreeConsumablesRow(parent, layout)
         end
     else

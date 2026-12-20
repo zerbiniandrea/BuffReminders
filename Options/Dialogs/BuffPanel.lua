@@ -219,6 +219,12 @@ local function AddSpecialCheckbox(layout, opts)
     return holder
 end
 
+---@class GridRowInfo
+---@field key GridRow
+---@field label string
+---@field desc? string
+
+---@type GridRowInfo[]
 local GRID_ROWS = {
     { key = "world", label = L["BuffPanel.WarlockDemon.World"] },
     {
@@ -229,6 +235,7 @@ local GRID_ROWS = {
     { key = "raid", label = L["Content.Raid"] },
     { key = "pvp", label = L["Content.PvP"] },
 }
+---@type GridRowInfo[]
 local TALENT_GROUP_ROWS = {
     { key = "spec1", label = L["Core.TalentGroup.Primary"] },
     { key = "spec2", label = L["Core.TalentGroup.Secondary"] },
@@ -283,7 +290,6 @@ end
 ---A row with its own choices ignores the choices argument. Cells wrap at the body width.
 local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
     rows = rows or GRID_ROWS
-    local IsContentChoiceAllowed = BR.Visibility.IsContentChoiceAllowed
     if hintText then
         AddDrawerHint(layout, hintText)
     end
@@ -313,7 +319,7 @@ local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
 
     function holder:Refresh()
         for _, cell in ipairs(cells) do
-            local selected = IsContentChoiceAllowed(setting, cell.row, cell.choiceKey)
+            local selected = BR.ContentGrids.IsChoiceAllowed(setting, cell.row, cell.choiceKey)
             cell.icon:SetDesaturated(not selected)
             cell.icon:SetAlpha(selected and 1 or 0.45)
             cell.check:SetShown(selected)
@@ -361,7 +367,7 @@ local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
             cell.row = row.key
             cell.choiceKey = choice.key
             cell:SetScript("OnClick", function()
-                local allowed = IsContentChoiceAllowed(setting, row.key, choice.key)
+                local allowed = BR.ContentGrids.IsChoiceAllowed(setting, row.key, choice.key)
                 local rowPath = "defaults." .. setting .. "." .. row.key .. "."
                 if pick == "exactlyOne" and allowed then
                     return
@@ -473,7 +479,7 @@ local TRACKING_SPELLS = BR.TRACKING_SPELLS
 local function StanceGridNeedsSetup(grid)
     for _, row in ipairs(TALENT_GROUP_ROWS) do
         for _, choice in ipairs(grid.choices) do
-            if BR.Visibility.IsContentChoiceAllowed(grid.setting, row.key, choice.key) then
+            if BR.ContentGrids.IsChoiceAllowed(grid.setting, row.key, choice.key) then
                 return false
             end
         end
@@ -1756,7 +1762,7 @@ local SPECIAL_SECTIONS = {
                 return false
             end
             for _, spell in ipairs(TRACKING_SPELLS) do
-                if BR.Visibility.IsContentChoiceAllowed("trackingSpells", spell.kind, spell.key) then
+                if BR.ContentGrids.IsChoiceAllowed("trackingSpells", spell.kind, spell.key) then
                     return false
                 end
             end

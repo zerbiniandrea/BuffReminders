@@ -194,7 +194,7 @@ end
 ---@return boolean
 local function RowAllowsAnyPet(row)
     for _, demon in ipairs(PET_SPELLS.demonChoices) do
-        if BR.Visibility.IsContentChoiceAllowed("warlockDemons", row, demon.key) then
+        if BR.ContentGrids.IsChoiceAllowed("warlockDemons", row, demon.key) then
             return false
         end
     end
@@ -205,7 +205,7 @@ end
 ---@param key WarlockDemonKey
 ---@return boolean
 local function RowAllowsDemon(row, key)
-    return BR.Visibility.IsContentChoiceAllowed("warlockDemons", row, key) or RowAllowsAnyPet(row)
+    return BR.ContentGrids.IsChoiceAllowed("warlockDemons", row, key) or RowAllowsAnyPet(row)
 end
 
 ---Summon spell ID for the current content row: the remembered demon if the row allows
@@ -213,7 +213,7 @@ end
 ---@param actions PetActionList
 ---@return number
 local function GetPreferredDemonSpell(actions)
-    local row = BR.Visibility.GetContentRow()
+    local row = BR.ContentGrids.ContentRow()
     local remembered = BR.PetMemory.GetRemembered()
     if remembered then
         local demon = DEMON_BY_SPELL[remembered]
@@ -311,7 +311,7 @@ local function FillChoices(class, actions)
         actions.choices = choices
     end
     local main = actions.genericIndex or 1
-    local row = class == "WARLOCK" and BR.Visibility.GetContentRow()
+    local row = class == "WARLOCK" and BR.ContentGrids.ContentRow()
     for i, action in ipairs(actions) do
         if i ~= main and action.spellID ~= REVIVE_PET then
             local demon = row and DEMON_BY_SPELL[action.spellID]
@@ -450,12 +450,12 @@ local function IsAllowedWarlockFamily(familyID)
     if desired.spellID == SUMMON_FELGUARD then
         return false
     end
-    local row = BR.Visibility.GetContentRow()
+    local row = BR.ContentGrids.ContentRow()
     if RowAllowsAnyPet(row) then
         return true
     end
     for _, demon in ipairs(PET_SPELLS.demonChoices) do
-        if demon.families[familyID] and BR.Visibility.IsContentChoiceAllowed("warlockDemons", row, demon.key) then
+        if demon.families[familyID] and BR.ContentGrids.IsChoiceAllowed("warlockDemons", row, demon.key) then
             return true
         end
     end

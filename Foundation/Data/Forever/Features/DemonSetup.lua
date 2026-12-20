@@ -108,7 +108,7 @@ local function GridDemonAction(setting, row, skip)
         return nil
     end
     for _, demon in ipairs(BR.BuffData.petSpells.demonChoices) do
-        if not (skip and skip[demon.spellID]) and BR.Visibility.IsContentChoiceAllowed(setting, row, demon.key) then
+        if not (skip and skip[demon.spellID]) and BR.ContentGrids.IsChoiceAllowed(setting, row, demon.key) then
             for _, action in ipairs(actions) do
                 if action.spellID == demon.spellID then
                     return action, demon
@@ -139,7 +139,7 @@ local function PactSummonAction()
     if desired and not (sacrificed and sacrificed[desired.spellID]) then
         return desired
     end
-    return GridDemonAction("warlockDemons", BR.Visibility.GetContentRow(), sacrificed)
+    return GridDemonAction("warlockDemons", BR.ContentGrids.ContentRow(), sacrificed)
         or OtherDemonAction(sacrificed or {})
 end
 
@@ -167,7 +167,7 @@ local DEMON_SETUP_TEXT = {
 ---@return string
 local function DemonicSacrificeMacro(spellID)
     local sacrifice = BR.GetSpellName(spellID or DEMONIC_SACRIFICE.spellID) or ""
-    local picked, pickedDemon = GridDemonAction("warlockSacrificeDemons", BR.Visibility.GetTalentGroupRow())
+    local picked, pickedDemon = GridDemonAction("warlockSacrificeDemons", BR.ContentGrids.TalentGroupRow())
     if picked and pickedDemon then
         local familyID = BR.GameContext.Pets.GetPetFamily()
         if familyID == nil then

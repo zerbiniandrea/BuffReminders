@@ -11,7 +11,7 @@ end
 -- Only the spells that defaults.trackingSpells allows count.
 
 local IsPlayerSpellCached = BR.GameContext.Spells.IsKnown
-local IsContentChoiceAllowed = BR.Visibility.IsContentChoiceAllowed
+local IsChoiceAllowed = BR.ContentGrids.IsChoiceAllowed
 local Plain = BR.Secret.Plain
 
 local SPELLS = BR.TRACKING_SPELLS
@@ -34,7 +34,7 @@ end
 ---@param spell TrackingSpell
 ---@return boolean
 local function InScope(spell)
-    return BR.aceDB ~= nil and IsContentChoiceAllowed("trackingSpells", spell.kind, spell.key)
+    return BR.aceDB ~= nil and IsChoiceAllowed("trackingSpells", spell.kind, spell.key)
 end
 
 ---@param spell TrackingSpell

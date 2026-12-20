@@ -43,9 +43,9 @@ end
 ---Highest known rank of the imbue that the active talent group picks, else of the first known fallback imbue.
 ---@return number?
 local function ShamanImbueCastID()
-    local row = BR.Visibility.GetTalentGroupRow()
+    local row = BR.ContentGrids.TalentGroupRow()
     for key, ranks in pairs(SHAMAN_IMBUE_RANKS) do
-        if BR.Visibility.IsContentChoiceAllowed("shamanImbues", row, key) then
+        if BR.ContentGrids.IsChoiceAllowed("shamanImbues", row, key) then
             local id = BR.GameContext.Spells.FirstKnown(ranks)
             if id then
                 return id

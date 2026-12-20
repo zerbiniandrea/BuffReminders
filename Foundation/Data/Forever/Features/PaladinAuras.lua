@@ -96,7 +96,7 @@ end
 ---@return integer? auraType
 ---@return number? castID
 local function WantedPaladinAura()
-    local order = BR.profile.defaults.paladinAuraOrder[BR.Visibility.GetContentRow()]
+    local order = BR.profile.defaults.paladinAuraOrder[BR.ContentGrids.ContentRow()]
     for i = 1, GRID.slots do
         local auraType = PALADIN_AURA_TYPE_BY_KEY[order[i]]
         local castID = auraType and BR.GameContext.Spells.FirstKnown(PALADIN_AURA_CHOICES[auraType].spellIDs)
