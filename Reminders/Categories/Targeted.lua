@@ -282,7 +282,7 @@ local handler = {
     list = BR.BuffData.buffTables.targeted,
     groupRefresh = true,
     groupSpells = function(add)
-        BR.CategoryShared.AddBuffSpells(BR.BuffData.buffTables.targeted, add)
+        BR.GroupSpells.AddBuffSpells(BR.BuffData.buffTables.targeted, add)
     end,
     prepare = function(ctx)
         local trackingMode = ctx.trackingMode

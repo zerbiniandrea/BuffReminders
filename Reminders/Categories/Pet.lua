@@ -6,7 +6,7 @@ local BR = ns
 
 local Reminders = BR.Reminders
 local GameContext = BR.GameContext
-local ShouldShowSelfBuff = BR.CategoryShared.ShouldShowSelfBuff
+local ShouldShowSelfBuff = BR.SelfBuffCheck.ShouldShowSelfBuff
 local IsCategoryVisibleForContent = BR.Visibility.IsCategoryVisibleForContent
 local IsPlayerSpellCached = GameContext.Spells.IsKnown
 local IsPlayerMounted = GameContext.IsMounted

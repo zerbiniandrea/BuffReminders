@@ -6,7 +6,7 @@ local BR = ns
 
 local Reminders = BR.Reminders
 local ExpiryWanted = Reminders.CategoryAPI.ExpiryWanted
-local ShouldShowSelfBuff = BR.CategoryShared.ShouldShowSelfBuff
+local ShouldShowSelfBuff = BR.SelfBuffCheck.ShouldShowSelfBuff
 local GetWeaponEnchantRemaining = BR.GameContext.Weapons.GetEnchantRemaining
 local UnitHasBuff = BR.Auras.Has
 local LeadOf = BR.WarningLead.Of

@@ -114,7 +114,7 @@ local handler = {
     list = BR.BuffData.buffTables.presence,
     groupRefresh = true,
     groupSpells = function(add)
-        BR.CategoryShared.AddBuffSpells(BR.BuffData.buffTables.presence, add)
+        BR.GroupSpells.AddBuffSpells(BR.BuffData.buffTables.presence, add)
     end,
     skipsTrackability = UsesCasterCheck,
     resetScratch = function()

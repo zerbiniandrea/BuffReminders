@@ -123,7 +123,8 @@ Reminders\Snoozes.lua
 Reminders\Reminders.lua
 Reminders\TestMode.lua
 Reminders\Reach.lua
-Reminders\Categories\_Shared.lua
+Reminders\Categories\SelfBuffCheck.lua
+Reminders\Categories\GroupSpells.lua
 Reminders\Categories\WarningCopy.lua
 Reminders\Categories\Raid.lua
 Reminders\Categories\Self.lua

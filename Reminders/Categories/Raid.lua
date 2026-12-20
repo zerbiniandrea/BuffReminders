@@ -593,9 +593,9 @@ local handler = {
     groupRefresh = true,
     gateUntracked = true,
     groupSpells = function(add)
-        local AddSpellIDs = BR.CategoryShared.AddSpellIDs
+        local AddSpellIDs = BR.GroupSpells.AddSpellIDs
         local list = BR.BuffData.buffTables.raid
-        BR.CategoryShared.AddBuffSpells(list, add)
+        BR.GroupSpells.AddBuffSpells(list, add)
         for _, buff in ipairs(list) do
             if buff.blockerAuras then
                 buff.blockerAuras(add)
