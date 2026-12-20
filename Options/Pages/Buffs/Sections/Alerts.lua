@@ -11,6 +11,7 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local Helpers = BR.Options.Helpers
+local Cascade = BR.Options.Cascade
 local GlowDrawer = BR.Options.Dialogs.GlowDrawer
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
@@ -122,7 +123,7 @@ end
 ---@param name string
 ---@return GlowScope
 local function NewGlowScope(category, kind, name)
-    local scope = Helpers.SectionScope(category) --[[@as GlowScope]]
+    local scope = Cascade.SectionScope(category) --[[@as GlowScope]]
     scope.prefix = GlowPrefix(kind)
     scope.name = name
     scope.override = scope.mark(GlowUnitKeys(kind), name, { format = GlowFormat(kind), listOwn = true })
@@ -250,7 +251,7 @@ end
 ---@param name string The unit name, which the marks print out of the row
 ---@param label string The visible name of the row
 local function LayoutBounceRow(ctx, layout, kind, name, label)
-    local scope = Helpers.SectionScope(ctx.category)
+    local scope = Cascade.SectionScope(ctx.category)
     local key = BounceEnableKey(kind)
     local tooltip
     if NotesLowStock(ctx.category, kind) then

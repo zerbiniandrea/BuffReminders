@@ -164,6 +164,7 @@ Display\Debug.lua
 Main\CastDebug.lua
 Main\Bootstrap.lua
 Main\Commands.lua
+Options\Cascade.lua
 Options\Context.lua
 Options\WhatsNew.lua
 Options\Dialogs\Drawer.lua

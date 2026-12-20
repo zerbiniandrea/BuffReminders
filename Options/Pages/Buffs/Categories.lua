@@ -13,6 +13,8 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local Helpers = BR.Options.Helpers
+local Cascade = BR.Options.Cascade
+local ScopeLabel = Cascade.ScopeLabel
 
 local GetScopeSetting = BR.Config.GetScopeSetting
 local AllSettingKey = BR.Config.AllSettingKey
@@ -34,7 +36,7 @@ local TRACKER_SCOPES = {}
 local ALL_SCOPE = "all"
 ---@type PreviewScope[]
 local SCOPES = { ALL_SCOPE }
-for _, entry in ipairs(Helpers.INHERITING_SCOPES) do
+for _, entry in ipairs(Cascade.INHERITING_SCOPES) do
     SCOPES[#SCOPES + 1] = entry.scope
     TRACKER_SCOPES[entry.scope] = entry.tracker
 end
@@ -56,11 +58,53 @@ local HEADER_H = STRIP_TOP + BAR_H
 -- The status line sits this far under the scope title.
 local STATUS_TOP_GAP = 2
 local STATUS_H = 14
+---The text that names a set of scopes, and its argument: the name of a single scope, or the count.
+---@param base string A locale key with the variants ".One" (a scope name) and ".Trackers"
+---@param entries InheritingScope[]
+---@return string pattern, string|number scopes
+local function ScopesText(base, entries)
+    if #entries == 1 then
+        return L[base .. ".One"], ScopeLabel(entries[1].scope)
+    end
+    for _, entry in ipairs(entries) do
+        if entry.tracker then
+            return L[base .. ".Trackers"], #entries
+        end
+    end
+    return L[base], #entries
+end
+
+---The names of the scopes as one list, for example "Raid, Pet and Loadout".
+---@param entries InheritingScope[]
+---@return string
+local function JoinScopeNames(entries)
+    local names = {}
+    for i, entry in ipairs(entries) do
+        names[i] = ScopeLabel(entry.scope)
+    end
+    local count = #names
+    if count == 1 then
+        return names[1]
+    end
+    return L["Keep.Own.And"]:format(table.concat(names, L["Keep.Own.Separator"], 1, count - 1), names[count])
+end
+
+---The sentence that names the scopes that keep their own value of a unit, or nil for no scope.
+---@param owners InheritingScope[] The scopes that store their own value of the unit
+---@return string?
+local function KeepOwnText(owners)
+    if #owners == 0 then
+        return nil
+    end
+    local pattern = #owners == 1 and L["Keep.Own.One"] or L["Keep.Own"]
+    return pattern:format(JoinScopeNames(owners))
+end
+
 ---How many settings a scope stores itself. The "all" scope is the source, so it has none.
 ---@param scope PreviewScope
 ---@return number
 local function CountOwnValues(scope)
-    local entry = Helpers.InheritingScopeOf(scope)
+    local entry = Cascade.InheritingScopeOf(scope)
     local keys = {}
     -- A table that is not a value itself can hold values, for example the content visibility leaves.
     local function CollectIn(settings, prefix)
@@ -74,7 +118,7 @@ local function CountOwnValues(scope)
         end
     end
     CollectIn(entry.settings() or {}, "")
-    return #Helpers.OwnSettings(entry, keys)
+    return #Cascade.OwnSettings(entry, keys)
 end
 
 local KEEP_LINE_H = 34
@@ -145,7 +189,7 @@ local function CreateKeepBar(scrollFrame, level)
     ---@return boolean
     local function unitChanged()
         for key in pairs(isUnitKey) do
-            if not Helpers.SameValue(old[key], readNew(key)) then
+            if not Cascade.SameValue(old[key], readNew(key)) then
                 return true
             end
         end
@@ -168,9 +212,9 @@ local function CreateKeepBar(scrollFrame, level)
             return
         end
         local entries = {}
-        for _, entry in ipairs(Helpers.InheritingScopes(unit.keys, false)) do
+        for _, entry in ipairs(Cascade.InheritingScopes(unit.keys, false)) do
             entries[#entries + 1] = {
-                label = Helpers.ScopeLabel(entry.scope),
+                label = Cascade.ScopeLabel(entry.scope),
                 onClick = function()
                     for key, value in pairs(old) do
                         if entry.inherits(key) then
@@ -195,7 +239,7 @@ local function CreateKeepBar(scrollFrame, level)
 
     local followButton = BR.CreateButton(ownLine, "", function()
         if unit then
-            Helpers.FollowUnit(unit.keys)
+            Cascade.FollowUnit(unit.keys)
             Components.RefreshAll()
         end
     end)
@@ -232,25 +276,25 @@ local function CreateKeepBar(scrollFrame, level)
         if not unit then
             return
         end
-        local followers = Helpers.InheritingScopes(unit.keys, false)
-        local owners = Helpers.InheritingScopes(unit.keys, true)
+        local followers = Cascade.InheritingScopes(unit.keys, false)
+        local owners = Cascade.InheritingScopes(unit.keys, true)
         if (#followers == 0 and #owners == 0) or not unitChanged() then
             bar:Dismiss()
             return
         end
         if #followers > 0 then
             if unit.list then
-                local pattern, scopes = Helpers.ScopesText("Keep.Changed", followers)
+                local pattern, scopes = ScopesText("Keep.Changed", followers)
                 message:SetText(pattern:format(unit.label, scopes))
                 keepButton:SetText(L["Keep.Button.Old"])
             else
-                local pattern, scopes = Helpers.ScopesText("Keep.Message", followers)
+                local pattern, scopes = ScopesText("Keep.Message", followers)
                 message:SetText(pattern:format(unit.label, unit.format(readNew), scopes))
                 keepButton:SetText(L["Keep.Button"]:format(unit.format(readOld)))
             end
         end
         if #owners > 0 then
-            ownMessage:SetText(L["Keep.Own.Bar"]:format(unit.label, Helpers.KeepOwnText(owners)))
+            ownMessage:SetText(L["Keep.Own.Bar"]:format(unit.label, KeepOwnText(owners)))
             followButton:SetText(#owners == 1 and L["Keep.Follow.One"] or L["Keep.Follow"])
         end
         Arrange(#followers > 0, #owners > 0)
@@ -262,7 +306,7 @@ local function CreateKeepBar(scrollFrame, level)
     ---@param key string
     ---@param oldValue any
     function bar:Track(key, oldValue)
-        local keyUnit = Helpers.CascadeUnitOf(key)
+        local keyUnit = Cascade.UnitOf(key)
         if not keyUnit then
             return
         end
@@ -379,7 +423,7 @@ local function Build(content, scrollFrame)
             wasTracker = isTracker
             local count = scope ~= ALL_SCOPE and CountOwnValues(scope) or 0
             options[#options + 1] = {
-                label = Helpers.ScopeLabel(scope),
+                label = Cascade.ScopeLabel(scope),
                 value = scope,
                 ownCount = count > 0 and count or nil,
             }
@@ -513,7 +557,7 @@ local function Build(content, scrollFrame)
         -- A write to a scope changes the followers of the unit.
         if keepBar:IsShown() then
             local scope = path:match("^categorySettings%.([^.]+)%.") or TRACKER_SCOPES[path:match("^([^.]+)%.")]
-            if Helpers.InheritingScopeOf(scope) then
+            if Cascade.InheritingScopeOf(scope) then
                 keepBar:Update()
             end
         end

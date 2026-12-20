@@ -10,6 +10,7 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local Helpers = BR.Options.Helpers
+local Cascade = BR.Options.Cascade
 
 local GetCategoryVisibility = BR.Config.GetCategoryVisibility
 local VisibilityKey = BR.Config.VisibilityKey
@@ -119,7 +120,7 @@ local function MakeStore(scope)
     }
     if category then
         store.isOwn = function(key, diffKey)
-            return Helpers.MarkOverride(category, { VisibilityKey(key, diffKey) }).isOwn()
+            return Cascade.MarkOverride(category, { VisibilityKey(key, diffKey) }).isOwn()
         end
     end
     return store
@@ -209,7 +210,7 @@ end
 local function Build(ctx, layout)
     local category = ctx.category ---@type CategoryName?
     local parent = ctx.content
-    local scope = Helpers.SectionScope(category)
+    local scope = Cascade.SectionScope(category)
 
     Helpers.LayoutSectionHeader(layout, parent, L["Options.Visibility"])
 

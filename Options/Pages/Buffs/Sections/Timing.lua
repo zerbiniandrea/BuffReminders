@@ -9,6 +9,7 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local Helpers = BR.Options.Helpers
+local Cascade = BR.Options.Cascade
 
 local FormatMinutes = Helpers.FormatMinutes
 local LeadOf = BR.WarningLead.Of
@@ -53,7 +54,7 @@ end
 ---@param layout table
 local function Build(ctx, layout)
     local parent = ctx.content
-    local scope = Helpers.SectionScope(ctx.category)
+    local scope = Cascade.SectionScope(ctx.category)
 
     Helpers.LayoutSubsectionHeader(layout, parent, L["Options.Expiration"])
 

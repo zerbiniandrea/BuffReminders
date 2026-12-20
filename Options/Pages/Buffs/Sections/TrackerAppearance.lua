@@ -17,6 +17,7 @@ local L = BR.L
 local Components = BR.Components
 
 local Helpers = BR.Options.Helpers
+local Cascade = BR.Options.Cascade
 local LayoutSectionHeader = Helpers.LayoutSectionHeader
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
@@ -37,7 +38,7 @@ local function NewModel(scope)
     ---@param text MarkText
     ---@return OverrideState
     function m.Mark(keys, _, text)
-        return Helpers.MarkOverride(scope, keys, text)
+        return Cascade.MarkOverride(scope, keys, text)
     end
     function m.IsCasterNameShown()
         return m.Setting("showCasterName")

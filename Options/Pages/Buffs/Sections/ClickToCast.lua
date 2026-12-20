@@ -10,6 +10,7 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local Helpers = BR.Options.Helpers
+local Cascade = BR.Options.Cascade
 
 local LayoutSectionHeader = Helpers.LayoutSectionHeader
 
@@ -48,7 +49,7 @@ end
 local function Build(ctx, layout)
     local category = ctx.category
     local parent = ctx.content
-    local scope = Helpers.SectionScope(category)
+    local scope = Cascade.SectionScope(category)
 
     local function isClickable()
         return scope.read("clickable")

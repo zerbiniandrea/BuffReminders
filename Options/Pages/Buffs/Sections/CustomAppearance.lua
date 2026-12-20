@@ -11,6 +11,7 @@ local L = BR.L
 local Components = BR.Components
 
 local Helpers = BR.Options.Helpers
+local Cascade = BR.Options.Cascade
 local LayoutSectionHeader = Helpers.LayoutSectionHeader
 
 ---@param ctx table The section context. ctx.category nil is All categories
@@ -18,7 +19,7 @@ local LayoutSectionHeader = Helpers.LayoutSectionHeader
 local function BuildAppearance(ctx, layout)
     local category = ctx.category ---@type CategoryName?
     local parent = ctx.content
-    local scope = Helpers.SectionScope(category)
+    local scope = Cascade.SectionScope(category)
     local path, read = scope.path, scope.read
 
     LayoutSectionHeader(layout, parent, L["Options.Appearance"])

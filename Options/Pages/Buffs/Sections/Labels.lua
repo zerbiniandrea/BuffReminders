@@ -14,6 +14,7 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local Helpers = BR.Options.Helpers
+local Cascade = BR.Options.Cascade
 local TextPositions = BR.TextPositions
 local PreviewSamples = BR.PreviewSamples
 local OverlayTextOf = BR.OverlayTextOf
@@ -270,7 +271,7 @@ local function BuildControls(scope, parent, layout, columns, config)
         end,
         enabled = gate,
         disabledReason = config.gateReason,
-        override = scope.unit({ keys.show }, SHOWN_UNIT:format(name), Helpers.ToggleFormat(keys.show), name),
+        override = scope.unit({ keys.show }, SHOWN_UNIT:format(name), Cascade.ToggleFormat(keys.show), name),
     })
     check:SetPoint("LEFT", row, "LEFT", 0, 0)
 
@@ -531,7 +532,7 @@ local function BuildRow(scope, parent, layout, label, columns, lacking)
         lines[#lines + 1] = CHOICE_DESCS[choice]
     end
     if lacking then
-        lines[#lines + 1] = L["Options.Labels.NotIn"]:format(Helpers.ScopeLabel(lacking))
+        lines[#lines + 1] = L["Options.Labels.NotIn"]:format(Cascade.ScopeLabel(lacking))
     end
 
     local isOn, reason = BuildControls(scope, parent, layout, columns, {
@@ -650,9 +651,9 @@ local function Build(ctx, layout)
     local category = ctx.category ---@type CategoryName?
     local parent = ctx.content
 
-    local scope = Helpers.SectionScope(category) --[[@as LabelScope]]
+    local scope = Cascade.SectionScope(category) --[[@as LabelScope]]
     scope.unit = function(keys, name, format, setting)
-        if not category or Helpers.InheritingScopeOf(category).inherits(keys[1]) then
+        if not category or Cascade.InheritingScopeOf(category).inherits(keys[1]) then
             return scope.mark(keys, name, { format = format }, setting)
         end
     end
