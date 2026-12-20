@@ -89,7 +89,7 @@ result, you can change how a setting applies without a change to the UI that set
 
 ```lua
 -- The options panel sets a value. The Config API fires the matching callback.
-BR.Config.Set("categorySettings.main.iconSize", val)
+BR.Config.Set("categorySettings.raid.iconSize", val)
 
 -- The display subscribes to the change
 BR.CallbackRegistry:RegisterCallback("VisualsRefresh", UpdateVisuals)
@@ -104,7 +104,7 @@ value from the database each time.
 ```lua
 local cachedIconSize
 BR.CallbackRegistry:RegisterCallback("VisualsRefresh", function()
-    cachedIconSize = BR.Config.Get("categorySettings.main.iconSize", 64)
+    cachedIconSize = BR.Config.GetCategorySetting("raid", "iconSize")
 end)
 ```
 
@@ -142,9 +142,9 @@ imperative `UpdateXxxEnabled()` functions.
 Components.Slider(parent, {
     label = L["Options.IconSize"],
     min = 32, max = 128, step = 1,
-    get = function() return BR.Config.Get("categorySettings.main.iconSize", 64) end,
+    get = function() return BR.Config.GetCategorySetting("raid", "iconSize") end,
     enabled = function() return someCondition() end,
-    onChange = function(val) BR.Config.Set("categorySettings.main.iconSize", val) end,
+    onChange = function(val) BR.Config.Set("categorySettings.raid.iconSize", val) end,
 })
 ```
 

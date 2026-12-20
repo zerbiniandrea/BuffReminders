@@ -174,7 +174,7 @@ local function NarrowedNote()
 end
 
 local function IsFreeSeparate()
-    return BR.Config.Get("defaults.freeConsumableMode") == "override"
+    return BR.profile.defaults.freeConsumableMode == "override"
 end
 
 ---@param parent Frame

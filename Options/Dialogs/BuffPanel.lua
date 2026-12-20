@@ -1108,7 +1108,7 @@ local function AddPlacedItemControls(layout)
     AddSpecialCheckbox(layout, {
         label = L["Options.PlaceAtPlayer"],
         get = function()
-            return BR.Config.Get("defaults.placeAtPlayer") ~= false
+            return BR.profile.defaults.placeAtPlayer
         end,
         tooltip = { title = L["Options.PlaceAtPlayer"], desc = L["Options.PlaceAtPlayer.Desc"] },
         onChange = function(checked)
@@ -1145,7 +1145,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["Options.Healthstone.LowStock"],
                 get = function()
-                    return BR.Config.Get("defaults.healthstoneLowStock")
+                    return BR.profile.defaults.healthstoneLowStock
                 end,
                 tooltip = { title = L["Options.Healthstone.LowStock"], desc = L["Options.Healthstone.LowStock.Desc"] },
                 onChange = function(checked)
@@ -1160,10 +1160,10 @@ local SPECIAL_SECTIONS = {
                 max = 2,
                 step = 1,
                 get = function()
-                    return BR.Config.Get("defaults.healthstoneThreshold")
+                    return BR.profile.defaults.healthstoneThreshold
                 end,
                 enabled = function()
-                    return BR.Config.Get("defaults.healthstoneLowStock")
+                    return BR.profile.defaults.healthstoneLowStock
                 end,
                 disabledReason = L["DisabledReason.HealthstoneThreshold"],
                 tooltip = { title = L["Options.Healthstone.Threshold"], desc = L["Options.Healthstone.Threshold.Desc"] },
@@ -1181,7 +1181,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["Options.PreferReusableRunes"],
                 get = function()
-                    return BR.Config.Get("defaults.preferReusableRunes") == true
+                    return BR.profile.defaults.preferReusableRunes
                 end,
                 tooltip = { title = L["Options.PreferReusableRunes"], desc = L["Options.PreferReusableRunes.Desc"] },
                 onChange = function(checked)
@@ -1201,7 +1201,7 @@ local SPECIAL_SECTIONS = {
                 step = 5,
                 unit = "%",
                 get = function()
-                    return BR.Config.Get("defaults.repairThreshold")
+                    return BR.profile.defaults.repairThreshold
                 end,
                 onChange = function(val)
                     BR.Config.Set("defaults.repairThreshold", val)
@@ -1212,7 +1212,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["Common.HideInCombat"],
                 get = function()
-                    return BR.Config.Get("defaults.repairHideInCombat")
+                    return BR.profile.defaults.repairHideInCombat
                 end,
                 onChange = function(checked)
                     BR.Config.Set("defaults.repairHideInCombat", checked)
@@ -1230,7 +1230,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["Options.Camp.LightFire"],
                 get = function()
-                    return BR.Config.Get("defaults.campLightFire") ~= false
+                    return BR.profile.defaults.campLightFire
                 end,
                 tooltip = { title = L["Options.Camp.LightFire"], desc = L["Options.Camp.LightFire.Desc"] },
                 onChange = function(checked)
@@ -1253,7 +1253,7 @@ local SPECIAL_SECTIONS = {
                     return val == 0 and L["BuffPanel.SleepingBagMinutes.Inherited"] or (val .. " " .. L["Options.Min"])
                 end,
                 get = function()
-                    local seconds = BR.Config.Get("defaults.sleepingBagSeconds")
+                    local seconds = BR.profile.defaults.sleepingBagSeconds
                     return seconds and math.floor(seconds / 60) or 0
                 end,
                 tooltip = { title = L["BuffPanel.SleepingBagMinutes"], desc = L["BuffPanel.SleepingBagMinutes.Desc"] },
@@ -1275,7 +1275,7 @@ local SPECIAL_SECTIONS = {
                 max = 10,
                 step = 1,
                 get = function()
-                    return BR.Config.Get("defaults.ammoThresholdStacks") or 1
+                    return BR.profile.defaults.ammoThresholdStacks
                 end,
                 tooltip = { title = L["Options.Ammo.Threshold"], desc = L["Options.Ammo.Threshold.Desc"] },
                 onChange = function(val)
@@ -1291,7 +1291,7 @@ local SPECIAL_SECTIONS = {
                 max = 200,
                 step = 5,
                 get = function()
-                    return BR.Config.Get("defaults.ammoThresholdShots") or 20
+                    return BR.profile.defaults.ammoThresholdShots
                 end,
                 tooltip = { title = L["Options.Ammo.Shots"], desc = L["Options.Ammo.Shots.Desc"] },
                 onChange = function(val)
@@ -1308,7 +1308,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["Options.Soulstone.HideCooldown"],
                 get = function()
-                    return BR.Config.Get("defaults.soulstoneHideCooldown")
+                    return BR.profile.defaults.soulstoneHideCooldown
                 end,
                 onChange = function(checked)
                     BR.Config.Set("defaults.soulstoneHideCooldown", checked)
@@ -1318,7 +1318,7 @@ local SPECIAL_SECTIONS = {
                 label = L["Options.Soulstone.PinnedTarget"],
                 width = 120,
                 get = function()
-                    return BR.Config.Get("defaults.soulstonePinnedTarget") or ""
+                    return BR.profile.defaults.soulstonePinnedTarget
                 end,
                 onChange = function(text)
                     text = strtrim(text or "")
@@ -1384,7 +1384,7 @@ local SPECIAL_SECTIONS = {
                         { label = L["BuffPanel.BattleShoutWithoutRage.Show"], value = "show" },
                     },
                     get = function()
-                        return BR.Config.Get("defaults.battleShoutWithoutRage")
+                        return BR.profile.defaults.battleShoutWithoutRage
                     end,
                     tooltip = {
                         title = L["BuffPanel.BattleShoutWithoutRage"],
@@ -1403,7 +1403,7 @@ local SPECIAL_SECTIONS = {
                     max = 60,
                     step = 5,
                     get = function()
-                        return BR.Config.Get("defaults.battleShoutSeconds")
+                        return BR.profile.defaults.battleShoutSeconds
                     end,
                     tooltip = {
                         title = L["BuffPanel.BattleShoutSeconds"],
@@ -1430,7 +1430,7 @@ local SPECIAL_SECTIONS = {
                     { label = L["Common.Always"], value = "always" },
                 },
                 get = function()
-                    return BR.Config.Get("defaults.righteousFuryShow")
+                    return BR.profile.defaults.righteousFuryShow
                 end,
                 tooltip = { title = L["BuffPanel.RighteousFuryShow"], desc = L["BuffPanel.RighteousFuryShow.Desc"] },
                 onChange = function(val)
@@ -1464,7 +1464,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["BuffPanel.ThornsRequest"],
                 get = function()
-                    return BR.Config.Get("defaults.thornsRequest") == true
+                    return BR.profile.defaults.thornsRequest == true
                 end,
                 tooltip = { title = L["BuffPanel.ThornsRequest"], desc = L["BuffPanel.ThornsRequest.Desc"] },
                 enabled = function()
@@ -1507,7 +1507,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["Options.FelDomination"],
                 get = function()
-                    return BR.Config.Get("defaults.useFelDomination")
+                    return BR.profile.defaults.useFelDomination
                 end,
                 tooltip = { title = L["Options.FelDomination"], desc = L["Options.FelDomination.Desc"] },
                 onChange = function(checked)
@@ -1518,7 +1518,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["BuffPanel.WarlockDemon.Warn"],
                 get = function()
-                    return BR.Config.Get("defaults.warlockWrongDemon")
+                    return BR.profile.defaults.warlockWrongDemon
                 end,
                 onChange = function(checked)
                     BR.Config.Set("defaults.warlockWrongDemon", checked)
@@ -1539,7 +1539,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["Options.DelveFoodTimer"],
                 get = function()
-                    return BR.Config.Get("defaults.delveFoodTimer") == true
+                    return BR.profile.defaults.delveFoodTimer
                 end,
                 tooltip = { title = L["Options.DelveFoodTimer"], desc = L["Options.DelveFoodTimer.Desc"] },
                 onChange = function(checked)
@@ -1602,10 +1602,10 @@ local SPECIAL_SECTIONS = {
     driveByBuffs = {
         build = function(layout, relayout)
             local function GreetingMode()
-                return BR.Config.Get("defaults.driveByGreeting")
+                return BR.profile.defaults.driveByGreeting
             end
             local function EmoteChoice()
-                return BR.Config.Get("defaults.driveByEmote")
+                return BR.profile.defaults.driveByEmote
             end
             -- The chat server rejects a message with an escape sequence. nil keeps the localized default.
             local function CleanGreetingText(text, defaultText)
@@ -1619,7 +1619,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["BuffPanel.DriveBy.AllowPvP"],
                 get = function()
-                    return BR.Config.Get("defaults.driveByAllowPvP") == true
+                    return BR.profile.defaults.driveByAllowPvP
                 end,
                 tooltip = { title = L["BuffPanel.DriveBy.AllowPvP"], desc = L["BuffPanel.DriveBy.AllowPvP.Desc"] },
                 onChange = function(checked)
@@ -1654,7 +1654,7 @@ local SPECIAL_SECTIONS = {
                 width = DRAWER_FIELD_W,
                 tooltip = tokenLegend,
                 get = function()
-                    return BR.Config.Get("defaults.driveByWhisper") or L["DriveBy.WhisperDefault"]
+                    return BR.profile.defaults.driveByWhisper or L["DriveBy.WhisperDefault"]
                 end,
                 onChange = function(text)
                     BR.Config.Set("defaults.driveByWhisper", CleanGreetingText(text, L["DriveBy.WhisperDefault"]))
@@ -1690,7 +1690,7 @@ local SPECIAL_SECTIONS = {
                 width = DRAWER_FIELD_W,
                 tooltip = tokenLegend,
                 get = function()
-                    return BR.Config.Get("defaults.driveByEmoteText") or L["DriveBy.EmoteDefault"]
+                    return BR.profile.defaults.driveByEmoteText or L["DriveBy.EmoteDefault"]
                 end,
                 onChange = function(text)
                     BR.Config.Set("defaults.driveByEmoteText", CleanGreetingText(text, L["DriveBy.EmoteDefault"]))
@@ -1781,7 +1781,7 @@ local SPECIAL_SECTIONS = {
                 label = L["Options.PoisonChoiceRow"],
                 tooltip = { title = L["Options.PoisonChoiceRow"], desc = L["Options.PoisonChoiceRow.Desc"] },
                 get = function()
-                    return BR.Config.Get("defaults.poisonChoiceRow")
+                    return BR.profile.defaults.poisonChoiceRow
                 end,
                 enabled = function()
                     return BR.Config.CanOpenRow(category)
@@ -1801,7 +1801,7 @@ for _, buff in ipairs(BR.BuffData.buffTables.raid) do
         SPECIAL_SECTIONS[buff.key] = {
             build = function(layout)
                 local function IsSelfOnly()
-                    return BR.Config.Get("defaults.paladinBlessingScope") == "self"
+                    return BR.profile.defaults.paladinBlessingScope == "self"
                 end
                 AddChoiceOrderGrid(layout, grid, {
                     ownerClass = buff.class,

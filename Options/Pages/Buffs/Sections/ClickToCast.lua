@@ -91,7 +91,7 @@ local function Build(ctx, layout)
         local specIconHolder = Components.Checkbox(parent, {
             label = L["Options.PetSpecIcon"],
             get = function()
-                return BR.Config.Get("defaults.petSpecIconOnHover")
+                return BR.profile.defaults.petSpecIconOnHover
             end,
             enabled = isClickable,
             disabledReason = L["DisabledReason.ClickToCast"],
@@ -112,7 +112,7 @@ local function Build(ctx, layout)
             width = ctx.columns:FieldWidth(),
             options = GROUP_CAST_OPTIONS,
             get = function()
-                return BR.Config.Get("defaults.groupCastMode")
+                return BR.profile.defaults.groupCastMode
             end,
             enabled = isClickable,
             disabledReason = L["DisabledReason.ClickToCast"],

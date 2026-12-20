@@ -167,7 +167,7 @@ local function BuildTrackingSection(content, layout, columns)
             },
         },
         get = function()
-            return BR.Config.Get("buffTrackingMode")
+            return BR.profile.buffTrackingMode
         end,
         tooltip = {
             title = L["Options.BuffTracking"],

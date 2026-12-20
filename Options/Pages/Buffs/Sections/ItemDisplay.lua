@@ -74,7 +74,7 @@ local function BuildFilters(ctx, layout)
         local delveFoodOnlyHolder = Components.Checkbox(parent, {
             label = L["Options.DelveFoodOnly"],
             get = function()
-                return BR.Config.Get("defaults.delveFoodOnly") == true
+                return BR.profile.defaults.delveFoodOnly
             end,
             onChange = function(checked)
                 BR.Config.Set("defaults.delveFoodOnly", checked)
@@ -87,7 +87,7 @@ local function BuildFilters(ctx, layout)
         local hideLegacyHolder = Components.Checkbox(parent, {
             label = L["Options.HideLegacyConsumables"],
             get = function()
-                return BR.Config.Get("defaults.hideLegacyConsumables") ~= false
+                return BR.profile.defaults.hideLegacyConsumables
             end,
             tooltip = {
                 title = L["Options.HideLegacyConsumables"],

@@ -361,7 +361,7 @@ local function Build(content, scrollFrame)
         },
         tooltip = { title = L["Options.TooltipModifier"], desc = L["Options.TooltipModifier.Desc"] },
         get = function()
-            return BR.Config.Get("defaults.tooltipModifier") or "NONE"
+            return BR.profile.defaults.tooltipModifier or "NONE"
         end,
         onChange = function(value)
             BR.Config.Set("defaults.tooltipModifier", value ~= "NONE" and value or nil)
