@@ -520,7 +520,7 @@ for _, tracker in ipairs(BR.AURA_TRACKER_SCOPE_ORDER) do
         scope = tracker,
         tracker = tracker,
         settings = function()
-            return BR.GetTrackerSettings(tracker)
+            return BR.profile[tracker]
         end,
         read = function(key)
             return BR.GetTrackerSetting(tracker, key)

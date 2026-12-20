@@ -27,7 +27,6 @@ local Plain = BR.Secret.Plain
 local TEXCOORD_INSET = BR.TEXCOORD_INSET
 local GetAspectCropInsets = BR.GetAspectCropInsets
 
-local GetSettings = BR.GetTrackerSettings
 local GetEntries = BR.GetTrackerEntries
 local IsScopeEnabled = BR.IsTrackerEnabled
 -- Appearance reads go through the resolver, which inherits from the global defaults.
@@ -386,10 +385,6 @@ local function CreateTracker(spec)
     local scope = spec.scope
     local moverKey = spec.moverKey
 
-    local function Settings()
-        return GetSettings(scope)
-    end
-
     local function Entries()
         return GetEntries(scope)
     end
@@ -417,7 +412,7 @@ local function CreateTracker(spec)
     ---@return table<number, boolean> map
     ---@return number entryCount
     local function BuildSpellIDMap()
-        local enabled = Settings().entries
+        local enabled = BR.profile[scope].entries
         local map, entryCount = {}, 0
         if not enabled then
             return map, entryCount
@@ -495,9 +490,9 @@ local function CreateTracker(spec)
     ---The frame this display is attached to, chosen in the mover coordinate popup.
     ---@return table? frame, string? point nil when unset, or when the frame does not exist
     local function ResolveAnchor()
-        local frame = BR.ResolveAnchorFrame(Settings().anchorFrame)
+        local frame = BR.ResolveAnchorFrame(BR.profile[scope].anchorFrame)
         if frame then
-            return frame, Settings().anchorPoint or "CENTER"
+            return frame, BR.profile[scope].anchorPoint or "CENTER"
         end
         return nil, nil
     end
@@ -508,7 +503,7 @@ local function CreateTracker(spec)
     ---@return string
     local function SelfPoint(point)
         local map = BR.EXT_DIRECTION_ANCHORS[point]
-        return map and map[Settings().growDirection] or point
+        return map and map[BR.profile[scope].growDirection] or point
     end
 
     ---Where the display sits now, in the coordinates it is saved in: relative to the
@@ -544,7 +539,7 @@ local function CreateTracker(spec)
         end
         -- Screen placement is stored center-relative, like every category frame, so the
         -- coordinates typed in the popup mean the same thing on both.
-        Settings().position = { point = "CENTER", x = x, y = y }
+        BR.profile[scope].position = { point = "CENTER", x = x, y = y }
         anchorFrame:ClearAllPoints()
         if parent then
             anchorFrame:SetPoint(selfPoint, parent, point, x, y)
@@ -555,7 +550,7 @@ local function CreateTracker(spec)
     end
 
     local function ApplyPosition()
-        local position = Settings().position
+        local position = BR.profile[scope].position
         local x, y = position.x or 0, position.y or 0
         local parent, point = ResolveAnchor()
         anchorFrame:ClearAllPoints()
@@ -575,7 +570,7 @@ local function CreateTracker(spec)
         if not mover then
             return
         end
-        local settings = Settings()
+        local settings = BR.profile[scope]
         local dir = settings.growDirection
         local label = BR.Movers.AnchorFrameLabel(settings.anchorFrame)
         mover.anchorText:SetText(
@@ -654,7 +649,7 @@ local function CreateTracker(spec)
             return
         end
 
-        local settings = Settings()
+        local settings = BR.profile[scope]
         local map, entryCount = BuildSpellIDMap()
         local width, height = IconDimensions(scope)
 
@@ -807,7 +802,7 @@ local function CreateTracker(spec)
         local ok = pcall(function()
             container = CreateFrame("AuraContainer", nil, anchorFrame, "CustomAuraContainerTemplate")
             container:SetSize(1, 1)
-            ApplyGrowth(Settings())
+            ApplyGrowth(BR.profile[scope])
             container:AddAuraGroup(GROUP_KEY, "HELPFUL", {
                 maxFrameCount = MAX_FRAMES,
                 candidateFilters = { includeSpellIDs = BuildSpellIDMap() },
@@ -953,23 +948,23 @@ local function CreateTracker(spec)
                     return { x = x, y = y }
                 end
             end
-            return Settings().position
+            return BR.profile[scope].position
         end,
         SetPosition = function(x, y)
-            Settings().position = { point = "CENTER", x = x, y = y }
+            BR.profile[scope].position = { point = "CENTER", x = x, y = y }
             if anchorFrame then
                 ApplyPosition()
             end
         end,
         GetAnchor = function()
-            local settings = Settings()
+            local settings = BR.profile[scope]
             return settings.anchorFrame, settings.anchorPoint
         end,
         SetAnchorFrame = function(name)
-            Settings().anchorFrame = name
+            BR.profile[scope].anchorFrame = name
         end,
         SetAnchorPoint = function(point)
-            Settings().anchorPoint = point
+            BR.profile[scope].anchorPoint = point
             if anchorFrame then
                 ApplyPosition()
             end
@@ -1077,7 +1072,7 @@ local previewSamples = setmetatable({}, { __mode = "k" })
 ---@param scope AuraTrackerScope
 ---@return number[]
 local function SampleSpells(scope)
-    local tracked = GetSettings(scope).entries
+    local tracked = BR.profile[scope].entries
     local spells = {}
     for pass = 1, 2 do
         for _, entry in ipairs(GetEntries(scope)) do

@@ -325,6 +325,11 @@ local Spec = BR.Spec
 ---Content that a consumable narrows its category bar to. "instance": dungeons and raids.
 ---@alias ConsumableContent "instance"|"dungeon"|"raid"
 
+---@class TrackerCustomEntry
+---@field spellIDs number[]
+---@field name? string
+---@field labelSpellID? number
+
 ---@class TrackerSettings
 ---@field position CategoryPosition
 ---@field anchorFrame? string Frame name; nil = screen placement, as for the categories

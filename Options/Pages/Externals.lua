@@ -59,8 +59,6 @@ local LEFT_SECTIONS = { "personal", "groupDefensives", "minorGroupDefensives", "
 ---@type ExternalSection[]
 local RIGHT_SECTIONS = { "boosts", "movement", "augmentation" }
 
-local Settings = BR.GetExternalSettings
-
 ---@type table<ExternalSection, TrackerEntry[]> entries bucketed by section key, built once
 local entriesBySection = {}
 for _, entry in ipairs(BR.EXTERNALS) do
@@ -89,7 +87,7 @@ local function BuildSoundModel(GetEntry)
     return {
         get = function()
             local entry = GetEntry()
-            local sounds = Settings().sounds
+            local sounds = BR.profile.externals.sounds
             return entry and sounds and sounds[entry.key]
         end,
         set = function(value)
@@ -124,7 +122,7 @@ local function BuildSoundModel(GetEntry)
                 if not entry or entry.defaultSound == false then
                     return nil
                 end
-                return Settings().sound
+                return BR.profile.externals.sound
             end,
         },
     }
@@ -236,7 +234,7 @@ local function CreateSoundControls(row, GetEntry, withLink)
         if not entry then
             return false
         end
-        local enabled = Settings().entries
+        local enabled = BR.profile.externals.entries
         return enabled ~= nil and enabled[entry.key] == true
     end
 
@@ -344,7 +342,7 @@ local function CreateSectionToggle(parent, entries)
     btn:SetFontString(text)
 
     local function AllTracked()
-        local enabled = Settings().entries
+        local enabled = BR.profile.externals.entries
         if not enabled then
             return false
         end
@@ -385,7 +383,7 @@ local function CreateSectionToggle(parent, entries)
     end)
 
     btn:SetScript("OnClick", function()
-        local settings = Settings()
+        local settings = BR.profile.externals
         settings.entries = settings.entries or {}
         -- nil, not false, keeps dead keys out of the SavedVariables.
         local track = not btn.tracksAll or nil
@@ -422,11 +420,11 @@ local function RenderRow(parent, x, y, entry, rowWidth, ctx)
         label = "",
         holderWidth = 18,
         get = function()
-            local enabled = Settings().entries
+            local enabled = BR.profile.externals.entries
             return enabled ~= nil and enabled[key] == true
         end,
         onChange = function(checked)
-            local settings = Settings()
+            local settings = BR.profile.externals
             settings.entries = settings.entries or {}
             -- nil, not false, keeps dead keys out of the SavedVariables.
             settings.entries[key] = checked or nil
@@ -699,7 +697,7 @@ end
 ---@param key string
 ---@param OnChanged function
 local function DeleteEntry(scope, key, OnChanged)
-    local settings = BR.GetTrackerSettings(scope)
+    local settings = BR.profile[scope]
     if settings.custom then
         settings.custom[key] = nil
     end
@@ -869,7 +867,7 @@ end
 ---@param OnChanged function
 ---@param withBlankRow? boolean Draw the empty row the add button asks for
 local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
-    local def = BR.GetTrackerSettings(scope).custom[key]
+    local def = BR.profile[scope].custom[key]
     if not def then
         return
     end
@@ -1060,14 +1058,14 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
                 if not entry then
                     return false
                 end
-                return BR.GetTrackerSettings(scope).entries[entry.key] == true
+                return BR.profile[scope].entries[entry.key] == true
             end,
             onChange = function(checked)
                 local entry = row.entry
                 if not entry then
                     return
                 end
-                local settings = BR.GetTrackerSettings(scope)
+                local settings = BR.profile[scope]
                 settings.entries = settings.entries or {}
                 -- nil, not false, keeps dead keys out of the SavedVariables.
                 settings.entries[entry.key] = checked or nil
@@ -1148,7 +1146,7 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
             return
         end
 
-        local settings = BR.GetTrackerSettings(scope)
+        local settings = BR.profile[scope]
         settings.custom = settings.custom or {}
         settings.entries = settings.entries or {}
 
@@ -1280,7 +1278,7 @@ local function Build(content, scrollFrame)
         options = BR.Sounds.BuildOptions(),
         tooltip = { title = L["Externals.Sound"], desc = L["Externals.Sound.Tooltip"] },
         get = function()
-            return Settings().sound or BR.Sounds.NO_SOUND
+            return BR.profile.externals.sound or BR.Sounds.NO_SOUND
         end,
         onChange = function(val)
             BR.Config.Set("externals.sound", val ~= BR.Sounds.NO_SOUND and val or nil)
@@ -1290,7 +1288,7 @@ local function Build(content, scrollFrame)
     soundDrop:SetPoint("LEFT", 0, 0)
 
     local preview = BR.Options.Helpers.SoundPreviewButton(soundRow, function()
-        return Settings().sound
+        return BR.profile.externals.sound
     end)
     preview:SetPoint("LEFT", soundDrop, "RIGHT", 8, 0)
 
