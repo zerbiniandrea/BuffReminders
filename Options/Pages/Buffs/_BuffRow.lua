@@ -159,6 +159,7 @@ local function GroupTagFace(btn)
 end
 
 ---@param entry BuffIndexEntry The entry of the buff, or of the first member of a group
+---@return number y, CheckboxHolder holder, fun(term?: string) setMatchHint
 local function CreateBuffRow(parent, x, y, icons, entry, infoTooltip, readyCheckOnly, freeConsumable, rowWidth)
     local key, displayName = entry.settingKey, entry.name
     local holder = Components.Checkbox(parent, {
@@ -296,9 +297,8 @@ local function CreateBuffRow(parent, x, y, icons, entry, infoTooltip, readyCheck
     syncTrailing()
     settingsBtn.Refresh = syncTrailing
     tinsert(BR.RefreshableComponents, settingsBtn)
-    ---Shows the search term that kept the row, when the row name does not show it.
     ---@param term? string
-    function holder:SetMatchHint(term)
+    local function setMatchHint(term)
         if term then
             matchHint:SetText(MATCH_HINT_PREFIX .. term)
         end
@@ -317,7 +317,7 @@ local function CreateBuffRow(parent, x, y, icons, entry, infoTooltip, readyCheck
     end)
     settingsBtn:SetScript("OnClick", openPanel)
 
-    return y - ITEM_HEIGHT, holder
+    return y - ITEM_HEIGHT, holder, setMatchHint
 end
 
 -- Merge per-buff icon lists from every member of a group, deduped, in declared order.
@@ -359,17 +359,21 @@ local function AddBuffSearchTerms(terms, seen, buff)
 end
 
 ---@class BuffRowSearch
----@field frame table Row holder, with SetMatchHint
+---@field frame CheckboxHolder
+---@field setMatchHint fun(term?: string) Shows the search term that kept the row, when the row name does not show it
 ---@field terms string[] The row name first, then spell and class names
 ---@field lowerTerms string[]
 
+---@param holder CheckboxHolder
+---@param setMatchHint fun(term?: string)
+---@param terms string[]
 ---@return BuffRowSearch
-local function SearchRow(holder, terms)
+local function SearchRow(holder, setMatchHint, terms)
     local lowerTerms = {}
     for i, term in ipairs(terms) do
         lowerTerms[i] = term:lower()
     end
-    return { frame = holder, terms = terms, lowerTerms = lowerTerms }
+    return { frame = holder, setMatchHint = setMatchHint, terms = terms, lowerTerms = lowerTerms }
 end
 
 ---@param entries BuffIndexEntry[]
@@ -405,8 +409,8 @@ local function RenderBuffArray(parent, x, y, entries, rowWidth, rows)
                     end
                     AddBuffSearchTerms(terms, seen, m)
                 end
-                local holder
-                y, holder = CreateBuffRow(
+                local holder, setMatchHint
+                y, holder, setMatchHint = CreateBuffRow(
                     parent,
                     x,
                     y,
@@ -418,12 +422,12 @@ local function RenderBuffArray(parent, x, y, entries, rowWidth, rows)
                     rowWidth
                 )
                 if rows then
-                    rows[#rows + 1] = SearchRow(holder, terms)
+                    rows[#rows + 1] = SearchRow(holder, setMatchHint, terms)
                 end
             end
         else
-            local holder
-            y, holder = CreateBuffRow(
+            local holder, setMatchHint
+            y, holder, setMatchHint = CreateBuffRow(
                 parent,
                 x,
                 y,
@@ -437,7 +441,7 @@ local function RenderBuffArray(parent, x, y, entries, rowWidth, rows)
             if rows then
                 local terms = {}
                 AddBuffSearchTerms(terms, {}, buff)
-                rows[#rows + 1] = SearchRow(holder, terms)
+                rows[#rows + 1] = SearchRow(holder, setMatchHint, terms)
             end
         end
     end

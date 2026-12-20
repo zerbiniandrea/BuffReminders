@@ -165,16 +165,15 @@ local function Show()
         end
     end
 
-    local rowsRefresher = Dialog:Track({
-        Refresh = function()
-            for _, row in ipairs(rows) do
-                -- The OnTextChanged hook paints a focused row from its typed text.
-                if not row.input.editBox:HasFocus() then
-                    PaintRow(row, ChatRequest.CustomMessage(row.key, row.name) ~= nil)
-                end
+    local rowsRefresher = Dialog:Track(CreateFrame("Frame", nil, body) --[[@as ComponentHolder]])
+    function rowsRefresher:Refresh()
+        for _, row in ipairs(rows) do
+            -- The OnTextChanged hook paints a focused row from its typed text.
+            if not row.input.editBox:HasFocus() then
+                PaintRow(row, ChatRequest.CustomMessage(row.key, row.name) ~= nil)
             end
-        end,
-    })
+        end
+    end
     tinsert(BR.RefreshableComponents, rowsRefresher)
 
     local resetMessages = Dialog:Track(BR.CreateButton(body, L["Options.ChatRequest.ResetMessages"], function()

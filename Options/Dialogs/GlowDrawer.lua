@@ -291,7 +291,7 @@ end
 
 ---@param labelWidth number
 ---@param wellTexts string[]
----@return table holder
+---@return CheckboxHolder|NumberFieldHolder
 local function NewField(parent, scope, field, labelWidth, wellTexts)
     local key = scope.prefix .. field.key
     local tooltip = field.desc and { title = field.name, desc = field.desc } or nil
@@ -332,12 +332,15 @@ local function NewField(parent, scope, field, labelWidth, wellTexts)
     })
 end
 
+---@class GlowSample : ComponentHolder, BackdropTemplate
+---@field Refresh fun(self: GlowSample) Restarts the glow with the values of the scope
+
 ---A buff icon on a well, with the glow of the scope.
 ---@param parent Frame
 ---@param scope GlowScope
----@return table well
+---@return GlowSample well
 local function NewSample(parent, scope)
-    local well = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local well = CreateFrame("Frame", nil, parent, "BackdropTemplate") --[[@as GlowSample]]
     well:SetSize(SAMPLE_SIZE + SAMPLE_PAD * 2, SAMPLE_SIZE + SAMPLE_PAD * 2)
     BR.SetThemeBackdrop(well, { bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 })
     BR.SetThemeBackdropColors(well, Theme.cell.well, Theme.cell.wellEdge)

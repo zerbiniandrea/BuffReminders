@@ -70,7 +70,7 @@ end
 local function LayoutSectionHeader(layout, parent, text)
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     header:SetText(BR.TITLE_COLOR_CODE .. text .. "|r")
-    layout:AddText(header, 14, COMPONENT_GAP)
+    layout:AddRegion(header, 14, COMPONENT_GAP)
     return header
 end
 
@@ -78,7 +78,7 @@ local function LayoutSeparator(layout, parent)
     local sep = parent:CreateTexture(nil, "ARTWORK")
     sep:SetHeight(1)
     BR.SetThemeColorTexture(sep, BR.Theme.sectionSeparator)
-    layout:Add(sep, 1, COMPONENT_GAP)
+    layout:AddRegion(sep, 1, COMPONENT_GAP)
     sep:SetWidth(CONTENT_W)
 end
 

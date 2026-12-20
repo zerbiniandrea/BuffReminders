@@ -40,6 +40,14 @@ end
 -- TYPE DEFINITIONS
 -- ============================================================================
 
+---A frame that a component factory returns.
+---@class ComponentHolder : Frame
+---@field Refresh? fun(self: ComponentHolder) Reads the get, enabled and shown callbacks again
+
+---@class ControlHolder : ComponentHolder
+---@field SetEnabled fun(self: ControlHolder, enabled: boolean)
+---@field Refresh fun(self: ControlHolder)
+
 ---@class ScrollableContainerConfig
 ---@field contentHeight? number Initial content height
 ---@field scrollbarWidth? number
@@ -531,16 +539,25 @@ function Components.ButtonWidth(text)
     return max(MeasureTextWidth(text, "GameFontHighlightSmall") + 16, 60)
 end
 
+---@class PanelButton : Button
+---@field text FontString
+---@field _disabledReason? string|fun(): string
+---@field _enabledGetter? fun(): boolean
+---@field _registeredForRefresh? true
+---@field SetDisabledReason fun(self: PanelButton, reason: string|fun(): string)
+---@field BindEnabled fun(self: PanelButton, enabledFn: fun(): boolean)
+---@field Refresh fun(self: PanelButton)
+
 ---@param parent Frame
 ---@param text string
 ---@param onClick? function
 ---@param tooltip? TooltipText
 ---@param styles? table<string, LabeledStyle> Theme.button by default
----@return table
+---@return PanelButton
 function BR.CreateButton(parent, text, onClick, tooltip, styles)
     styles = styles or Theme.button
 
-    local btn = CreateFrame("Button", nil, parent)
+    local btn = CreateFrame("Button", nil, parent) --[[@as PanelButton]]
     local surface = CreateSurface(btn)
     local btnText = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     btnText:SetPoint("CENTER", 0, 0)
@@ -869,9 +886,10 @@ local function OnHoverRowHide(row)
 end
 
 ---Paint the list hover strip under a row while the pointer is over the row or one of its children.
----@param row Frame
+---@generic T : Frame
+---@param row T
 ---@param onChange? fun(row: Frame, hovered: boolean) Runs once each time the hover state changes
----@return Frame
+---@return T
 function Components.RowHover(row, onChange)
     local strip = row:CreateTexture(nil, "BACKGROUND")
     strip:SetAllPoints()
@@ -1058,7 +1076,7 @@ end
 ---@field shown? fun(): boolean Read at build and on Refresh()
 ---@field tooltip? TooltipText
 
----@class TextLink : ReasonButton
+---@class TextLink : ReasonButton, ComponentHolder
 ---@field Refresh fun(self: TextLink)
 
 ---The width of a Components.TextLink with this text.
@@ -1329,7 +1347,7 @@ end
 ---Mark a control that edits a cascading value in a scope that inherits: a dot in the gutter left of
 ---the control while the scope stores its own value. On hover the dot turns into the reset glyph, and
 ---a click resets the value. The caller reserves the gutter, for example with a marked VerticalLayout.
----@param holder table A component holder, with its name vertically centered
+---@param holder ComponentHolder Its name is vertically centered
 ---@param config MarkConfig
 ---@param anchor? Frame The frame whose left edge the gutter precedes. Default: holder
 function Components.AttachMark(holder, config, anchor)
@@ -1370,7 +1388,10 @@ function Components.AttachMark(holder, config, anchor)
     PaintMark(entry)
 end
 
-local followCounts = {} ---@type table<table, true>
+---@class FollowCount : Button
+---@field Refresh fun(self: FollowCount)
+
+local followCounts = {} ---@type table<FollowCount, true>
 
 ---@class FollowCountConfig
 ---@field count fun(): number The own units. The control hides at 0
@@ -1383,10 +1404,10 @@ local followCounts = {} ---@type table<table, true>
 ---the click. The caller anchors its right edge.
 ---@param parent Frame
 ---@param config FollowCountConfig
----@return table button With :Refresh()
+---@return FollowCount
 function Components.FollowCount(parent, config)
     local style = Theme.overrideMark
-    local button = CreateFrame("Button", nil, parent)
+    local button = CreateFrame("Button", nil, parent) --[[@as FollowCount]]
     local text = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     text:SetPoint("RIGHT")
     text:SetWordWrap(false)
@@ -1485,7 +1506,7 @@ local panelEditBoxes = nil ---@type EditBox[]?
 ---@field IsBoxEnabled fun(self: EditBoxContainer): boolean
 ---@field SetBoxTextColor fun(self: EditBoxContainer, color: RGBA?)
 
----@param container table
+---@param container EditBoxContainer
 ---@param editBox EditBox
 local function DecorateEditBox(container, editBox)
     local styles = Theme.editBox
@@ -1641,9 +1662,16 @@ local function SliderHolderWidth(labelWidth, sliderWidth, valueWidth)
     return labelWidth + sliderWidth + valueWidth + 12
 end
 
+---@class SliderHolder : ControlHolder
+---@field label FontString
+---@field slider Frame
+---@field valueText FontString
+---@field SetValue fun(self: SliderHolder, val: number)
+---@field GetValue fun(self: SliderHolder): number
+
 ---@param parent Frame
 ---@param config SliderConfig
----@return table holder With .slider, .valueText, .SetValue(v), .GetValue()
+---@return SliderHolder
 function Components.Slider(parent, config)
     local step = config.step or 1
     local unit = config.unit
@@ -1670,7 +1698,7 @@ function Components.Slider(parent, config)
             min(sliderWidth, max(SLIDER_MIN_TRACK, config.width - SliderHolderWidth(labelWidth, 0, valueWidth)))
     end
 
-    local holder = CreateFrame("Frame", nil, parent)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as SliderHolder]]
     holder:SetSize(SliderHolderWidth(labelWidth, sliderWidth, valueWidth), 20)
 
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -1932,15 +1960,24 @@ function Components.Slider(parent, config)
     return holder
 end
 
+---@class CheckboxCore : Button
+---@field checkmark Texture
+---@field label? FontString
+---@field SetChecked fun(self: CheckboxCore, checked: boolean)
+---@field GetChecked fun(self: CheckboxCore): boolean
+---@field SetHovered fun(self: CheckboxCore, hovered: boolean)
+---@field SetEnabled fun(self: CheckboxCore, enabled: boolean)
+---@field IsEnabled fun(self: CheckboxCore): boolean
+
 ---@param parent Frame
 ---@param initialChecked boolean
 ---@param onChange fun(checked: boolean)
----@return table cb With .SetChecked(v), .GetChecked(), .SetHovered(v), .SetEnabled(v)
+---@return CheckboxCore
 local function CreateCheckboxCore(parent, initialChecked, onChange)
     local styles = Theme.checkbox
     local CHECKBOX_SIZE = 16 -- Matches the icon size of Checkbox.
 
-    local cb = CreateFrame("Button", nil, parent)
+    local cb = CreateFrame("Button", nil, parent) --[[@as CheckboxCore]]
     cb:SetSize(CHECKBOX_SIZE, CHECKBOX_SIZE)
     local surface = CreateSurface(cb)
 
@@ -2017,14 +2054,13 @@ local function CreateCheckboxCore(parent, initialChecked, onChange)
 end
 
 ---A fixed width keeps holder.right one column across rows, for widgets that callers anchor there.
+---@param holder Frame
 ---@param config RowConfig
----@return table holder
 ---@return number width
-local function CreateRow(parent, config)
+local function SizeRow(holder, config)
     local width = config.holderWidth or 200
-    local holder = CreateFrame("Frame", nil, parent)
     holder:SetSize(width, 20)
-    return holder, width
+    return width
 end
 
 ---Truncate the label at config.labelWidth. The label also stops at `space`, the width before
@@ -2098,16 +2134,25 @@ end
 ---@field onRightClick? fun()
 ---@field labelFont? string Font object name
 
+---@class CheckboxHolder : ControlHolder
+---@field checkbox CheckboxCore
+---@field label FontString
+---@field labelOffset number The x of the label
+---@field infoIcon? Texture
+---@field SetChecked fun(self: CheckboxHolder, checked: boolean)
+---@field GetChecked fun(self: CheckboxHolder): boolean
+
 ---@param parent Frame
 ---@param config CheckboxConfig
----@return table holder With .checkbox, .SetChecked(v), .GetChecked()
+---@return CheckboxHolder
 function Components.Checkbox(parent, config)
     local initialChecked = config.get and config.get() or config.checked or false
 
     local ICON_SIZE = 16
     local labelFont = config.labelFont or "GameFontHighlightSmall"
 
-    local holder, holderWidth = CreateRow(parent, config)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as CheckboxHolder]]
+    local holderWidth = SizeRow(holder, config)
 
     local onChange = config.onChange
     local cb = CreateCheckboxCore(holder, initialChecked, onChange and function(checked)
@@ -2116,7 +2161,7 @@ function Components.Checkbox(parent, config)
     cb:SetPoint("LEFT", 0, 0)
     holder.checkbox = cb
 
-    local lastAnchor = cb
+    local lastAnchor = cb ---@type Frame|Texture
     local iconCount = 0
     if config.icons then
         local CreateBuffIcon = BR.CreateBuffIcon
@@ -2133,8 +2178,6 @@ function Components.Checkbox(parent, config)
     label:SetWordWrap(false)
     local labelLeftX = Components.CHECKBOX_LABEL_X + iconCount * (CHECKBOX_ICON_SPACING + ICON_SIZE)
     holder.labelOffset = labelLeftX
-    -- The label start moves with the icon count. A sub-row aligns under the first icon.
-    holder.iconOffset = CHECKBOX_W + CHECKBOX_ICON_SPACING
     local trailing = config.infoTooltip and Components.TIP_ICON_TRAILING or 0
     FitRowLabel(label, config, holderWidth - labelLeftX - trailing)
     label:SetText(config.label)
@@ -2220,14 +2263,18 @@ local UNLINK_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\unlink.tga"
 ---@field onUnlink fun()
 ---@field enabled? fun(): boolean
 
+---@class DimensionLinkButton : Button
+---@field SetEnabled fun(self: DimensionLinkButton, enabled: boolean)
+---@field Refresh fun(self: DimensionLinkButton)
+
 ---@param parent Frame
 ---@param config DimensionLinkConfig
----@return Frame
+---@return DimensionLinkButton
 local function DimensionLink(parent, config)
     local colors = Theme.link
     local ICON_SIZE = 16
 
-    local holder = CreateFrame("Button", nil, parent)
+    local holder = CreateFrame("Button", nil, parent) --[[@as DimensionLinkButton]]
     holder:SetSize(ICON_SIZE, 20)
 
     local glyph = holder:CreateTexture(nil, "ARTWORK")
@@ -2289,9 +2336,14 @@ local function DimensionLink(parent, config)
     return holder
 end
 
+---@class ToggleHolder : ControlHolder
+---@field label FontString
+---@field SetChecked fun(self: ToggleHolder, value: boolean)
+---@field GetChecked fun(self: ToggleHolder): boolean
+
 ---@param parent Frame
 ---@param config ToggleConfig
----@return Frame
+---@return ToggleHolder
 function Components.Toggle(parent, config)
     local checked
     if config.get then
@@ -2303,7 +2355,8 @@ function Components.Toggle(parent, config)
     local TRACK_W = 32
     local TRACK_LABEL_GAP = 6
 
-    local holder, holderWidth = CreateRow(parent, config)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as ToggleHolder]]
+    local holderWidth = SizeRow(holder, config)
 
     local track = CreateFrame("Button", nil, holder)
     track:SetSize(TRACK_W, 16)
@@ -2836,6 +2889,15 @@ function Components.OptionLabel(options, value)
     return nil
 end
 
+---@class DropdownCore
+---@field button Button
+---@field menu Frame
+---@field SetValue fun(self: DropdownCore, value: any)
+---@field GetValue fun(self: DropdownCore): any
+---@field SetEnabled fun(self: DropdownCore, enabled: boolean)
+---@field IsEnabled fun(self: DropdownCore): boolean
+---@field SetOptions fun(self: DropdownCore, newOptions: DropdownEntry[])
+
 ---@param parent Frame
 ---@param width number The least width of the menu
 ---@param createField DropdownFieldFactory
@@ -2843,7 +2905,7 @@ end
 ---@param initialValue any
 ---@param onChange fun(value: any, label: string)
 ---@param menuConfig DropdownMenuConfig
----@return table dropdown With .button, .menu, .SetValue(), .GetValue(), .SetEnabled()
+---@return DropdownCore
 local function CreateDropdownCore(parent, width, createField, options, initialValue, onChange, menuConfig)
     local currentValue = initialValue
     local currentLabel = ""
@@ -3637,16 +3699,19 @@ end
 -- dot after a name.
 local SEGMENT_DOT_SIZE = 4
 
+---@class SegmentedBar : ComponentHolder
+---@field SetBarDisabled fun(self: SegmentedBar, disabled: boolean)
+
 ---@param parent Frame
 ---@param barConfig SegmentedBarConfig
----@return table container
+---@return SegmentedBar container
 ---@return SegmentButton[] toggleButtons
 local function CreateSegmentedBar(parent, barConfig)
     local toggleDefs = barConfig.toggleDefs
     local segW = barConfig.segmentWidth or DEFAULT_SEGMENT_W
     local barW = ComputeBarWidth(#toggleDefs, segW)
 
-    local container = CreateFrame("Frame", nil, parent)
+    local container = CreateFrame("Frame", nil, parent) --[[@as SegmentedBar]]
     container:SetSize(barW, BAR_H)
     PaintSurface(CreateSurface(container), Theme.segmentBar)
 
@@ -3723,12 +3788,15 @@ local function CreateSegmentedBar(parent, barConfig)
     return container, toggleButtons
 end
 
+---@class ContentChip : Frame
+---@field Paint fun(self: ContentChip, keys: string[], state: "on"|"disabled", hovered: boolean)
+
 ---Content segments in the look of the content bar, sized for a state glyph. It takes no clicks.
 ---@param parent Frame
 ---@param size number The height, and the width of one segment with the edge
----@return table chip With :Paint(keys, state, hovered)
+---@return ContentChip
 function Components.ContentChip(parent, size)
-    local chip = CreateFrame("Frame", nil, parent)
+    local chip = CreateFrame("Frame", nil, parent) --[[@as ContentChip]]
     chip:SetHeight(size)
     local surface = CreateSurface(chip)
     local segW = size - 2
@@ -3794,7 +3862,7 @@ end
 ---A row of text segments that picks one value. All the values show at once.
 ---@param parent Frame
 ---@param config SegmentedChoiceConfig
----@return table holder With :Refresh()
+---@return SegmentedBar
 function Components.SegmentedChoice(parent, config)
     local labels, defs, valueByKey = {}, {}, {}
     for i, opt in ipairs(config.options) do
@@ -3864,15 +3932,21 @@ for _, toggle in ipairs(CONTENT_TOGGLE_DEFS) do
     end
 end
 
+---@class VisibilityTogglesHolder : ComponentHolder
+---@field toggleButtons SegmentButton[] The content segments
+---@field allToggleButtons SegmentButton[] The content and difficulty segments
+---@field label? FontString
+---@field Refresh fun(self: VisibilityTogglesHolder)
+
 ---A content segment with difficulties opens its difficulty bar to the right.
 ---@param parent Frame
 ---@param config VisibilityTogglesConfig
----@return table holder
+---@return VisibilityTogglesHolder
 function Components.VisibilityToggles(parent, config)
     local store = config.store
     local DIFF_SEGMENT_W = 26
 
-    local holder = CreateFrame("Frame", nil, parent)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as VisibilityTogglesHolder]]
     holder:SetSize(200, BAR_H)
 
     local allToggleButtons = {}
@@ -4153,13 +4227,21 @@ function Components.DropdownHolderWidth(labelWidth, fieldWidth)
     return labelWidth + LabelGap(labelWidth) + fieldWidth + 5
 end
 
+---@class DropdownHolder : ControlHolder
+---@field dropdown DropdownCore
+---@field SetValue fun(self: DropdownHolder, value: any)
+---@field GetValue fun(self: DropdownHolder): any
+
+---@class LabeledDropdownHolder : DropdownHolder
+---@field label FontString
+
 ---Build the dropdown core in the holder, and give the holder the value, enable and refresh methods.
 ---The disabled reason hooks the parts that take the mouse, so the caller sets their scripts first.
----@param holder table
+---@param holder DropdownHolder
 ---@param config DropdownBaseConfig
 ---@param width number
 ---@param createField DropdownFieldFactory
----@return table dropdown
+---@return DropdownCore
 local function AttachDropdownCore(holder, config, width, createField)
     local initialValue = config.get and config.get() or config.selected
     local dropdown = CreateDropdownCore(holder, width, createField, config.options, initialValue, function(value)
@@ -4208,12 +4290,12 @@ end
 ---@param parent Frame
 ---@param config DropdownConfig
 ---@param _ string? Unused, kept for API compatibility
----@return table holder With .SetValue(v), .GetValue(), .SetEnabled(bool)
+---@return LabeledDropdownHolder
 function Components.Dropdown(parent, config, _)
     local width = config.width or 100
     local labelWidth = config.labelWidth or Components.DropdownLabelWidth(config.label)
 
-    local holder = CreateFrame("Frame", nil, parent)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as LabeledDropdownHolder]]
     holder:SetSize(Components.DropdownHolderWidth(labelWidth, width), 26)
 
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -4256,10 +4338,10 @@ end
 ---after it, with no label and no surface.
 ---@param parent Frame
 ---@param config TitleDropdownConfig
----@return table holder With .SetValue(v), .GetValue(), .SetEnabled(bool)
+---@return DropdownHolder
 function Components.TitleDropdown(parent, config)
     local width = config.width or 100
-    local holder = CreateFrame("Frame", nil, parent)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as DropdownHolder]]
     holder:SetSize(width, TITLE_FIELD.height)
     local dropdown = AttachDropdownCore(holder, config, width, CreateTitleField)
     dropdown.button:SetPoint("LEFT", 0, 0)
@@ -4272,9 +4354,16 @@ end
 ---@field width? number Minimum width. The tab grows to fit the label.
 ---@field height? number
 
+---@class PanelTab : Button
+---@field tabName string
+---@field text FontString
+---@field underline Texture
+---@field isActive boolean
+---@field SetActive fun(self: PanelTab, active: boolean)
+
 ---@param parent Frame
 ---@param config TabConfig
----@return table tab With .SetActive(bool), .isActive
+---@return PanelTab
 function Components.Tab(parent, config)
     -- A caller that places tabs at a fixed x, not anchored to the previous tab, must measure the widths.
     local minWidth = config.width or 90
@@ -4284,7 +4373,7 @@ function Components.Tab(parent, config)
     local textW = MeasureTextWidth(config.label or "", "GameFontNormalSmall")
     local width = max(minWidth, textW + 16)
 
-    local tab = CreateFrame("Button", nil, parent)
+    local tab = CreateFrame("Button", nil, parent) --[[@as PanelTab]]
     tab:SetSize(width, height)
     tab.tabName = config.name
 
@@ -4418,14 +4507,21 @@ end
 ---@field tooltip? TooltipText
 ---@field onChange? fun(text: string) Runs on Enter and on focus loss
 
+---@class TextInputHolder : ControlHolder
+---@field label FontString
+---@field editBox EditBox
+---@field SetValue fun(self: TextInputHolder, text?: string)
+---@field GetValue fun(self: TextInputHolder): string
+---@field SetTextColor fun(self: TextInputHolder, color?: RGBA) Nil for the text color of the theme state
+
 ---@param parent Frame
 ---@param config TextInputConfig
----@return table holder With .editBox, .SetValue(v), .GetValue(), .SetTextColor(c)
+---@return TextInputHolder
 function Components.TextInput(parent, config)
     local width = config.width or 150
     local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 80, 80)
 
-    local holder = CreateFrame("Frame", nil, parent)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as TextInputHolder]]
     holder:SetSize(labelWidth + LabelGap(labelWidth) + width, 20)
 
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -4478,7 +4574,6 @@ function Components.TextInput(parent, config)
         inputContainer:SetBoxEnabled(enabled)
     end
 
-    ---@param color? RGBA Nil for the text color of the theme state
     function holder:SetTextColor(color)
         inputContainer:SetBoxTextColor(color)
     end
@@ -4673,11 +4768,16 @@ function Components.NumberFieldWidth(labelWidth, texts)
     return NumberHolderWidth(labelWidth, NumberWellWidth(texts))
 end
 
+---@class NumberFieldHolder : ControlHolder
+---@field label FontString
+---@field SetValue fun(self: NumberFieldHolder, val: number) Clamps to the range
+---@field GetValue fun(self: NumberFieldHolder): number
+
 ---A number in an edit box well, with its unit inside, between a - and a + button. A click on the
 ---number types a value, and the buttons step it.
 ---@param parent Frame
 ---@param config NumberFieldConfig
----@return table holder With .SetValue(n), .GetValue(), .SetEnabled(bool), .Refresh()
+---@return NumberFieldHolder
 function Components.NumberField(parent, config)
     local GLYPH_LENGTH = 8
     local GLYPH_THICKNESS = 2
@@ -4715,7 +4815,7 @@ function Components.NumberField(parent, config)
 
     local fieldWidth = NumberWellWidth(config.wellTexts or { DisplayText(lo), DisplayText(hi) })
 
-    local holder = CreateFrame("Frame", nil, parent)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as NumberFieldHolder]]
     holder:SetSize(NumberHolderWidth(labelWidth, fieldWidth), 20)
 
     local label = holder:CreateFontString(nil, "OVERLAY", FONT)
@@ -5016,10 +5116,15 @@ function Components.ColorSwatchWidth(labelWidth, hasOpacity)
     return SwatchBoxRight(labelWidth) + (hasOpacity and SwatchAlphaWidth() or 0)
 end
 
+---@class ColorSwatchHolder : ControlHolder
+---@field label FontString
+---@field SetColor fun(self: ColorSwatchHolder, r: number, g: number, b: number, a?: number) Nil a keeps the alpha
+---@field GetColor fun(self: ColorSwatchHolder): number, number, number, number
+
 ---A click opens ColorPickerFrame.
 ---@param parent Frame
 ---@param config ColorSwatchConfig
----@return table holder With .SetColor(r,g,b,a?), .GetColor(), .SetEnabled(bool)
+---@return ColorSwatchHolder
 function Components.ColorSwatch(parent, config)
     local labelWidth = ResolveLabelWidth(config.labelWidth, config.label, 70, 0)
 
@@ -5027,7 +5132,7 @@ function Components.ColorSwatch(parent, config)
     local alphaW = config.hasOpacity and SwatchAlphaWidth() or 0
     local trailingW = max(50, alphaW)
 
-    local holder = CreateFrame("Frame", nil, parent)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as ColorSwatchHolder]]
     holder:SetSize(SwatchBoxRight(labelWidth) + trailingW, 20)
 
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -5192,12 +5297,21 @@ end
 ---@field onFocusGained? fun()
 ---@field onFocusLost? fun()
 
+---@class TextAreaHolder : EditBoxContainer
+---@field editBox EditBox
+---@field scrollFrame ScrollFrame
+---@field SetText fun(self: TextAreaHolder, text?: string)
+---@field GetText fun(self: TextAreaHolder): string
+---@field HighlightText fun(self: TextAreaHolder)
+---@field SetFocus fun(self: TextAreaHolder)
+---@field ClearFocus fun(self: TextAreaHolder)
+
 ---Multiline, with no scrollbar. The mouse wheel scrolls.
 ---@param parent Frame
 ---@param config TextAreaConfig
----@return table holder With .editBox, .SetText(v), .GetText(), .HighlightText(), .SetFocus()
+---@return TextAreaHolder
 function Components.TextArea(parent, config)
-    local holder = CreateFrame("Frame", nil, parent)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as TextAreaHolder]]
     holder:SetSize(config.width, config.height)
 
     local scrollFrame = CreateFrame("ScrollFrame", nil, holder)
@@ -5402,7 +5516,7 @@ end
 
 ---@param parent Frame
 ---@param config AppearanceGridConfig
----@return {frame: Frame, height: number, holders: table}
+---@return {frame: Frame, height: number}
 function Components.AppearanceGrid(parent, config)
     local LW, LW2 = config.labelWidth, config.column2LabelWidth
     local COL2 = config.column2X
@@ -5588,9 +5702,8 @@ function Components.AppearanceGrid(parent, config)
     })
     borderHolder:SetPoint("TOPLEFT", COL2, -ROW_H)
 
-    local spacingHolder
     if config.spacing then
-        spacingHolder = Components.Slider(frame, {
+        local spacingHolder = Components.Slider(frame, {
             label = L["Appearance.Spacing"],
             min = 0,
             max = 64,
@@ -5633,15 +5746,6 @@ function Components.AppearanceGrid(parent, config)
     return {
         frame = frame,
         height = GRID_HEIGHT,
-        holders = {
-            width = widthHolder,
-            height = heightHolder,
-            link = linkBtn,
-            zoom = zoomHolder,
-            border = borderHolder,
-            spacing = spacingHolder,
-            alpha = alphaHolder,
-        },
     }
 end
 
@@ -5905,16 +6009,32 @@ function Components.ColumnGrid(config)
     return grid
 end
 
+---@class VerticalLayout
+---@field Add fun(self: VerticalLayout, component: Frame, height?: number, spacing?: number)
+---@field AddDynamic fun(self: VerticalLayout, component: Frame, heightFn: (fun(): number), spacing?: number)
+---@field AddRegion fun(self: VerticalLayout, region: FontString|Texture, height: number, spacing?: number)
+---@field AddRow fun(self: VerticalLayout, rowItems: LayoutRowItem[], spacing?: number)
+---@field Space fun(self: VerticalLayout, amount: number)
+---@field Reflow fun(self: VerticalLayout)
+---@field GetY fun(self: VerticalLayout): number
+---@field SetX fun(self: VerticalLayout, newX: number)
+---@field GetX fun(self: VerticalLayout): number
+---@field StartRows fun(self: VerticalLayout, newX: number)
+---@field SectionMarks fun(self: VerticalLayout): (fun(): SectionMark[])?
+
+---A component and its x.
+---@alias LayoutRowItem [Frame, number]
+
 ---@param parent Frame
 ---@param config VerticalLayoutConfig
----@return table layout
+---@return VerticalLayout
 function Components.VerticalLayout(parent, config)
     local x = config.x or 0
     local y = config.y or 0
     local currentY = y
     local marked = config.marked
     local markX ---@type number? The x of the gutter center, once a marked layout starts rows
-    local section ---@type table[]? The frames that the layout adds after the last :StartRows
+    local section ---@type Frame[]? The frames that the layout adds after the last :StartRows
 
     ---Put the dot of a row in the gutter, whatever the indent of the row.
     ---@param component Frame
@@ -5933,7 +6053,7 @@ function Components.VerticalLayout(parent, config)
     -- Every advance in order, so :Reflow can replay the stack.
     local steps = {}
 
-    ---@param component table
+    ---@param component Frame
     ---@param height? number Nil advances by the component height
     ---@param spacing? number
     function layout:Add(component, height, spacing)
@@ -5943,17 +6063,13 @@ function Components.VerticalLayout(parent, config)
             tinsert(section, component)
         end
         tinsert(items, { frame = component, x = x, y = currentY })
-        -- A component that fits its height to its width, for example Banner, can do so only once anchored.
-        if not height and component.FitHeight then
-            component:FitHeight()
-        end
-        local advanceHeight = height or (component.GetHeight and component:GetHeight()) or 20
+        local advanceHeight = height or component:GetHeight()
         tinsert(steps, { frames = { component }, xs = { x }, height = advanceHeight, spacing = spacing or 0 })
         currentY = currentY - advanceHeight - (spacing or 0)
     end
 
     ---For a component whose height can change after the build. Call :Reflow after the change.
-    ---@param component table
+    ---@param component Frame
     ---@param heightFn fun(): number
     ---@param spacing? number
     function layout:AddDynamic(component, heightFn, spacing)
@@ -5967,13 +6083,14 @@ function Components.VerticalLayout(parent, config)
         currentY = currentY - heightFn() - (spacing or 0)
     end
 
-    ---@param fontString FontString
+    ---For a text or a rule. A region holds no control, so the section marks skip it.
+    ---@param region FontString|Texture
     ---@param height number
     ---@param spacing? number
-    function layout:AddText(fontString, height, spacing)
-        fontString:SetPoint("TOPLEFT", parent, "TOPLEFT", x, currentY)
-        tinsert(items, { frame = fontString, x = x, y = currentY })
-        tinsert(steps, { frames = { fontString }, xs = { x }, height = height, spacing = spacing or 0 })
+    function layout:AddRegion(region, height, spacing)
+        region:SetPoint("TOPLEFT", parent, "TOPLEFT", x, currentY)
+        tinsert(items, { frame = region, x = x, y = currentY })
+        tinsert(steps, { frames = { region }, xs = { x }, height = height, spacing = spacing or 0 })
         currentY = currentY - height - (spacing or 0)
     end
 
@@ -6043,10 +6160,8 @@ function Components.VerticalLayout(parent, config)
                 if entry then
                     marks[#marks + 1] = { state = entry.state, holder = frame }
                 end
-                if frame.GetChildren then
-                    for _, child in ipairs({ frame:GetChildren() }) do
-                        Collect(child)
-                    end
+                for _, child in ipairs({ frame:GetChildren() }) do
+                    Collect(child)
                 end
             end
             for _, frame in ipairs(frames) do
@@ -6057,7 +6172,7 @@ function Components.VerticalLayout(parent, config)
     end
 
     ---Advances by the tallest component of the row.
-    ---@param rowItems table[] {component, xOffset} pairs
+    ---@param rowItems LayoutRowItem[]
     ---@param spacing? number
     function layout:AddRow(rowItems, spacing)
         local maxH = 0
@@ -6075,7 +6190,7 @@ function Components.VerticalLayout(parent, config)
             tinsert(items, { frame = comp, x = xOff, y = currentY })
             tinsert(step.frames, comp)
             tinsert(step.xs, xOff)
-            local h = (comp.GetHeight and comp:GetHeight()) or 20
+            local h = comp:GetHeight()
             if h > maxH then
                 maxH = h
             end
@@ -6092,11 +6207,16 @@ end
 -- BANNER
 -- ============================================================================
 
+---@class Banner : ComponentHolder
+---@field FitHeight fun(self: Banner)
+---@field SetText fun(self: Banner, newText: string)
+---@field Refresh fun(self: Banner)
+
 ---Without config.height, the caller must anchor both sides of the banner, then call :FitHeight(),
----so that later siblings see the final height. VerticalLayout:Add does this.
+---so that later siblings see the final height.
 ---@param parent Frame
 ---@param config {text: string, icon?: string, color?: string, visible?: function, height?: number, bgAlpha?: number}
----@return table holder With :Refresh(), :SetText(), :FitHeight()
+---@return Banner
 function Components.Banner(parent, config)
     local ICON_SIZE = 14
     local ICON_LEFT = 10
@@ -6112,7 +6232,7 @@ function Components.Banner(parent, config)
 
     local c = Theme.banner[config.color] or Theme.banner.red
 
-    local holder = CreateFrame("Frame", nil, parent)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as Banner]]
     holder:SetHeight(BANNER_HEIGHT)
 
     local bg = holder:CreateTexture(nil, "BACKGROUND")

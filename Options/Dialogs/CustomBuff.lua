@@ -17,6 +17,7 @@ local Components = BR.Components
 local CreateButton = BR.CreateButton
 local CreateBuffIcon = BR.CreateBuffIcon
 local StyleEditBox = BR.StyleEditBox
+local SectionLayout = BR.Options.SectionLayout
 
 local ValidateSpell = BR.GameContext.Spells.Validate
 local ValidateItem = BR.GameContext.Items.Validate
@@ -29,7 +30,6 @@ local function RequestItemData(itemID)
 end
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
-local BEFORE_HEADER_GAP = BR.Options.Constants.BEFORE_HEADER_GAP
 local AFTER_HEADER_GAP = BR.Options.Constants.AFTER_HEADER_GAP
 
 -- Shell metrics. CreatePanel draws its title separator at -32, so the body
@@ -106,9 +106,19 @@ local CLASS_LABEL_KEYS = {
     WARRIOR = "Class.Warrior",
 }
 
--- Holders live on the per-open ctx, so the controller releases them through
--- onTearDown rather than its own tracker.
-local activeCtx = nil
+---The values of the controls that the dialog saves on Save.
+---@class CustomBuffDraft
+---@field trigger "active"|"missing"
+---@field expiration number
+---@field glowMode GlowMode|"disabled"
+---@field class? ClassName
+---@field specId? number
+---@field requireSpellKnown boolean
+---@field itemGate "owned"|"always"|"equipped"|"bags"
+---@field itemCooldown? ItemCooldownCondition
+---@field action ClickAction|"none"
+
+local activeCtx = nil ---@type CustomBuffContext?
 
 local Dialog = BR.Options.DialogShell.Create({
     name = "BuffRemindersCustomBuffDialog",
@@ -122,9 +132,6 @@ local Dialog = BR.Options.DialogShell.Create({
         for _, editBox in ipairs(activeCtx.editBoxes) do
             editBox:ClearFocus()
         end
-        for _, holder in ipairs(activeCtx.holders) do
-            BR.Components.Unregister(holder)
-        end
         activeCtx = nil
     end,
 })
@@ -135,11 +142,11 @@ local Dialog = BR.Options.DialogShell.Create({
 
 ---Place a control centered in one ROW_H slot and advance a full row pitch, so
 ---the gap between two rows never depends on which widgets they hold.
----@param layout table
----@param holder table
+---@param layout VerticalLayout
+---@param holder Frame
 ---@param x? number Left offset, default 0. Pass FIELD_X for a label-less control.
 local function AddControl(layout, holder, x)
-    local height = (holder.GetHeight and holder:GetHeight()) or ROW_H
+    local height = holder:GetHeight()
     local pad = math.max(0, math.floor((ROW_H - height) / 2))
     layout:Space(pad)
     if x and x ~= 0 then
@@ -151,11 +158,12 @@ local function AddControl(layout, holder, x)
     return holder
 end
 
-local function SectionHeader(layout, parent, text)
-    layout._sections = (layout._sections or 0) + 1
-    if layout._sections > 1 then
-        layout:Space(BEFORE_HEADER_GAP)
-    end
+---@param layout VerticalLayout
+---@param parent Frame
+---@param text string
+---@param continues? boolean The layout continues the section of another layout
+local function SectionHeader(layout, parent, text, continues)
+    SectionLayout.HeaderGap(layout, continues)
 
     local container = CreateFrame("Frame", nil, parent)
     -- The Small variant renders gold caps at 10px, where the font's drop shadow reads as grain.
@@ -180,6 +188,7 @@ local function SectionHeader(layout, parent, text)
     return header
 end
 
+---@param layout VerticalLayout
 local function SectionNote(layout, parent, text, x)
     local note = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     note:SetWidth(CONTENT_W - (x or 0))
@@ -189,13 +198,14 @@ local function SectionNote(layout, parent, text, x)
     local h = ceil(note:GetStringHeight())
     local prevX = layout:GetX()
     layout:SetX(x or prevX)
-    layout:AddText(note, h, COMPONENT_GAP)
+    layout:AddRegion(note, h, COMPONENT_GAP)
     layout:SetX(prevX)
     return note
 end
 
 ---Bare ID entry box. The spell and item fields need the icon and the resolved
 ---name anchored beside them, which Components.TextInput does not offer.
+---@param ctx CustomBuffContext
 local function IdField(ctx, parent, width, initial)
     local editBox = CreateFrame("EditBox", nil, parent)
     editBox:SetFontObject("GameFontHighlightSmall")
@@ -223,15 +233,10 @@ local function Debounce(owner, fn)
     end)
 end
 
-local function Track(ctx, holder)
-    tinsert(ctx.holders, holder)
-    return holder
-end
-
 ---@class CustomBuffIdRow
 ---@field frame Frame
 ---@field editBox EditBox
----@field removeBtn table
+---@field removeBtn PanelButton
 ---@field validated boolean
 ---@field id number?
 ---@field name string?
@@ -247,10 +252,10 @@ end
 
 ---A labeled list of ID rows with a "-" on each row and an add button below.
 ---The block height changes with the row count. opts.onResize runs after each change.
----@param ctx table
+---@param ctx CustomBuffContext
 ---@param block Frame
 ---@param opts CustomBuffIdListOpts
----@return { rows: CustomBuffIdRow[], addBtn: table, Add: fun(initialID: number?): CustomBuffIdRow }
+---@return { rows: CustomBuffIdRow[], addBtn: PanelButton, Add: fun(initialID: number?): CustomBuffIdRow }
 local function CreateIdList(ctx, block, opts)
     local list = { rows = {} }
     local rows = list.rows
@@ -397,6 +402,7 @@ StaticPopupDialogs["BUFFREMINDERS_DELETE_CUSTOM"] = {
 -- BUFF TAB
 -- ============================================================================
 
+---@param ctx CustomBuffContext
 local function BuildBuffTab(ctx, frame)
     local draft = ctx.draft
     local layout = Components.VerticalLayout(frame, { x = 0, y = -6 })
@@ -445,84 +451,74 @@ local function BuildBuffTab(ctx, frame)
     -- Bar glow closes the Spells section, because it also tells how the addon
     -- detects the buff, through the action bar.
     local restLayout = Components.VerticalLayout(rest, { x = 0, y = 0 })
-    restLayout._sections = 1
 
     AddControl(
         restLayout,
-        Track(
-            ctx,
-            Components.Dropdown(rest, {
-                label = L["CustomBuff.BarGlow"],
-                labelWidth = LABEL_W,
-                width = FIELD_W,
-                options = {
-                    { value = "whenGlowing", label = L["CustomBuff.BarGlow.WhenGlowing"] },
-                    { value = "whenNotGlowing", label = L["CustomBuff.BarGlow.WhenNotGlowing"] },
-                    { value = "disabled", label = L["CustomBuff.BarGlow.Disabled"] },
-                },
-                get = function()
-                    return draft.glowMode
-                end,
-                tooltip = { title = L["CustomBuff.BarGlow"], desc = L["CustomBuff.BarGlow.Desc"] },
-                onChange = function(value)
-                    draft.glowMode = value
-                end,
-            })
-        )
+        Dialog:Track(Components.Dropdown(rest, {
+            label = L["CustomBuff.BarGlow"],
+            labelWidth = LABEL_W,
+            width = FIELD_W,
+            options = {
+                { value = "whenGlowing", label = L["CustomBuff.BarGlow.WhenGlowing"] },
+                { value = "whenNotGlowing", label = L["CustomBuff.BarGlow.WhenNotGlowing"] },
+                { value = "disabled", label = L["CustomBuff.BarGlow.Disabled"] },
+            },
+            get = function()
+                return draft.glowMode
+            end,
+            tooltip = { title = L["CustomBuff.BarGlow"], desc = L["CustomBuff.BarGlow.Desc"] },
+            onChange = function(value)
+                draft.glowMode = value
+            end,
+        }))
     )
 
-    SectionHeader(restLayout, rest, L["CustomBuff.Section.ShowIcon"])
+    SectionHeader(restLayout, rest, L["CustomBuff.Section.ShowIcon"], true)
 
     AddControl(
         restLayout,
-        Track(
-            ctx,
-            Components.Dropdown(rest, {
-                label = L["CustomBuff.ShowWhen"],
-                labelWidth = LABEL_W,
-                width = FIELD_W,
-                options = {
-                    { value = "missing", label = L["CustomBuff.WhenMissing"] },
-                    { value = "active", label = L["CustomBuff.WhenActive"] },
-                },
-                get = function()
-                    return draft.trigger
-                end,
-                onChange = function(value)
-                    draft.trigger = value
-                    Components.RefreshAll()
-                    ctx.Sync()
-                end,
-            })
-        )
+        Dialog:Track(Components.Dropdown(rest, {
+            label = L["CustomBuff.ShowWhen"],
+            labelWidth = LABEL_W,
+            width = FIELD_W,
+            options = {
+                { value = "missing", label = L["CustomBuff.WhenMissing"] },
+                { value = "active", label = L["CustomBuff.WhenActive"] },
+            },
+            get = function()
+                return draft.trigger
+            end,
+            onChange = function(value)
+                draft.trigger = value
+                Components.RefreshAll()
+                ctx.Sync()
+            end,
+        }))
     )
 
     AddControl(
         restLayout,
-        Track(
-            ctx,
-            Components.Slider(rest, {
-                label = L["Options.Expiration"],
-                labelWidth = LABEL_W,
-                sliderWidth = FIELD_W - 52,
-                min = 0,
-                max = 45,
-                step = 5,
-                get = function()
-                    return draft.expiration
-                end,
-                formatValue = function(val)
-                    return val == 0 and L["Common.Off"] or (val .. " " .. L["Options.Min"])
-                end,
-                enabled = function()
-                    return draft.trigger == "missing"
-                end,
-                disabledReason = L["CustomBuff.Expiration.Disabled"],
-                onChange = function(val)
-                    draft.expiration = val
-                end,
-            })
-        )
+        Dialog:Track(Components.Slider(rest, {
+            label = L["Options.Expiration"],
+            labelWidth = LABEL_W,
+            sliderWidth = FIELD_W - 52,
+            min = 0,
+            max = 45,
+            step = 5,
+            get = function()
+                return draft.expiration
+            end,
+            formatValue = function(val)
+                return val == 0 and L["Common.Off"] or (val .. " " .. L["Options.Min"])
+            end,
+            enabled = function()
+                return draft.trigger == "missing"
+            end,
+            disabledReason = L["CustomBuff.Expiration.Disabled"],
+            onChange = function(val)
+                draft.expiration = val
+            end,
+        }))
     )
 
     local overlay = Components.TextInput(rest, {
@@ -552,6 +548,7 @@ end
 -- WHEN TAB
 -- ============================================================================
 
+---@param ctx CustomBuffContext
 local function BuildWhenTab(ctx, frame)
     local draft = ctx.draft
     local lc = ctx.loadConditions
@@ -567,25 +564,22 @@ local function BuildWhenTab(ctx, frame)
     local classRow = CreateFrame("Frame", nil, frame)
     classRow:SetSize(CONTENT_W, ROW_H)
 
-    local classDropdown = Track(
-        ctx,
-        Components.Dropdown(classRow, {
-            label = L["Common.Class"],
-            labelWidth = LABEL_W,
-            width = FIELD_W,
-            maxItems = 10,
-            options = classOptions,
-            get = function()
-                return draft.class
-            end,
-            onChange = function(value)
-                draft.class = value
-                draft.specId = nil
-                ctx.RebuildSpecDropdown()
-                ctx.Sync()
-            end,
-        })
-    )
+    local classDropdown = Dialog:Track(Components.Dropdown(classRow, {
+        label = L["Common.Class"],
+        labelWidth = LABEL_W,
+        width = FIELD_W,
+        maxItems = 10,
+        options = classOptions,
+        get = function()
+            return draft.class
+        end,
+        onChange = function(value)
+            draft.class = value
+            draft.specId = nil
+            ctx.RebuildSpecDropdown()
+            ctx.Sync()
+        end,
+    }))
     classDropdown:SetPoint("LEFT", 0, 0)
 
     -- The spec list depends on the class, so the dropdown is rebuilt on every
@@ -601,24 +595,20 @@ local function BuildWhenTab(ctx, frame)
         if not specOptions then
             return
         end
-        specHolder = Track(
-            ctx,
-            Components.Dropdown(classRow, {
-                label = L["CustomBuff.Spec"],
-                labelWidth = SPEC_LABEL_W,
-                width = CONTENT_W - FIELD_X - FIELD_W - SPEC_LABEL_W - 8,
-                options = specOptions,
-                get = function()
-                    return draft.specId
-                end,
-                onChange = function(value)
-                    draft.specId = value
-                    ctx.Sync()
-                end,
-            })
-        )
+        specHolder = Dialog:Track(Components.Dropdown(classRow, {
+            label = L["CustomBuff.Spec"],
+            labelWidth = SPEC_LABEL_W,
+            width = CONTENT_W - FIELD_X - FIELD_W - SPEC_LABEL_W - 8,
+            options = specOptions,
+            get = function()
+                return draft.specId
+            end,
+            onChange = function(value)
+                draft.specId = value
+                ctx.Sync()
+            end,
+        }))
         specHolder:SetPoint("LEFT", classDropdown, "RIGHT", 10, 0)
-        ctx.w.spec = specHolder
     end
 
     ctx.RebuildSpecDropdown()
@@ -626,20 +616,17 @@ local function BuildWhenTab(ctx, frame)
 
     AddControl(
         layout,
-        Track(
-            ctx,
-            Components.Toggle(frame, {
-                label = L["CustomBuff.OnlyIfSpellKnown"],
-                holderWidth = CONTENT_W - FIELD_X,
-                get = function()
-                    return draft.requireSpellKnown
-                end,
-                onChange = function(checked)
-                    draft.requireSpellKnown = checked
-                    ctx.Sync()
-                end,
-            })
-        ),
+        Dialog:Track(Components.Toggle(frame, {
+            label = L["CustomBuff.OnlyIfSpellKnown"],
+            holderWidth = CONTENT_W - FIELD_X,
+            get = function()
+                return draft.requireSpellKnown
+            end,
+            onChange = function(checked)
+                draft.requireSpellKnown = checked
+                ctx.Sync()
+            end,
+        })),
         FIELD_X
     )
 
@@ -654,82 +641,73 @@ local function BuildWhenTab(ctx, frame)
     contentLabel:SetJustifyH("LEFT")
     contentLabel:SetText(L["CustomBuff.Content"])
 
-    local visToggles = Track(
-        ctx,
-        Components.VisibilityToggles(contentRow, {
-            label = L["Content.ShowIn"],
-            store = {
-                getContent = function(key)
-                    return lc[key] ~= false
-                end,
-                setContent = function(key)
-                    if lc[key] ~= false then
-                        lc[key] = false
-                    else
-                        lc[key] = nil
-                    end
-                    ctx.Sync()
-                end,
-                getDifficulty = function(dbKey, key)
-                    local difficulties = lc[dbKey]
-                    return not difficulties or difficulties[key] ~= false
-                end,
-                setDifficulty = function(dbKey, key, on)
-                    if not lc[dbKey] then
-                        lc[dbKey] = {}
-                    end
-                    lc[dbKey][key] = on
-                end,
-            },
-            noAutoRefresh = true,
-            onChange = function()
+    local visToggles = Dialog:Track(Components.VisibilityToggles(contentRow, {
+        label = L["Content.ShowIn"],
+        store = {
+            getContent = function(key)
+                return lc[key] ~= false
+            end,
+            setContent = function(key)
+                if lc[key] ~= false then
+                    lc[key] = false
+                else
+                    lc[key] = nil
+                end
                 ctx.Sync()
             end,
-        })
-    )
+            getDifficulty = function(dbKey, key)
+                local difficulties = lc[dbKey]
+                return not difficulties or difficulties[key] ~= false
+            end,
+            setDifficulty = function(dbKey, key, on)
+                if not lc[dbKey] then
+                    lc[dbKey] = {}
+                end
+                lc[dbKey][key] = on
+            end,
+        },
+        noAutoRefresh = true,
+        onChange = function()
+            ctx.Sync()
+        end,
+    }))
     visToggles:SetPoint("LEFT", FIELD_X, 0)
     AddControl(layout, contentRow)
 
     AddControl(
         layout,
-        Track(
-            ctx,
-            Components.Dropdown(frame, {
-                label = L["CustomBuff.Level"],
-                labelWidth = LABEL_W,
-                width = FIELD_W,
-                options = {
-                    { value = "any", label = L["CustomBuff.Level.Any"] },
-                    { value = "maxLevel", label = L["CustomBuff.Level.Max"] },
-                    { value = "belowMaxLevel", label = L["CustomBuff.Level.BelowMax"] },
-                },
-                get = function()
-                    return lc.levelFilter or "any"
-                end,
-                onChange = function(value)
-                    lc.levelFilter = (value ~= "any") and value or nil
-                    ctx.Sync()
-                end,
-            })
-        )
+        Dialog:Track(Components.Dropdown(frame, {
+            label = L["CustomBuff.Level"],
+            labelWidth = LABEL_W,
+            width = FIELD_W,
+            options = {
+                { value = "any", label = L["CustomBuff.Level.Any"] },
+                { value = "maxLevel", label = L["CustomBuff.Level.Max"] },
+                { value = "belowMaxLevel", label = L["CustomBuff.Level.BelowMax"] },
+            },
+            get = function()
+                return lc.levelFilter or "any"
+            end,
+            onChange = function(value)
+                lc.levelFilter = (value ~= "any") and value or nil
+                ctx.Sync()
+            end,
+        }))
     )
 
     AddControl(
         layout,
-        Track(
-            ctx,
-            Components.Toggle(frame, {
-                label = L["CustomBuff.ReadyCheckOnly"],
-                holderWidth = CONTENT_W - FIELD_X,
-                get = function()
-                    return lc.readyCheckOnly or false
-                end,
-                onChange = function(checked)
-                    lc.readyCheckOnly = checked or nil
-                    ctx.Sync()
-                end,
-            })
-        ),
+        Dialog:Track(Components.Toggle(frame, {
+            label = L["CustomBuff.ReadyCheckOnly"],
+            holderWidth = CONTENT_W - FIELD_X,
+            get = function()
+                return lc.readyCheckOnly or false
+            end,
+            onChange = function(checked)
+                lc.readyCheckOnly = checked or nil
+                ctx.Sync()
+            end,
+        })),
         FIELD_X
     )
 
@@ -743,6 +721,7 @@ end
 -- the buff. The spell and macro inputs share one slot. The item list changes
 -- height, so each part below it anchors to the bottom edge of the part above.
 
+---@param ctx CustomBuffContext
 local function BuildUseTab(ctx, frame)
     local draft = ctx.draft
     local layout = Components.VerticalLayout(frame, { x = 0, y = -6 })
@@ -751,28 +730,25 @@ local function BuildUseTab(ctx, frame)
 
     AddControl(
         layout,
-        Track(
-            ctx,
-            Components.Dropdown(frame, {
-                label = L["CustomBuff.Action.OnClick"],
-                labelWidth = LABEL_W,
-                width = FIELD_W,
-                options = {
-                    { value = "none", label = L["CustomBuff.Action.TrackedSpell"] },
-                    { value = "spell", label = L["CustomBuff.Action.Spell"] },
-                    { value = "item", label = L["CustomBuff.Action.Item"] },
-                    { value = "macro", label = L["CustomBuff.Action.Macro"] },
-                },
-                get = function()
-                    return draft.action
-                end,
-                onChange = function(value)
-                    draft.action = value
-                    ctx.UpdateActionInputs()
-                    ctx.Sync()
-                end,
-            })
-        )
+        Dialog:Track(Components.Dropdown(frame, {
+            label = L["CustomBuff.Action.OnClick"],
+            labelWidth = LABEL_W,
+            width = FIELD_W,
+            options = {
+                { value = "none", label = L["CustomBuff.Action.TrackedSpell"] },
+                { value = "spell", label = L["CustomBuff.Action.Spell"] },
+                { value = "item", label = L["CustomBuff.Action.Item"] },
+                { value = "macro", label = L["CustomBuff.Action.Macro"] },
+            },
+            get = function()
+                return draft.action
+            end,
+            onChange = function(value)
+                draft.action = value
+                ctx.UpdateActionInputs()
+                ctx.Sync()
+            end,
+        }))
     )
 
     local clickTop = -layout:GetY()
@@ -863,8 +839,7 @@ local function BuildUseTab(ctx, frame)
     local itemsHead = CreateFrame("Frame", nil, frame)
     itemsHead:SetPoint("TOPLEFT", clickBlock, "BOTTOMLEFT", 0, 0)
     local headLayout = Components.VerticalLayout(itemsHead, { x = 0, y = 0 })
-    headLayout._sections = 1
-    SectionHeader(headLayout, itemsHead, L["CustomBuff.Section.Items"])
+    SectionHeader(headLayout, itemsHead, L["CustomBuff.Section.Items"], true)
     local headHeight = -headLayout:GetY()
     itemsHead:SetSize(CONTENT_W, headHeight)
 
@@ -883,54 +858,48 @@ local function BuildUseTab(ctx, frame)
 
     AddControl(
         restLayout,
-        Track(
-            ctx,
-            Components.Dropdown(rest, {
-                label = L["CustomBuff.ItemGate"],
-                labelWidth = LABEL_W,
-                width = FIELD_W,
-                options = {
-                    { value = "owned", label = L["CustomBuff.ItemGate.Owned"] },
-                    { value = "equipped", label = L["CustomBuff.ItemGate.Equipped"] },
-                    { value = "bags", label = L["CustomBuff.ItemGate.Bags"] },
-                    { value = "always", label = L["CustomBuff.ItemGate.Always"] },
-                },
-                get = function()
-                    return draft.itemGate
-                end,
-                tooltip = { title = L["CustomBuff.ItemGate"], desc = L["CustomBuff.ItemGate.Desc"] },
-                enabled = HasItems,
-                disabledReason = L["CustomBuff.ItemGate.Disabled"],
-                onChange = function(value)
-                    draft.itemGate = value
-                end,
-            })
-        )
+        Dialog:Track(Components.Dropdown(rest, {
+            label = L["CustomBuff.ItemGate"],
+            labelWidth = LABEL_W,
+            width = FIELD_W,
+            options = {
+                { value = "owned", label = L["CustomBuff.ItemGate.Owned"] },
+                { value = "equipped", label = L["CustomBuff.ItemGate.Equipped"] },
+                { value = "bags", label = L["CustomBuff.ItemGate.Bags"] },
+                { value = "always", label = L["CustomBuff.ItemGate.Always"] },
+            },
+            get = function()
+                return draft.itemGate
+            end,
+            tooltip = { title = L["CustomBuff.ItemGate"], desc = L["CustomBuff.ItemGate.Desc"] },
+            enabled = HasItems,
+            disabledReason = L["CustomBuff.ItemGate.Disabled"],
+            onChange = function(value)
+                draft.itemGate = value
+            end,
+        }))
     )
 
     AddControl(
         restLayout,
-        Track(
-            ctx,
-            Components.Dropdown(rest, {
-                label = L["CustomBuff.ItemCooldown"],
-                labelWidth = LABEL_W,
-                width = FIELD_W,
-                options = {
-                    { value = nil, label = L["CustomBuff.ItemCooldown.Any"] },
-                    { value = "offCooldown", label = L["CustomBuff.ItemCooldown.OffCooldown"] },
-                    { value = "onCooldown", label = L["CustomBuff.ItemCooldown.OnCooldown"] },
-                },
-                get = function()
-                    return draft.itemCooldown
-                end,
-                enabled = HasItems,
-                disabledReason = L["CustomBuff.ItemGate.Disabled"],
-                onChange = function(value)
-                    draft.itemCooldown = value
-                end,
-            })
-        )
+        Dialog:Track(Components.Dropdown(rest, {
+            label = L["CustomBuff.ItemCooldown"],
+            labelWidth = LABEL_W,
+            width = FIELD_W,
+            options = {
+                { value = nil, label = L["CustomBuff.ItemCooldown.Any"] },
+                { value = "offCooldown", label = L["CustomBuff.ItemCooldown.OffCooldown"] },
+                { value = "onCooldown", label = L["CustomBuff.ItemCooldown.OnCooldown"] },
+            },
+            get = function()
+                return draft.itemCooldown
+            end,
+            enabled = HasItems,
+            disabledReason = L["CustomBuff.ItemGate.Disabled"],
+            onChange = function(value)
+                draft.itemCooldown = value
+            end,
+        }))
     )
 
     local restHeight = -restLayout:GetY()
@@ -1045,6 +1014,7 @@ local function CollectLoadConditions(lc)
     return HasNonDefault(lc) and lc or nil
 end
 
+---@param ctx CustomBuffContext
 local function SaveBuff(ctx)
     local ids, firstName = {}, nil
     for _, row in ipairs(ctx.spellRows) do
@@ -1120,6 +1090,8 @@ end
 -- DIALOG
 -- ============================================================================
 
+---@param editing? CustomBuff
+---@return CustomBuffDraft
 local function BuildDraft(editing)
     return {
         trigger = editing and editing.showWhenPresent and "active" or "missing",
@@ -1134,6 +1106,8 @@ local function BuildDraft(editing)
     }
 end
 
+---@param editing? CustomBuff
+---@return LoadConditions
 local function CopyLoadConditions(editing)
     local lc = {}
     if editing and editing.loadConditions then
@@ -1159,14 +1133,39 @@ end
 local function Show(existingKey, refreshPanelCallback)
     local editing = existingKey and BR.profile.customBuffs[existingKey] or nil
 
+    ---The fields that SaveBuff reads.
+    ---@class CustomBuffFields
+    ---@field nameBox EditBox
+    ---@field overlay TextInputHolder
+    ---@field castSpell EditBox
+    ---@field castMacro EditBox
+    local w = {}
+
+    ---The state of one open of the dialog.
+    ---@class CustomBuffContext
+    ---@field existingKey? string Nil for a new buff
+    ---@field editing? CustomBuff The saved buff that the dialog edits
+    ---@field draft CustomBuffDraft
+    ---@field loadConditions LoadConditions
+    ---@field editBoxes EditBox[] The edit boxes that lose focus on close
+    ---@field w CustomBuffFields
+    ---@field scrollFrame ScrollableContainerFrame
+    ---@field activeTab "buff"|"use"|"when"
+    ---@field spellRows CustomBuffIdRow[]
+    ---@field itemRows CustomBuffIdRow[]
+    ---@field AddSpellRow fun(initialID?: number): CustomBuffIdRow
+    ---@field Sync fun() Repaints the header
+    ---@field SyncItems fun()
+    ---@field UpdateActionInputs fun()
+    ---@field UpdateBuffTabHeight fun()
+    ---@field RebuildSpecDropdown fun()
     local ctx = {
         existingKey = existingKey,
         editing = editing,
         draft = BuildDraft(editing),
         loadConditions = CopyLoadConditions(editing),
-        holders = {},
         editBoxes = {},
-        w = {},
+        w = w,
     }
 
     local body, dialog = Dialog:Open(editing and L["CustomBuff.Edit"] or L["CustomBuff.Add"])

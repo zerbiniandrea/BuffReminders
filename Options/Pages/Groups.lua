@@ -352,7 +352,7 @@ end
 
 ---The Anchor frame row, and the Anchor point row indented under it.
 ---@param parent Frame
----@param layout table
+---@param layout VerticalLayout
 ---@param groupId string
 ---@param columns ColumnGrid
 local function AddAnchorRows(parent, layout, groupId, columns)
@@ -409,7 +409,7 @@ end
 
 ---The layout rows of a group, from Anchor frame to Spacing.
 ---@param parent Frame
----@param layout table
+---@param layout VerticalLayout
 ---@param groupId string
 ---@param columns ColumnGrid
 local function AddLayoutRows(parent, layout, groupId, columns)

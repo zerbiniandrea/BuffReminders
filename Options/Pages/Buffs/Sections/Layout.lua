@@ -16,10 +16,10 @@ local Groups = BR.Groups
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local GROUP_FIELD_MIN_W = 140
 
----@param ctx table
----@param layout table
-local function Build(ctx, layout)
-    local category = ctx.category ---@type CategoryName
+---@param ctx SectionContext
+---@param layout VerticalLayout
+---@param category CategoryName
+local function Build(ctx, layout, category)
     local parent = ctx.content
     local columns = ctx.columns
     SectionLayout.Header(layout, parent, L["Options.Layout"])

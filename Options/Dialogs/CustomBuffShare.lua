@@ -99,7 +99,7 @@ local function AddNote(body, layout, text)
     note:SetWidth(CONTENT_W)
     note:SetJustifyH("LEFT")
     note:SetText(text)
-    layout:AddText(note, math.max(math.ceil(note:GetStringHeight()), 12), 8)
+    layout:AddRegion(note, math.max(math.ceil(note:GetStringHeight()), 12), 8)
     return note
 end
 

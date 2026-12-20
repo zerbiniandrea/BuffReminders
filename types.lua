@@ -342,6 +342,8 @@
 ---@field dungeonDifficulty? table<string, boolean>
 ---@field raidDifficulty? table<string, boolean>
 
+---@alias ItemCooldownCondition "offCooldown"|"onCooldown"
+
 ---@class CustomBuff
 ---@field spellID SpellID
 ---@field key string
@@ -357,7 +359,7 @@
 ---@field castMacro? string Raw macro text of the click
 ---@field itemIDs? number|number[] Items of the reminder: an "item" click uses the first one found, itemGate checks them
 ---@field itemGate? "always"|"equipped"|"bags" When itemIDs show the icon. nil: one is in the bags or equipped
----@field itemCooldownCondition? "offCooldown"|"onCooldown" Gate on the cooldown of the found item. nil: ignore the
+---@field itemCooldownCondition? ItemCooldownCondition Gate on the cooldown of the found item. nil: ignore the
 ---cooldown
 ---@field expirationThreshold? number Expiration threshold in minutes. 0: off
 ---@field loadConditions? LoadConditions Content visibility. nil: show everywhere

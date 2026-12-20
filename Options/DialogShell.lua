@@ -14,10 +14,11 @@ local DialogShell = {}
 -- Every component registers itself, and RefreshAll drops a holder only when its parent is nil.
 -- So the caller must Track every holder of the body, or the holder refreshes after the close.
 ---@class DialogController
----@field Open fun(self: table, titleText?: string): table, table body, dialog
----@field Track fun(self: table, holder: table): table
----@field SetIcon fun(self: table, texture: string|number)
----@field Close fun(self: table)
+---@field holders Frame[] The holders that :Track registered for this open
+---@field Open fun(self: DialogController, titleText?: string): Frame, BRPanel body, dialog
+---@field Track fun<T>(self: DialogController, holder: T): T Returns the holder
+---@field SetIcon fun(self: DialogController, texture: string|number)
+---@field Close fun(self: DialogController)
 
 ---@class DialogConfig
 ---@field name string Global frame name

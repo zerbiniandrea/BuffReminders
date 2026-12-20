@@ -399,7 +399,17 @@ local function CreateSectionToggle(parent, entries)
     return btn
 end
 
+---What the custom section reads from its page.
+---@class CustomSectionContext
+---@field customUpdaters fun()[] The repaints of the custom rows
+---@field Repaint fun() Repaints every row of the page
+---@field SetCustomExtent fun(bottom: number) Takes the distance from the content top to the last custom row
+
+---@class ExternalsContext : CustomSectionContext
+---@field updaters fun()[] The repaints of the curated rows
+
 ---One row: enable checkbox, spell icon, name, sound glyph, sound link.
+---@param ctx ExternalsContext
 local function RenderRow(parent, x, y, entry, rowWidth, ctx)
     local key = entry.key
     local row = CreateFrame("Frame", nil, parent)
@@ -451,6 +461,7 @@ local function RenderRow(parent, x, y, entry, rowWidth, ctx)
     return y - ITEM_HEIGHT
 end
 
+---@param ctx ExternalsContext
 local function RenderColumn(parent, x, y, sectionKeys, colWidth, ctx)
     local rowsX = x + ROW_INDENT
     local rowWidth = colWidth - ROW_INDENT
@@ -644,7 +655,7 @@ local function OpenBuffPicker(scope, anchor, OnPick)
             empty:SetWidth(width)
             empty:SetJustifyH("LEFT")
             empty:SetText(L["Tracker.Custom.GrabEmpty"])
-            layout:AddText(empty, ceil(empty:GetStringHeight()), 0)
+            layout:AddRegion(empty, ceil(empty:GetStringHeight()), 0)
             return
         end
 
@@ -687,7 +698,7 @@ local function OpenBuffPicker(scope, anchor, OnPick)
             more:SetWidth(width)
             more:SetJustifyH("LEFT")
             more:SetText(format(L["Tracker.Custom.GrabMore"], #buffs - shown))
-            layout:AddText(more, LINK_HEIGHT, 0)
+            layout:AddRegion(more, LINK_HEIGHT, 0)
         end
     end)
 end
@@ -880,7 +891,7 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
     Drawer.Open(BR.GetTrackerLabel(def), C_Spell.GetSpellTexture(def.spellIDs[1]), anchor, function(layout, body, width)
         local caption = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         caption:SetText(L["Common.SpellIDs"])
-        layout:AddText(caption, LINK_HEIGHT, ENTRY_ROW_GAP)
+        layout:AddRegion(caption, LINK_HEIGHT, ENTRY_ROW_GAP)
 
         -- The last ID is what makes the entry an entry, so it keeps no remove
         -- button. Delete removes the whole entry instead.
@@ -960,7 +971,7 @@ end
 ---@param x number
 ---@param topY number
 ---@param colWidth number
----@param ctx table
+---@param ctx CustomSectionContext
 ---@param scope AuraTrackerScope
 ---@return table
 local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
@@ -1303,22 +1314,24 @@ local function Build(content, scrollFrame)
 
     local leftEndY, customExtent = 0, 0
 
-    local ctx = { updaters = {}, customUpdaters = {} }
-    function ctx.Repaint()
-        for _, Update in ipairs(ctx.updaters) do
-            Update()
-        end
-        for _, Update in ipairs(ctx.customUpdaters) do
-            Update()
-        end
-    end
-
-    ---Called by the custom section whenever its height changes.
-    ---@param bottom number Distance from the content top to the section's last row
-    function ctx.SetCustomExtent(bottom)
-        customExtent = bottom
-        content:SetHeight(math.max(abs(leftEndY), customExtent) + 16)
-    end
+    local updaters, customUpdaters = {}, {}
+    ---@type ExternalsContext
+    local ctx = {
+        updaters = updaters,
+        customUpdaters = customUpdaters,
+        Repaint = function()
+            for _, Update in ipairs(updaters) do
+                Update()
+            end
+            for _, Update in ipairs(customUpdaters) do
+                Update()
+            end
+        end,
+        SetCustomExtent = function(bottom)
+            customExtent = bottom
+            content:SetHeight(math.max(abs(leftEndY), customExtent) + 16)
+        end,
+    }
 
     local colWidth = math.floor((contentWidth - COL_PADDING * 3) / 2)
     local startY = layout:GetY()
@@ -1357,15 +1370,19 @@ local function BuildCombatBuffs(content, scrollFrame)
     local layout = Components.VerticalLayout(content, { x = COL_PADDING, y = PAGE_TOP_PADDING })
     BR.Options.SectionLayout.Note(layout, content, L["CombatBuffs.Note"])
 
-    local ctx = { customUpdaters = {} }
-    function ctx.Repaint()
-        for _, Update in ipairs(ctx.customUpdaters) do
-            Update()
-        end
-    end
-    function ctx.SetCustomExtent(bottom)
-        content:SetHeight(bottom + 16)
-    end
+    local customUpdaters = {}
+    ---@type CustomSectionContext
+    local ctx = {
+        customUpdaters = customUpdaters,
+        Repaint = function()
+            for _, Update in ipairs(customUpdaters) do
+                Update()
+            end
+        end,
+        SetCustomExtent = function(bottom)
+            content:SetHeight(bottom + 16)
+        end,
+    }
 
     local colWidth = math.floor((contentWidth - COL_PADDING * 3) / 2)
     local custom = CreateCustomSection(content, COL_PADDING, layout:GetY(), colWidth, ctx, "combatBuffs")

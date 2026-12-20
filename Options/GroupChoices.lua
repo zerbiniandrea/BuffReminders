@@ -131,7 +131,7 @@ end
 ---@param parent Frame
 ---@param subject GroupSubject
 ---@param config GroupDropdownConfig
----@return table holder
+---@return LabeledDropdownHolder
 function GroupChoices.Dropdown(parent, subject, config)
     local choices ---@type (GroupChoice|"divider")[]
     local current ---@type GroupChoiceValue

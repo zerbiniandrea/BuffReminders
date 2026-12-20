@@ -43,11 +43,14 @@ local AFTER_HEADER_GAP = BR.Options.Constants.AFTER_HEADER_GAP
 local BEFORE_HEADER_GAP = BR.Options.Constants.BEFORE_HEADER_GAP
 local CONTENT_INDENT = BR.Options.Constants.CONTENT_INDENT
 
+-- The section headers of each layout since its last band header.
+local sectionCounts = setmetatable({}, { __mode = "k" }) ---@type table<VerticalLayout, number>
+
 ---The count of the own units of a section, at the right end of its title line. A click makes every
 ---own unit of the section follow All categories.
 ---@param container Frame
 ---@param collect fun(): SectionMark[] The marks of the section now
----@return table count
+---@return FollowCount count
 local function AddOwnCount(container, collect)
     ---The marks of the section, and the keys of their units.
     ---@return ScopeMark[], string[]
@@ -104,19 +107,25 @@ local function AddOwnCount(container, collect)
     return count
 end
 
----@param layout table
+---Add the gap before a section header, then count the header. The first header of a layout gets no gap.
+---@param layout VerticalLayout
+---@param continues? boolean The layout continues the section of another layout, so its first header gets the gap
+function SectionLayout.HeaderGap(layout, continues)
+    local sectionCount = sectionCounts[layout] or 0
+    if continues or sectionCount > 0 then
+        layout:Space(BEFORE_HEADER_GAP)
+    end
+    sectionCounts[layout] = sectionCount + 1
+end
+
+---@param layout VerticalLayout
 ---@param parent Frame
 ---@param text string
 ---@param trailing? Frame Sits at the right end of the title line. The title is cut before it, with a tooltip
 ---@return FontString header
 function SectionLayout.Header(layout, parent, text, trailing)
     layout:SetX(COL_PADDING)
-
-    layout._sectionCount = layout._sectionCount or 0
-    if layout._sectionCount > 0 then
-        layout:Space(BEFORE_HEADER_GAP)
-    end
-    layout._sectionCount = layout._sectionCount + 1
+    SectionLayout.HeaderGap(layout)
 
     local container = CreateFrame("Frame", nil, parent)
 
@@ -167,15 +176,15 @@ end
 -- label sits above the first section header of the band, which then adds no gap.
 function SectionLayout.BandHeader(layout, parent, text)
     layout:SetX(COL_PADDING)
-    if (layout._sectionCount or 0) > 0 then
+    if (sectionCounts[layout] or 0) > 0 then
         layout:Space(BEFORE_HEADER_GAP + SECTION_GAP)
     end
-    layout._sectionCount = 0
+    sectionCounts[layout] = 0
     local label = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     BR.ApplyNoteColor(label)
     label:SetText(text:upper())
     local h = TextHeight(label)
-    layout:AddText(label, h, COMPONENT_GAP)
+    layout:AddRegion(label, h, COMPONENT_GAP)
     return label
 end
 
@@ -186,7 +195,7 @@ function SectionLayout.SubsectionHeader(layout, parent, text)
     local header = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     header:SetText(TITLE_COLOR_CODE .. text .. "|r")
     local h = TextHeight(header)
-    layout:AddText(header, h, COMPONENT_GAP)
+    layout:AddRegion(header, h, COMPONENT_GAP)
     return header
 end
 
@@ -209,21 +218,24 @@ function SectionLayout.Note(layout, parent, text)
 
     local prevX = layout:GetX()
     layout:SetX(COL_PADDING)
-    layout:AddText(note, h, COMPONENT_GAP)
+    layout:AddRegion(note, h, COMPONENT_GAP)
     layout:SetX(prevX)
     return note
 end
 
+---@class DynamicNote : ComponentHolder
+---@field Refresh fun(self: DynamicNote) Reads getText again
+
 ---A note at x with the text of getText. While the text is nil, the note hides and takes no height.
----@param layout table
+---@param layout VerticalLayout
 ---@param parent Frame
 ---@param x number
 ---@param width number
 ---@param getText fun(): string?
 ---@param relayout? fun() Called when :Refresh changes the text
----@return table holder Registered in BR.RefreshableComponents, with :Refresh
+---@return DynamicNote holder Registered in BR.RefreshableComponents
 function SectionLayout.DynamicNote(layout, parent, x, width, getText, relayout)
-    local holder = CreateFrame("Frame", nil, parent)
+    local holder = CreateFrame("Frame", nil, parent) --[[@as DynamicNote]]
     holder:SetSize(width, 1)
     local note = holder:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     note:SetPoint("TOPLEFT")

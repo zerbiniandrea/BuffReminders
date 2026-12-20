@@ -20,6 +20,15 @@ local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
 
 local Template = {}
 
+---What every section of a body reads.
+---@class SectionContext
+---@field category? CategoryName Nil is All categories or an aura tracker
+---@field scope? AuraTrackerScope The tracker of a tracker scope
+---@field content Frame The frame that the sections render into
+---@field scrollFrame ScrollableContainerFrame
+---@field columns ColumnGrid A row with controls side by side places them on these lines, from the x of its section rows
+---@field relayout fun() A section that changes the height of a block calls it, so the sections below it move
+
 local columns ---@type ColumnGrid?
 
 ---The column lines of every scope. The tracks fit every section of every scope, so the lines stay
@@ -56,11 +65,11 @@ end
 ---after every relayout, then calls onResize so the page can grow.
 ---@param content Frame The frame that the sections render into
 ---@param scrollFrame ScrollableContainerFrame Owning scroll container, for the content width
----@param category? string nil is All categories or an aura tracker
+---@param category? CategoryName nil is All categories or an aura tracker
 ---@param padding number Room under the last section
 ---@param onResize? fun()
----@return table ctx
----@return table layout
+---@return SectionContext ctx
+---@return VerticalLayout layout
 ---@return fun() fitHeight
 function Template.NewContext(content, scrollFrame, category, padding, onResize)
     -- Every scope reserves the mark gutter, so the rows stay in place when the scope changes.
@@ -74,14 +83,12 @@ function Template.NewContext(content, scrollFrame, category, padding, onResize)
     end
 
     local contentWidth = scrollFrame:GetContentWidth()
+    ---@type SectionContext
     local ctx = {
         category = category,
         content = content,
         scrollFrame = scrollFrame,
-        -- A row with controls side by side places them on these lines, from the x of its section rows.
         columns = Columns(contentWidth),
-        -- A section that changes the height of a block calls this, so the
-        -- sections below it move.
         relayout = function()
             layout:Reflow()
             FitHeight()
@@ -92,7 +99,7 @@ end
 
 ---@param content Frame The tab frame that the sections render into
 ---@param scrollFrame ScrollableContainerFrame Owning scroll container (for content width)
----@param category string Category key driving the section set
+---@param category CategoryName Category key driving the section set
 ---@param opts? table { appearancePadding?: number, onAppearanceResize?: fun() }
 ---        The template sizes the tab frame after the last section and after every
 ---        relayout, then calls onAppearanceResize so the page can grow.
@@ -113,7 +120,7 @@ function Template.Build(content, scrollFrame, category, opts)
         Sections.ItemDisplay(ctx, layout)
     end
     Sections.Appearance(ctx, layout)
-    Sections.Layout(ctx, layout)
+    Sections.Layout(ctx, layout, category)
     Sections.Labels(ctx, layout)
     Sections.Alerts(ctx, layout)
 

@@ -17,10 +17,9 @@ local ListEditor = {}
 
 local LIST_ADD_BUTTON_HEIGHT = 22
 
--- A page that needs persistent child widgets passes its own config.createRow.
-local function DefaultListRow(parent)
-    return Components.RowHover(CreateFrame("Frame", nil, parent))
-end
+---A pooled row of the list.
+---@class ListEditorRow : Frame
+---@field body? Frame The widgets that fillRow builds on each render
 
 ---@class ListEditorSecondaryButton
 ---@field label string
@@ -37,9 +36,8 @@ end
 ---@field secondaryButton? ListEditorSecondaryButton Sits right of the Add button
 ---@field rowHeight number
 ---@field emptyText string
----@field createRow? fun(parent: table): table For rows with persistent child widgets
 ---@field getItems fun(): table[] Sorted, opaque to the editor
----@field fillRow fun(row: table, item: table, render: fun()) Fills a pooled row
+---@field fillRow fun(row: ListEditorRow, item: table, render: fun()) Fills a pooled row
 
 ---Builds a list-editor page body. The returned render has run one time and reruns when the page shows.
 ---@param content Frame Page content frame (scroll child)
@@ -61,7 +59,6 @@ function ListEditor.Build(content, scrollFrame, config)
     end
 
     local rowHeight = config.rowHeight
-    local createRow = config.createRow or DefaultListRow
 
     local Render
     local addBtn = BR.CreateButton(content, config.addLabel, function()
@@ -86,7 +83,7 @@ function ListEditor.Build(content, scrollFrame, config)
     listContainer:SetWidth(listWidth)
     listContainer:SetHeight(1)
 
-    local rowPool = {}
+    local rowPool = {} ---@type ListEditorRow[]
     local rowCount = 0
 
     local emptyText = listContainer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -102,7 +99,7 @@ function ListEditor.Build(content, scrollFrame, config)
     local function AcquireRow(index)
         local row = rowPool[index]
         if not row then
-            row = createRow(listContainer)
+            row = Components.RowHover(CreateFrame("Frame", nil, listContainer) --[[@as ListEditorRow]])
             rowPool[index] = row
         end
         row:SetHeight(rowHeight)

@@ -29,12 +29,12 @@ local BUTTON_H = 22
 ---@alias ProfileImportTarget "replace"|"new"
 
 ---@class ProfileImportDialog : BRPanel
----@field replaceOption table
----@field nameInput table
----@field holders table[]
+---@field replaceOption CheckboxHolder
+---@field nameInput TextInputHolder
+---@field holders (CheckboxHolder|TextInputHolder)[]
 ---@field baseHeight number
 ---@field errorText FontString
----@field commitBtn table
+---@field commitBtn PanelButton
 
 ---@type ProfileImportDialog
 local dialog

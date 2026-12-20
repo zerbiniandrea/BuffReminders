@@ -235,7 +235,7 @@ local function BuffSpellRows(buff)
 end
 
 ---@class SpellDebugWindow : BRPanel
----@field area table
+---@field area TextAreaHolder
 ---@field hint FontString
 ---@field title FontString
 

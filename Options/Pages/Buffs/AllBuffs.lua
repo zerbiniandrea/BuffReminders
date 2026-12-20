@@ -125,7 +125,7 @@ local function FilterSections(rendered, query)
                 end
             end
             row.frame:SetShown(hit)
-            row.frame:SetMatchHint(hint)
+            row.setMatchHint(hint)
             if hit then
                 visibleRows[#visibleRows + 1] = row.frame
             end

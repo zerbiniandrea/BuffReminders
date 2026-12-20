@@ -40,7 +40,7 @@ end
 ---@param width number
 ---@param gate GatedStyle How the dropdown shows while the row cannot open
 ---@param disabledReason? string The reason of a dimmed dropdown
----@return table holder
+---@return LabeledDropdownHolder
 function SubIcons.SideDropdown(parent, category, labelWidth, width, gate, disabledReason)
     local function canOpen()
         return BR.Config.CanOpenRow(category)
@@ -105,7 +105,7 @@ function SubIcons.IconDisplayModeColumns()
 end
 
 ---The row of the icon display mode, with the side of the alternatives on line 2.
----@param layout table
+---@param layout VerticalLayout
 ---@param parent Frame
 ---@param opts IconDisplayModeRowOpts
 function SubIcons.LayoutIconDisplayModeRow(layout, parent, opts)

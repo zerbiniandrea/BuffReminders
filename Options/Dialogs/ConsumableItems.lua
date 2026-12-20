@@ -97,7 +97,7 @@ local function Show(category, title, icon)
     empty:SetPoint("TOPLEFT", 0, 0)
     empty:SetText(L["ConsumableItems.NoMatch"])
 
-    ---@type { itemID: number, holder: table }[]
+    ---@type { itemID: number, holder: CheckboxHolder }[]
     local rows = {}
     for itemID in pairs(BR.ConsumableData.items[category]) do
         local holder = Dialog:Track(Components.Checkbox(content, {

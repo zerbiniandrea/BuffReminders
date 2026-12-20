@@ -144,8 +144,8 @@ end
 
 ---One glow row, added to the layout. While the kind is off, every control but the checkbox is
 ---disabled.
----@param ctx table The section context. ctx.category nil is All categories
----@param layout table
+---@param ctx SectionContext
+---@param layout VerticalLayout
 ---@param kind AlertKind
 ---@param name string The unit name, which the marks and the drawer print out of the row
 ---@param label string The visible name of the row
@@ -245,8 +245,8 @@ local function LayoutGlowRow(ctx, layout, kind, name, label)
 end
 
 ---One bounce row, added to the layout.
----@param ctx table The section context. ctx.category nil is All categories
----@param layout table
+---@param ctx SectionContext
+---@param layout VerticalLayout
 ---@param kind AlertKind
 ---@param name string The unit name, which the marks print out of the row
 ---@param label string The visible name of the row
@@ -272,8 +272,10 @@ local function LayoutBounceRow(ctx, layout, kind, name, label)
 end
 
 ---The Alerts section of a category, and of All categories for ctx.category nil.
+---@param ctx SectionContext
+---@param layout VerticalLayout
 local function BuildAlerts(ctx, layout)
-    local category = ctx.category ---@type CategoryName?
+    local category = ctx.category
     local glow, bounce = L["Options.Glow"], L["Options.Bounce"]
     local pet = category == "pet"
     local missingGlow = pet and L["Options.GlowMissingPets"] or L["Options.MissingGlow"]

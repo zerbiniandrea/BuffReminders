@@ -16,6 +16,8 @@ local SubIcons = BR.Options.SubIcons
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
+---@param ctx SectionContext
+---@param layout VerticalLayout
 local function Build(ctx, layout)
     local parent = ctx.content
 
@@ -50,6 +52,8 @@ local function Build(ctx, layout)
 end
 
 ---Items subsection of Visibility: which consumables show.
+---@param ctx SectionContext
+---@param layout VerticalLayout
 local function BuildFilters(ctx, layout)
     local parent = ctx.content
 

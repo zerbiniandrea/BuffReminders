@@ -181,7 +181,7 @@ local TEXT_ROW_INNER_GAP = 4
 ---@param labelWidth number
 ---@param spec TextRowField
 ---@param opts TextRowBase
----@return table holder
+---@return NumberFieldHolder
 local function NewTextField(frame, labelWidth, spec, opts)
     return Components.NumberField(frame, {
         label = spec.label,
@@ -208,8 +208,8 @@ end
 ---@param opts TextRowBase
 ---@param toggle TextRowToggle
 ---@param tooltip? TooltipText
----@return table check
----@return table? dropdown
+---@return CheckboxHolder check
+---@return LabeledDropdownHolder? dropdown
 local function NewRowHead(row, opts, toggle, tooltip)
     local check = Components.Checkbox(row, {
         label = opts.label,
@@ -249,36 +249,37 @@ end
 
 ---One text row with every control on its line, added to the layout. A row with marks is one
 ---cascade unit: one dot covers all its controls.
----@param layout table
+---@param layout VerticalLayout
 ---@param parent Frame
 ---@param opts TextRowOpts
----@return Frame row
----@return table last The rightmost control, for a caller that appends one
+---@return ComponentHolder row
+---@return Region last The rightmost control, for a caller that appends one
 function TextRows.Layout(layout, parent, opts)
-    local row = CreateFrame("Frame", nil, parent)
+    local row = CreateFrame("Frame", nil, parent) --[[@as ComponentHolder]]
     row:SetSize(parent:GetWidth(), TEXT_ROW_HEIGHT)
 
     local toggle = opts.toggle
     local tooltip = opts.tooltip
-    local check, dropdown, position
+    local check, dropdown, label, position
     if toggle then
         check, dropdown = NewRowHead(row, opts, toggle, tooltip)
         position = check
     else
-        position = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        position:SetWidth(opts.labelWidth)
-        position:SetJustifyH("LEFT")
-        position:SetText(opts.label)
+        label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        label:SetWidth(opts.labelWidth)
+        label:SetJustifyH("LEFT")
+        label:SetText(opts.label)
         -- A checkbox carries its own tooltip. A plain label gets one over it.
-        position:SetPoint("LEFT", row, "LEFT", 0, 0)
+        label:SetPoint("LEFT", row, "LEFT", 0, 0)
         if tooltip then
-            Components.LabelTooltip(row, position, tooltip)
+            Components.LabelTooltip(row, label, tooltip)
         end
+        position = label
     end
 
-    local controls = {}
-    local last = position
-    ---@param control table
+    local controls = {} ---@type Frame[]
+    local last = position ---@type Region
+    ---@param control Frame
     ---@param gap number
     local function Append(control, gap)
         control:SetPoint("LEFT", last, "RIGHT", gap, 0)
@@ -317,9 +318,9 @@ function TextRows.Layout(layout, parent, opts)
                 control:SetShown(shown)
             end
             -- A checkbox head dims itself.
-            if not toggle then
+            if label then
                 local color = (not opts.enabled or opts.enabled()) and Theme.text or Theme.textDisabled
-                BR.SetThemeTextColor(position, color)
+                BR.SetThemeTextColor(label, color)
             end
         end
         row:Refresh()
