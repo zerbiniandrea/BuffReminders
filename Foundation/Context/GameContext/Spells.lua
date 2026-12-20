@@ -76,6 +76,24 @@ function Spells.KnowsAny(spellIDs)
     return false
 end
 
+---The spells of a flyout that the player knows, in slot order. Reads live.
+---@param flyoutID number
+---@return number[]? spellIDs nil when the player does not know the flyout
+function Spells.KnownFlyoutSpells(flyoutID)
+    local ok, _, _, numSlots, isKnown = pcall(GetFlyoutInfo, flyoutID)
+    if not ok or not isKnown or not numSlots then
+        return nil
+    end
+    local spellIDs = {}
+    for i = 1, numSlots do
+        local slotOk, spellID, _, slotIsKnown = pcall(GetFlyoutSlotInfo, flyoutID, i)
+        if slotOk and spellID and slotIsKnown then
+            spellIDs[#spellIDs + 1] = spellID
+        end
+    end
+    return spellIDs
+end
+
 local function InvalidateSpellCache()
     cachedSpellKnowledge = {}
 end

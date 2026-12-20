@@ -44,7 +44,7 @@ local handler = {
         return IsCategoryVisibleForContent("pet") and not (IsPlayerMounted() or IsPetDismountSuppressed())
     end,
     prepare = function()
-        BR.PetHelpers.ObservePet(playerClass)
+        BR.PetSummons.ObservePet(playerClass)
     end,
     ---@param buff SelfBuff
     gate = function(buff, ctx)
@@ -58,7 +58,7 @@ local handler = {
     end,
     ---@param buff SelfBuff
     decorate = function(buff, _, entry)
-        local actions = BR.PetHelpers.GetBuffPetActions(buff, playerClass)
+        local actions = BR.PetSummons.GetBuffPetActions(buff, playerClass)
         if actions and #actions > 0 then
             entry.petActions = actions
         end

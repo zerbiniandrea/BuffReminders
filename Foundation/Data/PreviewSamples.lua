@@ -223,7 +223,8 @@ function BR.PreviewSamples.PetActions(def)
         end
     end
     local list = actions --[[@as PetActionList]]
+    list.main = actions[1]
+    list.pick = actions[1]
     list.choices = choices
-    list.genericIndex = 1
     return list
 end

@@ -72,11 +72,12 @@ local function DemonSetupStep()
     if not link then
         return nil
     end
-    local familyID = BR.GameContext.Pets.GetPetFamily()
-    if familyID == nil then
+    local pets = BR.GameContext.Pets
+    local familyID = pets.GetPetFamily()
+    if pets.Exists() and familyID == nil then
         return nil
     end
-    if familyID == false or UnitIsDead("pet") then
+    if not familyID or not pets.IsAlive() then
         -- Without Demonic Pact, the missing-demon reminder covers this state.
         return pact and "summon" or nil
     end
@@ -103,7 +104,7 @@ BR.DemonSetup = { IsSacrificeFodderOut = IsSacrificeFodderOut }
 ---@return PetAction?
 ---@return WarlockDemon?
 local function GridDemonAction(setting, row, skip)
-    local actions = BR.PetHelpers.GetPetActions("WARLOCK")
+    local actions = BR.PetSummons.GetPetActions("WARLOCK")
     if not actions then
         return nil
     end
@@ -123,7 +124,7 @@ end
 ---@param skip table<number, true>
 ---@return PetAction?
 local function OtherDemonAction(skip)
-    for _, action in ipairs(BR.PetHelpers.GetPetActions("WARLOCK") or {}) do
+    for _, action in ipairs(BR.PetSummons.GetPetActions("WARLOCK") or {}) do
         if not skip[action.spellID] then
             return action
         end
@@ -135,7 +136,7 @@ end
 ---@return PetAction?
 local function PactSummonAction()
     local sacrificed = SacrificedDemon()
-    local desired = BR.PetHelpers.GetDesiredWarlockDemon()
+    local desired = BR.PetSummons.GetDesiredWarlockDemon()
     if desired and not (sacrificed and sacrificed[desired.spellID]) then
         return desired
     end
@@ -146,8 +147,8 @@ end
 ---Demon that the sacrifice click summons when no demon is out and the talent group row is empty.
 ---@return PetAction?
 local function FallbackSacrificeDemon()
-    local actions = BR.PetHelpers.GetPetActions("WARLOCK")
-    local desired = BR.PetHelpers.GetDesiredWarlockDemon() or (actions and actions[1])
+    local actions = BR.PetSummons.GetPetActions("WARLOCK")
+    local desired = BR.PetSummons.GetDesiredWarlockDemon() or (actions and actions[1])
     -- With Demonic Pact, the preferred demon is the one that stays out after the sacrifice.
     if desired and KnowsDemonicPact() then
         return OtherDemonAction({ [desired.spellID] = true }) or desired
@@ -169,11 +170,12 @@ local function DemonicSacrificeMacro(spellID)
     local sacrifice = BR.GetSpellName(spellID or DEMONIC_SACRIFICE.spellID) or ""
     local picked, pickedDemon = GridDemonAction("warlockSacrificeDemons", BR.ContentGrids.TalentGroupRow())
     if picked and pickedDemon then
-        local familyID = BR.GameContext.Pets.GetPetFamily()
-        if familyID == nil then
+        local pets = BR.GameContext.Pets
+        local familyID = pets.GetPetFamily()
+        if pets.Exists() and familyID == nil then
             return "/cast [nopet] " .. picked.spellName .. "; " .. sacrifice
         end
-        if familyID and pickedDemon.families[familyID] and not UnitIsDead("pet") then
+        if familyID and pickedDemon.families[familyID] and pets.IsAlive() then
             return "/cast " .. sacrifice
         end
         return "/cast " .. picked.spellName

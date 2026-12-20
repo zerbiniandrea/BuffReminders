@@ -113,7 +113,7 @@ Foundation\Context\GameContext\TalentLoadoutEx.lua
 Foundation\Context\GameContext\Loadouts.lua
 Foundation\Context\Ranks.lua
 Reminders\Rules\StanceRules.lua
-Reminders\Rules\PetHelpers.lua
+Reminders\Rules\PetSummons.lua
 Foundation\Context\Auras.lua
 Reminders\Visibility.lua
 Reminders\BuffTargets.lua

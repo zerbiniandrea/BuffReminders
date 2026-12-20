@@ -413,7 +413,7 @@ end
 local function AddWarlockDemonGrid(layout)
     AddContentGrid(layout, "warlockDemons", L["BuffPanel.WarlockDemon.Hint"], WarlockDemonGridChoices())
 
-    local felguardSpellID = BR.PetHelpers.FELGUARD_SPELL_ID
+    local felguardSpellID = BR.BuffData.petSpells.felguard
     if not felguardSpellID then
         return
     end

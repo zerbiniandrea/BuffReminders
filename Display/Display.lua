@@ -1881,7 +1881,8 @@ local function ApplyPetDisplayMode(frame, entry, frameList)
     if plain then
         SetRowCover(frame, false)
     end
-    if not entry.petActions or #entry.petActions == 0 or not frame:IsShown() then
+    local actions = entry.petActions
+    if not actions or #actions == 0 or not frame:IsShown() then
         frame._br_pet_action = nil
         UpdatePetLabels(frame, nil)
         BR.SecureButtons.SetItemRow(frame, nil)
@@ -1895,40 +1896,38 @@ local function ApplyPetDisplayMode(frame, entry, frameList)
             UpdatePetLabels(extra, nil)
         end
     end
-    local petMode = BR.profile.defaults.petDisplayMode
+    local expanded = BR.profile.defaults.petDisplayMode == "expanded"
 
-    if petMode == "expanded" then
-        local first = entry.petActions[1]
+    if expanded then
+        local first = actions[1]
         frame.icon:SetTexture(first.icon)
         frame.count:Hide()
         frame._br_pet_action = first
         UpdatePetLabels(frame, first)
     else
-        local gi = entry.petActions.genericIndex or 1
-        local preferredAction = entry.petActions[gi]
-        -- A list with genericIndex names one pet to summon, so the icon shows that pet.
-        local texture = entry.petActions.genericIndex and preferredAction and preferredAction.icon
-            or ResolveFrameTexture(frame)
+        local pick = actions.pick
+        local texture = pick and pick.icon or ResolveFrameTexture(frame)
         if texture then
             frame.icon:SetTexture(texture)
         end
-        frame._br_pet_action = preferredAction
-        UpdatePetLabels(frame, preferredAction)
+        frame._br_pet_action = actions.main
+        UpdatePetLabels(frame, actions.main)
     end
     BR.SecureButtons.ReapplyPetSpecIconIfHovered(frame)
 
     local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, AlertKindOf(entry)) or nil
     local extraIndex = 0
-    for i, action in ipairs(entry.petActions) do
-        local showAsExtra = (petMode == "expanded" and i >= 2)
-            or (petMode ~= "expanded" and action.spellID == BR.PetHelpers.REVIVE_PET_ID)
-        if showAsExtra then
+    if expanded then
+        for i = 2, #actions do
             extraIndex = extraIndex + 1
-            SetupPetExtraFrame(frame, extraIndex, action, entry, cachedGlow, frameList)
+            SetupPetExtraFrame(frame, extraIndex, actions[i], entry, cachedGlow, frameList)
         end
+    elseif actions.revive then
+        extraIndex = 1
+        SetupPetExtraFrame(frame, extraIndex, actions.revive, entry, cachedGlow, frameList)
     end
 
-    local choices = BR.Config.ItemRowOpens("pet") and entry.petActions.choices
+    local choices = BR.Config.ItemRowOpens("pet") and actions.choices
     if not plain then
         BR.SecureButtons.SetItemRow(frame, choices, 1, "pet")
     elseif choices and #choices > 0 then

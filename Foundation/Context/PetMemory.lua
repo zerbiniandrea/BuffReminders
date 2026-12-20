@@ -20,21 +20,15 @@ local function WantsPet()
     return not petSeen
 end
 
----Remember the summon spell of the current pet. nil means that no summon matches the pet.
+---Mark the current pet seen, and remember its summon spell. nil marks it seen with no record.
 ---@param spellID number?
 local function SeePet(spellID)
     local key = CurrentKey()
     if not key then
         return
     end
-    -- The Demonic Sacrifice setup of WoW Forever exists only on that client. Its step reads
-    -- the sacrifice buff, so the memory waits until auras read.
-    local demonSetup = BR.DemonSetup
-    if demonSetup and BR.Restrictions.AurasRestricted() then
-        return
-    end
     petSeen = true
-    if not spellID or (demonSetup and demonSetup.IsSacrificeFodderOut()) then
+    if not spellID then
         return
     end
     local mem = BR.profile.rememberedPets

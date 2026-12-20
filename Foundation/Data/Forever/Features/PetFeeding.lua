@@ -10,7 +10,6 @@ end
 
 local L = BR.L
 local floor = math.floor
-local Plain = BR.Secret.Plain
 local Define = BR.BuffCatalog.Define
 -- Pet food type (ItemPetFood ID) -> the items of that type. Buff food is in the list, and
 -- the feed click skips it. Quest items are absent.
@@ -110,9 +109,8 @@ end
 ---gives more happiness.
 ---@return number? itemID
 local function FindPetFood()
-    local _, familyID = UnitCreatureFamily("pet")
-    familyID = Plain(familyID)
-    local diet = type(familyID) == "number" and PET_DIETS[familyID] or nil
+    local familyID = BR.GameContext.Pets.GetPetFamily()
+    local diet = familyID and PET_DIETS[familyID]
     local buffFood = BR.ConsumableData.items.food
     local bestID, bestLevel = nil, -1
     for bag = 0, NUM_BAG_SLOTS or 4 do
@@ -158,7 +156,7 @@ local PET_HAPPINESS = {
     castSpellID = FEED_PET,
     customCheck = function()
         local happiness = BR.GameContext.Pets.GetPetHappiness()
-        return happiness ~= nil and happiness < 3 and not UnitIsDead("pet") or nil
+        return happiness ~= nil and happiness < 3 and BR.GameContext.Pets.IsAlive() or nil
     end,
     clickMacro = FeedPetMacro,
 }

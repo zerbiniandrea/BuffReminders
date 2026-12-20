@@ -4,16 +4,12 @@ local BR = ns
 local L = BR.L
 local Spec = BR.Spec
 
+local Pets = BR.GameContext.Pets
 local IsKnown = BR.GameContext.Spells.IsKnown
 local IsMissingPetReminder = BR.IsMissingPetReminder
-local UnitExists = UnitExists
-local UnitIsDead = UnitIsDead
-local UnitName = UnitName
 
--- ============================================================================
--- PET HELPERS MODULE
--- ============================================================================
--- Builds per-class lists of pet summon actions, with the main action and the choices beside it.
+-- Which summon the pet reminder offers: the summon actions of each class, the pet that a rule
+-- picks among them, and the wrong-demon rules.
 
 -- ============================================================================
 -- TYPE DEFINITIONS
@@ -27,7 +23,9 @@ local UnitName = UnitName
 ---@field petSpecIcon? number Hunter only: the icon of the spec ability
 
 ---@class PetActionList : PetAction[]
----@field genericIndex? number Index of the main action, the pet that one icon summons
+---@field main PetAction The action of the main icon
+---@field pick? PetAction The pet that a rule picked. Without a pick, the main icon stays generic.
+---@field revive? PetAction Revive Pet
 ---@field choices? PetAction[] The other pets that a sub-icon row offers beside the main icon
 
 local PET_SPELLS = BR.BuffData.petSpells
@@ -54,12 +52,6 @@ for _, demon in pairs(BR.WarlockDemons) do
     DEMON_BY_SPELL[demon.spellID] = demon
 end
 
--- Resolve Spirit Beast family name from Blizzard's creature family data (localized)
-local GetCreatureFamilyInfo = C_CreatureInfo and C_CreatureInfo.GetCreatureFamilyInfo
-local SPIRIT_BEAST_FAMILY = (GetCreatureFamilyInfo and GetCreatureFamilyInfo(46) or {}).name or "Spirit Beast"
-
-local GetStablePetInfo = C_StableInfo and C_StableInfo.GetStablePetInfo
-
 ---Whether the hunter uses no pet: Marksmanship without Unbreakable Bond.
 ---@return boolean
 local function IsPetlessHunter()
@@ -81,35 +73,36 @@ local function BuildHunterActions()
     local order = 0
 
     for slotIndex, spellID in ipairs(CALL_PET_SPELLS) do
-        local known = IsKnown(spellID)
-        if known and not PET_SPELLS.stableSlots then
-            local info = C_Spell.GetSpellInfo(spellID)
-            if info then
-                order = order + 1
-                actions[#actions + 1] = {
-                    key = "pet_action_" .. spellID,
-                    spellID = spellID,
-                    spellName = info.name,
-                    icon = info.iconID,
-                    label = info.name,
-                    sortOrder = order,
-                }
-            end
-        elseif known and GetStablePetInfo then
-            local info = GetStablePetInfo(slotIndex)
-            if info and info.name and info.icon and (not info.isExotic or canUseExotic) then
-                order = order + 1
-                actions[#actions + 1] = {
-                    key = "pet_action_" .. spellID,
-                    spellID = spellID,
-                    spellName = BR.GetSpellName(spellID),
-                    icon = info.icon,
-                    label = info.name,
-                    sortOrder = order,
-                    petFamily = info.specialization,
-                    petSpecIcon = PET_SPEC_ICONS[info.specialization],
-                    petSpiritBeast = info.familyName == SPIRIT_BEAST_FAMILY or nil,
-                }
+        if IsKnown(spellID) then
+            if not PET_SPELLS.stableSlots then
+                local info = C_Spell.GetSpellInfo(spellID)
+                if info then
+                    order = order + 1
+                    actions[#actions + 1] = {
+                        key = "pet_action_" .. spellID,
+                        spellID = spellID,
+                        spellName = info.name,
+                        icon = info.iconID,
+                        label = info.name,
+                        sortOrder = order,
+                    }
+                end
+            else
+                local pet = Pets.StablePet(slotIndex)
+                if pet and (not pet.isExotic or canUseExotic) then
+                    order = order + 1
+                    actions[#actions + 1] = {
+                        key = "pet_action_" .. spellID,
+                        spellID = spellID,
+                        spellName = BR.GetSpellName(spellID),
+                        icon = pet.icon,
+                        label = pet.name,
+                        sortOrder = order,
+                        petFamily = pet.specialization,
+                        petSpecIcon = PET_SPEC_ICONS[pet.specialization],
+                        petSpiritBeast = pet.isSpiritBeast,
+                    }
+                end
             end
         end
     end
@@ -156,18 +149,15 @@ local function BuildWarlockActions()
     local actions = {}
 
     if SUMMON_DEMON_FLYOUT then
-        local ok, _, _, numSlots, isKnown = pcall(GetFlyoutInfo, SUMMON_DEMON_FLYOUT)
-        if not ok or not isKnown or not numSlots then
+        local spellIDs = BR.GameContext.Spells.KnownFlyoutSpells(SUMMON_DEMON_FLYOUT)
+        if not spellIDs then
             return nil
         end
-        for i = 1, numSlots do
-            local slotOk, spellID, _, slotIsKnown = pcall(GetFlyoutSlotInfo, SUMMON_DEMON_FLYOUT, i)
-            if slotOk and spellID and slotIsKnown then
-                AddDemonAction(actions, spellID)
-            end
+        for _, spellID in ipairs(spellIDs) do
+            AddDemonAction(actions, spellID)
         end
     else
-        for _, spellID in ipairs(PET_SPELLS.demonSummons or {}) do
+        for _, spellID in ipairs(PET_SPELLS.demonSummons) do
             if IsKnown(spellID) then
                 AddDemonAction(actions, spellID)
             end
@@ -177,13 +167,13 @@ local function BuildWarlockActions()
     return #actions > 0 and actions or nil
 end
 
----@param actions PetActionList
+---@param actions PetAction[]
 ---@param spellID number
----@return number?
-local function IndexOfSpell(actions, spellID)
-    for idx, action in ipairs(actions) do
+---@return PetAction?
+local function ActionOfSpell(actions, spellID)
+    for _, action in ipairs(actions) do
         if action.spellID == spellID then
-            return idx
+            return action
         end
     end
     return nil
@@ -217,12 +207,12 @@ local function GetPreferredDemonSpell(actions)
     local remembered = BR.PetMemory.GetRemembered()
     if remembered then
         local demon = DEMON_BY_SPELL[remembered]
-        if demon and RowAllowsDemon(row, demon.key) and IndexOfSpell(actions, remembered) then
+        if demon and RowAllowsDemon(row, demon.key) and ActionOfSpell(actions, remembered) then
             return remembered
         end
     end
     for _, demon in ipairs(PET_SPELLS.demonPreference) do
-        if RowAllowsDemon(row, demon.key) and IndexOfSpell(actions, demon.spellID) then
+        if RowAllowsDemon(row, demon.key) and ActionOfSpell(actions, demon.spellID) then
             return demon.spellID
         end
     end
@@ -233,15 +223,15 @@ end
 ---player does not know the preferred demon.
 ---@param actions PetActionList
 ---@param preferred number
----@return number?
-local function ResolveWarlockGenericIndex(actions, preferred)
+---@return PetAction?
+local function ResolveWarlockPick(actions, preferred)
     if SUMMON_FELGUARD and BR.GameContext.GetPlayerSpecId() == Spec.WarlockDemonology then
-        local idx = IndexOfSpell(actions, SUMMON_FELGUARD)
-        if idx then
-            return idx
+        local felguard = ActionOfSpell(actions, SUMMON_FELGUARD)
+        if felguard then
+            return felguard
         end
     end
-    return IndexOfSpell(actions, preferred)
+    return ActionOfSpell(actions, preferred)
 end
 
 -- These classes summon one pet with one spell. The name is the short name a
@@ -310,10 +300,9 @@ local function FillChoices(class, actions)
         choices = {}
         actions.choices = choices
     end
-    local main = actions.genericIndex or 1
     local row = class == "WARLOCK" and BR.ContentGrids.ContentRow()
-    for i, action in ipairs(actions) do
-        if i ~= main and action.spellID ~= REVIVE_PET then
+    for _, action in ipairs(actions) do
+        if action ~= actions.main and action ~= actions.revive then
             local demon = row and DEMON_BY_SPELL[action.spellID]
             if not row or (demon and RowAllowsDemon(row, demon.key)) then
                 choices[#choices + 1] = action
@@ -329,6 +318,10 @@ local function GetPetActions(class)
     if not cacheValid then
         local builder = CLASS_PET_BUILDERS[class]
         cachedActions = builder and builder() or nil
+        if cachedActions then
+            cachedActions.main = cachedActions[1]
+            cachedActions.revive = ActionOfSpell(cachedActions, REVIVE_PET)
+        end
         resolvedPreferredPet = nil
         cachedDesiredDemonList = nil
         cacheValid = true
@@ -339,15 +332,18 @@ local function GetPetActions(class)
     if cachedActions and class == "WARLOCK" then
         local preferred = GetPreferredDemonSpell(cachedActions)
         if preferred ~= resolvedPreferredPet then
-            local gi = ResolveWarlockGenericIndex(cachedActions, preferred)
-            cachedActions.genericIndex = gi
-            cachedDesiredDemonList = gi and { cachedActions[gi], genericIndex = 1 } or nil
+            local pick = ResolveWarlockPick(cachedActions, preferred)
+            cachedActions.pick = pick
+            cachedActions.main = pick or cachedActions[1]
+            cachedDesiredDemonList = pick and { pick, main = pick, pick = pick } or nil
             resolvedPreferredPet = preferred
         end
     elseif cachedActions and class == "HUNTER" then
         local remembered = BR.PetMemory.GetRemembered()
         if remembered ~= resolvedPreferredPet then
-            cachedActions.genericIndex = remembered and IndexOfSpell(cachedActions, remembered)
+            local pick = remembered and ActionOfSpell(cachedActions, remembered) or nil
+            cachedActions.pick = pick
+            cachedActions.main = pick or cachedActions[1]
             resolvedPreferredPet = remembered
         end
     end
@@ -383,7 +379,7 @@ end
 ---@return number? spellID nil when no action matches the pet
 local function CurrentPetSpell(class, actions)
     if class == "WARLOCK" then
-        local familyID = BR.GameContext.Pets.GetPetFamily()
+        local familyID = Pets.GetPetFamily()
         if not familyID then
             return false
         end
@@ -395,13 +391,13 @@ local function CurrentPetSpell(class, actions)
         end
         return true
     end
-    local name = BR.Secret.Plain(UnitName("pet"))
+    local name = Pets.Name()
     if not name then
         return false
     end
     local match
     for _, action in ipairs(actions) do
-        if action.spellID ~= REVIVE_PET and action.label == name then
+        if action ~= actions.revive and action.label == name then
             if match then
                 return true
             end
@@ -417,7 +413,13 @@ local OBSERVED_CLASSES = { WARLOCK = true, HUNTER = PET_SPELLS.stableSlots == tr
 ---Pass the summon spell of the current pet to the memory. Safe to call on every compute.
 ---@param class ClassName?
 local function ObservePet(class)
-    if not OBSERVED_CLASSES[class] or not BR.PetMemory.WantsPet() or not UnitExists("pet") or UnitIsDead("pet") then
+    if not OBSERVED_CLASSES[class] or not BR.PetMemory.WantsPet() or not Pets.IsAlive() then
+        return
+    end
+    -- The Demonic Sacrifice setup exists only on WoW Forever. Its step reads the sacrifice
+    -- buff, so the memory waits until auras read.
+    local demonSetup = BR.DemonSetup
+    if demonSetup and BR.Restrictions.AurasRestricted() then
         return
     end
     local actions = GetPetActions(class)
@@ -425,16 +427,21 @@ local function ObservePet(class)
         return
     end
     local found, spellID = CurrentPetSpell(class, actions)
-    if found then
-        BR.PetMemory.SeePet(spellID)
+    if not found then
+        return
     end
+    -- A demon out for the sacrifice is not the demon that the player keeps.
+    if demonSetup and demonSetup.IsSacrificeFodderOut() then
+        spellID = nil
+    end
+    BR.PetMemory.SeePet(spellID)
 end
 
 ---The warlock demon that the player wants out now, or nil if none can be summoned.
 ---@return PetAction?
 local function GetDesiredWarlockDemon()
     local actions = GetPetActions("WARLOCK")
-    return actions and actions.genericIndex and actions[actions.genericIndex] or nil
+    return actions and actions.pick
 end
 
 ---Whether a pet of this creature family is allowed for the current content row. Felguard
@@ -469,28 +476,14 @@ local function IsWrongDemonPet()
     if not GetDesiredWarlockDemon() then
         return false
     end
-    local familyID = BR.GameContext.Pets.GetPetFamily()
-    return familyID ~= nil and familyID ~= false and not IsAllowedWarlockFamily(familyID)
+    local familyID = Pets.GetPetFamily()
+    return familyID ~= nil and not IsAllowedWarlockFamily(familyID)
 end
 
 ---@return PetActionList?
 local function GetDesiredWarlockDemonList()
     GetPetActions("WARLOCK")
     return cachedDesiredDemonList
-end
-
----@return boolean? true if the pet exists and is on passive, nil otherwise
-local function IsPetOnPassive()
-    if not UnitExists("pet") then
-        return nil
-    end
-    for i = 1, NUM_PET_ACTION_SLOTS do
-        local name, _, _, isActive = GetPetActionInfo(i)
-        if name == "PET_MODE_PASSIVE" and isActive then
-            return true
-        end
-    end
-    return nil
 end
 
 local function InvalidatePetActions()
@@ -500,14 +493,11 @@ local function InvalidatePetActions()
 end
 
 -- Export
-BR.PetHelpers = {
-    REVIVE_PET_ID = REVIVE_PET,
-    FELGUARD_SPELL_ID = SUMMON_FELGUARD,
+BR.PetSummons = {
     GetPetActions = GetPetActions,
     GetBuffPetActions = GetBuffPetActions,
     IsPetlessHunter = IsPetlessHunter,
     ObservePet = ObservePet,
-    IsPetOnPassive = IsPetOnPassive,
     GetDesiredWarlockDemon = GetDesiredWarlockDemon,
     IsWrongDemonPet = IsWrongDemonPet,
     GetDesiredWarlockDemonList = GetDesiredWarlockDemonList,

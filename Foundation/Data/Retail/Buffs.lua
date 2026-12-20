@@ -626,7 +626,7 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.PassivePet"],
             icons = { textures = { 132311 } },
             customCheck = function()
-                return BR.PetHelpers.IsPetOnPassive()
+                return BR.GameContext.Pets.IsPassive() or nil
             end,
             combatVisibility = BR.BuffGateSettings.PetPassiveCombat,
         },
@@ -639,10 +639,10 @@ local BUFF_TABLES = {
             icons = { textures = { 132161 } },
             groupId = "pets",
             customCheck = function()
-                if BR.PetHelpers.IsPetlessHunter() then
+                if BR.PetSummons.IsPetlessHunter() then
                     return nil
                 end
-                return not UnitExists("pet") or UnitIsDead("pet") or nil
+                return not BR.GameContext.Pets.IsAlive() or nil
             end,
         },
         {
@@ -654,7 +654,7 @@ local BUFF_TABLES = {
             requireSpecId = Spec.DeathKnightUnholy,
             groupId = "pets",
             customCheck = function()
-                return not UnitExists("pet")
+                return not BR.GameContext.Pets.Exists()
             end,
         },
         {
@@ -666,7 +666,7 @@ local BUFF_TABLES = {
             excludeSpellIDs = 108503, -- Grimoire of Sacrifice consumes the pet
             groupId = "pets",
             customCheck = function()
-                return not UnitExists("pet")
+                return not BR.GameContext.Pets.Exists()
             end,
         },
         {
@@ -679,7 +679,7 @@ local BUFF_TABLES = {
             requiresSpellID = 31687,
             groupId = "pets",
             customCheck = function()
-                return not UnitExists("pet")
+                return not BR.GameContext.Pets.Exists()
             end,
         },
         {
@@ -694,10 +694,10 @@ local BUFF_TABLES = {
                 if not BR.profile.defaults.warlockWrongDemon then
                     return false
                 end
-                return BR.PetHelpers.IsWrongDemonPet()
+                return BR.PetSummons.IsWrongDemonPet()
             end,
             getPetActions = function()
-                return BR.PetHelpers.GetDesiredWarlockDemonList()
+                return BR.PetSummons.GetDesiredWarlockDemonList()
             end,
         },
     },

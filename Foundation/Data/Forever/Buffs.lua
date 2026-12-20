@@ -801,7 +801,7 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.PassivePet"],
             icons = { textures = { 132311 } },
             customCheck = function()
-                return BR.PetHelpers.IsPetOnPassive()
+                return BR.GameContext.Pets.IsPassive() or nil
             end,
             combatVisibility = BR.BuffGateSettings.PetPassiveCombat,
         },
@@ -816,7 +816,7 @@ local BUFF_TABLES = {
             excludeSpellIDs = 415370, -- Lone Wolf lowers damage while a pet is out
             groupId = "pets",
             customCheck = function()
-                return not UnitExists("pet") or UnitIsDead("pet") or nil
+                return not BR.GameContext.Pets.IsAlive() or nil
             end,
         },
         {
@@ -830,7 +830,7 @@ local BUFF_TABLES = {
             suppressedByEntry = "demonicSacrifice",
             groupId = "pets",
             customCheck = function()
-                return not UnitExists("pet")
+                return not BR.GameContext.Pets.Exists()
             end,
         },
         {
@@ -847,10 +847,10 @@ local BUFF_TABLES = {
                 if not BR.profile.defaults.warlockWrongDemon then
                     return false
                 end
-                return BR.PetHelpers.IsWrongDemonPet()
+                return BR.PetSummons.IsWrongDemonPet()
             end,
             getPetActions = function()
-                return BR.PetHelpers.GetDesiredWarlockDemonList()
+                return BR.PetSummons.GetDesiredWarlockDemonList()
             end,
         },
     },
@@ -1131,7 +1131,7 @@ local BUFF_TABLES = {
 
 -- The happiness reminder exists only on a client with pet happiness.
 local PET_HAPPINESS = Take("petHappiness")
-if C_PetInfo and C_PetInfo.GetPetHappiness then
+if BR.Client.HasPetHappiness() then
     table.insert(BUFF_TABLES.pet, 1, PET_HAPPINESS)
 end
 

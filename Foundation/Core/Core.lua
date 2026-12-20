@@ -119,6 +119,11 @@ local function ListClassSpecs(classID)
     return specs
 end
 
+---@return boolean
+function BR.Client.HasPetHappiness()
+    return C_PetInfo ~= nil and C_PetInfo.GetPetHappiness ~= nil
+end
+
 local IsEventValid = C_EventUtils and C_EventUtils.IsEventValid
 
 ---Register the event on the frame if the client defines it. RegisterEvent throws on an event

@@ -242,7 +242,7 @@
 ---@field infoTooltip? TooltipText
 ---@field customCheck? fun(isRestricted: boolean): boolean? Replaces the aura check. true: the reminder shows. false:
 ---the buff is satisfied. nil: the check does not apply
----@field getPetActions? fun(): PetAction[]? Replaces the pet actions of the click
+---@field getPetActions? fun(): PetActionList? Replaces the pet actions of the click
 ---@field petSacrifice? PetSacrifice The player can sacrifice the pet for a buff
 ---@field suppressedByEntry? string Hide while the entry with this key is visible, also while it is snoozed
 ---@field glowMode? GlowMode

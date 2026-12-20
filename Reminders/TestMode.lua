@@ -117,7 +117,7 @@ local function Compute()
                     raidIndex = raidIndex + 1
                 elseif category == "pet" then
                     FillSampleEntry(entry, buff, nil)
-                    local actions = BR.PetHelpers.GetBuffPetActions(buff, PLAYER_CLASS)
+                    local actions = BR.PetSummons.GetBuffPetActions(buff, PLAYER_CLASS)
                     if actions and #actions > 0 then
                         entry.petActions = actions
                     end
