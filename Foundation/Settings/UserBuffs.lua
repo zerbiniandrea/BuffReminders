@@ -37,8 +37,8 @@ local function FillSorted(array, saved)
 end
 
 function UserBuffs.RebuildCustom()
-    local db = BR.profile
-    FillSorted(CustomBuffs, db and db.customBuffs)
+    FillSorted(CustomBuffs, BR.profile.customBuffs)
+    GameContext.RebuildGlowRegistry()
 end
 
 function UserBuffs.RebuildLoadout()
@@ -77,7 +77,6 @@ local function ApplyEdit(list, path)
     end
     if list == "custom" then
         UserBuffs.RebuildCustom()
-        GameContext.RebuildGlowRegistry()
     else
         UserBuffs.RebuildLoadout()
     end

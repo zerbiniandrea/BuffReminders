@@ -55,9 +55,6 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
 
     BR.Options.WhatsNew.Initialize(isFirstInstall)
 
-    -- The glow registry reads the profile and the custom-buff array, so it must build after both.
-    BR.GameContext.RebuildGlowRegistry()
-
     local settingsPanel = CreateFrame("Frame")
     settingsPanel.name = "BuffReminders"
 

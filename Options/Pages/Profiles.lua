@@ -81,7 +81,6 @@ local function Build(content, scrollFrame)
         onChange = function(value)
             BR.Profiles.SwitchProfile(value)
             RefreshProfileDropdown()
-            Components.RefreshAll()
         end,
     })
     profileDropdown:SetPoint("LEFT", 0, 0)
@@ -113,7 +112,6 @@ local function Build(content, scrollFrame)
                 return
             end
             BR.Profiles.CopyProfile(value)
-            Components.RefreshAll()
         end,
     })
     layout:Add(copyDropdown, 26, COMPONENT_GAP)

@@ -1415,21 +1415,6 @@ local function ConvertDirectionPositions()
     end
 end
 
--- Must run before LayoutRefresh on a profile switch. A stale oldDir makes
--- ConvertDirectionPositions convert a position that did not change direction.
-local function SyncDirectionCache()
-    wipe(lastDirection)
-    for _, groupId in ipairs(Groups.Ids()) do
-        lastDirection[groupId] = Groups.Get(groupId).layoutDirection
-    end
-end
-
-local function RepositionAllFrames()
-    for _, groupId in ipairs(Groups.Ids()) do
-        PositionMoverFrame(groupId)
-    end
-end
-
 ---Let a display that is not a buff category use the coordinate popup. The adapter
 ---supplies GetPosition, SetPosition, GetAnchor, SetAnchorFrame, SetAnchorPoint and
 ---an optional UpdateLabel.
@@ -1466,11 +1451,13 @@ BR.CallbackRegistry:RegisterCallback("GroupsChanged", function(_, groupId, key)
     end
 end)
 
--- The popup key can name a group that the new profile lacks.
+-- The popup key can name a group that the new profile lacks. A direction of the old profile
+-- would make ConvertDirectionPositions move a position that kept its direction.
 BR.CallbackRegistry:RegisterCallback("ProfileChanged", function()
     if coordPopup then
         coordPopup:Hide()
     end
+    wipe(lastDirection)
 end)
 
 BR.Display.AnchorChoices = ScanAnchorFrames
@@ -1493,6 +1480,4 @@ BR.Movers = {
         return moverFrames
     end,
     ConvertDirectionPositions = ConvertDirectionPositions,
-    SyncDirectionCache = SyncDirectionCache,
-    RepositionAllFrames = RepositionAllFrames,
 }

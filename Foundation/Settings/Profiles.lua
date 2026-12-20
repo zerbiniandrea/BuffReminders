@@ -62,6 +62,55 @@ function BR.Profiles.Initialize(aceDefaults)
 end
 
 -- ============================================================================
+-- REFRESH AFTER PROFILE CHANGE
+-- ============================================================================
+
+---Fill missing keys in `target` from code `source`, recursively. Skips `minimap`.
+---@param source table code defaults (BR.defaults)
+---@param target table profile table to fill
+local function DeepCopyDefault(source, target)
+    for k, v in pairs(source) do
+        if k == "minimap" then -- luacheck: ignore 542
+            -- minimap lives in the AceDB global, not in the profile.
+        elseif target[k] == nil then
+            if type(v) == "table" then
+                target[k] = {}
+                DeepCopyDefault(v, target[k])
+            else
+                target[k] = v
+            end
+        elseif type(v) == "table" and type(target[k]) == "table" then
+            DeepCopyDefault(v, target[k])
+        end
+    end
+end
+
+---Complete the active profile after a switch, copy, reset or import, then fire the refresh events.
+local function RefreshAfterProfileChange()
+    -- A switched, copied or imported profile can hold a pending conversion.
+    ApplyPendingTextScale()
+
+    -- An import replaces whole profile keys outside AceDB, so the defaults that the
+    -- string leaves out must be filled here.
+    DeepCopyDefault(BR.defaults, BR.profile)
+
+    if not BR.profile.customBuffs then
+        BR.profile.customBuffs = {}
+    end
+
+    -- Listener order inside one event is not fixed, so the caches drop in ProfileChanged
+    -- and the refresh events fire after it, in this order.
+    local registry = BR.CallbackRegistry
+    registry:TriggerEvent("ProfileChanged")
+    registry:TriggerEvent("FramesReparent")
+    registry:TriggerEvent("VisualsRefresh")
+    registry:TriggerEvent("LayoutRefresh")
+    registry:TriggerEvent("DisplayRefresh")
+    -- The aura trackers handle VisualsRefresh only for fonts, and their other settings are per profile.
+    registry:TriggerEvent("AuraTrackersRefresh")
+end
+
+-- ============================================================================
 -- PROFILE EVENT HANDLER
 -- ============================================================================
 
@@ -69,7 +118,7 @@ function BR.Profiles.OnProfileEvent()
     if suppressRefresh then
         return
     end
-    BR.Profiles.RefreshAfterProfileChange()
+    RefreshAfterProfileChange()
 end
 
 function BR.Profiles.OnProfileReset(_, _, database)
@@ -83,11 +132,9 @@ function BR.Profiles.BatchOperation(fn)
     suppressRefresh = true
     local ok, err = pcall(fn)
     suppressRefresh = false
-    if ok then
-        BR.Profiles.RefreshAfterProfileChange()
-    else
-        -- A failed fn can leave a partial change, so the refresh runs before the error propagates.
-        BR.Profiles.RefreshAfterProfileChange()
+    -- A failed fn can leave a partial change, so the refresh runs before the error propagates.
+    RefreshAfterProfileChange()
+    if not ok then
         error(err, 2)
     end
 end
@@ -138,7 +185,7 @@ function BR.Profiles.SwitchProfile(name)
         print("|cff00ccffBuffReminders:|r " .. BR.L["Profile.SwitchQueued"])
         return true
     end
-    BR.aceDB:SetProfile(name) -- fires OnProfileChanged -> RefreshAfterProfileChange
+    BR.aceDB:SetProfile(name) -- fires OnProfileChanged -> OnProfileEvent
     return true
 end
 
@@ -146,7 +193,7 @@ end
 ---@param sourceName string Source profile name
 ---@return boolean success
 function BR.Profiles.CopyProfile(sourceName)
-    BR.aceDB:CopyProfile(sourceName) -- fires OnProfileCopied -> RefreshAfterProfileChange
+    BR.aceDB:CopyProfile(sourceName) -- fires OnProfileCopied -> OnProfileEvent
     return true
 end
 
@@ -159,7 +206,7 @@ end
 
 ---@return boolean success
 function BR.Profiles.ResetProfile()
-    BR.aceDB:ResetProfile() -- fires OnProfileReset -> RefreshAfterProfileChange
+    BR.aceDB:ResetProfile() -- fires OnProfileReset
     return true
 end
 
@@ -201,85 +248,6 @@ function BR.Profiles.SetSpecProfile(specIndex, profileName)
 end
 
 -- ============================================================================
--- REFRESH AFTER PROFILE CHANGE
--- ============================================================================
-
----Fill missing keys in `target` from code `source`, recursively. Skips `minimap`.
----@param source table code defaults (BR.defaults)
----@param target table profile table to fill
-local function DeepCopyDefault(source, target)
-    for k, v in pairs(source) do
-        if k == "minimap" then -- luacheck: ignore 542
-            -- minimap lives in the AceDB global, not in the profile.
-        elseif target[k] == nil then
-            if type(v) == "table" then
-                target[k] = {}
-                DeepCopyDefault(v, target[k])
-            else
-                target[k] = v
-            end
-        elseif type(v) == "table" and type(target[k]) == "table" then
-            DeepCopyDefault(v, target[k])
-        end
-    end
-end
-
----Rebuild the display after a profile switch, copy, reset or import.
-function BR.Profiles.RefreshAfterProfileChange()
-    -- A switched, copied or imported profile can hold a pending conversion.
-    ApplyPendingTextScale()
-
-    -- An import replaces whole profile keys outside AceDB, so the defaults that the
-    -- string leaves out must be filled here.
-    if BR.defaults then
-        DeepCopyDefault(BR.defaults, BR.profile)
-    end
-
-    if not BR.profile.customBuffs then
-        BR.profile.customBuffs = {}
-    end
-
-    -- The profile data is complete here, so listeners can read it.
-    BR.CallbackRegistry:TriggerEvent("ProfileChanged")
-
-    BR.GameContext.RebuildGlowRegistry()
-
-    -- SyncDirectionCache must run before LayoutRefresh.
-    if BR.Movers and BR.Movers.SyncDirectionCache then
-        BR.Movers.SyncDirectionCache()
-    end
-
-    local registry = BR.CallbackRegistry
-    registry:TriggerEvent("FramesReparent")
-    registry:TriggerEvent("VisualsRefresh")
-    registry:TriggerEvent("LayoutRefresh")
-    registry:TriggerEvent("DisplayRefresh")
-    -- The aura trackers handle VisualsRefresh only for fonts, and their other settings are per profile.
-    registry:TriggerEvent("AuraTrackersRefresh")
-
-    -- The remembered items and the legacy filter can differ between profiles.
-    BR.GameContext.Invalidate("consumables")
-
-    -- chatRequestMessages can differ between profiles.
-    if BR.SecureButtons and BR.SecureButtons.RefreshChatRequestMacros then
-        BR.SecureButtons.RefreshChatRequestMacros()
-    end
-
-    if BR.Movers then
-        if BR.Movers.RepositionAllFrames then
-            BR.Movers.RepositionAllFrames()
-        end
-        if BR.Movers.UpdateAnchor then
-            BR.Movers.UpdateAnchor()
-        end
-    end
-
-    if BR.Components and BR.Components.RefreshAll then
-        BR.Components.RefreshAll()
-    end
-end
-
--- ============================================================================
 -- COMBAT DEFERRAL
 -- ============================================================================
 
@@ -301,7 +269,7 @@ eventFrame:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_ENABLED" and pendingSwitch then
         local name = pendingSwitch
         pendingSwitch = nil
-        BR.aceDB:SetProfile(name) -- fires OnProfileChanged -> RefreshAfterProfileChange
+        BR.aceDB:SetProfile(name) -- fires OnProfileChanged -> OnProfileEvent
         print("|cff00ccffBuffReminders:|r " .. string.format(BR.L["Profile.Switched"], name))
     end
 end)

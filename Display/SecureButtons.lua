@@ -2451,12 +2451,13 @@ local CLICK_SETTING_KEYS = { clickable = true, clickableHighlight = true }
 local CHAT_SETTING_ROOTS = { requestBuffInChat = true, chatRequestMessages = true }
 local RequestRewire = NewNextFrameRunner(UpdateAllActionButtons)
 
--- Deferred, so that one SetMulti rewires once, after every cache wipe of the write.
+-- Deferred, so that one SetMulti or one profile change rewires once, after every cache wipe.
 BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
     if CLICK_SETTING_KEYS[path:match("[^.]+$")] or CHAT_SETTING_ROOTS[path:match("^[^.]+")] then
         RequestRewire()
     end
 end)
+BR.CallbackRegistry:RegisterCallback("ProfileChanged", RequestRewire)
 
 local function RefreshOverlaySpells()
     if InCombatLockdown() or BR.TestMode.IsOn() then

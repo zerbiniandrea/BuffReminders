@@ -723,6 +723,11 @@ end
 -- PUBLIC API
 -- ============================================================================
 
+-- Next frame, so that the controls read the caches that the other ProfileChanged listeners rebuild.
+BR.CallbackRegistry:RegisterCallback("ProfileChanged", function()
+    C_Timer.After(0, Components.RefreshAll)
+end)
+
 local function ShowOptions()
     if not optionsPanel then
         optionsPanel = CreateOptionsPanel()

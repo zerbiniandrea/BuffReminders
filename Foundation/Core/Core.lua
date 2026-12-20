@@ -265,7 +265,7 @@ local CallbackRegistry = CreateFromMixins(CallbackRegistryMixin)
 CallbackRegistry:OnLoad()
 CallbackRegistry:GenerateCallbackEvents({
     "SettingChanged", -- Any setting changed: (settingName, newValue, oldValue)
-    "ProfileChanged", -- The profile data was switched, copied, reset or imported
+    "ProfileChanged", -- The profile is new and complete. Listener order is not fixed: rebuild only own state, the refresh events follow
     "GroupsChanged", -- The groups cache dropped after a groups write or a profile change: (groupId?, key?)
     "CustomBuffsChanged", -- A custom buff entry was added, edited or deleted: (path)
     "LoadoutRulesChanged", -- A loadout rule entry was added, edited or deleted: (path)
