@@ -1194,8 +1194,7 @@ local function Show(existingKey, refreshPanelCallback)
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
     })
-    preview:SetBackdropColor(unpack(BR.Theme.cell.well))
-    preview:SetBackdropBorderColor(unpack(BR.Theme.cell.wellEdge))
+    BR.SetThemeBackdropColors(preview, BR.Theme.cell.well, BR.Theme.cell.wellEdge)
 
     local previewIcon = CreateBuffIcon(preview, PREVIEW_SIZE - 2)
     previewIcon:SetPoint("CENTER")

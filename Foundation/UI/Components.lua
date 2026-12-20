@@ -13,6 +13,7 @@ local PaintRing = BR.PaintRing
 local PaintGradient = BR.PaintGradient
 local SetTextColor = BR.SetThemeTextColor
 local SetColorTexture = BR.SetThemeColorTexture
+local SetVertexColor = BR.SetThemeVertexColor
 
 ---@param isEnabled boolean
 ---@param isPressed boolean
@@ -526,7 +527,7 @@ end
 ---@param text string
 ---@param onClick? function
 ---@param tooltip? TooltipText
----@param styles? table<string, ThemeStyle> Theme.button by default
+---@param styles? table<string, LabeledStyle> Theme.button by default
 ---@return table
 function BR.CreateButton(parent, text, onClick, tooltip, styles)
     styles = styles or Theme.button
@@ -719,10 +720,10 @@ local function WireButtonHover(btn, config, UpdateVisual, tooltip)
 end
 
 ---@class GlyphButtonStyles
----@field normal ThemeStyle
----@field hover ThemeStyle
----@field pressed? ThemeStyle nil = a press keeps the hover style
----@field disabled ThemeStyle
+---@field normal LabeledStyle
+---@field hover LabeledStyle
+---@field pressed? LabeledStyle nil = a press keeps the hover style
+---@field disabled LabeledStyle
 
 ---Paint a ghost button that shows one glyph: the surface, and the glyph in the text color of the state.
 ---@param btn ReasonButton
@@ -743,8 +744,7 @@ local function WireGlyphButton(btn, glyph, styles, config, tooltip)
             style = isPressed and pressed or styles.hover
         end
         PaintSurface(surface, style)
-        local c = style.text --[[@as RGBA]]
-        glyph:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+        SetVertexColor(glyph, style.text)
         glyph:SetPoint("CENTER", 0, -style.offset)
     end
 
@@ -990,7 +990,7 @@ local function BuildChevronLabel(btn, side, isSet)
             c = tokens.set
         end
         SetTextColor(text, c)
-        glyph:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+        SetVertexColor(glyph, c)
     end
 
     return glyph, SetLabel, Paint
@@ -1232,7 +1232,7 @@ function Components.Dot(parent, size, color, layer)
     local dot = parent:CreateTexture(nil, layer or "ARTWORK")
     dot:SetSize(size, size)
     dot:SetTexture(DOT_TEXTURE)
-    dot:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
+    SetVertexColor(dot, color)
     return dot
 end
 
@@ -1263,7 +1263,7 @@ function Components.ResetButton(parent, size, title, desc, onClick, onLeave, loo
         dot:SetPoint("CENTER")
     end
     local function paint(c)
-        glyph:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+        SetVertexColor(glyph, c)
     end
     local function rest()
         if dot then
@@ -1386,7 +1386,7 @@ function Components.FollowCount(parent, config)
     local glyph = button:CreateTexture(nil, "ARTWORK")
     glyph:SetTexture(RESET_TEXTURE)
     glyph:SetSize(RESET_SIZE, RESET_SIZE)
-    glyph:SetVertexColor(style.glyph[1], style.glyph[2], style.glyph[3], style.glyph[4] or 1)
+    SetVertexColor(glyph, style.glyph)
     glyph:SetPoint("LEFT")
     local dot = Components.Dot(button, style.dotSize, style.dot)
     dot:SetPoint("CENTER", glyph)
@@ -1493,7 +1493,7 @@ local function DecorateEditBox(container, editBox)
         end
         PaintSurface(surface, style)
         PaintRing(ring, style.ring)
-        local text = isEnabled and textColor or style.text --[[@as RGBA ]]
+        local text = isEnabled and textColor or style.text
         SetTextColor(editBox, text)
     end
 
@@ -1953,8 +1953,7 @@ local function CreateCheckboxCore(parent, initialChecked, onChange)
             style = isHovered and styles.hover or styles.normal
         end
         PaintSurface(surface, style)
-        local mark = style.mark --[[@as RGBA ]]
-        checkmark:SetVertexColor(mark[1], mark[2], mark[3], mark[4] or 1)
+        SetVertexColor(checkmark, style.mark)
         checkmark:SetShown(isChecked)
     end
 
@@ -2226,7 +2225,7 @@ local function DimensionLink(parent, config)
     local isEnabled = true
 
     local function PaintGlyph(color)
-        glyph:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
+        SetVertexColor(glyph, color)
     end
 
     local function UpdateVisual()
@@ -2454,21 +2453,20 @@ local function CreateDropdownField(parent, width)
     return button,
         text,
         function(enabled, open, hovered)
-            local state = "normal"
+            local styles = Theme.dropdown
+            local style = styles.normal
             if not enabled then
-                state = "disabled"
+                style = styles.disabled
             elseif open then
-                state = "open"
+                style = styles.open
             elseif hovered then
-                state = "hover"
+                style = styles.hover
             end
-            local style = Theme.dropdown[state] --[[@as ThemeStyle]]
             PaintSurface(surface, style)
             SetColorTexture(divider, style.divider)
             PaintGradient(capFill, "VERTICAL", style.capBottom, style.capTop)
             SetColorTexture(capLine, style.capLine)
-            local c = style.arrow --[[@as RGBA ]]
-            arrow:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+            SetVertexColor(arrow, style.arrow)
             SetTextColor(text, style.text)
         end
 end
@@ -2502,7 +2500,7 @@ local function CreateTitleField(parent)
                 textColor, arrowColor = tokens.hover, tokens.hover
             end
             SetTextColor(text, textColor)
-            arrow:SetVertexColor(arrowColor[1], arrowColor[2], arrowColor[3], arrowColor[4] or 1)
+            SetVertexColor(arrow, arrowColor)
         end,
         function()
             button:SetWidth(ceil(text:GetStringWidth()) + TITLE_FIELD.arrowGap + CHEVRON_FIELD)
@@ -2727,7 +2725,7 @@ local function CreateMenuItem(parent)
     check:SetSize(MENU_ITEM.checkSize, MENU_ITEM.checkSize)
     check:SetPoint("LEFT", MENU_ITEM.checkLeft, 0)
     check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-    check:SetVertexColor(unpack(colors.check))
+    SetVertexColor(check, colors.check)
     item.check = check
 
     local label = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -3939,7 +3937,7 @@ function Components.VisibilityToggles(parent, config)
     local arrowTex = Components.Chevron(expandArrow, CHEVRON_INLINE, "right")
     arrowTex:SetPoint("CENTER", 0, 0)
     local note = Theme.note
-    arrowTex:SetVertexColor(note[1], note[2], note[3], note[4] or 1)
+    SetVertexColor(arrowTex, note)
     expandArrow:Hide()
 
     for _, mapping in ipairs(DIFF_MAPPINGS) do
@@ -4369,7 +4367,7 @@ function Components.NewTag(parent)
     glow:SetPoint("LEFT")
     glow:SetPoint("RIGHT")
     glow:SetHeight(NEW_TAG_GLOW_HEIGHT)
-    glow:SetVertexColor(colors.glow[1], colors.glow[2], colors.glow[3], colors.glow[4])
+    SetVertexColor(glow, colors.glow)
 
     local pulse = glow:CreateAnimationGroup()
     pulse:SetLooping("BOUNCE")
@@ -4533,7 +4531,7 @@ function Components.SearchBox(parent, config)
     box:SetAllPoints(holder)
 
     local function PaintGlyph(tex, color)
-        tex:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
+        SetVertexColor(tex, color)
     end
 
     local glyph = box:CreateTexture(nil, "OVERLAY")
@@ -4806,7 +4804,7 @@ function Components.NumberField(parent, config)
             end
             PaintSurface(surface, style)
             for _, texture in ipairs(glyph) do
-                SetColorTexture(texture, style.text --[[@as RGBA]])
+                SetColorTexture(texture, style.text)
             end
         end
 

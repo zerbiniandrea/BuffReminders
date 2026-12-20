@@ -83,9 +83,7 @@ local function ShowLastTargetTooltip(anchor, name, class, hint, lead, above, spe
             edgeFile = "Interface\\Buttons\\WHITE8x8",
             edgeSize = 1,
         })
-        local bg, edge = TARGET_TIP.bg, TARGET_TIP.edge
-        tip:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 1)
-        tip:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4] or 1)
+        BR.SetThemeBackdropColors(tip, TARGET_TIP.bg, TARGET_TIP.edge)
         tip.name = tip:CreateFontString(nil, "OVERLAY")
         tip.name:SetPoint("CENTER", 0, 0)
         BR.RegisterScaledFrame(tip)

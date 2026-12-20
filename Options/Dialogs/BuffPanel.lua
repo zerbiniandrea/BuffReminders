@@ -363,7 +363,7 @@ local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
             cell.check:SetSize(14, 14)
             cell.check:SetPoint("BOTTOMRIGHT", 4, -4)
             cell.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-            cell.check:SetVertexColor(unpack(CELL_CHECK))
+            BR.SetThemeVertexColor(cell.check, CELL_CHECK)
             cell.row = row.key
             cell.choiceKey = choice.key
             cell:SetScript("OnClick", function()
@@ -993,7 +993,7 @@ local function AddChoiceOrderGrid(layout, grid, spec)
         local arrow = Components.Chevron(row, Components.CHEVRON_INLINE, "right", "ARTWORK")
         arrow:SetPoint("CENTER", row, "LEFT", mainX + CHOICE_MAIN_W + CHOICE_ARROW_W / 2, 0)
         local arrowColor = Theme.cell.arrow
-        arrow:SetVertexColor(arrowColor[1], arrowColor[2], arrowColor[3], arrowColor[4] or 1)
+        BR.SetThemeVertexColor(arrow, arrowColor)
 
         row.slots = {}
         for s = 1, grid.slots do

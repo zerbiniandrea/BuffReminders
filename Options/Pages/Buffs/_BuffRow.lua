@@ -77,7 +77,7 @@ local function TextureFace(applyTexture)
         tex:SetAllPoints()
         applyTexture(tex)
         return function(hovered)
-            tex:SetVertexColor(unpack(hovered and Tokens.glyphHover or Tokens.glyph))
+            BR.SetThemeVertexColor(tex, hovered and Tokens.glyphHover or Tokens.glyph)
         end
     end
 end

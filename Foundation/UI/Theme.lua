@@ -26,41 +26,62 @@ local function Grey(c)
     return { c, c, c, 1 }
 end
 
----@class ThemeStyle A painted surface state: fill, 1 px edge, 1 px line under the top edge, text
+---@alias RaisedState "normal"|"hover"|"pressed"|"disabled"
+
+---@class SurfaceStyle A painted surface state: fill, 1 px edge, 1 px line under the top edge
 ---@field top RGBA
 ---@field bottom RGBA
 ---@field edge RGBA
 ---@field line RGBA
----@field text? RGBA
----@field offset? number Downward shift of the text in pixels
----@field mark? RGBA Checkmark color
----@field ring? RGBA Focus ring color
----@field knobTop? RGBA
----@field knobBottom? RGBA
----@field sheen? RGBA Line under the top edge of a knob or segment
----@field divider? RGBA Dropdown line between the field and the arrow cap
----@field capTop? RGBA Dropdown arrow cap
----@field capBottom? RGBA
----@field capLine? RGBA
----@field arrow? RGBA Dropdown arrow
----@field title? RGBA Tooltip title
----@field desc? RGBA Tooltip description
+
+---@class LabeledStyle : SurfaceStyle A surface with a label or a glyph
+---@field text RGBA
+---@field offset number Downward shift of the text in pixels
+
+---@class EditBoxStyle : LabeledStyle
+---@field ring RGBA Focus ring color
+
+---@class CheckboxStyle : SurfaceStyle
+---@field mark RGBA Checkmark color
+
+---@class ToggleStyle : SurfaceStyle
+---@field knobTop RGBA
+---@field knobBottom RGBA
+---@field sheen RGBA Line under the top edge of the knob
+
+---@class DropdownStyle : LabeledStyle
+---@field divider RGBA Line between the field and the arrow cap
+---@field capTop RGBA Arrow cap
+---@field capBottom RGBA
+---@field capLine RGBA
+---@field arrow RGBA
+
+---@class TooltipStyle : SurfaceStyle
+---@field title RGBA
+---@field desc RGBA
+
+---@class DropdownTokens
+---@field normal DropdownStyle
+---@field hover DropdownStyle
+---@field open DropdownStyle
+---@field disabled DropdownStyle
+---@field capWidth number
 
 ---@class EditBoxTokens
----@field normal ThemeStyle
----@field hover ThemeStyle
----@field focus ThemeStyle
----@field disabled ThemeStyle
+---@field normal EditBoxStyle
+---@field hover EditBoxStyle
+---@field focus EditBoxStyle
+---@field disabled EditBoxStyle
 ---@field readOnly RGBA
 ---@field defaultText RGBA Text of a field that shows the default value
 ---@field cursor? RGBA nil = the cursor keeps the client color
 
 ---The - and + buttons beside a number field. Its well paints from EditBoxTokens. The text color paints the glyph.
 ---@class NumberFieldTokens
----@field normal ThemeStyle
----@field hover ThemeStyle
----@field pressed ThemeStyle
----@field disabled ThemeStyle Also the button toward a limit that the value reached
+---@field normal LabeledStyle
+---@field hover LabeledStyle
+---@field pressed LabeledStyle
+---@field disabled LabeledStyle Also the button toward a limit that the value reached
 
 ---@class SwatchTokens
 ---@field normal RGBA
@@ -100,33 +121,102 @@ end
 ---@param bottom RGBA
 ---@param edge RGBA
 ---@param line RGBA
----@param text? RGBA
+---@return SurfaceStyle
+local function Surface(top, bottom, edge, line)
+    return { top = top, bottom = bottom, edge = edge, line = line }
+end
+
+---@param s SurfaceStyle
+---@param text RGBA
 ---@param offset? number
----@return ThemeStyle
-local function Style(top, bottom, edge, line, text, offset)
-    return { top = top, bottom = bottom, edge = edge, line = line, text = text, offset = offset or 0 }
+---@return LabeledStyle
+local function Labeled(s, text, offset)
+    return { top = s.top, bottom = s.bottom, edge = s.edge, line = s.line, text = text, offset = offset or 0 }
 end
 
 ---@param fill RGBA
 ---@param edge RGBA
----@param text? RGBA
----@return ThemeStyle
-local function Flat(fill, edge, text)
-    return Style(fill, fill, edge, CLEAR, text)
+---@return SurfaceStyle
+local function FlatSurface(fill, edge)
+    return Surface(fill, fill, edge, CLEAR)
 end
 
----@param base ThemeStyle
----@param fields table
----@return ThemeStyle
-local function With(base, fields)
-    local copy = {}
-    for k, v in pairs(base) do
-        copy[k] = v
-    end
-    for k, v in pairs(fields) do
-        copy[k] = v
-    end
-    return copy
+---@param fill RGBA
+---@param edge RGBA
+---@param text RGBA
+---@return LabeledStyle
+local function Flat(fill, edge, text)
+    return Labeled(FlatSurface(fill, edge), text)
+end
+
+---@param s LabeledStyle
+---@param ring RGBA
+---@return EditBoxStyle
+local function EditBox(s, ring)
+    return {
+        top = s.top,
+        bottom = s.bottom,
+        edge = s.edge,
+        line = s.line,
+        text = s.text,
+        offset = s.offset,
+        ring = ring,
+    }
+end
+
+---@param s SurfaceStyle
+---@param mark RGBA
+---@return CheckboxStyle
+local function Checkbox(s, mark)
+    return { top = s.top, bottom = s.bottom, edge = s.edge, line = s.line, mark = mark }
+end
+
+---@param s SurfaceStyle
+---@param knobTop RGBA
+---@param knobBottom RGBA
+---@param sheen RGBA
+---@return ToggleStyle
+local function Toggle(s, knobTop, knobBottom, sheen)
+    return {
+        top = s.top,
+        bottom = s.bottom,
+        edge = s.edge,
+        line = s.line,
+        knobTop = knobTop,
+        knobBottom = knobBottom,
+        sheen = sheen,
+    }
+end
+
+---@param s LabeledStyle
+---@param divider RGBA
+---@param capTop RGBA
+---@param capBottom RGBA
+---@param capLine RGBA
+---@param arrow RGBA
+---@return DropdownStyle
+local function Dropdown(s, divider, capTop, capBottom, capLine, arrow)
+    return {
+        top = s.top,
+        bottom = s.bottom,
+        edge = s.edge,
+        line = s.line,
+        text = s.text,
+        offset = s.offset,
+        divider = divider,
+        capTop = capTop,
+        capBottom = capBottom,
+        capLine = capLine,
+        arrow = arrow,
+    }
+end
+
+---@param s SurfaceStyle
+---@param title RGBA
+---@param desc RGBA
+---@return TooltipStyle
+local function Tooltip(s, title, desc)
+    return { top = s.top, bottom = s.bottom, edge = s.edge, line = s.line, title = title, desc = desc }
 end
 
 -- ============================================================================
@@ -165,24 +255,19 @@ local function BuildRetail()
         disabled = Flat(RAISE_LO, HAIR_OFF, TEXT_DISABLED),
     }
     local function DropdownStyle(fill, edge, text, arrow)
-        return With(Flat(fill, edge, text), {
-            divider = CLEAR,
-            capTop = CLEAR,
-            capBottom = CLEAR,
-            capLine = CLEAR,
-            arrow = arrow,
-        })
+        return Dropdown(Flat(fill, edge, text), CLEAR, CLEAR, CLEAR, CLEAR, arrow)
     end
     local function EditStyle(fill, edge, text)
-        return With(Flat(fill, edge, text), { ring = CLEAR })
+        return EditBox(Flat(fill, edge, text), CLEAR)
     end
     local function CheckStyle(fill, edge, mark)
-        return With(Flat(fill, edge), { mark = mark })
+        return Checkbox(FlatSurface(fill, edge), mark)
     end
     local function ToggleStyle(fill, edge, knob)
-        return With(Flat(fill, edge), { knobTop = knob, knobBottom = knob, sheen = CLEAR })
+        return Toggle(FlatSurface(fill, edge), knob, knob, CLEAR)
     end
-    local panelLines = { { 0, 0, 0, 0.6 }, HAIR_BOX }
+    local OUTER = { 0, 0, 0, 0.6 }
+    local panelLines = { { top = OUTER, bottom = OUTER }, { top = HAIR_BOX, bottom = HAIR_BOX } }
     local band = { top = BAND, bottom = BAND }
     local function FlatSlider(track, fill, thumb)
         return {
@@ -209,7 +294,7 @@ local function BuildRetail()
         titleText = ACCENT,
         note = { 0.502, 0.502, 0.502 },
         ownTooltip = false,
-        tooltip = With(Flat(POP, HAIR_HI), { title = TEXT, desc = Grey(0.7) }),
+        tooltip = Tooltip(FlatSurface(POP, HAIR_HI), TEXT, Grey(0.7)),
         targetTooltip = {
             native = false,
             bg = POP,
@@ -230,7 +315,7 @@ local function BuildRetail()
                 body = { top = { 0.100, 0.098, 0.095, 1 }, bottom = { 0.078, 0.076, 0.074, 1 } },
             },
             drawer = {
-                lines = { HAIR_BOX },
+                lines = { { top = HAIR_BOX, bottom = HAIR_BOX } },
                 body = { top = { 0.096, 0.094, 0.091, 0.98 }, bottom = { 0.096, 0.094, 0.091, 0.98 } },
             },
             bracket = CLEAR,
@@ -273,8 +358,8 @@ local function BuildRetail()
         },
         footer = {
             normal = Flat(RAISE, HAIR, Grey(0.85)),
-            hover = Style(RAISE_HI, RAISE_HI, { accent = 0.5 }, CLEAR, TEXT),
-            active = Style({ accent = 0.22 }, { accent = 0.22 }, { accent = 1 }, CLEAR, TEXT),
+            hover = Flat(RAISE_HI, { accent = 0.5 }, TEXT),
+            active = Flat({ accent = 0.22 }, { accent = 1 }, TEXT),
         },
         footerRule = { ends = HAIR, center = HAIR },
         stripMask = Alpha(BODY, 1),
@@ -324,6 +409,7 @@ local function BuildRetail()
             disabled = FlatSlider(RAISE_LO, Alpha(GOLD_DIM, 0.5), Grey(0.25)),
             valueDrag = TEXT,
         },
+        ---@type DropdownTokens
         dropdown = {
             normal = DropdownStyle(WELL, HAIR, TEXT, Grey(0.7)),
             hover = DropdownStyle(WELL_HI, HAIR_HI, TEXT, ACCENT),
@@ -331,7 +417,7 @@ local function BuildRetail()
             disabled = DropdownStyle(WELL, HAIR_OFF, TEXT_DISABLED, Grey(0.4)),
             capWidth = 22,
         },
-        menu = Flat(POP, HAIR_HI),
+        menu = FlatSurface(POP, HAIR_HI),
         menuItem = {
             hoverLeft = Alpha(ACCENT, 0.14),
             hoverRight = Alpha(ACCENT, 0.04),
@@ -342,7 +428,7 @@ local function BuildRetail()
             check = MUTED,
             divider = HAIR,
         },
-        segmentBar = Flat(WELL, HAIR),
+        segmentBar = FlatSurface(WELL, HAIR),
         segmentDivider = HAIR,
         ---@type {on: SegmentStyle, partial: SegmentStyle, off: SegmentStyle, disabled: SegmentStyle}
         segment = {
@@ -514,26 +600,31 @@ local function BuildForever()
     local SHADE_BLACK = { 0, 0, 0, 1 }
     local FILL_LINE = { 1, 1, 1, 0.35 }
 
-    local function Raised(state, text, offset)
+    ---@param state RaisedState
+    local function Raised(state)
         if state == "hover" then
-            return Style(P.raiseHoverTop, P.raiseHoverBottom, P.edgeHover, P.sheen, text, offset)
+            return Surface(P.raiseHoverTop, P.raiseHoverBottom, P.edgeHover, P.sheen)
         elseif state == "pressed" then
-            return Style(P.raisePressedTop, P.raisePressedBottom, P.edgeActive, P.fieldShade, text, offset)
+            return Surface(P.raisePressedTop, P.raisePressedBottom, P.edgeActive, P.fieldShade)
         elseif state == "disabled" then
-            return Style(P.raiseDisabledTop, P.raiseDisabledBottom, P.edgeDisabled, CLEAR, text, offset)
+            return Surface(P.raiseDisabledTop, P.raiseDisabledBottom, P.edgeDisabled, CLEAR)
         end
-        return Style(P.raiseTop, P.raiseBottom, P.edge, P.sheen, text, offset)
+        return Surface(P.raiseTop, P.raiseBottom, P.edge, P.sheen)
     end
 
     ---@param edge RGBA
     ---@param bottom? RGBA
-    local function Well(edge, bottom, text)
-        return Style(P.fieldTop, bottom or P.fieldBottom, edge, P.fieldShade, text)
+    local function Well(edge, bottom)
+        return Surface(P.fieldTop, bottom or P.fieldBottom, edge, P.fieldShade)
     end
 
-    local function Cap(state)
-        local raised = Raised(state)
-        return { capTop = raised.top, capBottom = raised.bottom, capLine = raised.line }
+    ---@param edge RGBA Edge of the field and the divider
+    ---@param text RGBA
+    ---@param capState RaisedState
+    ---@param arrow RGBA
+    local function WellDropdown(edge, text, capState, arrow)
+        local cap = Raised(capState)
+        return Dropdown(Labeled(Well(edge), text), edge, cap.top, cap.bottom, cap.line, arrow)
     end
 
     local function WellSlider(trackEdge, thumb, knobTop, knobBottom, disabled)
@@ -551,7 +642,12 @@ local function BuildForever()
         }
     end
 
-    local lines = { P.frameOuter, { top = P.frameTop, bottom = P.frameBottom }, Alpha(P.fieldTop, 1) }
+    local fieldTop = Alpha(P.fieldTop, 1)
+    local lines = {
+        { top = P.frameOuter, bottom = P.frameOuter },
+        { top = P.frameTop, bottom = P.frameBottom },
+        { top = fieldTop, bottom = fieldTop },
+    }
     local band = { top = P.headerTop, bottom = P.panelTop }
     local body = { top = P.panelTop, bottom = P.panelBottom }
 
@@ -563,7 +659,7 @@ local function BuildForever()
         titleText = TITLE,
         note = NOTE,
         ownTooltip = true,
-        tooltip = With(Style(P.menuBg, P.menuBg, P.edgeHover, CLEAR), { title = TITLE, desc = NOTE }),
+        tooltip = Tooltip(FlatSurface(P.menuBg, P.edgeHover), TITLE, NOTE),
         targetTooltip = { native = true, bg = P.menuBg, edge = P.edge, spell = P.accent, note = NOTE },
 
         shell = {
@@ -599,9 +695,9 @@ local function BuildForever()
             barHeight = 24,
         },
         footer = {
-            normal = Raised("normal", P.text),
-            hover = Raised("hover", TITLE),
-            active = Raised("pressed", P.accent, 1),
+            normal = Labeled(Raised("normal"), P.text),
+            hover = Labeled(Raised("hover"), TITLE),
+            active = Labeled(Raised("pressed"), P.accent, 1),
         },
         footerRule = { ends = Alpha(P.edgeHover, 0), center = P.edgeHover },
         stripMask = Alpha(P.panelTop, 1),
@@ -610,54 +706,42 @@ local function BuildForever()
         tabRule = { ends = Alpha(P.edgeHover, 0), center = P.edgeHover },
 
         button = {
-            normal = Raised("normal", P.text),
-            hover = Raised("hover", TITLE),
-            pressed = Raised("pressed", P.text, 1),
-            disabled = Raised("disabled", P.textDisabled),
+            normal = Labeled(Raised("normal"), P.text),
+            hover = Labeled(Raised("hover"), TITLE),
+            pressed = Labeled(Raised("pressed"), P.text, 1),
+            disabled = Labeled(Raised("disabled"), P.textDisabled),
         },
         closeButton = {
-            normal = Style(CLEAR, CLEAR, CLEAR, CLEAR, P.textIdle),
-            hover = Raised("hover", TITLE),
-            pressed = Raised("pressed", P.accent, 1),
-            disabled = Style(CLEAR, CLEAR, CLEAR, CLEAR, P.textDisabled),
+            normal = Flat(CLEAR, CLEAR, P.textIdle),
+            hover = Labeled(Raised("hover"), TITLE),
+            pressed = Labeled(Raised("pressed"), P.accent, 1),
+            disabled = Flat(CLEAR, CLEAR, P.textDisabled),
         },
         arrowButton = {
-            normal = Style(CLEAR, CLEAR, CLEAR, CLEAR, P.textIdle),
-            hover = Raised("hover", P.accent),
-            disabled = Style(CLEAR, CLEAR, CLEAR, CLEAR, P.textDisabled),
+            normal = Flat(CLEAR, CLEAR, P.textIdle),
+            hover = Labeled(Raised("hover"), P.accent),
+            disabled = Flat(CLEAR, CLEAR, P.textDisabled),
         },
         numberField = {
-            normal = Raised("normal", P.textIdle),
-            hover = Raised("hover", P.accent),
-            pressed = Raised("pressed", P.accent),
-            disabled = Raised("disabled", P.textDisabled),
+            normal = Labeled(Raised("normal"), P.textIdle),
+            hover = Labeled(Raised("hover"), P.accent),
+            pressed = Labeled(Raised("pressed"), P.accent),
+            disabled = Labeled(Raised("disabled"), P.textDisabled),
         },
         checkbox = {
-            normal = With(Well(P.edge), { mark = P.accent }),
-            hover = With(Well(P.edgeHover), { mark = P.accent }),
-            checked = With(Well(P.edgeActive, P.fieldOnBottom), { mark = P.accent }),
-            checkedHover = With(Well(P.edgeHover, P.fieldOnBottom), { mark = P.accent }),
-            disabled = With(Well(P.edgeDisabled), { mark = P.accentDisabled }),
-            disabledChecked = With(Well(P.edgeDisabled, P.fieldOnBottom), { mark = P.accentDisabled }),
+            normal = Checkbox(Well(P.edge), P.accent),
+            hover = Checkbox(Well(P.edgeHover), P.accent),
+            checked = Checkbox(Well(P.edgeActive, P.fieldOnBottom), P.accent),
+            checkedHover = Checkbox(Well(P.edgeHover, P.fieldOnBottom), P.accent),
+            disabled = Checkbox(Well(P.edgeDisabled), P.accentDisabled),
+            disabledChecked = Checkbox(Well(P.edgeDisabled, P.fieldOnBottom), P.accentDisabled),
         },
         toggle = {
-            off = With(Well(P.edge), { knobTop = P.raiseHoverTop, knobBottom = P.raiseBottom, sheen = P.sheen }),
-            offHover = With(
-                Well(P.edgeHover),
-                { knobTop = P.edgeHover, knobBottom = P.raiseHoverBottom, sheen = P.sheen }
-            ),
-            on = With(
-                Well(P.edgeActive, P.fieldOnBottom),
-                { knobTop = P.knobTop, knobBottom = P.knobBottom, sheen = CLEAR }
-            ),
-            onHover = With(
-                Well(P.edgeHover, P.fieldOnBottom),
-                { knobTop = P.knobHoverTop, knobBottom = P.knobHoverBottom, sheen = CLEAR }
-            ),
-            disabled = With(
-                Well(P.edgeDisabled),
-                { knobTop = P.raiseDisabledTop, knobBottom = P.raiseDisabledBottom, sheen = CLEAR }
-            ),
+            off = Toggle(Well(P.edge), P.raiseHoverTop, P.raiseBottom, P.sheen),
+            offHover = Toggle(Well(P.edgeHover), P.edgeHover, P.raiseHoverBottom, P.sheen),
+            on = Toggle(Well(P.edgeActive, P.fieldOnBottom), P.knobTop, P.knobBottom, CLEAR),
+            onHover = Toggle(Well(P.edgeHover, P.fieldOnBottom), P.knobHoverTop, P.knobHoverBottom, CLEAR),
+            disabled = Toggle(Well(P.edgeDisabled), P.raiseDisabledTop, P.raiseDisabledBottom, CLEAR),
         },
         link = { linked = P.accent, unlinked = P.edge, hover = TITLE, disabled = P.edgeDisabled },
         slider = {
@@ -668,22 +752,13 @@ local function BuildForever()
             valueDrag = P.accent,
         },
         dropdown = {
-            normal = With(Well(P.edge, nil, P.text), With(Cap("normal"), { divider = P.edge, arrow = P.textIdle })),
-            hover = With(
-                Well(P.edgeHover, nil, P.text),
-                With(Cap("hover"), { divider = P.edgeHover, arrow = P.accent })
-            ),
-            open = With(
-                Well(P.edgeActive, nil, P.text),
-                With(Cap("pressed"), { divider = P.edgeActive, arrow = P.accent })
-            ),
-            disabled = With(
-                Well(P.edgeDisabled, nil, P.textDisabled),
-                With(Cap("disabled"), { divider = P.edgeDisabled, arrow = P.textDisabled })
-            ),
+            normal = WellDropdown(P.edge, P.text, "normal", P.textIdle),
+            hover = WellDropdown(P.edgeHover, P.text, "hover", P.accent),
+            open = WellDropdown(P.edgeActive, P.text, "pressed", P.accent),
+            disabled = WellDropdown(P.edgeDisabled, P.textDisabled, "disabled", P.textDisabled),
             capWidth = 18,
         },
-        menu = Style(P.menuBg, P.menuBg, P.edgeHover, { 1, 1, 1, 0.08 }),
+        menu = Surface(P.menuBg, P.menuBg, P.edgeHover, { 1, 1, 1, 0.08 }),
         menuItem = {
             hoverLeft = P.menuHover,
             hoverRight = Alpha(P.menuHover, 0),
@@ -728,10 +803,10 @@ local function BuildForever()
             hover = P.text,
         },
         editBox = {
-            normal = With(Well(P.edge, nil, P.text), { ring = CLEAR }),
-            hover = With(Well(P.edgeHover, nil, P.text), { ring = CLEAR }),
-            focus = With(Well(P.edgeActive, nil, P.text), { ring = P.focusRing }),
-            disabled = With(Well(P.edgeDisabled, nil, P.textDisabled), { ring = CLEAR }),
+            normal = EditBox(Labeled(Well(P.edge), P.text), CLEAR),
+            hover = EditBox(Labeled(Well(P.edgeHover), P.text), CLEAR),
+            focus = EditBox(Labeled(Well(P.edgeActive), P.text), P.focusRing),
+            disabled = EditBox(Labeled(Well(P.edgeDisabled), P.textDisabled), CLEAR),
             readOnly = P.textIdle,
             defaultText = P.textIdle,
             cursor = P.accent,
@@ -806,6 +881,7 @@ local function BuildForever()
     return theme
 end
 
+---@type BRTheme
 BR.Theme = BR.ByClient({ retail = BuildRetail, forever = BuildForever })()
 BR.THEME_CLEAR = CLEAR
 
@@ -889,6 +965,20 @@ local function SetColorTexture(texture, c)
 end
 BR.SetThemeColorTexture = SetColorTexture
 
+---@param texture table
+---@param c RGBA
+function BR.SetThemeVertexColor(texture, c)
+    texture:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+end
+
+---@param frame table A BackdropTemplate frame
+---@param fill RGBA
+---@param edge RGBA
+function BR.SetThemeBackdropColors(frame, fill, edge)
+    frame:SetBackdropColor(fill[1], fill[2], fill[3], fill[4] or 1)
+    frame:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4] or 1)
+end
+
 local BACKDROP_PIECES = {
     "TopLeftCorner",
     "TopRightCorner",
@@ -963,21 +1053,22 @@ end
 BR.CreateRing = CreateRing
 
 ---@param sides table[]
----@param c RGBA|{top: RGBA, bottom: RGBA}
+---@param c RGBA
 local function PaintRing(sides, c)
-    if c.top then
-        SetColorTexture(sides[1], c.top)
-        SetColorTexture(sides[2], c.bottom)
-        PaintGradient(sides[3], "VERTICAL", c.bottom, c.top)
-        PaintGradient(sides[4], "VERTICAL", c.bottom, c.top)
-        return
-    end
-    local flat = c --[[@as RGBA]]
     for i = 1, 4 do
-        SetColorTexture(sides[i], flat)
+        SetColorTexture(sides[i], c)
     end
 end
 BR.PaintRing = PaintRing
+
+---@param sides table[]
+---@param c {top: RGBA, bottom: RGBA}
+local function PaintGradientRing(sides, c)
+    SetColorTexture(sides[1], c.top)
+    SetColorTexture(sides[2], c.bottom)
+    PaintGradient(sides[3], "VERTICAL", c.bottom, c.top)
+    PaintGradient(sides[4], "VERTICAL", c.bottom, c.top)
+end
 
 ---@class ThemeSurface
 ---@field fill table
@@ -1011,20 +1102,21 @@ local function Resolve(c, accent)
 end
 
 ---Copy a style with its accent colors resolved.
----@param style ThemeStyle
+---@param style LabeledStyle
 ---@param accent RGBA
----@return ThemeStyle
+---@return LabeledStyle
 function BR.ResolveStyle(style, accent)
-    return With(style, {
-        top = Resolve(style.top, accent),
-        bottom = Resolve(style.bottom, accent),
-        edge = Resolve(style.edge, accent),
-        line = Resolve(style.line, accent),
-    })
+    local resolved = Surface(
+        Resolve(style.top, accent),
+        Resolve(style.bottom, accent),
+        Resolve(style.edge, accent),
+        Resolve(style.line, accent)
+    )
+    return Labeled(resolved, style.text, style.offset)
 end
 
 ---@param surface ThemeSurface
----@param style ThemeStyle
+---@param style SurfaceStyle
 local function PaintSurface(surface, style)
     PaintGradient(surface.fill, "VERTICAL", style.bottom, style.top)
     PaintRing(surface.edge, style.edge)
@@ -1035,7 +1127,7 @@ BR.PaintSurface = PaintSurface
 ---Paint a style on a surface and its label: text color and pressed offset.
 ---@param surface ThemeSurface
 ---@param label table FontString
----@param style ThemeStyle
+---@param style LabeledStyle
 function BR.PaintStyled(surface, label, style)
     PaintSurface(surface, style)
     SetTextColor(label, style.text)
@@ -1069,7 +1161,7 @@ local KNOT_SIZE = 2
 local KNOT_INSET = 7
 
 ---@class ShellTokens
----@field lines (RGBA|{top: RGBA, bottom: RGBA})[] Frame lines from the outside in, 1 px each
+---@field lines {top: RGBA, bottom: RGBA}[] Frame lines from the outside in, 1 px each
 ---@field band? {top: RGBA, bottom: RGBA} Header band; nil draws no band
 ---@field body {top: RGBA, bottom: RGBA}
 
@@ -1082,7 +1174,7 @@ local KNOT_INSET = 7
 function BR.AddShell(frame, shell, bandHeight)
     local inset = #shell.lines
     for i, c in ipairs(shell.lines) do
-        PaintRing(CreateRing(frame, "BACKGROUND", i - 1, i - 1), c)
+        PaintGradientRing(CreateRing(frame, "BACKGROUND", i - 1, i - 1), c)
     end
 
     local bodyTop = inset
