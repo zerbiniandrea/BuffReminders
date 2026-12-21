@@ -924,30 +924,6 @@ local function CreateActionButton()
     return btn
 end
 
----Cooldown of a bag item, or nil when it has none. C_Item.GetItemCooldown throws
----in a restricted context, and its returns can be secret values, so a failed or
----secret read yields nil.
----@param itemID number?
----@return number? start
----@return number? duration
-local function GetItemCooldown(itemID)
-    if not itemID then
-        return nil
-    end
-    if BR.Restrictions.CooldownsRestricted() then
-        return nil
-    end
-    local ok, start, duration = pcall(C_Item.GetItemCooldown, itemID)
-    if not ok then
-        return nil
-    end
-    start, duration = Plain(start), Plain(duration)
-    if not start or not duration or duration <= 0 then
-        return nil
-    end
-    return start, duration
-end
-
 ---@alias RowEntry BagItem|PetAction
 ---@alias RowKind "item"|"pet"
 
@@ -1545,24 +1521,7 @@ local function SyncSecureButtons(entry)
                                     btn._br_font_outline = outlineFlag
                                     btn._br_needs_sync = false
                                 end
-                                do
-                                    local cdStart, cdDuration
-                                    if btn._br_item and btn._br_item.permanent then
-                                        cdStart, cdDuration = GetItemCooldown(btn.itemID)
-                                    end
-                                    if cdStart and cdDuration then
-                                        if not btn._br_cooldown then
-                                            local cd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate") --[[@as ArtCooldown]]
-                                            cd:EnableMouse(false)
-                                            btn._br_cooldown = cd
-                                        end
-                                        BR.IconStyle.AnchorCooldown(btn._br_cooldown, btn, btn)
-                                        BR.IconStyle.StyleItemCooldown(btn._br_cooldown, btn)
-                                        btn._br_cooldown:SetCooldown(cdStart, cdDuration)
-                                    elseif btn._br_cooldown then
-                                        btn._br_cooldown:Clear()
-                                    end
-                                end
+                                BR.IconStyle.ApplyItemCooldown(btn, btn, btn._br_item)
                                 SubIcons.SetAlpha(btn, hostAlpha)
                                 -- A new button starts on the "hide" driver.
                                 if SubIcons.Activate(btn) and RowRevealMode() == "hover" then
@@ -2067,7 +2026,6 @@ BR.SecureButtons = {
     ScheduleSecureSync = ScheduleSecureSync,
     GetSyncLog = GetSyncLog,
     GetSyncLatch = GetSyncLatch,
-    GetItemCooldown = GetItemCooldown,
     ReapplyPetSpecIconIfHovered = ReapplyPetSpecIconIfHovered,
     RefreshHoverTip = RefreshHoverTip,
 }

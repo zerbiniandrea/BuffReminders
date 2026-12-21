@@ -172,7 +172,7 @@ end
 local GetItemCooldown = C_Item.GetItemCooldown
 local InvalidateItemCooldownCache
 ---@type CooldownStateFn
-Items.CooldownState, InvalidateItemCooldownCache = Spells.CooldownCache(function(itemID)
+Items.CooldownState, InvalidateItemCooldownCache, Items.GetCooldown = Spells.CooldownCache(function(itemID)
     -- pcall: the ID can be user-entered, and an invalid ID can throw.
     local ok, start, duration, enabled = pcall(GetItemCooldown, itemID)
     if ok then

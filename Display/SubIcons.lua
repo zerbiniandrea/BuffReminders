@@ -118,7 +118,8 @@ end
 ---@field _br_badge_x? number
 ---@field _br_badge_y? number
 ---@field _br_font_outline? string
----@field _br_cooldown? ArtCooldown
+---@field itemCooldown? ArtCooldown
+---@field labelHost Frame
 
 ---A hidden sub-icon button with its icon, count and highlight. The caller adds the
 ---click and hover scripts. The sync positions it, then calls Activate.
@@ -140,7 +141,8 @@ function SubIcons.CreateButton()
     btn.icon:SetAllPoints()
     BR.IconStyle.CreateArt(btn)
 
-    btn.count = btn:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+    btn.labelHost = BR.IconStyle.CreateLabelHost(btn)
+    btn.count = btn.labelHost:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
 
     btn.highlight = btn:CreateTexture(nil, "HIGHLIGHT")
     btn.highlight:SetAllPoints()
@@ -219,15 +221,11 @@ function SubIcons.ApplyItemLabels(btn, countText, item, size, labels, showQualit
     if stack.shown and stack.size then
         BR.DisplayFonts.ApplyPixels(countText, stack.size)
     end
-    -- The holder sits at +10 to draw above borders and glows.
     local qualityAtlas = item and showQuality and item.qualityAtlas
     local qualityIcon = btn.subQualityIcon
     if qualityAtlas then
         if not qualityIcon then
-            local holder = CreateFrame("Frame", nil, btn)
-            holder:SetAllPoints()
-            holder:SetFrameLevel(btn:GetFrameLevel() + 10)
-            qualityIcon = holder:CreateTexture(nil, "OVERLAY", nil, 7)
+            qualityIcon = btn.labelHost:CreateTexture(nil, "OVERLAY", nil, 7)
             btn.subQualityIcon = qualityIcon
         end
         SubIcons.PlaceQualityIcon(qualityIcon, btn, size, 10, 0)
@@ -242,7 +240,7 @@ function SubIcons.ApplyItemLabels(btn, countText, item, size, labels, showQualit
     if color then
         if not badgeLabel then
             ---@diagnostic disable-next-line: redundant-parameter
-            badgeLabel = btn:CreateFontString(nil, "OVERLAY", nil, 7)
+            badgeLabel = btn.labelHost:CreateFontString(nil, "OVERLAY", nil, 7)
             btn.subBadgeLabel = badgeLabel
         end
         BR.TextAnchors.Apply(badgeLabel, btn, badge.zone, badge.x, badge.y)

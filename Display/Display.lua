@@ -14,6 +14,7 @@ local BR = ns
 ---@field _br_insetX? number
 ---@field _br_insetY? number
 ---@field _br_actionLook? boolean
+---@field _br_hideNumbers? boolean
 
 ---@class BuffFrame: Frame
 ---@field key string
@@ -59,7 +60,7 @@ local BR = ns
 ---@field _br_pet_extra_text? FontString   -- Spirit Beast label below spec
 ---@field _cachedItems? BagItem[]|false
 ---@field countdown? ArtCooldown
----@field countdownTextHost? Frame Keeps the texts above countdown
+---@field labelHost Frame
 ---@field iconFrameArt? Texture
 ---@field iconMask? MaskTexture
 ---@field itemCooldown? ArtCooldown
@@ -79,6 +80,7 @@ local tsort, tconcat = table.sort, table.concat
 
 local L = BR.L
 local GameContext = BR.GameContext
+local ItemCooldown = GameContext.Items.GetCooldown
 
 local DEFAULT_BORDER_SIZE = BR.DEFAULT_BORDER_SIZE
 local DEFAULT_ICON_ZOOM = BR.DEFAULT_ICON_ZOOM
@@ -880,18 +882,51 @@ function BLIZZARD_ICON_ART.AnchorCooldown(cd, region, artFrame)
     cd:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", -insetX, insetY)
 end
 
----Give an item cooldown the look of an action-bar cooldown while the frame art shows:
----no bling. Safe to call every render pass.
----@param cd ArtCooldown
----@param artFrame BuffFrame|SubIconButton The frame that holds the art
-function BLIZZARD_ICON_ART.StyleItemCooldown(cd, artFrame)
-    local actionLook = artFrame._br_masked == true
-    if cd._br_actionLook == actionLook then
+---Create the frame that holds the labels of an icon: its texts and its quality icon. Borders,
+---glows and cooldowns are child frames, which draw over every region of the icon, so the
+---labels sit on a frame above them.
+---@param owner Frame
+---@return Frame
+local function CreateLabelHost(owner)
+    local host = CreateFrame("Frame", nil, owner)
+    host:SetAllPoints()
+    host:SetFrameLevel(owner:GetFrameLevel() + 10)
+    host:EnableMouse(false)
+    return host
+end
+
+---Show the running cooldown of a bag item over region, or clear it. While the frame art
+---shows, the cooldown has the look of an action-bar cooldown: no bling. A consumed item
+---shows no countdown number. Safe to call every render pass.
+---@param owner BuffFrame|SubIconButton
+---@param region Region The region that the swipe covers
+---@param item BagItem?
+local function ApplyItemCooldown(owner, region, item)
+    local start, duration = ItemCooldown(item and item.itemID)
+    local cd = owner.itemCooldown
+    if not (item and start and duration) then
+        if cd then
+            cd:Clear()
+        end
         return
     end
-    cd._br_actionLook = actionLook
-    cd:SetDrawEdge(false)
-    cd:SetDrawBling(not actionLook)
+    if not cd then
+        cd = CreateFrame("Cooldown", nil, owner, "CooldownFrameTemplate") --[[@as ArtCooldown]]
+        cd:EnableMouse(false)
+        cd:SetDrawEdge(false)
+        owner.itemCooldown = cd
+    end
+    cd:SetFrameLevel(owner:GetFrameLevel() + 1)
+    BLIZZARD_ICON_ART.AnchorCooldown(cd, region, owner)
+    local actionLook = owner._br_masked == true
+    local hideNumbers = not item.permanent
+    if cd._br_actionLook ~= actionLook or cd._br_hideNumbers ~= hideNumbers then
+        cd._br_actionLook, cd._br_hideNumbers = actionLook, hideNumbers
+        cd:SetDrawBling(not actionLook)
+        cd:SetHideCountdownNumbers(hideNumbers)
+        cd.noCooldownCount = hideNumbers
+    end
+    cd:SetCooldown(start, duration)
 end
 
 -- The textures get no position. Call UpdateIconStyling after this.
@@ -1162,8 +1197,9 @@ local function CreateIconFrame(parent, name, category)
             Normal = frame.border,
         })
     end
-    frame.count = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
-    frame.stackCount = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    frame.labelHost = CreateLabelHost(frame)
+    frame.count = frame.labelHost:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
+    frame.stackCount = frame.labelHost:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     frame.stackCount:Hide()
     StyleIconFrame(frame)
     frame:EnableMouse(false)
@@ -1285,7 +1321,7 @@ local function ApplyItemText(frame, field, style, text)
     local fontString = frame[field]
     if style.shown and text then
         if not fontString then
-            fontString = frame:CreateFontString(nil, "OVERLAY")
+            fontString = frame.labelHost:CreateFontString(nil, "OVERLAY")
             frame[field] = fontString
             ApplyLabelFont(fontString, style.size)
             PaintIconTexts(frame)
@@ -1311,10 +1347,7 @@ local function ApplyConsumableOverlays(frame, item, iconSize)
     -- The crafted quality tier, in the bottom-left corner.
     if settings.showQualityIcon and item.qualityAtlas then
         if not frame.qualityIcon then
-            local holder = CreateFrame("Frame", nil, frame)
-            holder:SetAllPoints()
-            holder:SetFrameLevel(frame:GetFrameLevel() + 10)
-            frame.qualityIcon = holder:CreateTexture(nil, "OVERLAY", nil, 7)
+            frame.qualityIcon = frame.labelHost:CreateTexture(nil, "OVERLAY", nil, 7)
         end
         BR.SubIcons.PlaceQualityIcon(
             frame.qualityIcon,
@@ -1328,32 +1361,6 @@ local function ApplyConsumableOverlays(frame, item, iconSize)
     elseif frame.qualityIcon then
         frame.qualityIcon:Hide()
     end
-end
-
--- A permanent item is never consumed, so its icon carries its cooldown where a
--- consumed item carries a stack count. The Cooldown frame is built on first use.
----@param frame BuffFrame
----@param item BagItem?
-local function ApplyItemCooldown(frame, item)
-    local start, duration
-    if item and item.permanent then
-        start, duration = BR.SecureButtons.GetItemCooldown(item.itemID)
-    end
-    if not (start and duration) then
-        if frame.itemCooldown then
-            frame.itemCooldown:Clear()
-        end
-        return
-    end
-    if not frame.itemCooldown then
-        local cd = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate") --[[@as ArtCooldown]]
-        cd:SetFrameLevel(frame:GetFrameLevel() + 1)
-        cd:EnableMouse(false)
-        frame.itemCooldown = cd
-    end
-    BLIZZARD_ICON_ART.AnchorCooldown(frame.itemCooldown, frame.icon, frame)
-    BLIZZARD_ICON_ART.StyleItemCooldown(frame.itemCooldown, frame)
-    frame.itemCooldown:SetCooldown(start, duration)
 end
 
 ---Countdown toward endTime. The engine draws the number, and a duration adds a sweep that
@@ -1375,20 +1382,9 @@ local function ApplyCountdown(frame, endTime, duration)
         widget:SetDrawEdge(false)
         widget.noCooldownCount = true
         widget:EnableMouse(false)
-        -- The sweep is a child frame, so it draws over every region of the icon.
-        -- The texts go on a carrier above it.
-        local textHost = CreateFrame("Frame", nil, frame)
-        textHost:SetAllPoints()
-        textHost:EnableMouse(false)
-        ---@diagnostic disable-next-line: undefined-field
-        frame.count:SetParent(textHost)
-        ---@diagnostic disable-next-line: undefined-field
-        frame.stackCount:SetParent(textHost)
         frame.countdown = widget
-        frame.countdownTextHost = textHost
         StyleCountdownText(frame)
     end
-    frame.countdownTextHost:SetFrameLevel(widget:GetFrameLevel() + 2)
     BLIZZARD_ICON_ART.AnchorCooldown(widget, frame.icon, frame)
     widget:SetDrawSwipe(duration ~= nil)
     duration = duration or max(endTime - GetTime(), 0)
@@ -1471,11 +1467,11 @@ local function ResolveConsumableFrame(frame)
         frame.stackCount:SetText(BR.SubIcons.FormatStackCount(items[1]))
         frame.stackCount:Show()
         ApplyConsumableOverlays(frame, items[1], mainSize)
-        ApplyItemCooldown(frame, items[1])
+        ApplyItemCooldown(frame, frame.icon, items[1])
         return true
     end
     RestoreFallbackIcon(frame)
-    ApplyItemCooldown(frame, nil)
+    ApplyItemCooldown(frame, frame.icon, nil)
     SetIconDesaturated(frame.icon, true)
     return false
 end
@@ -1620,7 +1616,7 @@ local function RenderVisibleEntry(frame, entry)
                 -- behind the running aura first, so the icon and the aura agree when the
                 -- player carries it. With no bag item, entry.dynamicIcon shows the running consumable.
                 local item = items and items[1] or nil
-                ApplyItemCooldown(frame, item)
+                ApplyItemCooldown(frame, frame.icon, item)
                 if item then
                     if item.icon then
                         frame.icon:SetTexture(item.icon)
@@ -1706,7 +1702,7 @@ local function FillItemSubIcon(extra, item)
     extra.icon:SetTexture(item.icon)
     extra.count:Hide()
     ClearConsumableOverlays(extra)
-    ApplyItemCooldown(extra, item)
+    ApplyItemCooldown(extra, extra.icon, item)
     local settings = GetCategorySettings(extra.buffCategory)
     BR.SubIcons.ApplyItemLabels(
         extra,
@@ -1770,7 +1766,7 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
                 extra:SetSize(frame:GetWidth(), frame:GetHeight())
                 extra.icon:SetTexture(items[i].icon)
                 extra.stackCount:SetText(BR.SubIcons.FormatStackCount(items[i]))
-                ApplyItemCooldown(extra, items[i])
+                ApplyItemCooldown(extra, extra.icon, items[i])
                 extra.count:Hide()
                 extra.stackCount:Show()
                 extra:Show()
@@ -2649,7 +2645,8 @@ BR.IconStyle = {
     CreateArt = BLIZZARD_ICON_ART.CreateArt,
     SetArt = SetBlizzardIconArt,
     AnchorCooldown = BLIZZARD_ICON_ART.AnchorCooldown,
-    StyleItemCooldown = BLIZZARD_ICON_ART.StyleItemCooldown,
+    CreateLabelHost = CreateLabelHost,
+    ApplyItemCooldown = ApplyItemCooldown,
 }
 
 BR.Masque = {

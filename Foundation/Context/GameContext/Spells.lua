@@ -180,38 +180,56 @@ local GLOBAL_COOLDOWN = 1.5
 
 ---A cached cooldown read over a WoW read. The state function returns readyIn, the seconds
 ---until a "cooling" ID is ready. ignoreGlobalCooldown reads a global cooldown as ready.
+---The span function returns the start and duration of a running cooldown, or nil when none
+---runs, when it waits for combat to end, or when the read fails.
 ---@param read fun(id: number): start: number?, duration: number?, enabled: boolean?
 ---@return CooldownStateFn state
----@return fun(): boolean invalidate Returns whether the cache held data
+---@return fun(): boolean invalidate Returns whether a state read cached data
+---@return fun(id: number?): start: number?, duration: number? span
 function Spells.CooldownCache(read)
     ---@type table<number, number> ID -> GetTime() at which the ID is ready
     local readyAtByID = {}
     ---@type table<number, number>
     local durationByID = {}
+    ---@type table<number, number>
+    local startByID = {}
+    -- Only a state read can change a reminder, so only one requests a render.
+    local stateHeld = false
+
+    ---@param id number
+    ---@return boolean known false: cooldowns are secret, or the read failed
+    local function Load(id)
+        if CooldownsRestricted() then
+            return false
+        end
+        if readyAtByID[id] ~= nil then
+            return true
+        end
+        local start, duration, enabled = read(id)
+        start, duration = Plain(start), Plain(duration)
+        if not start or not duration then
+            return false
+        end
+        -- A cooldown paused until combat ends has no end time yet.
+        if duration > 0 and Plain(enabled) == false then
+            readyAtByID[id] = math.huge
+        else
+            readyAtByID[id] = duration > 0 and start + duration or 0
+        end
+        durationByID[id] = duration
+        startByID[id] = start
+        return true
+    end
 
     local function State(id, ignoreGlobalCooldown)
-        if CooldownsRestricted() then
+        if not Load(id) then
             return "unknown"
         end
-        local readyAt = readyAtByID[id]
-        if readyAt == nil then
-            local start, duration, enabled = read(id)
-            start, duration = Plain(start), Plain(duration)
-            if not start or not duration then
-                return "unknown"
-            end
-            -- A cooldown paused until combat ends has no end time yet.
-            if duration > 0 and Plain(enabled) == false then
-                readyAt = math.huge
-            else
-                readyAt = duration > 0 and start + duration or 0
-            end
-            readyAtByID[id] = readyAt
-            durationByID[id] = duration
-        end
+        stateHeld = true
         if ignoreGlobalCooldown and durationByID[id] <= GLOBAL_COOLDOWN then
             return "ready"
         end
+        local readyAt = readyAtByID[id]
         if readyAt == math.huge then
             return "cooling"
         end
@@ -222,14 +240,23 @@ function Spells.CooldownCache(read)
         return "ready"
     end
 
+    local function Span(id)
+        if not id or not Load(id) or readyAtByID[id] == math.huge or durationByID[id] <= 0 then
+            return nil
+        end
+        return startByID[id], durationByID[id]
+    end
+
     local function Invalidate()
-        local held = next(readyAtByID) ~= nil
+        local held = stateHeld
+        stateHeld = false
         wipe(readyAtByID)
         wipe(durationByID)
+        wipe(startByID)
         return held
     end
 
-    return State, Invalidate
+    return State, Invalidate, Span
 end
 
 local GetSpellCooldown = C_Spell.GetSpellCooldown
