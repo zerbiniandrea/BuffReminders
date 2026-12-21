@@ -58,6 +58,7 @@ read_globals = {
     "C_SpecializationInfo",
     "C_Timer",
     "C_UnitAuras",
+    "SecureActionButton_ShouldUseOnKeyDown",
     "CreateFont",
     "CreateFrame",
     "CreateColor",

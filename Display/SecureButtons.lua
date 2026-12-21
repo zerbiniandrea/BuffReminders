@@ -287,7 +287,6 @@ end
 ---@field _br_pickDef? RaidBuff
 ---@field _br_clickSpellFn? fun(): number?
 ---@field _br_chatRequestKey? string
----@field _br_chatRequestMsg? string
 ---@field _br_chatRequestCooldownUntil? number
 
 ---@class ClickOverlay: SecureActionButton
@@ -365,7 +364,6 @@ local function ApplyAction(button, action)
     button._br_pickDef = action.pickDef
     button._br_clickSpellFn = action.spellFn
     button._br_chatRequestKey = action.chatKey
-    button._br_chatRequestMsg = action.chatMsg
     if not action.chatKey then
         button._br_chatRequestCooldownUntil = nil
     end
@@ -732,7 +730,7 @@ local function CreateClickOverlay(frame)
             self._br_spellCleared = true
             return
         end
-        if self._br_clickMacroFn and not self._br_chatRequestKey then
+        if self._br_clickMacroFn then
             local noClick = entry and entry.noClick
             self:SetAttribute("macrotext", noClick and "" or self._br_clickMacroFn(self._br_clickMacroSpellID))
         end
@@ -767,8 +765,11 @@ local function CreateClickOverlay(frame)
             return
         end
         if self._br_chatRequestKey then
-            -- Anti-spam gate. It can stop the chat dispatch in restricted contexts for an
-            -- unknown cause, so a setting turns it off.
+            -- XXX: The macro runs on one event only, the up event when key-down casting is off.
+            -- A lockout on the other event blocks the send.
+            if down ~= SecureActionButton_ShouldUseOnKeyDown(self) then
+                return
+            end
             if BR.profile.chatRequestCooldown ~= false then
                 self._br_chatRequestCooldownUntil = GetTime() + 5
                 self:EnableMouse(false)
@@ -1688,7 +1689,6 @@ local function DisableOverlay(overlay)
     overlay._br_pickDef = nil
     overlay._br_clickSpellFn = nil
     overlay._br_chatRequestKey = nil
-    overlay._br_chatRequestMsg = nil
     overlay._br_chatRequestCooldownUntil = nil
     overlay.itemID = nil
     ParkOverlay(overlay)
