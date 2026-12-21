@@ -44,7 +44,6 @@ local RootSettings = {
     bronzeHideInCombat = "VisibilityRefresh",
     druidIgnoreTravelForm = "DisplayRefresh", -- recompute wrong-form state, then render
     requestBuffInChat = "DisplayRefresh", -- A request reminder shows only while requests are on
-    chatRequestCooldown = false, -- Read live
 }
 
 -- Per-category settings (path = categorySettings.{category}.{key})

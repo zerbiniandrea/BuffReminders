@@ -651,8 +651,6 @@ L["Options.SubIconReveal.Hover"] = "Au survol"
 L["Options.RequestBuffInChat"] = "Demander les buffs manquants dans la discussion"
 L["Options.RequestBuffInChat.Tooltip"] =
     "Cliquez sur un buff manquant que votre classe ne peut pas lancer pour le demander à votre groupe."
-L["Options.ChatRequest.Wait"] = "Attendre 5 s entre les demandes"
-L["Options.ChatRequest.Wait.Desc"] = "Empêche les doubles clics de spammer la discussion."
 L["ChatRequests.Restore"] = "Restaurer : %s"
 L["DisabledReason.ChatRequestsOff"] = "Désactivé tant que les demandes sont désactivées."
 L["DisabledReason.NoCustomMessages"] = "Aucun message personnalisé."

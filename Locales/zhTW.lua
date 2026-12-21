@@ -804,11 +804,8 @@ L["Options.SubIconReveal.Desc"] =
 L["Options.SubIconReveal.Hover"] = "懸停時"
 L["Options.RequestBuffInChat"] = "在聊天中請求缺失的增益"
 L["Options.RequestBuffInChat.Tooltip"] = "點選你職業無法施放的缺失增益，向你的隊友請求幫助。"
-L["Options.ChatRequest.Wait"] = "請求之間等待 5 秒"
-L["Options.ChatRequest.Wait.Desc"] =
-    "防止因雙擊導致聊天頻道被洗版。若您的請求未顯示於聊天頻道中，請關閉此功能。"
 L["Options.ChatRequest.ResetMessages"] = "重設訊息"
-L["ChatRequests.Customize.Desc"] = "請求之間的等待時間，以及各項增益效果的訊息。"
+L["ChatRequests.Customize.Desc"] = "各項增益效果的訊息。"
 L["ChatRequests.Messages.Custom"] = "自訂：%s"
 L["ChatRequests.DialogTitle"] = "聊天請求"
 L["ChatRequests.Restore"] = "恢復: %s"

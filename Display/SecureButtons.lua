@@ -19,6 +19,7 @@ local ClassColor = BR.Classes.Color
 local GetCategorySetting = BR.Config.GetCategorySetting
 
 local ChatRequest = BR.ChatRequest
+local REQUEST_LOCKOUT_SECONDS = 5
 
 local GetTime = GetTime
 local Plain = BR.Secret.Plain
@@ -601,7 +602,7 @@ local function OpenRow(frame)
     BR.SecureButtons.ScheduleSecureSync("rowOpen")
 end
 
----Draw the 5 s swipe of the chat-request lockout over a click overlay.
+---Draw the swipe of the chat-request lockout over a click overlay.
 ---@param overlay ClickOverlay
 ---@param frame BuffFrame The buff frame of the overlay
 local function ShowRequestLockout(overlay, frame)
@@ -613,7 +614,7 @@ local function ShowRequestLockout(overlay, frame)
         overlay._br_chatRequestCooldown = cd
     end
     BR.IconStyle.AnchorCooldown(overlay._br_chatRequestCooldown, overlay, frame)
-    overlay._br_chatRequestCooldown:SetCooldown(GetTime(), 5)
+    overlay._br_chatRequestCooldown:SetCooldown(GetTime(), REQUEST_LOCKOUT_SECONDS)
 end
 
 ---Draw the hover tooltip of a click overlay from the current state.
@@ -770,22 +771,20 @@ local function CreateClickOverlay(frame)
             if down ~= SecureActionButton_ShouldUseOnKeyDown(self) then
                 return
             end
-            if BR.profile.chatRequestCooldown ~= false then
-                self._br_chatRequestCooldownUntil = GetTime() + 5
-                self:EnableMouse(false)
-                ShowRequestLockout(self, frame)
-                C_Timer.After(5, function()
-                    -- A cleared flag makes a stale fire after a role change do nothing.
-                    -- EnableMouse is protected during lockdown. The post-combat button
-                    -- update restores the mouse.
-                    if self._br_chatRequestKey then
-                        self._br_chatRequestCooldownUntil = nil
-                        if not InCombatLockdown() then
-                            self:EnableMouse(true)
-                        end
+            self._br_chatRequestCooldownUntil = GetTime() + REQUEST_LOCKOUT_SECONDS
+            self:EnableMouse(false)
+            ShowRequestLockout(self, frame)
+            C_Timer.After(REQUEST_LOCKOUT_SECONDS, function()
+                -- A cleared flag makes a stale fire after a role change do nothing.
+                -- EnableMouse is protected during lockdown. The post-combat button
+                -- update restores the mouse.
+                if self._br_chatRequestKey then
+                    self._br_chatRequestCooldownUntil = nil
+                    if not InCombatLockdown() then
+                        self:EnableMouse(true)
                     end
-                end)
-            end
+                end
+            end)
             return
         end
         BR.ConsumableMemory.RememberChoice(self.itemID, frame)
@@ -1395,8 +1394,7 @@ local function SyncSecureButtons(entry)
             if result == "placed" then
                 -- The cooldown timer clears the timestamp when it expires.
                 -- The next sync run then re-enables the mouse.
-                local cdEnabled = BR.profile.chatRequestCooldown ~= false
-                local cdUntil = cdEnabled and overlay._br_chatRequestCooldownUntil
+                local cdUntil = overlay._br_chatRequestCooldownUntil
                 overlay:EnableMouse(not (cdUntil and cdUntil > GetTime()))
             end
             if hostVisible or result == "noRect" then

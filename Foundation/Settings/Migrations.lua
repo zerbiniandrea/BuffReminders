@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 97
+BR.Migrations.DB_VERSION = 98
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1940,6 +1940,11 @@ function BR.Migrations.RunProfile(profile, isImport)
             if profileDefaults then
                 profileDefaults.position = nil
             end
+        end,
+
+        -- [98] The wait between chat requests is always on.
+        [98] = function()
+            profile.chatRequestCooldown = nil
         end,
     }
 

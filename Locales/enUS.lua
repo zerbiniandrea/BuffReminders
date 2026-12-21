@@ -829,11 +829,8 @@ english["Options.SubIconReveal.Desc"] =
 english["Options.SubIconReveal.Hover"] = "On hover"
 english["Options.RequestBuffInChat"] = "Request missing buffs in chat"
 english["Options.RequestBuffInChat.Tooltip"] = "Click a missing buff your class can't cast to ask your group for it."
-english["Options.ChatRequest.Wait"] = "Wait 5 s between requests"
-english["Options.ChatRequest.Wait.Desc"] =
-    "Stops double clicks from spamming chat. If your requests do not show in chat, turn this off."
 english["Options.ChatRequest.ResetMessages"] = "Reset messages"
-english["ChatRequests.Customize.Desc"] = "The wait between requests and the message of each buff."
+english["ChatRequests.Customize.Desc"] = "The message of each buff."
 english["ChatRequests.Messages.Custom"] = "Custom: %s"
 english["ChatRequests.DialogTitle"] = "Chat requests"
 english["ChatRequests.Restore"] = "Restore: %s"

@@ -447,7 +447,6 @@ end
 
 ---@class ChatRequestSettings
 ---@field requestBuffInChat boolean
----@field chatRequestCooldown boolean
 ---@field chatRequestMessages table<string, string>
 
 ---@class BRProfile: VisibilitySettings, ChatRequestSettings
@@ -510,7 +509,6 @@ BR.defaults = {
     bronzeHideInCombat = false,
     druidIgnoreTravelForm = true, -- hide the wrong form reminder in travel form or on a mount
     requestBuffInChat = true,
-    chatRequestCooldown = true,
     chatRequestMessages = {},
 
     -- DK runeforge preferences, keyed by spec ID. A spec with no rune selected shows no reminder.
