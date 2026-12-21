@@ -271,6 +271,15 @@ local function HandleMenuClick(button, mouseButton, down, frame)
     return true
 end
 
+---Whether the click event ran the secure action. A button that listens to both events runs
+---its action on one only: the down event, or the up event when key-down casting is off.
+---@param button SecureActionButton
+---@param down boolean
+---@return boolean
+local function IsActionEvent(button, down)
+    return down == SecureActionButton_ShouldUseOnKeyDown(button)
+end
+
 -- ============================================================================
 -- SECURE ACTIONS
 -- ============================================================================
@@ -762,15 +771,11 @@ local function CreateClickOverlay(frame)
         if not down then
             ClickTargets.ForgetPick(frame.key)
         end
-        if self._br_action_type == "none" then
+        -- XXX: A chat lockout on the other event blocks the send.
+        if self._br_action_type == "none" or not IsActionEvent(self, down) then
             return
         end
         if self._br_chatRequestKey then
-            -- XXX: The macro runs on one event only, the up event when key-down casting is off.
-            -- A lockout on the other event blocks the send.
-            if down ~= SecureActionButton_ShouldUseOnKeyDown(self) then
-                return
-            end
             self._br_chatRequestCooldownUntil = GetTime() + REQUEST_LOCKOUT_SECONDS
             self:EnableMouse(false)
             ShowRequestLockout(self, frame)
@@ -902,7 +907,11 @@ local function CreateActionButton()
     local btn = SubIcons.CreateButton()
     -- The refresh runs shortly after the click so the consumed buff disappears fast.
     btn:SetScript("PostClick", function(self, button, down)
-        if HandleMenuClick(self, button, down, self._br_buff_frame) or not self.itemID then
+        if
+            HandleMenuClick(self, button, down, self._br_buff_frame)
+            or not self.itemID
+            or not IsActionEvent(self, down)
+        then
             return
         end
         BR.ConsumableMemory.RememberChoice(self.itemID, self._br_buff_frame)
