@@ -390,6 +390,9 @@ function ClickTargets.GetCastableSpell(buff)
             return roleSpell
         end
     end
+    if buff.castBy == "pet" then
+        return BR.GameContext.Pets.FirstKnownSpell(AsSpellList(buff.spellID))
+    end
     local castIDs = buff.castSpellID or buff.spellID
     return castIDs and FirstKnown(AsSpellList(castIDs)) or nil
 end

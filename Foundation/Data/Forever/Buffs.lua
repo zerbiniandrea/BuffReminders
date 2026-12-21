@@ -105,6 +105,7 @@ local function SkyborneAuraExpiration()
 end
 
 local FEAR_WARD = 6346
+local THORNS = { 9910, 9756, 8914, 1075, 782, 467 } -- one per rank
 
 ---@return boolean ready
 ---@return number? readyIn
@@ -565,7 +566,7 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoOath"],
         },
         {
-            spellID = { 9910, 9756, 8914, 1075, 782, 467 },
+            spellID = THORNS,
             key = "thorns",
             name = L["Buff.Thorns"],
             class = "DRUID",
@@ -581,6 +582,19 @@ local BUFF_TABLES = {
                 return BR.GameContext.PLAYER_CLASS == "DRUID" or BR.profile.defaults.thornsRequest == true
             end,
             infoTooltip = { title = L["Tooltip.TankTarget"], desc = L["Tooltip.ThornsTank.Desc"] },
+        },
+        {
+            spellID = { 11771, 11770, 8317, 8316, 2947 }, -- Fire Shield of the Imp, one per rank
+            key = "fireShield",
+            name = L["Buff.FireShield"],
+            class = "WARLOCK",
+            overlayText = L["Overlay.NoFireShield"],
+            target = "tankOrSelf",
+            castBy = "pet",
+            copies = "any",
+            coveredBy = THORNS,
+            targetHint = L["Tooltip.TankHint"],
+            infoTooltip = { title = L["Tooltip.TankTarget"], desc = L["Tooltip.FireShieldTank.Desc"] },
         },
     },
     ---@type SelfBuff[]

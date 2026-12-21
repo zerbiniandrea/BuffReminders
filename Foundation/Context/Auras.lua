@@ -140,6 +140,16 @@ local function IsPlayerSource(sourceUnit)
     return Plain(UnitIsUnit(sourceUnit, "player")) == true
 end
 
+---Whether the pet of the player cast the aura. A nil or secret source reads false.
+---@param sourceUnit string?
+---@return boolean
+local function IsPetSource(sourceUnit)
+    if not sourceUnit then
+        return false
+    end
+    return Plain(UnitIsUnit(sourceUnit, "pet")) == true
+end
+
 ---Whether the unit has an aura of one of the spell IDs.
 ---@param unit string
 ---@param spellIDs SpellID
@@ -413,6 +423,7 @@ Auras.Has = Has
 Auras.HasFromPlayer = HasFromPlayer
 Auras.HasOwnCopy = HasOwnCopy
 Auras.IsPlayerSource = IsPlayerSource
+Auras.IsPetSource = IsPetSource
 Auras.Find = Find
 Auras.FindPlayer = FindPlayer
 Auras.Each = Each

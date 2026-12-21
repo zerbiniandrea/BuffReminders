@@ -257,6 +257,18 @@ local function PetSummonAction(pet)
 end
 ClickActions.PetSummonAction = PetSummonAction
 
+---Cast a spell of the pet on the unit, through a macro.
+---@param spellID number
+---@param unit string?
+---@return BRSecureAction? action nil when the spell has no name
+local function PetCastAction(spellID, unit)
+    local name = BR.GetSpellName(spellID)
+    if not name then
+        return nil
+    end
+    return MacroAction("petcast", unit and ("/cast [@" .. unit .. "] " .. name) or ("/cast " .. name))
+end
+
 ---Run a macro whose text depends on state that PreClick reads at click time, such
 ---as the weapon slot a poison applies to. The identity is the spell, because
 ---PreClick rebuilds the text on every click.
@@ -322,6 +334,12 @@ local function ResolveCastAction(req, def, category, db, castableID, pet)
             end
             -- A pin blocks only a cast that takes a target, so Create Soulstone still casts.
             local unit, blocked = GetTarget(def, category)
+            if def.castBy == "pet" then
+                if blocked then
+                    return NewAction("none", "pinblocked", true)
+                end
+                return PetCastAction(castableID, unit)
+            end
             if blocked and C_Spell.SpellHasRange(castableID) then
                 return NewAction("none", "pinblocked", true)
             end

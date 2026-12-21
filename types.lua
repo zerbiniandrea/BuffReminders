@@ -76,6 +76,8 @@
 -- Which copies satisfy the caster: the copy of any caster, or only the copy of the player.
 -- A viewer of another class always counts any copy. The category gives the default.
 ---@alias BuffCopies "any"|"own"
+-- Whose spellbook holds the spell. nil: the spellbook of the player.
+---@alias SpellCaster "pet"
 -- A buff field of type CombatVisibility or EntryMode can hold a function that reads a user
 -- setting. nil: the gate does not apply.
 -- When a ready-check reminder shows. readyCheckSolo: also while solo. casterOnly: also for a player of the caster
@@ -211,6 +213,8 @@
 ---@field groupId? string
 ---@field beneficiaryRole? RoleType
 ---@field excludeSpellIDs? SpellID Hide when the player knows any of these spells
+---@field castBy? SpellCaster
+---@field coveredBy? number[] Auras that count as the buff on a unit
 ---@field icons? IconSpec
 ---@field requireSpecId? number
 ---@field infoTooltip? TooltipText

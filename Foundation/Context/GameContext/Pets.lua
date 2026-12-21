@@ -5,6 +5,8 @@ local BR = ns
 -- Facts of the current pet and the stable.
 
 local Plain = BR.Secret.Plain
+local IsSpellKnown = C_SpellBook.IsSpellKnown
+local PET_BANK = Enum.SpellBookSpellBank.Pet
 
 local Pets = {}
 
@@ -27,6 +29,8 @@ local cachedPetFamily = nil
 local cachedPetPassive = nil
 ---@type number?
 local cachedPetHappiness = nil
+---@type table<number, boolean>
+local cachedPetSpellKnowledge = {}
 
 ---@return boolean
 function Pets.Exists()
@@ -80,6 +84,23 @@ function Pets.IsPassive()
     return cachedPetPassive
 end
 
+---The first spell of the list in the spellbook of the current pet. A rank list starts with the highest rank.
+---@param spellIDs number[]
+---@return number?
+function Pets.FirstKnownSpell(spellIDs)
+    for _, id in ipairs(spellIDs) do
+        local known = cachedPetSpellKnowledge[id]
+        if known == nil then
+            known = IsSpellKnown(id, PET_BANK)
+            cachedPetSpellKnowledge[id] = known
+        end
+        if known then
+            return id
+        end
+    end
+    return nil
+end
+
 ---Happiness of the current pet: 1 unhappy, 2 content, 3 happy.
 ---@return number? happiness nil without a pet, while the value is secret, or on a client without pet happiness
 function Pets.GetPetHappiness()
@@ -119,6 +140,9 @@ BR.GameContext.RegisterCache("pet", function()
 end)
 BR.GameContext.RegisterCache("petBar", function()
     cachedPetPassive = nil
+end)
+BR.GameContext.RegisterCache("petSpell", function()
+    wipe(cachedPetSpellKnowledge)
 end)
 BR.GameContext.RegisterCache("petHappiness", function()
     cachedPetHappiness = nil
