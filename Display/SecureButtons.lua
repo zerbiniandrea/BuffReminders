@@ -1996,40 +1996,27 @@ end
 
 -- The registry maps a path to one refresh event, and some of these paths already have one.
 local CLICK_SETTING_KEYS = { clickable = true, clickableHighlight = true }
-local CHAT_SETTING_ROOTS = { requestBuffInChat = true, chatRequestMessages = true }
 local RequestRewire = NewNextFrameRunner(UpdateAllActionButtons)
 
--- Deferred, so that one SetMulti or one profile change rewires once, after every cache wipe.
+-- Deferred, so that one SetMulti rewires once, after every cache wipe.
 BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
-    if CLICK_SETTING_KEYS[path:match("[^.]+$")] or CHAT_SETTING_ROOTS[path:match("^[^.]+")] then
+    if CLICK_SETTING_KEYS[path:match("[^.]+$")] or path:match("^[^.]+") == "chatRequestMessages" then
         RequestRewire()
     end
 end)
-BR.CallbackRegistry:RegisterCallback("ProfileChanged", RequestRewire)
-
-local function RefreshOverlaySpells()
-    if InCombatLockdown() or BR.TestMode.IsOn() then
-        return
+-- Test mode blocks every rewire, so a setting or profile change inside it lands here.
+BR.CallbackRegistry:RegisterCallback("TestModeChanged", function(_, enabled)
+    if not enabled then
+        RequestRewire()
     end
-
-    -- An event can fire before the first PLAYER_ENTERING_WORLD builds the frames.
-    local framesByCategory = BR.Display.framesByCategory
-    if not framesByCategory then
-        return
-    end
-    for cat in pairs(framesByCategory) do
-        if ClickActions.MayResolve(cat) then
-            UpdateActionButtons(cat)
-        end
-    end
-end
+end)
 
 BR.SecureButtons = {
     UpdateActionButtons = UpdateActionButtons,
     ShowDescriptionTooltip = ShowDescriptionTooltip,
     UnregisterSecureHost = UnregisterSecureHost,
     EachHostFrame = EachHostFrame,
-    RefreshOverlaySpells = RefreshOverlaySpells,
+    UpdateAllActionButtons = UpdateAllActionButtons,
     RefreshChatRequestMacros = RefreshChatRequestMacros,
     SetItemRow = SetItemRow,
     HideAllSecureFrames = HideAllSecureFrames,

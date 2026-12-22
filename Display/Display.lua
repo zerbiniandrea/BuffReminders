@@ -2607,12 +2607,8 @@ end)
 local function RefreshDisplay()
     ResetLayoutSignatures()
     UpdateDisplay()
-    -- The consumable pass also runs where click to cast is off, to hide the sub-icons
-    -- of a display mode change. A setting can change the right-click mode of any overlay.
-    if not InCombatLockdown() then
-        BR.SecureButtons.UpdateActionButtons("consumable")
-    end
-    BR.SecureButtons.RefreshOverlaySpells()
+    -- A setting can change the right-click mode of any overlay.
+    BR.SecureButtons.UpdateAllActionButtons()
 end
 CallbackRegistry:RegisterCallback("DisplayRefresh", RefreshDisplay)
 
@@ -2738,7 +2734,7 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
     DisplayFonts.Resolve()
     if not framesReady then
         InitializeFrames()
-        BR.SecureButtons.RefreshOverlaySpells()
+        BR.SecureButtons.UpdateAllActionButtons()
         -- The client applies some cosmetic overrides after login, for example warlock green
         -- fire on Burning Rush. The resolve also covers a custom buff with the same spell ID.
         C_Timer.After(2, function()
@@ -2759,7 +2755,7 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
     lastRepairMountUsable = nil
     C_Timer.After(1, RefreshRepairAction)
     -- The client can still move frames and load spells and items after the loading screen.
-    C_Timer.After(1, BR.SecureButtons.RefreshOverlaySpells)
+    C_Timer.After(1, BR.SecureButtons.UpdateAllActionButtons)
     C_Timer.After(1.5, BR.Icons.PreFillIconCaches)
 end
 
@@ -2782,7 +2778,7 @@ end
 eventHandlers.GROUP_FORMED = eventHandlers.GROUP_ROSTER_UPDATE
 
 eventHandlers.PLAYER_REGEN_ENABLED = function()
-    BR.SecureButtons.RefreshOverlaySpells()
+    BR.SecureButtons.UpdateAllActionButtons()
 end
 
 -- A ghost cannot mount, so a corpse run resolves the repair macro to the item.
@@ -2794,25 +2790,21 @@ eventHandlers.PLAYER_SPECIALIZATION_CHANGED = function(arg1)
     if arg1 ~= "player" then
         return
     end
-    BR.SecureButtons.RefreshOverlaySpells()
+    BR.SecureButtons.UpdateAllActionButtons()
     -- Spells can become available shortly after a spec swap.
-    C_Timer.After(0.5, function()
-        if not InCombatLockdown() then
-            BR.SecureButtons.RefreshOverlaySpells()
-        end
-    end)
+    C_Timer.After(0.5, BR.SecureButtons.UpdateAllActionButtons)
 end
 
 eventHandlers.TRAIT_CONFIG_UPDATED = function()
-    BR.SecureButtons.RefreshOverlaySpells()
+    BR.SecureButtons.UpdateAllActionButtons()
 end
 
 do
     local overlayRefreshPending = false
 
-    local function RefreshOverlaySpellsSoon()
+    local function UpdateAllActionButtonsSoon()
         overlayRefreshPending = false
-        BR.SecureButtons.RefreshOverlaySpells()
+        BR.SecureButtons.UpdateAllActionButtons()
     end
 
     -- A stored click action keeps its spell ID, so a newly learned rank needs a resolve.
@@ -2820,7 +2812,7 @@ do
     eventHandlers.SPELLS_CHANGED = function()
         if not overlayRefreshPending then
             overlayRefreshPending = true
-            C_Timer.After(0.2, RefreshOverlaySpellsSoon)
+            C_Timer.After(0.2, UpdateAllActionButtonsSoon)
         end
     end
 end
