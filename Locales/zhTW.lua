@@ -699,7 +699,7 @@ L["Options.ConsumableWhere.Note"] = "已篩選所有增益效果。 %s"
 -- ============================================================================
 L["Options.Icons"] = "圖示"
 L["Options.IconStyle"] = "圖示樣式"
-L["Options.IconStyle.Desc"] = "不用於外部按鈕。"
+L["Options.IconStyle.Desc"] = "現代: 扁平的方形邊框。其他選項: 遊戲中的圓形動作按鈕邊框。"
 L["Options.IconStyle.Modern"] = "現代"
 L["Options.IconStyle.Blizzard"] = "暴雪"
 -- The name of a label, for example "Caption".

@@ -109,6 +109,8 @@ local function BuildAppearance(parent, layout, m, columns)
             })
             Components.RefreshAll()
         end,
+        borderBlocked = BR.Options.IconStyleChoice.borderBlocked,
+        borderBlockedReason = BR.Options.IconStyleChoice.borderBlockedReason,
         zoomMax = 40,
         spacing = true,
     })

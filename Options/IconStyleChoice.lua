@@ -10,6 +10,8 @@ local L = BR.L
 ---@field onChange fun(value: IconStyle)
 ---@field enabled fun(): boolean
 ---@field disabledReason fun(): string
+---@field borderBlocked fun(): boolean True while the style draws its own frame in place of the border
+---@field borderBlockedReason fun(): string
 
 ---The icon style choice: its options and its gate, the same on every page that offers it.
 ---@type IconStyleChoice
@@ -34,6 +36,10 @@ local IconStyleChoice = {
             return L["DisabledReason.IconStyleNoArt"]
         end
         return L["DisabledReason.IconStyleMasque"]
+    end,
+    borderBlocked = BR.IconStyle.UsesBlizzardArt,
+    borderBlockedReason = function()
+        return L["DisabledReason.IconStyleFrame"]:format(L["Options.IconStyle.Modern"])
     end,
 }
 

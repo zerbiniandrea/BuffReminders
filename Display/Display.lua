@@ -9,10 +9,18 @@ local BR = ns
 ---@class IconContainer: Frame
 ---@field wrapExtra number How far the lines after the first reach past it on the cross axis
 
+---The regions and the state of the action-button art of one icon.
+---@class IconArtParts
+---@field icon Texture
+---@field iconFrameArt Texture
+---@field iconMask MaskTexture
+---@field _br_masked? boolean
+---@field _br_textInsetRatio? number
+
 ---@class ArtCooldown: Cooldown
 ---@field _br_region? Region
----@field _br_insetX? number
----@field _br_insetY? number
+---@field _br_artWidth? number
+---@field _br_artHeight? number
 ---@field _br_actionLook? boolean
 ---@field _br_hideNumbers? boolean
 
@@ -830,56 +838,93 @@ end
 
 ---The art fits the frame, so the frame edge is the visible edge. The icon takes the part of
 ---the art that an action button gives its icon.
-local function SizeBlizzardIconArt(frame, width, height)
+---@param parts IconArtParts
+---@param width number
+---@param height number
+---@param scaleFrame Region Region whose effective scale rounds the art
+local function SizeBlizzardIconArt(parts, width, height, scaleFrame)
     local iconWidth = width / BLIZZARD_ICON_ART.frameWidthRatio
-    frame.iconFrameArt:SetSize(width, height)
-    frame.icon:ClearAllPoints()
-    frame.icon:SetPoint("TOPLEFT")
-    frame.icon:SetPoint("BOTTOMRIGHT", -Pixels.Round(width - iconWidth, frame), 0)
-    frame.iconMask:SetSize(iconWidth * BLIZZARD_ICON_ART.maskRatio, height * BLIZZARD_ICON_ART.maskRatio)
+    parts.iconFrameArt:SetSize(width, height)
+    parts.icon:ClearAllPoints()
+    parts.icon:SetPoint("TOPLEFT")
+    parts.icon:SetPoint("BOTTOMRIGHT", -Pixels.Round(width - iconWidth, scaleFrame), 0)
+    parts.iconMask:SetSize(iconWidth * BLIZZARD_ICON_ART.maskRatio, height * BLIZZARD_ICON_ART.maskRatio)
+end
+
+---Create the hidden action-button frame and mask on an owner.
+---@param owner Frame
+---@param icon Texture
+---@return Texture frameArt
+---@return MaskTexture mask
+function BLIZZARD_ICON_ART.CreateRegions(owner, icon)
+    -- Above the icon, below the count and overlay text.
+    local frameArt = owner:CreateTexture(nil, "ARTWORK", nil, 7)
+    frameArt:SetAtlas(BLIZZARD_ICON_ART.frameAtlas)
+    frameArt:SetPoint("TOPLEFT", 0, 0)
+    frameArt:Hide()
+
+    local mask = owner:CreateMaskTexture()
+    mask:SetAtlas(BLIZZARD_ICON_ART.maskAtlas)
+    mask:SetPoint("CENTER", icon, "CENTER", 0, 0)
+    return frameArt, mask
 end
 
 ---Create the hidden action-button frame and mask on a frame with an `icon` texture.
 ---@param frame BuffFrame|SubIconButton
 function BLIZZARD_ICON_ART.CreateArt(frame)
-    -- Above the icon, below the count and overlay text.
-    frame.iconFrameArt = frame:CreateTexture(nil, "ARTWORK", nil, 7)
-    frame.iconFrameArt:SetAtlas(BLIZZARD_ICON_ART.frameAtlas)
-    frame.iconFrameArt:SetPoint("TOPLEFT", 0, 0)
-    frame.iconFrameArt:Hide()
-
-    frame.iconMask = frame:CreateMaskTexture()
-    frame.iconMask:SetAtlas(BLIZZARD_ICON_ART.maskAtlas)
-    frame.iconMask:SetPoint("CENTER", frame.icon, "CENTER", 0, 0)
+    frame.iconFrameArt, frame.iconMask = BLIZZARD_ICON_ART.CreateRegions(frame, frame.icon)
 
     -- Some callers resize a frame after its styling pass, so the art follows the frame.
     frame:HookScript("OnSizeChanged", function(self, width, height)
         if self._br_masked then
-            SizeBlizzardIconArt(self, width, height)
+            SizeBlizzardIconArt(self, width, height, self)
         end
     end)
 end
 
----Anchor a cooldown over an icon region. With the frame art shown, the swipe keeps
----inside the art. Safe to call every render pass.
+---Crop an icon to its art. The Blizzard style shows the full icon, because its art covers the
+---icon edge. A non-square icon shows a centered slice and does not stretch.
+---@param icon Texture
+---@param width number
+---@param height number
+---@param blizzardArt boolean
+---@param borderSize number Width of the border inside the icon
+---@param zoom number Percent
+function BLIZZARD_ICON_ART.CropIcon(icon, width, height, blizzardArt, borderSize, zoom)
+    local inset = (blizzardArt and 0 or TEXCOORD_INSET) + zoom / 100
+    local artWidth = blizzardArt and width / BLIZZARD_ICON_ART.frameWidthRatio or width - 2 * borderSize
+    local xInset, yInset = GetAspectCropInsets(inset, max(1, artWidth), max(1, height - 2 * borderSize))
+    icon:SetTexCoord(xInset, 1 - xInset, yInset, 1 - yInset)
+end
+
+---Place a cooldown over an icon region, with the swipe inside the art. Stores nothing.
+---@param cd Cooldown
+---@param region Region The region that the swipe covers
+---@param artWidth number 0 without art
+---@param artHeight number 0 without art
+function BLIZZARD_ICON_ART.PlaceCooldown(cd, region, artWidth, artHeight)
+    local insetX = floor(artWidth * BLIZZARD_ICON_ART.cooldownInsetRatio + 0.5)
+    local insetY = floor(artHeight * BLIZZARD_ICON_ART.cooldownInsetRatio + 0.5)
+    cd:ClearAllPoints()
+    cd:SetPoint("TOPLEFT", region, "TOPLEFT", insetX, -insetY)
+    cd:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", -insetX, insetY)
+end
+
+---Anchor a cooldown over an icon region. Safe to call every render pass.
 ---@param cd ArtCooldown
 ---@param region Region The region that the swipe covers
 ---@param artFrame BuffFrame|SubIconButton The frame that holds the art
 function BLIZZARD_ICON_ART.AnchorCooldown(cd, region, artFrame)
-    local insetX, insetY = 0, 0
+    local width, height = 0, 0
     if artFrame._br_masked then
         -- An anchored icon texture reads 0 until its rect resolves. The frame has an explicit size.
-        local width, height = artFrame:GetSize()
-        insetX = floor(width * BLIZZARD_ICON_ART.cooldownInsetRatio + 0.5)
-        insetY = floor(height * BLIZZARD_ICON_ART.cooldownInsetRatio + 0.5)
+        width, height = artFrame:GetSize()
     end
-    if cd._br_region == region and cd._br_insetX == insetX and cd._br_insetY == insetY then
+    if cd._br_region == region and cd._br_artWidth == width and cd._br_artHeight == height then
         return
     end
-    cd._br_region, cd._br_insetX, cd._br_insetY = region, insetX, insetY
-    cd:ClearAllPoints()
-    cd:SetPoint("TOPLEFT", region, "TOPLEFT", insetX, -insetY)
-    cd:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", -insetX, insetY)
+    cd._br_region, cd._br_artWidth, cd._br_artHeight = region, width, height
+    BLIZZARD_ICON_ART.PlaceCooldown(cd, region, width, height)
 end
 
 ---Create the frame that holds the labels of an icon: its texts and its quality icon. Borders,
@@ -946,33 +991,46 @@ local function CreateIconTextures(frame, texture)
     BLIZZARD_ICON_ART.CreateArt(frame)
 end
 
----Show or hide the action-button frame and mask. AddMaskTexture stacks, so the
----frame remembers whether the icon holds the mask.
-local function SetBlizzardIconArt(frame, shown, iconWidth, iconHeight)
-    if shown then
-        local width, height = frame:GetSize()
-        if width > 0 and height > 0 then
-            SizeBlizzardIconArt(frame, width, height)
-        else
-            SizeBlizzardIconArt(frame, iconWidth, iconHeight)
-        end
-        frame.iconFrameArt:Show()
-        frame._br_textInsetRatio = BLIZZARD_ICON_ART.textInsetRatio
-        if not frame._br_masked then
-            frame.icon:AddMaskTexture(frame.iconMask)
-            frame._br_masked = true
-        end
-    else
-        frame.iconFrameArt:Hide()
-        frame._br_textInsetRatio = nil
-        if frame._br_masked then
-            frame.icon:RemoveMaskTexture(frame.iconMask)
-            frame._br_masked = false
-            -- The art narrowed the icon.
-            frame.icon:ClearAllPoints()
-            frame.icon:SetAllPoints()
-        end
+---Show the action-button frame and mask. AddMaskTexture stacks, so the parts remember
+---whether the icon holds the mask.
+---@param parts IconArtParts
+---@param width number
+---@param height number
+---@param scaleFrame Region Region whose effective scale rounds the art
+function BLIZZARD_ICON_ART.ShowParts(parts, width, height, scaleFrame)
+    SizeBlizzardIconArt(parts, width, height, scaleFrame)
+    parts.iconFrameArt:Show()
+    parts._br_textInsetRatio = BLIZZARD_ICON_ART.textInsetRatio
+    if not parts._br_masked then
+        parts.icon:AddMaskTexture(parts.iconMask)
+        parts._br_masked = true
     end
+end
+
+---@param parts IconArtParts
+function BLIZZARD_ICON_ART.HideParts(parts)
+    parts.iconFrameArt:Hide()
+    parts._br_textInsetRatio = nil
+    if parts._br_masked then
+        parts.icon:RemoveMaskTexture(parts.iconMask)
+        parts._br_masked = false
+        -- The art narrowed the icon.
+        parts.icon:ClearAllPoints()
+        parts.icon:SetAllPoints()
+    end
+end
+
+---Show or hide the art of a frame, at the size of the frame once it has one.
+local function SetBlizzardIconArt(frame, shown, iconWidth, iconHeight)
+    if not shown then
+        BLIZZARD_ICON_ART.HideParts(frame)
+        return
+    end
+    local width, height = frame:GetSize()
+    if width <= 0 or height <= 0 then
+        width, height = iconWidth, iconHeight
+    end
+    BLIZZARD_ICON_ART.ShowParts(frame, width, height, frame)
 end
 
 -- Apply icon zoom and border sizing, for Masque and for the native style.
@@ -1027,11 +1085,8 @@ local function UpdateIconStyling(frame, catSettings)
         end
         frame.border:Hide()
     end
-    local additionalZoom = (catSettings.iconZoom or DEFAULT_ICON_ZOOM) / 100
-    local inset = (blizzardStyle and 0 or TEXCOORD_INSET) + additionalZoom
-    local artWidth = blizzardStyle and iconWidth / BLIZZARD_ICON_ART.frameWidthRatio or iconWidth - 2 * borderInset
-    local xInset, yInset = GetAspectCropInsets(inset, max(1, artWidth), max(1, iconHeight - 2 * borderInset))
-    frame.icon:SetTexCoord(xInset, 1 - xInset, yInset, 1 - yInset)
+    local zoom = catSettings.iconZoom or DEFAULT_ICON_ZOOM
+    BLIZZARD_ICON_ART.CropIcon(frame.icon, iconWidth, iconHeight, blizzardStyle, borderInset, zoom)
 end
 
 local CONSUMABLE_KIND_OF_BUFF = BR.CONSUMABLE_KIND_OF_BUFF
@@ -2603,8 +2658,7 @@ end)
 if masqueGroup then
     masqueGroup:RegisterCallback(function()
         C_Timer.After(0, function()
-            WipeStyleCaches()
-            UpdateVisuals()
+            CallbackRegistry:TriggerEvent("VisualsRefresh")
             BR.Components.RefreshAll()
         end)
     end)
@@ -2642,6 +2696,11 @@ BR.IconStyle = {
     UsesBlizzardArt = UsesBlizzardIconStyle,
     CreateArt = BLIZZARD_ICON_ART.CreateArt,
     SetArt = SetBlizzardIconArt,
+    CreateRegions = BLIZZARD_ICON_ART.CreateRegions,
+    ShowParts = BLIZZARD_ICON_ART.ShowParts,
+    HideParts = BLIZZARD_ICON_ART.HideParts,
+    CropIcon = BLIZZARD_ICON_ART.CropIcon,
+    PlaceCooldown = BLIZZARD_ICON_ART.PlaceCooldown,
     AnchorCooldown = BLIZZARD_ICON_ART.AnchorCooldown,
     CreateLabelHost = CreateLabelHost,
     ApplyItemCooldown = ApplyItemCooldown,

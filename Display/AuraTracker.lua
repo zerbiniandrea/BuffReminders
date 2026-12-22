@@ -23,8 +23,6 @@ local InVehicle = UnitUsingVehicle or UnitInVehicle
 
 local L = BR.L
 local Plain = BR.Secret.Plain
-local TEXCOORD_INSET = BR.TEXCOORD_INSET
-local GetAspectCropInsets = BR.GetAspectCropInsets
 
 local GetEntries = BR.GetTrackerEntries
 local IsScopeEnabled = BR.IsTrackerEnabled
@@ -202,9 +200,8 @@ local RECOVERY_EVENTS = {
 -- ============================================================================
 -- Shared by the real buttons and the preview samples, so that the preview draws the same look.
 
----@class TrackerRegions
+---@class TrackerRegions: IconArtParts
 ---@field border Texture
----@field icon Texture
 ---@field cooldown Cooldown
 ---@field textHost Frame
 ---@field duration FontString
@@ -242,12 +239,12 @@ local function CreateRegions(button, cooldownCounts)
 
     local icon = button:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints(button)
+    local iconFrameArt, iconMask = BR.IconStyle.CreateRegions(button, icon)
 
     -- The radial sweep over the icon. CooldownFrameTemplate carries the swipe
     -- texture, and a bare Cooldown frame draws nothing. Reverse: the swipe UNCOVERS
     -- the icon as the time runs out.
     local cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate") --[[@as Cooldown]]
-    cooldown:SetAllPoints(icon)
     cooldown:SetDrawEdge(false)
     cooldown:SetReverse(true)
     cooldown:SetHideCountdownNumbers(not cooldownCounts)
@@ -275,7 +272,6 @@ local function CreateRegions(button, cooldownCounts)
     end
 
     local count = textHost:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
-    count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
 
     local casterHost = CreateFrame("Frame", nil, textHost)
     casterHost:SetAllPoints(button)
@@ -286,6 +282,8 @@ local function CreateRegions(button, cooldownCounts)
     return {
         border = border,
         icon = icon,
+        iconFrameArt = iconFrameArt,
+        iconMask = iconMask,
         cooldown = cooldown,
         textHost = textHost,
         duration = duration,
@@ -313,20 +311,16 @@ end
 ---@param regions TrackerRegions
 local function StyleRegions(scope, button, regions)
     local width, height = IconDimensions(scope)
-    local borderSize = GetSetting(scope, "borderSize")
+    local blizzardArt = BR.IconStyle.UsesBlizzardArt()
+    local borderSize = blizzardArt and 0 or GetSetting(scope, "borderSize")
 
     button:SetSize(width, height)
 
-    -- The base crop hides texture edge artifacts, and iconZoom adds to it. The insets
-    -- follow the aspect, so a non-square icon shows a centered slice and does not
-    -- stretch. Blizzard's per-aura update only calls SetTexture, so the crop
-    -- survives every icon swap.
-    local inset = TEXCOORD_INSET + GetSetting(scope, "iconZoom") / 100
-    local artWidth = math.max(1, width - 2 * borderSize)
-    local artHeight = math.max(1, height - 2 * borderSize)
-    local xInset, yInset = GetAspectCropInsets(inset, artWidth, artHeight)
-    regions.icon:SetTexCoord(xInset, 1 - xInset, yInset, 1 - yInset)
-    regions.icon:SetAlpha(GetSetting(scope, "iconAlpha"))
+    -- Blizzard's per-aura update only calls SetTexture, so the crop survives every icon swap.
+    BR.IconStyle.CropIcon(regions.icon, width, height, blizzardArt, borderSize, GetSetting(scope, "iconZoom"))
+    local iconAlpha = GetSetting(scope, "iconAlpha")
+    regions.icon:SetAlpha(iconAlpha)
+    regions.iconFrameArt:SetAlpha(iconAlpha)
 
     -- The call stores nothing on the region, because per-button state on this subtree goes forbidden.
     BR.DisplayFonts.ApplyPixels(regions.duration, GetSetting(scope, "durationSize"))
@@ -341,17 +335,23 @@ local function StyleRegions(scope, button, regions)
     end
 
     -- The border lies inside the button, the same as on the reminder icons.
-    regions.icon:ClearAllPoints()
-    if borderSize > 0 then
+    regions.border:SetAllPoints()
+    regions.border:SetShown(borderSize > 0)
+    local countX, countY = 1, 1
+    if blizzardArt then
+        -- Not the button: its scale can be secret, as its size is.
+        BR.IconStyle.ShowParts(regions, width, height, UIParent)
+        local textInset = regions._br_textInsetRatio
+        countX, countY = floor(width * textInset + 0.5), floor(height * textInset + 0.5)
+    else
+        BR.IconStyle.HideParts(regions)
+        regions.icon:ClearAllPoints()
         regions.icon:SetPoint("TOPLEFT", borderSize, -borderSize)
         regions.icon:SetPoint("BOTTOMRIGHT", -borderSize, borderSize)
-        regions.border:ClearAllPoints()
-        regions.border:SetAllPoints()
-        regions.border:Show()
-    else
-        regions.icon:SetAllPoints()
-        regions.border:Hide()
     end
+    BR.IconStyle.PlaceCooldown(regions.cooldown, regions.icon, blizzardArt and width or 0, blizzardArt and height or 0)
+    regions.count:ClearAllPoints()
+    regions.count:SetPoint("BOTTOMRIGHT", regions.icon, "BOTTOMRIGHT", -countX, countY)
 
     -- Blizzard writes the caster, whose identity is secret in restricted contexts.
     local casterName = regions.casterName
@@ -931,9 +931,7 @@ combatWatcher:SetScript("OnEvent", function()
 end)
 
 BR.CallbackRegistry:RegisterCallback("AuraTrackersRefresh", RefreshAll)
--- The duration text uses the addon's global font face and outline, which live under
--- `defaults` and fire VisualsRefresh. A change to them must restyle these buttons
--- too. Refresh does nothing while the display is disabled.
+-- The trackers also draw global looks, for example the font, which fire VisualsRefresh.
 BR.CallbackRegistry:RegisterCallback("VisualsRefresh", RefreshAll)
 -- A denied reconfigure (toggled during combat) is retried by the lift watcher.
 BR.CallbackRegistry:RegisterCallback("TestModeChanged", function(_, enabled)

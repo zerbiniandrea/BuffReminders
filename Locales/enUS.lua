@@ -725,7 +725,7 @@ english["Options.ConsumableWhere.Note"] = "Narrowed on All Buffs. %s"
 -- ============================================================================
 english["Options.Icons"] = "Icons"
 english["Options.IconStyle"] = "Icon style"
-english["Options.IconStyle.Desc"] = "Modern: flat icons with a border you can adjust.\nBlizzard: framed like your action buttons.\nNot used on External Buffs or Combat Buffs."
+english["Options.IconStyle.Desc"] = "Modern: flat icons with a border you can adjust.\nBlizzard: framed like your action buttons."
 english["Options.IconStyle.Modern"] = "Modern"
 english["Options.IconStyle.Blizzard"] = "Blizzard"
 -- The name of a label, for example "Caption".

@@ -15,11 +15,6 @@ local Cascade = BR.Options.Cascade
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
----@return string
-local function IconStyleBorderReason()
-    return L["DisabledReason.IconStyleFrame"]:format(L["Options.IconStyle.Modern"])
-end
-
 ---@param ctx SectionContext
 ---@param layout VerticalLayout
 local function BuildAppearance(ctx, layout)
@@ -63,8 +58,8 @@ local function BuildAppearance(ctx, layout)
             Components.RefreshAll()
         end,
         masqueCheck = BR.Masque.IsActive,
-        borderBlocked = BR.IconStyle.UsesBlizzardArt,
-        borderBlockedReason = IconStyleBorderReason,
+        borderBlocked = BR.Options.IconStyleChoice.borderBlocked,
+        borderBlockedReason = BR.Options.IconStyleChoice.borderBlockedReason,
     })
     appFrame:SetSize(grid.frame:GetWidth(), grid.height)
     layout:Space(grid.height)
