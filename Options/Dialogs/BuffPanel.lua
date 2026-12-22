@@ -1785,6 +1785,28 @@ local SPECIAL_SECTIONS = {
 
     tracking = TRACKING_SPELLS and {
         build = function(layout)
+            local pvp = Components.Dropdown(body, {
+                label = L["BuffPanel.Tracking.PvP"],
+                labelWidth = DRAWER_LABEL_W,
+                width = DRAWER_FIELD_W,
+                options = {
+                    { label = L["Common.Always"], value = "always" },
+                    { label = L["BuffPanel.Tracking.PvP.Class"], value = "class" },
+                    { label = L["Common.Never"], value = "never" },
+                },
+                get = function()
+                    return BR.profile.defaults.trackingPvP
+                end,
+                tooltip = {
+                    title = L["BuffPanel.Tracking.PvP"],
+                    desc = L["BuffPanel.Tracking.PvP.Desc"],
+                },
+                onChange = function(val)
+                    BR.Config.Set("defaults.trackingPvP", val)
+                end,
+            })
+            trackHolder(pvp)
+            layout:Add(pvp, 26, COMPONENT_GAP)
             local rows = {
                 { key = "profession", label = L["BuffPanel.Tracking.Profession"], choices = {} },
                 { key = "racial", label = L["BuffPanel.Tracking.Racial"], choices = {} },
@@ -1802,7 +1824,7 @@ local SPECIAL_SECTIONS = {
                     icon = C_Spell.GetSpellTexture(spell.spellID),
                 }
             end
-            AddContentGrid(layout, "trackingSpells", L["BuffPanel.Tracking.Hint"], {}, nil, rows)
+            AddContentGrid(layout, "trackingSpells", nil, {}, nil, rows)
         end,
         warn = function()
             if not BR.Config.IsBuffEnabled("tracking") then

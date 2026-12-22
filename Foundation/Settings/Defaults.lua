@@ -198,6 +198,7 @@ local Spec = BR.Spec
 ---@field paladinBlessingScope? "group"|"self"
 ---@field poisonChoiceRow? boolean
 ---@field trackingSpells? table<TrackingKind, table<string, boolean>> Tracking kind -> allowed spell keys (WoW Forever)
+---@field trackingPvP? TrackingPvPMode
 ---@field paladinAuraOrder? table<string, (string|false)[]> Content row -> aura keys in priority order. An empty row
 ---accepts any aura
 ---@field thornsRequest? boolean A tank of another class sees a Thorns request reminder
@@ -708,6 +709,7 @@ BR.defaults = {
                 class = {},
             },
         }),
+        trackingPvP = BR.ByClient({ retail = BR.NONE, forever = "class" }),
         -- The paladin auras of each content row (WoW Forever): the main aura, then the
         -- backup. An empty row accepts any aura. Every slot holds a value, so that AceDB
         -- cannot fill a slot that the user emptied.

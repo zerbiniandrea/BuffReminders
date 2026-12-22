@@ -66,7 +66,7 @@ local function BuildFilters(ctx, layout)
         options = {
             { label = L["Common.Always"], value = "always" },
             { label = L["Options.MissingItems.ReadyCheck"], value = "readyCheck" },
-            { label = L["Options.MissingItems.Never"], value = "never" },
+            { label = L["Common.Never"], value = "never" },
         },
         tooltip = { title = L["Options.MissingItems"], desc = L["Options.MissingItems.Desc"] },
         get = function()
@@ -116,7 +116,7 @@ local function FiltersColumns()
         field = Components.DropdownWidth({
             L["Common.Always"],
             L["Options.MissingItems.ReadyCheck"],
-            L["Options.MissingItems.Never"],
+            L["Common.Never"],
         }, 60),
     }
 end

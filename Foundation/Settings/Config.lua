@@ -273,6 +273,7 @@ local DefaultSettingKeys = {
     warlockWrongDemon = "DisplayRefresh",
     paladinBlessingScope = "DisplayRefresh",
     poisonChoiceRow = "DisplayRefresh",
+    trackingPvP = "DisplayRefresh",
     paladinBlessingsByClass = "DisplayRefresh",
     paladinAuraOrder = "DisplayRefresh",
     thornsRequest = "DisplayRefresh",

@@ -810,8 +810,6 @@ L["BuffPanel.Blessing.AddBackup"] = "Ajouter un secours"
 L["DisabledReason.BlessSelfOnly"] = "Désactivé tant que « Me bénir seulement moi-même » est activé."
 L["DisabledReason.BlessingDefaults"] = "Toutes les classes utilisent leurs valeurs par défaut."
 L["BuffPanel.BlessSelfOnly"] = "Me bénir seulement moi-même"
-L["BuffPanel.Tracking.Hint"] =
-    "Choisissez les pistages que le rappel peut proposer. Il propose le dernier que vous avez lancé. Un seul pistage peut être actif, et tout pistage actif masque le rappel."
 L["BuffPanel.Tracking.Profession"] = "Métier"
 L["BuffPanel.Tracking.Racial"] = "Racial"
 L["BuffPanel.PaladinAura.Hint"] = "Une aura de résistance compte toujours."

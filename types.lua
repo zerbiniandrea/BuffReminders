@@ -626,5 +626,8 @@
 ---What the Battle Shout reminder does while the player lacks the rage to cast it. combat: shows only in combat.
 ---@alias BattleShoutWithoutRage "hide"|"combat"|"show"
 
+---The tracking spells that the tracking reminder offers in PvP. class: only those of the kind "class".
+---@alias TrackingPvPMode "always"|"class"|"never"
+
 ---When a click casts the group rank of a buff. free: only while the cast spends no reagent.
 ---@alias GroupCastMode "off"|"free"|"always"
