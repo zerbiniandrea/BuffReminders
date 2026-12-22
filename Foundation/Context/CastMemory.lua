@@ -22,7 +22,8 @@ local AURA_LAND_SECONDS = 1
 ---@alias RecordedPresence "unknown"|"absent"|"present"
 
 ---@class CastMemoryRecord
----@field buff RaidBuff
+---@field spellID SpellID
+---@field trust CastMemoryTrust
 ---@field presence RecordedPresence
 ---@field expiresAt? number GetTime()-based end of a present buff. nil: the buff never ends
 ---@field duration? number Duration that a cast gives. nil: the buff never ends
@@ -35,24 +36,31 @@ local recordByBuff = {}
 ---@type table<number, CastMemoryRecord>
 local recordBySpell = {}
 
-for _, buff in ipairs(BR.BuffData.buffTables.raid) do
-    if buff.castMemory and buff.class == playerClass then
-        ---@type CastMemoryRecord
-        local record = { buff = buff, presence = "unknown", duration = buff.assumedDuration }
-        records[#records + 1] = record
-        recordByBuff[buff] = record
-        for _, id in ipairs(AsSpellList(buff.spellID)) do
-            recordBySpell[id] = record
+---@param list (RaidBuff|SelfBuff)[]
+local function AddRecords(list)
+    for _, buff in ipairs(list) do
+        local trust, spellID = buff.castMemory, buff.spellID
+        if trust and spellID and buff.class == playerClass then
+            ---@type CastMemoryRecord
+            local record = { spellID = spellID, trust = trust, presence = "unknown", duration = buff.assumedDuration }
+            records[#records + 1] = record
+            recordByBuff[buff] = record
+            for _, id in ipairs(AsSpellList(spellID)) do
+                recordBySpell[id] = record
+            end
         end
     end
 end
+
+AddRecords(BR.BuffData.buffTables.raid)
+AddRecords(BR.BuffData.buffTables.self)
 
 local CastMemory = {}
 
 ---Record the live auras of the player. Call it only while auras are readable.
 function CastMemory.Seed()
     for _, record in ipairs(records) do
-        local aura = FindPlayer(record.buff.spellID)
+        local aura = FindPlayer(record.spellID)
         if aura then
             record.expiresAt = nil
             local duration = AuraField(aura, "duration")
@@ -74,7 +82,7 @@ end
 ---snapshot while auras are secret. The record stays unknown after that member dies or leaves.
 function CastMemory.DropUntrusted()
     for _, record in ipairs(records) do
-        if record.buff.castMemory == "soleCaster" and CountClass(playerClass) > 1 then
+        if record.trust == "soleCaster" and CountClass(playerClass) > 1 then
             record.presence, record.expiresAt = "unknown", nil
         end
     end
@@ -84,6 +92,7 @@ end
 ---@param buff BuffDef
 ---@return RecordedPresence presence
 ---@return number? remaining Seconds left on a present buff. nil: the buff never ends
+---@return number? duration Full duration of the buff that remaining reads
 function CastMemory.Read(buff)
     local record = recordByBuff[buff]
     if not record then
@@ -97,7 +106,7 @@ function CastMemory.Read(buff)
     if remaining <= 0 then
         return "absent"
     end
-    return "present", remaining
+    return "present", remaining, record.duration
 end
 
 local eventHandlers = {

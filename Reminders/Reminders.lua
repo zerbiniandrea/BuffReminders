@@ -72,6 +72,8 @@ local playerClass = GameContext.PLAYER_CLASS
 
 local Auras = BR.Auras
 local IsAuraTrackable = Auras.IsTrackable
+local ReadCastMemory = BR.CastMemory.Read
+local LeadOf = BR.WarningLead.Of
 local TrackingMode = BR.TrackingMode
 
 -- Gates that a buff definition declares.
@@ -138,8 +140,8 @@ function BuffGates.PassesReadyCheck(buff, db)
 end
 
 ---How the caller detects the buff. glow: the action bar glow stands in for an unreadable aura.
----untracked: the buff fails the gate only because its aura is unreadable.
----@alias GatePath "detect"|"glow"|"untracked"
+---recorded: the cast memory stands in for an unreadable aura.
+---@alias GatePath "detect"|"recorded"|"glow"
 
 ---The values that the driver and the category handlers share in one refresh.
 ---@class RefreshContext
@@ -209,10 +211,13 @@ function BuffGates.PassesGate(buff, handler, ctx)
     if IsAuraTrackable(buff) then
         return true, "detect"
     end
+    if ReadCastMemory(buff) ~= "unknown" then
+        return true, "recorded"
+    end
     if buff.glowMode then
         return true, "glow"
     end
-    return false, "untracked"
+    return false
 end
 
 -- ============================================================================
@@ -444,7 +449,33 @@ local function EmitEntry(entry, buff)
     return shown
 end
 
----The steps of one category in the refresh. A buff on the "glow" gate path skips detect.
+---The lead that a setting of the buff gives, in place of WarningLead.Of.
+---@param buff BuffDef
+---@return number? seconds
+local function FixedLead(buff)
+    local key = buff.expiryLead
+    return key and refreshCtx.db.defaults[key]
+end
+
+---Fill the record from the cast memory. Call it only on the "recorded" gate path.
+---@param buff BuffDef
+---@param ctx RefreshContext
+---@param out EmitRecord
+local function DetectRecorded(buff, ctx, out)
+    local presence, remaining, duration = ReadCastMemory(buff)
+    if presence == "absent" then
+        out.state = "missing"
+        return
+    end
+    out.state = "present"
+    if remaining then
+        NoteChangeIn(remaining)
+        out.remaining = remaining
+        out.lead = FixedLead(buff) or LeadOf(duration, ctx.threshold, ctx.floor, ctx.share)
+    end
+end
+
+---The steps of one category in the refresh. Only a buff on the "detect" gate path runs detect.
 ---@class CategoryHandler
 ---@field list BuffDef[]
 ---@field userDefined? true The list holds user data, which a profile change rebuilds
@@ -455,8 +486,7 @@ end
 ---@field resetScratch? fun() Clears the per-buff record of the handler before each buff
 ---@field preGate? fun(buff: BuffDef, ctx: RefreshContext) Runs whatever the gate answers
 ---@field skipsTrackability? fun(buff: BuffDef): boolean true: the gate skips the aura trackability check
----@field gateUntracked? true The gate also runs on an "untracked" failure, and its answer replaces the failure
----@field gate? fun(buff: BuffDef, ctx: RefreshContext, path: GatePath?): boolean Checks of the category after PassesGate
+---@field gate? fun(buff: BuffDef, ctx: RefreshContext): boolean Checks of the category after PassesGate
 ---@field detect fun(buff: BuffDef, ctx: RefreshContext, out: EmitRecord)
 ---@field decorate? fun(buff: BuffDef, ctx: RefreshContext, entry: ReminderEntry) Runs after a shown emit
 ---@field onGroupAura? fun(unit: string) Runs on each UNIT_AURA of a group unit, before the payload check
@@ -546,6 +576,7 @@ end
 ---@class CategoryAPI
 Reminders.CategoryAPI = {
     ExpiryWanted = ExpiryWanted,
+    FixedLead = FixedLead,
     NoteChangeIn = NoteChangeIn,
     VisibleForEveryBuff = VisibleForEveryBuff,
 }
@@ -565,7 +596,7 @@ local function RefreshCategory(category, handler)
         handler.prepare(ctx)
     end
     local preGate, gate, detect, decorate = handler.preGate, handler.gate, handler.detect, handler.decorate
-    local resetScratch, gateUntracked = handler.resetScratch, handler.gateUntracked
+    local resetScratch = handler.resetScratch
     for i, buff in ipairs(handler.list) do
         local entry = GetOrCreateEntry(buff.key, category, i)
         if resetScratch then
@@ -575,12 +606,14 @@ local function RefreshCategory(category, handler)
             preGate(buff, ctx)
         end
         local passes, path = BuffGates.PassesGate(buff, handler, ctx)
-        if gate and (passes or (gateUntracked and path == "untracked")) then
-            passes = gate(buff, ctx, path)
+        if gate and passes then
+            passes = gate(buff, ctx)
         end
         if passes then
             if path == "glow" then
                 out.state = "glow"
+            elseif path == "recorded" then
+                DetectRecorded(buff, ctx, out)
             else
                 detect(buff, ctx, out)
             end

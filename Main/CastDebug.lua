@@ -292,10 +292,13 @@ end
 local function PrintDeathState(moment)
     Line(moment, ContextLabel())
     Line("  auras now:", PlayerAuraNames() or "unreadable")
-    for _, buff in ipairs(BR.BuffData.buffTables.raid) do
-        if buff.castMemory and buff.class == BR.GameContext.PLAYER_CLASS then
-            local recorded, remaining = BR.CastMemory.Read(buff)
-            Line("  cast memory:", buff.name, recorded, remaining or "")
+    local tables = BR.BuffData.buffTables
+    for _, list in ipairs({ tables.raid, tables.self }) do
+        for _, buff in ipairs(list) do
+            if buff.castMemory and buff.class == BR.GameContext.PLAYER_CLASS then
+                local recorded, remaining = BR.CastMemory.Read(buff)
+                Line("  cast memory:", buff.name, recorded, remaining or "")
+            end
         end
     end
 end

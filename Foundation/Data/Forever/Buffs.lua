@@ -632,6 +632,8 @@ local BUFF_TABLES = {
             name = L["Buff.WarlockArmor"],
             class = "WARLOCK",
             overlayText = L["Overlay.NoArmor"],
+            castMemory = "always",
+            assumedDuration = 1800,
         },
         Take("demonicSacrifice"),
         {
@@ -684,6 +686,8 @@ local BUFF_TABLES = {
             clickMacro = function(spellID)
                 return "/cast " .. (BR.GetSpellName(PreferredMageArmor() or spellID) or "")
             end,
+            castMemory = "always",
+            assumedDuration = 1800,
         },
         {
             spellID = {
@@ -709,6 +713,7 @@ local BUFF_TABLES = {
             name = L["Buff.HunterAspect"],
             class = "HUNTER",
             overlayText = L["Overlay.NoAspect"],
+            castMemory = "always",
         },
         {
             spellID = { 10952, 10951, 1006, 602, 7128, 588 },
@@ -716,6 +721,8 @@ local BUFF_TABLES = {
             name = L["Buff.InnerFire"],
             class = "PRIEST",
             overlayText = L["Overlay.NoInnerFire"],
+            castMemory = "always",
+            assumedDuration = 600,
         },
         {
             spellID = 25780,
@@ -725,6 +732,8 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoRighteousFury"],
             visibilityCondition = RighteousFuryWanted,
             infoTooltip = { title = L["Tooltip.TankOnly"], desc = L["Tooltip.RighteousFuryTank.Desc"] },
+            castMemory = "always",
+            assumedDuration = 1800,
         },
         Take("roguePoisons"),
         -- The stance bar shows Shadowform, and it stays readable in combat.
@@ -765,6 +774,8 @@ local BUFF_TABLES = {
             name = L["Buff.TrueshotAura"],
             class = "HUNTER",
             overlayText = L["Overlay.NoAura"],
+            castMemory = "soleCaster",
+            assumedDuration = 1800,
         },
         -- The stance bar stays readable in combat, so this reminder works there.
         {

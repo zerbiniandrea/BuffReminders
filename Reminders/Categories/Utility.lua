@@ -6,6 +6,7 @@ local BR = ns
 
 local Reminders = BR.Reminders
 local ExpiryWanted = Reminders.CategoryAPI.ExpiryWanted
+local FixedLead = Reminders.CategoryAPI.FixedLead
 local UnitHasBuff = BR.Auras.Has
 local LeadOf = BR.WarningLead.Of
 local playerClass = BR.GameContext.PLAYER_CLASS
@@ -40,8 +41,7 @@ local handler = {
             then
                 local _, duration
                 _, out.remaining, _, duration = UnitHasBuff("player", renewAuraID)
-                local leadKey = buff.expiryLead
-                out.lead = leadKey and ctx.db.defaults[leadKey] or LeadOf(duration, ctx.threshold, ctx.floor, ctx.share)
+                out.lead = FixedLead(buff) or LeadOf(duration, ctx.threshold, ctx.floor, ctx.share)
             end
         end
     end,

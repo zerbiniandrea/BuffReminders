@@ -6,7 +6,7 @@ local BR = ns
 -- The exported state comes from the last refresh.
 
 local Reminders = BR.Reminders
-local NoteChangeIn = Reminders.CategoryAPI.NoteChangeIn
+local FixedLead = Reminders.CategoryAPI.FixedLead
 local GameContext = BR.GameContext
 local KnowsAnySpell = GameContext.Spells.KnowsAny
 local Roster = GameContext.Roster
@@ -21,7 +21,6 @@ local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
 local IsPlayerSource = Auras.IsPlayerSource
 local ForeignAuraCopy = Auras.ForeignCopy
-local ReadCastMemory = BR.CastMemory.Read
 local LeadOf = BR.WarningLead.Of
 local PickWarningCopy = BR.WarningCopy.Pick
 local RecordAuraInstance = Auras.RecordInstance
@@ -576,19 +575,16 @@ local refresh = { readSources = false, missingCountOnly = false }
 ---@class RaidScratch
 ---@field missingUnits? string[]
 ---@field renew? RenewTargets
----@field recorded RecordedPresence "unknown" while auras are readable
----@field recordedRemaining? number
 ---@field scope TrackingScope
 ---@field requester boolean
 
 ---@type RaidScratch
-local scratch = { recorded = "unknown", scope = SCOPE_HIDDEN, requester = false }
+local scratch = { scope = SCOPE_HIDDEN, requester = false }
 
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.raid,
     groupRefresh = true,
-    gateUntracked = true,
     groupSpells = function(add)
         local AddSpellIDs = BR.GroupSpells.AddSpellIDs
         local list = BR.BuffData.buffTables.raid
@@ -631,7 +627,6 @@ local handler = {
     end,
     resetScratch = function()
         scratch.missingUnits, scratch.renew = nil, nil
-        scratch.recorded, scratch.recordedRemaining = "unknown", nil
         scratch.scope, scratch.requester = SCOPE_HIDDEN, false
     end,
     ---@param buff RaidBuff
@@ -639,13 +634,7 @@ local handler = {
         scratch.missingUnits, scratch.renew = AcquireMissingUnits(buff, ctx.restricted)
     end,
     ---@param buff RaidBuff
-    gate = function(buff, ctx, path)
-        if ctx.restricted then
-            scratch.recorded, scratch.recordedRemaining = ReadCastMemory(buff)
-        end
-        if path == "untracked" and scratch.recorded == "unknown" then
-            return false
-        end
+    gate = function(buff, ctx)
         local scope = GetTrackingScope(
             ctx.trackingMode,
             buff.class,
@@ -662,19 +651,11 @@ local handler = {
     end,
     ---@param buff RaidBuff
     detect = function(buff, ctx, out)
-        local recorded, requester, missingUnits = scratch.recorded, scratch.requester, scratch.missingUnits
-        local leadKey = buff.expiryLead
-        local fixedLead = leadKey and ctx.db.defaults[leadKey]
-        local playerOnly = requester or scratch.scope.playerOnly or recorded ~= "unknown"
+        local requester, missingUnits = scratch.requester, scratch.missingUnits
+        local fixedLead = FixedLead(buff)
+        local playerOnly = requester or scratch.scope.playerOnly
         local missing, total, choice
-        if recorded ~= "unknown" then
-            missing, total = recorded == "absent" and 1 or 0, 1
-            local remaining = scratch.recordedRemaining
-            if remaining then
-                NoteChangeIn(remaining)
-                out.remaining, out.lead = remaining, fixedLead
-            end
-        elseif requester then
+        if requester then
             -- Any copy of the buff covers the player, so only a missing buff shows.
             local spellID = buff.chatRequestSpell()
             missing, total = 0, 0

@@ -7,6 +7,7 @@ local BR = ns
 local Reminders = BR.Reminders
 local ExpiryWanted = Reminders.CategoryAPI.ExpiryWanted
 local ShouldShowSelfBuff = BR.SelfBuffCheck.ShouldShowSelfBuff
+local KnowsAnySpell = BR.GameContext.Spells.KnowsAny
 local GetWeaponEnchantRemaining = BR.GameContext.Weapons.GetEnchantRemaining
 local UnitHasBuff = BR.Auras.Has
 local LeadOf = BR.WarningLead.Of
@@ -15,8 +16,13 @@ local LeadOf = BR.WarningLead.Of
 local handler = {
     list = BR.BuffData.buffTables.self,
     ---@param buff SelfBuff
+    gate = function(buff)
+        local spellID = buff.spellID
+        return buff.customCheck ~= nil or (spellID ~= nil and KnowsAnySpell(spellID))
+    end,
+    ---@param buff SelfBuff
     detect = function(buff, ctx, out)
-        local shouldShow = ShouldShowSelfBuff(buff, false, ctx.restricted)
+        local shouldShow = ShouldShowSelfBuff(buff, true, ctx.restricted)
         if shouldShow then
             out.state = "missing"
         elseif shouldShow == false then

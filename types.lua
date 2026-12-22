@@ -103,9 +103,10 @@
 ---@alias OwnContentGate "delve"|"reusable"
 -- A key of the profile defaults that holds a warning lead in seconds. A nil value: the expiration settings decide.
 ---@alias LeadSettingKey "battleShoutSeconds"|"sleepingBagSeconds"
--- When the recorded state of the buff on the player stands in for its secret aura. soleCaster: only while no other
--- group member has the class of the buff, because their cast refreshes the copy of the player unseen. nil: never.
----@alias CastMemoryTrust "soleCaster"
+-- When the recorded state of the buff on the player stands in for its secret aura. always: in every group.
+-- soleCaster: only while no other group member has the class of the buff, because their cast refreshes the copy of the
+-- player unseen. nil: never.
+---@alias CastMemoryTrust "always"|"soleCaster"
 -- Action bar glow fallback while auras are restricted. nil: no fallback.
 ---@alias GlowMode "whenGlowing"|"whenNotGlowing"
 -- also: the entry window also lifts the ready-check gate. only: the reminder shows only in the entry window.
@@ -274,6 +275,8 @@
 ---@field tooltipLines? fun(tooltip: GameTooltip) Adds lines at the end of the description tooltip
 ---@field noClickToCast? boolean Suppress the click-to-cast overlay, for a spell that CastSpellByID cannot toggle
 ---@field expiryWarning? ExpiryWarning
+---@field castMemory? CastMemoryTrust
+---@field assumedDuration? number Seconds that a cast gives until a live read of the aura. nil: the buff never ends
 
 ---A known sacrifice spell hides the reminder while a sacrifice buff is up. If a restricted
 ---context makes the buffs unreadable, the reminder hides unless keepsPet is true.
