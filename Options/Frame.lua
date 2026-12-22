@@ -692,6 +692,7 @@ local function CreateOptionsPanel()
     footerSepRight:SetPoint("BOTTOMRIGHT", lockToggle, "TOPRIGHT", 0, FOOTER_PAD)
 
     local unlockHint = BR.Options.AttachHint(sidebar, lockToggle, "unlock", {
+        look = "light",
         text = L["Hint.Unlock"],
         width = SIDEBAR_WIDTH,
         pointsDown = true,

@@ -488,6 +488,7 @@ local function Build(content, scrollFrame)
     statusText:SetPoint("RIGHT")
 
     local scopeHint = BR.Options.AttachHint(bar, scopeDropdown.dropdown.button, "scope", {
+        look = "light",
         text = L["Hint.Scope"],
         width = SCOPE_HINT_WIDTH,
         wedgeX = SCOPE_HINT_WEDGE_X,

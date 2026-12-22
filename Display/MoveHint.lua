@@ -31,11 +31,11 @@ local function Start()
     BR.Display.SetFrameLocked(false)
     local mover = BR.Movers.GetMoverFrames()[Groups.MAIN]
     if not callout then
-        local tokens = BR.Theme.callout
-        local brand = tokens.brand
+        local brand = BR.Theme.headerBrand
         callout = BR.Components.Callout(mover, {
+            look = "dark",
             title = BR.ColorCode(brand[1]) .. "Buff|r" .. BR.ColorCode(brand[2]) .. "Reminders|r",
-            text = L["Hint.Move"] .. "\n\n" .. BR.ColorCode(tokens.note) .. L["Hint.Move.Later"] .. "|r",
+            text = L["Hint.Move"] .. "\n\n" .. BR.ColorCode(BR.Theme.tooltip.desc) .. L["Hint.Move.Later"] .. "|r",
             width = WIDTH,
             actions = {
                 {

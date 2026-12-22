@@ -6281,7 +6281,11 @@ local WEDGE_H = 7
 ---@field label string
 ---@field onClick fun()
 
+---Light stands out from the controls of the panel. Dark matches the windows on the game screen.
+---@alias CalloutLook "light"|"dark"
+
 ---@class CalloutConfig
+---@field look CalloutLook
 ---@field title? string
 ---@field text string
 ---@field width number
@@ -6290,31 +6294,46 @@ local WEDGE_H = 7
 ---@field actions? CalloutAction[] A row of buttons under the text, in place of the close button
 ---@field onClose? fun() Runs on a click of the close button
 
----A light bubble with a wedge that points at a control above or below it. It starts hidden, and
+---A bubble with a wedge that points at a control above or below it. It starts hidden, and
 ---the caller places it. Only its buttons take the mouse.
 ---@param parent Frame
 ---@param config CalloutConfig
 ---@return Frame
 function Components.Callout(parent, config)
     local PAD, GAP, SLIDE = 8, 8, 14
-    local tokens = Theme.callout
+    local tokens = Theme.callout[config.look]
 
     local callout = CreateFrame("Frame", nil, parent)
     callout:SetFrameLevel(parent:GetFrameLevel() + 50)
     local box = CreateFrame("Frame", nil, callout)
-    local fill = box:CreateTexture(nil, "BACKGROUND")
-    fill:SetAllPoints()
+    local border = box:CreateTexture(nil, "BACKGROUND", nil, 0)
+    border:SetAllPoints()
+    SetColorTexture(border, tokens.edge)
+    local fill = box:CreateTexture(nil, "BACKGROUND", nil, 1)
+    fill:SetPoint("TOPLEFT", 1, -1)
+    fill:SetPoint("BOTTOMRIGHT", -1, 1)
     SetColorTexture(fill, tokens.fill)
 
     local edge, wedgeEdge, away = "TOP", "BOTTOM", 1
     if config.pointsDown then
         edge, wedgeEdge, away = "BOTTOM", "TOP", -1
     end
-    for row = 1, WEDGE_H do
-        local line = box:CreateTexture(nil, "BACKGROUND")
-        line:SetSize(2 * (WEDGE_H - row + 1), 1)
-        SetColorTexture(line, tokens.fill)
+    ---@param row number 0 is the border row of the box, and each next row is closer to the tip
+    ---@param width number
+    ---@param color RGBA
+    ---@param sublevel number
+    local function AddWedgeLine(row, width, color, sublevel)
+        local line = box:CreateTexture(nil, "BACKGROUND", nil, sublevel)
+        line:SetSize(width, 1)
+        SetColorTexture(line, color)
         line:SetPoint(wedgeEdge, box, config.wedgeX and edge .. "LEFT" or edge, config.wedgeX or 0, away * (row - 1))
+    end
+    for row = 1, WEDGE_H do
+        AddWedgeLine(row, 2 * (WEDGE_H - row + 1), tokens.edge, 0)
+    end
+    -- Row 0 opens the border under the wedge.
+    for row = 0, WEDGE_H - 1 do
+        AddWedgeLine(row, 2 * (WEDGE_H - row), tokens.fill, 2)
     end
 
     local textWidth = config.width - 2 * PAD

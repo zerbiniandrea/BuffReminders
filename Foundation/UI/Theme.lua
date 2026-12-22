@@ -108,11 +108,10 @@ end
 ---@field glow RGBA Peak color of the pulsing glow behind the text
 
 ---@class CalloutTokens
----@field fill RGBA A light fill, which no control uses
+---@field fill RGBA
+---@field edge RGBA
 ---@field text RGBA
----@field note RGBA Text of less weight
----@field brand RGBA[] The two parts of the addon name, dark enough for the fill
----@field close GlyphButtonStyles
+---@field close? GlyphButtonStyles nil: the look of every close button
 
 ---@class MoverTokens The box that the player drags on the screen
 ---@field body RGBA
@@ -232,16 +231,15 @@ local function Tooltip(s, title, desc)
     return { top = s.top, bottom = s.bottom, edge = s.edge, line = s.line, title = title, desc = desc }
 end
 
+---A light callout, whose fill no control uses.
 ---@param fill RGBA
----@param accent RGBA
 ---@return CalloutTokens
-local function Callout(fill, accent)
+local function LightCallout(fill)
     local ink = { 0.03, 0.02, 0.01, 1 }
     return {
         fill = fill,
+        edge = fill,
         text = ink,
-        note = { 0.36, 0.32, 0.27, 1 },
-        brand = { ink, accent },
         close = {
             normal = Flat(CLEAR, CLEAR, ink),
             hover = Flat(Alpha(ink, 0.15), CLEAR, ink),
@@ -548,7 +546,11 @@ local function BuildRetail()
         search = { glyph = TEXT_DISABLED, glyphActive = ACCENT, clear = TEXT_DISABLED, clearHover = ACCENT },
         ---@type NewTagTokens
         newTag = { text = ACCENT, glow = Alpha(ACCENT, 0.6) },
-        callout = Callout({ 0.980, 0.970, 0.945, 1 }, { 0.60, 0.40, 0, 1 }),
+        ---@type table<CalloutLook, CalloutTokens>
+        callout = {
+            light = LightCallout({ 0.980, 0.970, 0.945, 1 }),
+            dark = { fill = POP, edge = Alpha(ACCENT, 0.6), text = TEXT },
+        },
         ---@type BuffRowTokens
         buffRow = {
             link = { 0.55, 0.55, 0.58 },
@@ -886,7 +888,10 @@ local function BuildForever()
         },
         search = { glyph = P.textDisabled, glyphActive = P.accent, clear = P.textDisabled, clearHover = P.accent },
         newTag = { text = P.knobHoverTop, glow = Alpha(P.accent, 0.55) },
-        callout = Callout({ 1, 0.970, 0.910, 1 }, { 0.55, 0.36, 0.10, 1 }),
+        callout = {
+            light = LightCallout({ 1, 0.970, 0.910, 1 }),
+            dark = { fill = P.menuBg, edge = P.edgeActive, text = P.text },
+        },
         buffRow = {
             link = P.textIdle,
             linkHover = P.accent,
