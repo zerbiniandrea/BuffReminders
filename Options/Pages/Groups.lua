@@ -39,8 +39,7 @@ local LINE_SPACING_MAX = 64
 local SPACING_MIN = -8
 local SPACING_MAX = 64
 
--- The dropdown value of a screen placement. The setting stores nil.
-local SCREEN = ""
+local SCREEN = BR.Display.ANCHOR_SCREEN
 
 local DIRECTION_OPTIONS = Components.DirectionOptions(true)
 
@@ -315,29 +314,6 @@ local function WrapDirectionOptions(direction)
     }
 end
 
----The anchor choices: the screen, then the frames of the anchor list. A saved frame that the list
----lacks now comes last, with its reason.
----@param current? string
----@return DropdownEntry[]
-local function AnchorOptions(current)
-    local options = { { label = L["Mover.Screen"], value = SCREEN }, "divider" } ---@type DropdownEntry[]
-    local listed = false
-    for _, entry in ipairs(BR.Display.AnchorChoices()) do
-        options[#options + 1] = { label = entry.label, value = entry.name }
-        listed = listed or entry.name == current
-    end
-    local label = not listed and BR.Display.AnchorFrameLabel(current)
-    if label then
-        local missing = not BR.ResolveAnchorFrame(current)
-        options[#options + 1] = {
-            label = label,
-            value = current,
-            desc = missing and L["Layout.FrameNotFound"] or nil,
-        }
-    end
-    return options
-end
-
 ---The one-line summary of a closed Layout disclosure.
 ---@param group GroupSettings
 ---@return string
@@ -363,7 +339,7 @@ local function AddAnchorRows(parent, layout, groupId, columns)
         label = L["Mover.AnchorFrame"],
         labelWidth = columns:LabelWidth(),
         width = columns:FieldWidth(),
-        options = AnchorOptions(read("anchorFrame")),
+        options = BR.Display.AnchorOptions(read("anchorFrame")),
         get = function()
             return read("anchorFrame") or SCREEN
         end,
@@ -377,7 +353,7 @@ local function AddAnchorRows(parent, layout, groupId, columns)
     })
     local refreshAnchor = anchorHolder.Refresh
     function anchorHolder:Refresh()
-        self.dropdown:SetOptions(AnchorOptions(read("anchorFrame")))
+        self.dropdown:SetOptions(BR.Display.AnchorOptions(read("anchorFrame")))
         refreshAnchor(self)
     end
     layout:Add(anchorHolder, nil, COMPONENT_GAP)

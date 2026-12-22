@@ -158,7 +158,6 @@ BR.PANEL_ZOOM = { MIN = 100, MAX = 250, STEP = 10 }
 BR.DISCORD_URL = "https://discord.gg/qezQ2hXJJ7"
 
 BR.Colors = {
-    Border = { 0.27, 0.27, 0.32, 1 },
     Accent = { 1, 0.82, 0, 1 },
     AccentMuted = { 0.9, 0.75, 0.2, 1 },
 }

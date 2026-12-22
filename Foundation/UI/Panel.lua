@@ -129,8 +129,8 @@ local DIALOG_TITLE_LINE = 32
 ---@param name string? Frame name (nil for anonymous)
 ---@param width number
 ---@param height number
----@param options? {strata?: string, level?: number, escClose?: boolean, dialog?: boolean, header?: number, brackets?: boolean}
----header: bottom of the header band. brackets: corner brackets.
+---@param options? {strata?: string, level?: number, escClose?: boolean, dialog?: boolean, density?: PanelDensity, header?: number, brackets?: boolean}
+---density: of a dialog. header: bottom of the header band. brackets: corner brackets.
 ---@return BRPanel
 function BR.CreatePanel(name, width, height, options)
     options = options or {}
@@ -180,7 +180,7 @@ function BR.CreatePanel(name, width, height, options)
             UIFrameFadeIn(self, 0.12, 0, 1)
         end)
 
-        BR.RegisterScaledFrame(panel)
+        BR.RegisterScaledFrame(panel, options.density)
     else
         if options.escClose and name then
             tinsert(UISpecialFrames, name)
