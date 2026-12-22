@@ -384,7 +384,7 @@ L["Page.Categories"] = "카테고리"
 L["ChatRequests.DialogTitle"] = "채팅 요청"
 L["Page.Profiles"] = "프로필"
 L["Page.Reminders"] = "리마인더"
-L["Page.CustomAnchors"] = "사용자 지정 앵커"
+L["Groups.CustomAnchors"] = "사용자 지정 앵커"
 
 -- Per-category page section headers
 L["Section.Tracking"] = "추적"

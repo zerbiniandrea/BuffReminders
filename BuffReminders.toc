@@ -180,6 +180,7 @@ Options\GroupChoices.lua
 Options\WhatsNew.lua
 Options\Dialogs\Drawer.lua
 Options\Dialogs\GlowDrawer.lua
+Options\Dialogs\CustomAnchors.lua
 Options\Dialogs\CustomBuff.lua
 Options\Dialogs\CustomBuffShare.lua
 Options\Dialogs\ProfileImport.lua
@@ -194,7 +195,6 @@ Options\Dialogs\ChatRequestMessages.lua
 Options\Dialogs\BuffPanel.lua
 Options\Pages\Visibility.lua
 Options\Pages\Groups.lua
-Options\Pages\CustomAnchors.lua
 Options\Pages\General.lua
 Options\Pages\Addon.lua
 Options\Pages\Profiles.lua

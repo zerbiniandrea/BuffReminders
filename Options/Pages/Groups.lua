@@ -5,29 +5,26 @@ local BR = ns
 -- ============================================================================
 -- GROUPS PAGE
 -- ============================================================================
--- One block for each group, in page order, and the custom anchor list on a second tab. A block keeps
--- its frames while its group exists, because the client never frees a frame. A block of a removed
--- group leaves the parent chain, so its components drop out of the refresh.
+-- One block for each group, in page order. A block keeps its frames while its group exists, because
+-- the client never frees a frame. A block of a removed group leaves the parent chain, so its
+-- components drop out of the refresh.
 
 local L = BR.L
 local Components = BR.Components
 local GroupChoices = BR.Options.GroupChoices
 local SectionLayout = BR.Options.SectionLayout
 local Cascade = BR.Options.Cascade
+local CustomAnchors = BR.Options.Dialogs.CustomAnchors
 local Groups = BR.Groups
 
 local COL_PADDING = BR.Options.Constants.COL_PADDING
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 local CONTENT_INDENT = BR.Options.Constants.CONTENT_INDENT
 local DEPENDENT_INDENT = BR.Options.Constants.DEPENDENT_INDENT
-local BEFORE_HEADER_GAP = BR.Options.Constants.BEFORE_HEADER_GAP
+local SECTION_GAP = BR.Options.Constants.SECTION_GAP
 local PAGE_TOP_PADDING = BR.Options.Constants.PAGE_TOP_PADDING
-local SCROLLBAR_WIDTH = BR.Options.Constants.SCROLLBAR_WIDTH
 
-local TAB_STRIP_H = 26
--- Distance of the tab strip below the content top. PAGE_TOP_PADDING is negative.
-local STRIP_TOP = -PAGE_TOP_PADDING
-local TAB_BOTTOM_PADDING = 16
+local BLOCK_GAP = BR.Options.Constants.BEFORE_HEADER_GAP + SECTION_GAP
 local BUTTON_GAP = 4
 
 local ROW_H = 24
@@ -272,6 +269,17 @@ local function CreateMemberRow(parent, columns, position)
         onClick = function(btn)
             Components.OpenContextMenu(btn, GroupChoices.Of(data.subject))
         end,
+        tooltip = {
+            title = L["Groups.MoveTo"],
+            desc = function()
+                local subject = data.subject
+                if subject.kind == "buff" then
+                    return GroupChoices.CategoryShowsIn(subject.entry)
+                end
+                local userAuthored = BR.CATEGORIES[subject.category].userAuthored
+                return L[userAuthored and "Groups.MoveTo.UserDesc" or "Groups.MoveTo.Desc"]:format(data.name)
+            end,
+        },
     })
     link:SetPoint("LEFT", row, "LEFT", columns:X(3), 0)
 
@@ -319,14 +327,16 @@ end
 ---@return string
 local function LayoutSummary(group)
     local perRow = group.iconsPerRow
+    local direction = Components.OptionLabel(DIRECTION_OPTIONS, group.layoutDirection) or group.layoutDirection
+    local anchor = BR.Display.AnchorFrameLabel(group.anchorFrame) or L["Mover.Screen"]
     return Cascade.JoinParts({
-        Components.OptionLabel(DIRECTION_OPTIONS, group.layoutDirection) or group.layoutDirection,
+        L["Groups.SummaryPart"]:format(L["Direction.Label"], direction),
         perRow == "off" and L["Groups.OneRow"] or L["Groups.PerRow"]:format(perRow),
-        BR.Display.AnchorFrameLabel(group.anchorFrame) or L["Mover.Screen"],
+        L["Groups.SummaryPart"]:format(L["Mover.AnchorFrame"], anchor),
     })
 end
 
----The Anchor frame row, and the Anchor point row indented under it.
+---The Anchor frame row with the link to the custom anchors, and the Anchor point row indented under it.
 ---@param parent Frame
 ---@param layout VerticalLayout
 ---@param groupId string
@@ -357,6 +367,24 @@ local function AddAnchorRows(parent, layout, groupId, columns)
         refreshAnchor(self)
     end
     layout:Add(anchorHolder, nil, COMPONENT_GAP)
+
+    local link = Components.TextLink(parent, {
+        text = function()
+            return L["Groups.CustomAnchors"]
+        end,
+        isSet = function()
+            return #CustomAnchors.Names() > 0
+        end,
+        onClick = CustomAnchors.Show,
+        tooltip = {
+            title = L["Groups.CustomAnchors"],
+            desc = function()
+                local names = CustomAnchors.Names()
+                return #names > 0 and table.concat(names, "\n") or L["Options.CustomAnchorFrames.Empty"]
+            end,
+        },
+    })
+    link:SetPoint("LEFT", anchorHolder, "LEFT", columns:X(3), 0)
 
     local x = layout:GetX()
     layout:SetX(x + DEPENDENT_INDENT)
@@ -543,7 +571,11 @@ local function PageColumns(contentWidth)
         ),
         field = field,
         mid1 = field,
-        tail = Components.TextLinkWidth(L["Groups.MoveTo"]),
+        tail = math.max(
+            Components.TextLinkWidth(L["Groups.MoveTo"]),
+            Components.TextLinkWidth(L["Groups.Manage"]),
+            Components.TextLinkWidth(L["Groups.CustomAnchors"])
+        ),
     })
 end
 
@@ -625,7 +657,10 @@ local function CreateBlock(parent, groupId, width, columns, onCreate, relayout)
     local block = CreateFrame("Frame", nil, parent) --[[@as GroupBlock]]
     block:SetWidth(width)
     local layout = Components.VerticalLayout(block, { x = COL_PADDING, y = 0 })
-    local header = SectionLayout.Header(layout, block, Groups.Name(groupId), ManageLink(block, groupId, onCreate))
+    local header = SectionLayout.Header(layout, block, Groups.Name(groupId), {
+        frame = ManageLink(block, groupId, onCreate),
+        x = CONTENT_INDENT + columns:X(3),
+    })
     local rowX = COL_PADDING + CONTENT_INDENT
     local rowWidth = width - rowX - COL_PADDING
     local function enabled()
@@ -685,10 +720,11 @@ local function CreateBlock(parent, groupId, width, columns, onCreate, relayout)
         return enabled() and math.max(rowCount, 1) * ROW_H + COMPONENT_GAP or 0
     end)
 
-    local disclosureRow = CreateFrame("Frame", nil, block)
-    disclosureRow:SetSize(rowWidth, 22)
-    local disclosure = Components.Disclosure(disclosureRow, {
+    local layoutHeading = CreateFrame("Frame", nil, block)
+    BR.AddSpanRule(layoutHeading, BR.Theme.partRule, -SECTION_GAP)
+    local disclosure = Components.Disclosure(layoutHeading, {
         label = L["Options.Layout"],
+        heading = true,
         get = function()
             return layoutOpen[groupId] == true
         end,
@@ -698,16 +734,19 @@ local function CreateBlock(parent, groupId, width, columns, onCreate, relayout)
             relayout()
         end,
     })
-    disclosure:SetPoint("LEFT", 0, 0)
-    local summary = disclosureRow:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    disclosure:SetPoint("BOTTOMLEFT", 0, 0)
+    layoutHeading:SetSize(width - COL_PADDING * 2, SECTION_GAP + 1 + COMPONENT_GAP + disclosure:GetHeight())
+    local summary = layoutHeading:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     BR.ApplyNoteColor(summary)
     summary:SetPoint("LEFT", disclosure, "RIGHT", TEXT_GAP * 2, 0)
-    summary:SetPoint("RIGHT", 0, 0)
+    summary:SetPoint("RIGHT", layoutHeading, "BOTTOMRIGHT", 0, disclosure:GetHeight() / 2)
     summary:SetJustifyH("LEFT")
     summary:SetWordWrap(false)
-    layout:AddDynamic(disclosureRow, function()
-        return enabled() and 22 + COMPONENT_GAP or 0
+    layout:SetX(COL_PADDING)
+    layout:AddDynamic(layoutHeading, function()
+        return enabled() and layoutHeading:GetHeight() + COMPONENT_GAP or 0
     end)
+    layout:SetX(rowX)
 
     local rowsFrame = CreateFrame("Frame", nil, block)
     rowsFrame:SetSize(rowWidth, 1)
@@ -751,7 +790,7 @@ local function CreateBlock(parent, groupId, width, columns, onCreate, relayout)
         summary:SetShown(not layoutOpen[groupId])
         hiddenFrame:SetShown(not on)
         list:SetShown(on)
-        disclosureRow:SetShown(on)
+        layoutHeading:SetShown(on)
         rowsFrame:SetShown(on and layoutOpen[groupId] == true)
         layout:Reflow()
         block:SetHeight(-layout:GetY())
@@ -761,7 +800,7 @@ local function CreateBlock(parent, groupId, width, columns, onCreate, relayout)
 end
 
 -- ============================================================================
--- GROUPS TAB
+-- PAGE
 -- ============================================================================
 
 -- The group keys that a block shows only in its Layout rows, which refresh themselves.
@@ -773,14 +812,10 @@ local LAYOUT_ROW_KEYS = {
     spacing = true,
 }
 
----The Groups tab body. The returned functions scroll one block into view and create a group.
----@param frame Frame
----@param contentWidth number
+---@param content Frame
 ---@param scrollFrame ScrollableContainerFrame
----@param onResize fun()
----@return fun(groupId: string) reveal
----@return fun() create
-local function BuildGroupsTab(frame, contentWidth, scrollFrame, onResize)
+local function Build(content, scrollFrame)
+    local contentWidth = scrollFrame:GetContentWidth()
     local columns = PageColumns(contentWidth)
     local blocks = {} ---@type table<string, GroupBlock>
     local refresh, reveal
@@ -790,7 +825,16 @@ local function BuildGroupsTab(frame, contentWidth, scrollFrame, onResize)
         reveal(id)
     end
 
-    local top = -PAGE_TOP_PADDING
+    local layout = Components.VerticalLayout(content, { x = COL_PADDING, y = PAGE_TOP_PADDING })
+    SectionLayout.Note(layout, content, L["Groups.Note"])
+    layout:Add(
+        BR.CreateButton(content, L["Groups.New"], function()
+            onCreate(Groups.Create(Groups.MAIN, FreeGroupName()))
+        end),
+        nil,
+        BLOCK_GAP
+    )
+    local top = -layout:GetY()
 
     ---Drop each block whose group the profile no longer has.
     local function retire()
@@ -809,10 +853,9 @@ local function BuildGroupsTab(frame, contentWidth, scrollFrame, onResize)
             local block = blocks[id]
             block:ClearAllPoints()
             block:SetPoint("TOPLEFT", 0, -y)
-            y = y + block:GetHeight() + BEFORE_HEADER_GAP
+            y = y + block:GetHeight() + BLOCK_GAP
         end
-        frame:SetHeight(y + TAB_BOTTOM_PADDING)
-        onResize()
+        content:SetHeight(y)
     end
 
     function refresh()
@@ -820,7 +863,7 @@ local function BuildGroupsTab(frame, contentWidth, scrollFrame, onResize)
         for _, id in ipairs(Groups.Ids()) do
             local block = blocks[id]
             if not block then
-                block = CreateBlock(frame, id, contentWidth, columns, onCreate, place)
+                block = CreateBlock(content, id, contentWidth, columns, onCreate, place)
                 blocks[id] = block
             end
             block:Update()
@@ -835,14 +878,14 @@ local function BuildGroupsTab(frame, contentWidth, scrollFrame, onResize)
         end
         scrollFrame:UpdateScrollChildRect()
         local _, _, _, _, blockY = block:GetPoint(1)
-        local target = math.max(0, math.min(scrollFrame:GetVerticalScrollRange(), -blockY))
+        local target = math.max(0, math.min(scrollFrame:GetVerticalScrollRange(), PAGE_TOP_PADDING - blockY))
         local from = scrollFrame:GetVerticalScroll()
-        Components.Tween(frame, function(e)
+        Components.Tween(content, function(e)
             scrollFrame:SetVerticalScroll(from + (target - from) * e)
         end)
     end
 
-    local holder = CreateFrame("Frame", nil, frame)
+    local holder = CreateFrame("Frame", nil, content)
     function holder:Refresh()
         refresh()
     end
@@ -860,126 +903,12 @@ local function BuildGroupsTab(frame, contentWidth, scrollFrame, onResize)
     end)
 
     refresh()
-    return reveal, function()
-        onCreate(Groups.Create(Groups.MAIN, FreeGroupName()))
-    end
-end
-
--- ============================================================================
--- PAGE
--- ============================================================================
-
-local TAB_IDS = { "groups", "anchors" }
-
-local function Build(content, scrollFrame)
-    local contentWidth = scrollFrame:GetContentWidth()
-
-    local tabLabels = {
-        groups = L["Page.Groups"],
-        anchors = L["Page.CustomAnchors"],
-    }
-
-    local tabs = {}
-    local tabFrames = {}
-    local activeId
-    local reveal ---@type fun(groupId: string)?
-    local createGroup ---@type fun()?
-    local newBtn ---@type Button
-
-    local function UpdatePageHeight()
-        local frame = activeId and tabFrames[activeId]
-        if frame then
-            content:SetHeight(STRIP_TOP + TAB_STRIP_H + frame:GetHeight())
-        end
-    end
-
-    local function BuildTabContent(id)
-        local frame = CreateFrame("Frame", nil, content)
-        frame:SetPoint("TOPLEFT", 0, -(STRIP_TOP + TAB_STRIP_H))
-        frame:SetSize(contentWidth, 400)
-        if id == "groups" then
-            reveal, createGroup = BuildGroupsTab(frame, contentWidth, scrollFrame, UpdatePageHeight)
-        else
-            BR.Options.CustomAnchors.BuildTab(frame, contentWidth, UpdatePageHeight)
-        end
-        return frame
-    end
-
-    local function Activate(id)
-        if activeId == id then
-            return
-        end
-        activeId = id
-        for tabId, tab in pairs(tabs) do
-            tab:SetActive(tabId == id)
-        end
-        newBtn:SetShown(id == "groups")
-        for _, frame in pairs(tabFrames) do
-            frame:Hide()
-        end
-        if not tabFrames[id] then
-            tabFrames[id] = BuildTabContent(id)
-        end
-        tabFrames[id]:Show()
-        Components.RefreshAll()
-        UpdatePageHeight()
-    end
-
-    -- The strip parents to the scroll viewport, so it stays pinned while the tab body scrolls under it.
-    local strip = CreateFrame("Frame", nil, scrollFrame)
-    strip:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
-    strip:SetPoint("TOPRIGHT", scrollFrame, "TOPRIGHT", -SCROLLBAR_WIDTH, 0)
-    strip:SetHeight(STRIP_TOP + TAB_STRIP_H)
-    strip:SetFrameLevel(scrollFrame:GetPinnedLevel())
-
-    local mask = strip:CreateTexture(nil, "BACKGROUND")
-    mask:SetAllPoints(strip)
-    -- An opaque mask in the panel body color hides the content under the strip.
-    BR.SetThemeColorTexture(mask, BR.Theme.stripMask)
-
-    local prev, firstTab
-    for _, id in ipairs(TAB_IDS) do
-        local tab = Components.Tab(strip, {
-            name = id,
-            label = tabLabels[id],
-            width = 40,
-        })
-        tab:SetScript("OnClick", function()
-            Activate(id)
-        end)
-        if prev then
-            tab:SetPoint("LEFT", prev, "RIGHT", 4, 0)
-        else
-            tab:SetPoint("TOPLEFT", strip, "TOPLEFT", COL_PADDING, -STRIP_TOP)
-            firstTab = tab
-        end
-        tabs[id] = tab
-        prev = tab
-    end
-
-    Components.TabBaseline(strip, firstTab, contentWidth - COL_PADDING * 2)
-
-    newBtn = BR.CreateButton(strip, L["Groups.New"], function()
-        if createGroup then
-            createGroup()
-        end
-    end)
-    newBtn:SetPoint("RIGHT", firstTab, "LEFT", contentWidth - COL_PADDING * 2, 0)
-
-    -- The first tab opens on each panel open.
-    scrollFrame:HookScript("OnShow", function()
-        Activate("groups")
-    end)
-    Activate("groups")
 
     pageApi = {
         Open = function(groupId)
-            Activate("groups")
             layoutOpen[groupId] = true
             Components.RefreshAll()
-            if reveal then
-                reveal(groupId)
-            end
+            reveal(groupId)
         end,
     }
 end

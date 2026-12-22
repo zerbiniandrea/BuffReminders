@@ -338,7 +338,7 @@ L["Page.Categories"] = "类别"
 L["ChatRequests.DialogTitle"] = "聊天频道请求"
 L["Page.Profiles"] = "配置文件"
 L["Page.Reminders"] = "提示项"
-L["Page.CustomAnchors"] = "自定义锚点"
+L["Groups.CustomAnchors"] = "自定义锚点"
 
 -- Per-category page section headers
 L["Section.Tracking"] = "追踪"

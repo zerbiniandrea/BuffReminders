@@ -118,10 +118,14 @@ function SectionLayout.HeaderGap(layout, continues)
     sectionCounts[layout] = sectionCount + 1
 end
 
+---@class HeaderTrailing
+---@field frame Frame
+---@field x number From the left end of the title line
+
 ---@param layout VerticalLayout
 ---@param parent Frame
 ---@param text string
----@param trailing? Frame Sits at the right end of the title line. The title is cut before it, with a tooltip
+---@param trailing? HeaderTrailing A frame on the title line. The title is cut before it, with a tooltip
 ---@return FontString header
 function SectionLayout.Header(layout, parent, text, trailing)
     layout:SetX(COL_PADDING)
@@ -141,11 +145,7 @@ function SectionLayout.Header(layout, parent, text, trailing)
     end
 
     local sepY = -(headerH + SEP_OFFSET)
-    local sepLeft, sepRight = BR.CreateRule(container, "ARTWORK", Theme.sectionRule)
-    sepLeft:SetPoint("TOPLEFT", 0, sepY)
-    sepLeft:SetPoint("TOPRIGHT", container, "TOP", 0, sepY)
-    sepRight:SetPoint("TOPLEFT", container, "TOP", 0, sepY)
-    sepRight:SetPoint("TOPRIGHT", 0, sepY)
+    BR.AddSpanRule(container, Theme.sectionRule, sepY)
 
     local parentWidth = parent.GetWidth and parent:GetWidth() or 600
     local containerW = parentWidth - COL_PADDING * 2
@@ -159,14 +159,13 @@ function SectionLayout.Header(layout, parent, text, trailing)
     layout:StartRows(COL_PADDING + CONTENT_INDENT)
     local collect = layout:SectionMarks()
     if trailing then
-        trailing:SetParent(container)
-        header:SetPoint("RIGHT", trailing, "LEFT", -TRAILING_GAP, 0)
+        local frame = trailing.frame
+        frame:SetParent(container)
+        frame:ClearAllPoints()
+        frame:SetPoint("LEFT", container, "TOPLEFT", trailing.x, -headerH / 2)
+        header:SetPoint("RIGHT", frame, "LEFT", -TRAILING_GAP, 0)
     elseif collect then
-        trailing = AddOwnCount(container, collect)
-    end
-    if trailing then
-        trailing:ClearAllPoints()
-        trailing:SetPoint("RIGHT", container, "TOPRIGHT", 0, -headerH / 2)
+        AddOwnCount(container, collect):SetPoint("RIGHT", container, "TOPRIGHT", 0, -headerH / 2)
     end
 
     return header

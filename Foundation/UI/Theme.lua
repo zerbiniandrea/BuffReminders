@@ -395,6 +395,7 @@ local function BuildRetail()
         footerRule = { ends = HAIR, center = HAIR },
         stripMask = Alpha(BODY, 1),
         sectionRule = { ends = Alpha(ACCENT, 0.05), center = Alpha(ACCENT, 0.32) },
+        partRule = { ends = HAIR, center = HAIR },
         sectionSeparator = Alpha(ACCENT, 0.28),
         tabRule = { ends = HAIR, center = HAIR },
 
@@ -734,6 +735,7 @@ local function BuildForever()
         footerRule = { ends = Alpha(P.edgeHover, 0), center = P.edgeHover },
         stripMask = Alpha(P.panelTop, 1),
         sectionRule = { ends = Alpha(P.accent, 0), center = Alpha(P.accent, 1) },
+        partRule = { ends = Alpha(P.edge, 0.35), center = Alpha(P.edge, 1) },
         sectionSeparator = P.frameTop,
         tabRule = { ends = Alpha(P.edgeHover, 0), center = P.edgeHover },
 
@@ -1177,6 +1179,18 @@ function BR.CreateRule(parent, layer, colors)
     right:SetHeight(1)
     PaintGradient(right, "HORIZONTAL", colors.center, colors.ends)
     return left, right
+end
+
+---A rule over the whole width of a frame.
+---@param frame Frame
+---@param colors {ends: RGBA, center: RGBA}
+---@param y number The y of the rule, from the top of the frame
+function BR.AddSpanRule(frame, colors, y)
+    local left, right = BR.CreateRule(frame, "ARTWORK", colors)
+    left:SetPoint("TOPLEFT", 0, y)
+    left:SetPoint("TOPRIGHT", frame, "TOP", 0, y)
+    right:SetPoint("TOPLEFT", frame, "TOP", 0, y)
+    right:SetPoint("TOPRIGHT", 0, y)
 end
 
 -- ============================================================================

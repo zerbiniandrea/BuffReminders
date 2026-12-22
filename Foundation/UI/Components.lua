@@ -1053,10 +1053,11 @@ end
 ---@param btn Button
 ---@param side ChevronSide The side of the label where the chevron sits
 ---@param isSet? fun(): boolean True while the button shows the set color
+---@param idleLabel? RGBA The label color at idle, nil = the idle color of the chevron
 ---@return Texture glyph
 ---@return fun(label: string) setLabel Sets the label and fits the button to it
 ---@return fun() paint
-local function BuildChevronLabel(btn, side, isSet)
+local function BuildChevronLabel(btn, side, isSet, idleLabel)
     local glyph = Components.Chevron(btn, CHEVRON_INLINE, "right")
     local text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     if side == "before" then
@@ -1074,7 +1075,7 @@ local function BuildChevronLabel(btn, side, isSet)
 
     local function Paint()
         local tokens = Theme.disclosure
-        local c = tokens.idle
+        local c ---@type RGBA?
         if not btn:IsEnabled() then
             c = Theme.textDisabled
         elseif btn:IsMouseOver() then
@@ -1082,8 +1083,8 @@ local function BuildChevronLabel(btn, side, isSet)
         elseif isSet and isSet() then
             c = tokens.set
         end
-        SetTextColor(text, c)
-        SetVertexColor(glyph, c)
+        SetTextColor(text, c or idleLabel or tokens.idle)
+        SetVertexColor(glyph, c or tokens.idle)
     end
 
     return glyph, SetLabel, Paint
@@ -1093,6 +1094,7 @@ end
 ---@field label string
 ---@field get fun(): boolean True while the part shows
 ---@field onToggle fun(open: boolean) The chevron turns at once, unless a motion of the part drives SetProgress
+---@field heading? boolean True for a part with a subject of its own. The label takes the title color
 
 ---@class Disclosure : ReasonButton
 ---@field SetProgress fun(self: Disclosure, e: number) Turns the chevron, 0 closed to 1 open, for the motion of the part
@@ -1105,7 +1107,8 @@ end
 function Components.Disclosure(parent, config)
     local btn = CreateFrame("Button", nil, parent) --[[@as Disclosure]]
     btn:SetHeight(22)
-    local glyph, setLabel, UpdateVisual = BuildChevronLabel(btn, "before")
+    local glyph, setLabel, UpdateVisual =
+        BuildChevronLabel(btn, "before", nil, config.heading and Theme.titleText or nil)
     setLabel(config.label)
 
     local isOpen = false

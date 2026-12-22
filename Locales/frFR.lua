@@ -472,7 +472,7 @@ L["Page.Categories"] = "Catégories"
 L["ChatRequests.DialogTitle"] = "Demandes en discussion"
 L["Page.Profiles"] = "Profils"
 L["Page.Reminders"] = "Rappels"
-L["Page.CustomAnchors"] = "Ancres perso"
+L["Groups.CustomAnchors"] = "Ancres perso"
 
 -- Per-category page section headers
 L["Section.Tracking"] = "Suivi"
