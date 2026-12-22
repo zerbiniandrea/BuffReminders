@@ -280,6 +280,19 @@ function Roster.GetValidUnits()
     return currentValidUnits
 end
 
+---Number of valid units of a class, the player included.
+---@param class string
+---@return integer
+function Roster.CountClass(class)
+    local count = 0
+    for _, data in ipairs(currentValidUnits) do
+        if data.class == class then
+            count = count + 1
+        end
+    end
+    return count
+end
+
 ---Spec ID per member name. Every call returns the same table.
 ---@return table<string, number>
 function Roster.GetAllySpecs()

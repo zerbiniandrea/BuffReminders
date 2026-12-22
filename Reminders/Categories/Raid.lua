@@ -11,6 +11,7 @@ local GameContext = BR.GameContext
 local KnowsAnySpell = GameContext.Spells.KnowsAny
 local Roster = GameContext.Roster
 local IncludesNPCs = Roster.IncludesNPCs
+local CountClass = Roster.CountClass
 local HasCasterForBuff = Roster.HasCasterForBuff
 local currentValidUnits = Roster.GetValidUnits()
 local allySpecCache = Roster.GetAllySpecs()
@@ -20,6 +21,7 @@ local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
 local IsPlayerSource = Auras.IsPlayerSource
 local ForeignAuraCopy = Auras.ForeignCopy
+local ReadCastMemory = BR.CastMemory.Read
 local LeadOf = BR.WarningLead.Of
 local PickWarningCopy = BR.WarningCopy.Pick
 local RecordAuraInstance = Auras.RecordInstance
@@ -491,13 +493,7 @@ local function CountMissingClassChoice(buff, playerOnly, threshold, floor, share
     local countNPCs = IncludesNPCs() and not GameContext.IsInCombat() and not buff.playersOnly
     local missing, total, minRemaining, firstWanted, minChoice, minLead, nextSlack = 0, 0, nil, nil, nil, nil, nil
     -- The roster includes the player, so a second member of the class is another caster.
-    local casters = 0
-    for _, data in ipairs(currentValidUnits) do
-        if data.class == buff.class then
-            casters = casters + 1
-        end
-    end
-    local memo = readSources and casters > 1 and state.foreign or nil
+    local memo = readSources and CountClass(buff.class) > 1 and state.foreign or nil
     local read = readSources and ReadChoiceCopy or ReadChoicePresence
     local all = state.known
     for _, choice in ipairs(buff.classChoices.choices) do
@@ -580,12 +576,13 @@ local refresh = { readSources = false, missingCountOnly = false }
 ---@class RaidScratch
 ---@field missingUnits? string[]
 ---@field renew? RenewTargets
----@field predicted? number
+---@field recorded RecordedPresence "unknown" while auras are readable
+---@field recordedRemaining? number
 ---@field scope TrackingScope
 ---@field requester boolean
 
 ---@type RaidScratch
-local scratch = { scope = SCOPE_HIDDEN, requester = false }
+local scratch = { recorded = "unknown", scope = SCOPE_HIDDEN, requester = false }
 
 ---@type CategoryHandler
 local handler = {
@@ -633,7 +630,8 @@ local handler = {
         end
     end,
     resetScratch = function()
-        scratch.missingUnits, scratch.renew, scratch.predicted = nil, nil, nil
+        scratch.missingUnits, scratch.renew = nil, nil
+        scratch.recorded, scratch.recordedRemaining = "unknown", nil
         scratch.scope, scratch.requester = SCOPE_HIDDEN, false
     end,
     ---@param buff RaidBuff
@@ -642,11 +640,10 @@ local handler = {
     end,
     ---@param buff RaidBuff
     gate = function(buff, ctx, path)
-        local predict = buff.predictedRemaining
-        if ctx.restricted and predict then
-            scratch.predicted = predict()
+        if ctx.restricted then
+            scratch.recorded, scratch.recordedRemaining = ReadCastMemory(buff)
         end
-        if path == "untracked" and scratch.predicted == nil then
+        if path == "untracked" and scratch.recorded == "unknown" then
             return false
         end
         local scope = GetTrackingScope(
@@ -665,16 +662,17 @@ local handler = {
     end,
     ---@param buff RaidBuff
     detect = function(buff, ctx, out)
-        local predicted, requester, missingUnits = scratch.predicted, scratch.requester, scratch.missingUnits
+        local recorded, requester, missingUnits = scratch.recorded, scratch.requester, scratch.missingUnits
         local leadKey = buff.expiryLead
         local fixedLead = leadKey and ctx.db.defaults[leadKey]
-        local playerOnly = requester or scratch.scope.playerOnly or predicted ~= nil
+        local playerOnly = requester or scratch.scope.playerOnly or recorded ~= "unknown"
         local missing, total, choice
-        if predicted then
-            missing, total = predicted > 0 and 0 or 1, 1
-            if predicted > 0 then
-                NoteChangeIn(predicted)
-                out.remaining, out.lead = predicted, fixedLead
+        if recorded ~= "unknown" then
+            missing, total = recorded == "absent" and 1 or 0, 1
+            local remaining = scratch.recordedRemaining
+            if remaining then
+                NoteChangeIn(remaining)
+                out.remaining, out.lead = remaining, fixedLead
             end
         elseif requester then
             -- Any copy of the buff covers the player, so only a missing buff shows.

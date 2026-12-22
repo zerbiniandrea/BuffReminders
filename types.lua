@@ -103,6 +103,9 @@
 ---@alias OwnContentGate "delve"|"reusable"
 -- A key of the profile defaults that holds a warning lead in seconds. A nil value: the expiration settings decide.
 ---@alias LeadSettingKey "battleShoutSeconds"|"sleepingBagSeconds"
+-- When the recorded state of the buff on the player stands in for its secret aura. soleCaster: only while no other
+-- group member has the class of the buff, because their cast refreshes the copy of the player unseen. nil: never.
+---@alias CastMemoryTrust "soleCaster"
 -- Action bar glow fallback while auras are restricted. nil: no fallback.
 ---@alias GlowMode "whenGlowing"|"whenNotGlowing"
 -- also: the entry window also lifts the ready-check gate. only: the reminder shows only in the entry window.
@@ -155,8 +158,8 @@
 ---their own aura, out of combat. The chat request names the spell
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
 ---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
----@field predictedRemaining? fun(): number? Seconds left on the copy of the player while auras read secret. nil: the
----reminder hides
+---@field castMemory? CastMemoryTrust
+---@field assumedDuration? number Seconds that a cast gives until a live read of the aura. nil: the buff never ends
 ---@field expiryLead? LeadSettingKey The setting of the warning lead
 ---@field expiryWarning? ExpiryWarning
 ---@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of

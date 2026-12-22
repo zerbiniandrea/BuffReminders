@@ -682,6 +682,9 @@ local function Refresh(refreshMode)
     Auras.BeginScan()
 
     local isAuraRestricted = Reminders.IsRestricted()
+    if isAuraRestricted then
+        BR.CastMemory.DropUntrusted()
+    end
     local ctx = refreshCtx
     ctx.db = db
     ctx.restricted = isAuraRestricted
@@ -718,6 +721,10 @@ Reminders.IsRestricted = BR.Restrictions.AurasRestricted
 ---@param refreshMode? RefreshMode
 function Reminders.Compute(refreshMode)
     refreshMode = refreshMode or "full"
+    -- The record must stay current under a hidden display, because auras can turn secret before it shows again.
+    if not Reminders.IsRestricted() then
+        BR.CastMemory.Seed()
+    end
     Reminders.hideReason = Visibility.HideAllReason(BR.profile)
     if not Reminders.hideReason then
         Refresh(refreshMode)
