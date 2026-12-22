@@ -308,6 +308,7 @@
 ---@field casterClass? ClassName The group must hold a member of this class. Every player sees the reminder
 ---@field infoTooltip? TooltipText
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
+---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
 ---@field glowMode? GlowMode
 ---@field consumableCategory? ConsumableCategory Key of the item list in BR.ConsumableData.items that the bag scan reads. nil: no
 ---bag items

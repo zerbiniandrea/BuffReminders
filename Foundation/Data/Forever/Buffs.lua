@@ -1029,9 +1029,7 @@ local BUFF_TABLES = {
             groupId = "weaponBuff",
             icons = { textures = { 134727, 135252 } }, -- Brilliant Wizard Oil, Dense Sharpening Stone
             consumableCategory = "weapon",
-            visibilityCondition = function(isAuraRestricted)
-                return not isAuraRestricted
-            end,
+            combatVisibility = "hideInCombat",
             disabledInCompetitivePvP = true,
         },
         {
@@ -1043,8 +1041,9 @@ local BUFF_TABLES = {
             groupId = "weaponBuff",
             icons = { textures = { 134727, 135252 } }, -- Brilliant Wizard Oil, Dense Sharpening Stone
             consumableCategory = "weapon",
-            visibilityCondition = function(isAuraRestricted)
-                return not isAuraRestricted and BR.GameContext.Equipment.HasOffHandWeapon()
+            combatVisibility = "hideInCombat",
+            visibilityCondition = function()
+                return BR.GameContext.Equipment.HasOffHandWeapon()
             end,
             disabledInCompetitivePvP = true,
         },

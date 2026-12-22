@@ -244,9 +244,7 @@ local ROGUE_POISONS = {
     overlayText = L["Overlay.ApplyPoison"],
     requiresSpellID = POISONS_SKILL,
     castSpellID = POISONS_SKILL,
-    visibilityCondition = function(isAuraRestricted)
-        return not isAuraRestricted
-    end,
+    combatVisibility = "hideInCombat",
     customCheck = function()
         return HandMissingPoison() ~= nil
     end,
