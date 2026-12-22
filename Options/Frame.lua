@@ -166,8 +166,8 @@ local function CreateSidebarGroupHeader(parent, text, labelX)
 
     local sep = header:CreateTexture(nil, "ARTWORK")
     sep:SetHeight(1)
-    sep:SetPoint("BOTTOMLEFT", labelX + 4, 1)
-    sep:SetPoint("BOTTOMRIGHT", -4, 1)
+    sep:SetPoint("BOTTOMLEFT", 0, 1)
+    sep:SetPoint("BOTTOMRIGHT", 0, 1)
     PaintGradient(sep, "HORIZONTAL", colors.left, colors.right)
 
     return header
@@ -646,7 +646,7 @@ local function CreateOptionsPanel()
     -- SIDEBAR FOOTER (global tools: Lock + Test)
     -- ====================================================================
     -- Both are global mode toggles, so they stay reachable from every page.
-    local FOOTER_WIDTH = SIDEBAR_WIDTH - 24
+    local FOOTER_SIDE_PAD = 18
     local FOOTER_PAD = 10 -- gap from the toggles up to the divider and down to the sidebar edge
 
     local testToggle = CreateFooterToggle(sidebar, {
@@ -655,8 +655,8 @@ local function CreateOptionsPanel()
             ToggleTestMode()
         end,
     })
-    testToggle:SetWidth(FOOTER_WIDTH)
-    testToggle:SetPoint("BOTTOMLEFT", sidebar, "BOTTOMLEFT", labelX + 12, FOOTER_PAD)
+    testToggle:SetPoint("BOTTOMLEFT", sidebar, "BOTTOMLEFT", FOOTER_SIDE_PAD, FOOTER_PAD)
+    testToggle:SetPoint("BOTTOMRIGHT", sidebarBorder, "BOTTOMLEFT", -FOOTER_SIDE_PAD, FOOTER_PAD)
     function testToggle:Refresh()
         local on = BR.Display.IsTestMode()
         self:SetLabel(on and L["Options.StopTest"] or L["Options.Test"])
@@ -675,8 +675,8 @@ local function CreateOptionsPanel()
             BR.Display.ToggleLock()
         end,
     })
-    lockToggle:SetWidth(FOOTER_WIDTH)
-    lockToggle:SetPoint("BOTTOM", testToggle, "TOP", 0, 6)
+    lockToggle:SetPoint("BOTTOMLEFT", testToggle, "TOPLEFT", 0, 6)
+    lockToggle:SetPoint("BOTTOMRIGHT", testToggle, "TOPRIGHT", 0, 6)
     function lockToggle:Refresh()
         local locked = BR.Display.IsFrameLocked()
         self:SetLabel(locked and L["Options.Unlock"] or L["Options.Lock"])
