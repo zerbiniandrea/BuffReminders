@@ -107,6 +107,11 @@ end
 ---@field text RGBA
 ---@field glow RGBA Peak color of the pulsing glow behind the text
 
+---@class CalloutTokens
+---@field fill RGBA A light fill, which no control uses
+---@field text RGBA
+---@field close GlyphButtonStyles
+
 ---@class ScrollbarTokens
 ---@field trackInset number
 ---@field trackLeft RGBA
@@ -217,6 +222,22 @@ end
 ---@return TooltipStyle
 local function Tooltip(s, title, desc)
     return { top = s.top, bottom = s.bottom, edge = s.edge, line = s.line, title = title, desc = desc }
+end
+
+---@param fill RGBA
+---@return CalloutTokens
+local function Callout(fill)
+    local ink = { 0.03, 0.02, 0.01, 1 }
+    return {
+        fill = fill,
+        text = ink,
+        close = {
+            normal = Flat(CLEAR, CLEAR, ink),
+            hover = Flat(Alpha(ink, 0.15), CLEAR, ink),
+            pressed = Flat(Alpha(ink, 0.25), CLEAR, ink),
+            disabled = Flat(CLEAR, CLEAR, ink),
+        },
+    }
 end
 
 -- ============================================================================
@@ -522,6 +543,7 @@ local function BuildRetail()
         search = { glyph = TEXT_DISABLED, glyphActive = ACCENT, clear = TEXT_DISABLED, clearHover = ACCENT },
         ---@type NewTagTokens
         newTag = { text = ACCENT, glow = Alpha(ACCENT, 0.6) },
+        callout = Callout({ 0.980, 0.970, 0.945, 1 }),
         ---@type BuffRowTokens
         buffRow = {
             link = { 0.55, 0.55, 0.58 },
@@ -864,6 +886,7 @@ local function BuildForever()
         },
         search = { glyph = P.textDisabled, glyphActive = P.accent, clear = P.textDisabled, clearHover = P.accent },
         newTag = { text = P.knobHoverTop, glow = Alpha(P.accent, 0.55) },
+        callout = Callout({ 1, 0.970, 0.910, 1 }),
         buffRow = {
             link = P.textIdle,
             linkHover = P.accent,

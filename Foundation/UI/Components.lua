@@ -1125,14 +1125,15 @@ local CLOSE_INSET = 5
 ---The close button, unplaced. UIPanelCloseButton does not match the addon chrome.
 ---@param parent Frame
 ---@param onClick function
+---@param styles? GlyphButtonStyles Theme.closeButton by default
 ---@return ReasonButton button
-function BR.CreateCloseButton(parent, onClick)
+function BR.CreateCloseButton(parent, onClick, styles)
     local btn = CreateFrame("Button", nil, parent) --[[@as ReasonButton]]
     btn:SetSize(CLOSE_SIZE, CLOSE_SIZE)
     local glyph = btn:CreateTexture(nil, "OVERLAY")
     glyph:SetTexture(CLEAR_GLYPH_TEXTURE)
     glyph:SetSize(CLOSE_GLYPH_SIZE, CLOSE_GLYPH_SIZE)
-    WireGlyphButton(btn, glyph, Theme.closeButton, {})
+    WireGlyphButton(btn, glyph, styles or Theme.closeButton, {})
     btn:SetScript("OnClick", function()
         onClick(btn)
     end)
@@ -6324,6 +6325,93 @@ function Components.Banner(parent, config)
     end
 
     return holder
+end
+
+-- ============================================================================
+-- CALLOUT
+-- ============================================================================
+
+local WEDGE_H = 7
+
+---@class CalloutAction
+---@field label string
+---@field onClick fun()
+
+---@class CalloutConfig
+---@field text string
+---@field width number
+---@field pointsDown? boolean The wedge sits at the bottom
+---@field wedgeX? number x of the wedge from the left edge. nil: the center
+---@field actions? CalloutAction[] A row of buttons under the text, in place of the close button
+---@field onClose? fun() Runs on a click of the close button
+
+---A light bubble with a wedge that points at a control above or below it. It starts hidden, and
+---the caller places it. Only its buttons take the mouse.
+---@param parent Frame
+---@param config CalloutConfig
+---@return Frame
+function Components.Callout(parent, config)
+    local PAD, GAP, SLIDE = 8, 8, 14
+    local tokens = Theme.callout
+
+    local callout = CreateFrame("Frame", nil, parent)
+    callout:SetFrameLevel(parent:GetFrameLevel() + 50)
+    local box = CreateFrame("Frame", nil, callout)
+    local fill = box:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints()
+    SetColorTexture(fill, tokens.fill)
+
+    local edge, wedgeEdge, away = "TOP", "BOTTOM", 1
+    if config.pointsDown then
+        edge, wedgeEdge, away = "BOTTOM", "TOP", -1
+    end
+    for row = 1, WEDGE_H do
+        local line = box:CreateTexture(nil, "BACKGROUND")
+        line:SetSize(2 * (WEDGE_H - row + 1), 1)
+        SetColorTexture(line, tokens.fill)
+        line:SetPoint(wedgeEdge, box, config.wedgeX and edge .. "LEFT" or edge, config.wedgeX or 0, away * (row - 1))
+    end
+
+    local textWidth = config.width - 2 * PAD
+    local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local boxHeight = 2 * PAD
+    local onClose = config.onClose
+    if config.actions then
+        local right ---@type Button?
+        for i = #config.actions, 1, -1 do
+            local action = config.actions[i]
+            local button = BR.CreateButton(box, action.label, action.onClick)
+            if right then
+                button:SetPoint("RIGHT", right, "LEFT", -GAP, 0)
+            else
+                button:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+                boxHeight = boxHeight + GAP + button:GetHeight()
+            end
+            right = button
+        end
+    elseif onClose then
+        BR.CreateCloseButton(box, onClose, tokens.close):SetPoint("TOPRIGHT", -2, -2)
+        textWidth = textWidth - CLOSE_SIZE
+    end
+    text:SetPoint("TOPLEFT", PAD, -PAD)
+    text:SetWidth(textWidth)
+    text:SetJustifyH("LEFT")
+    text:SetShadowColor(0, 0, 0, 0)
+    text:SetText(config.text)
+    SetTextColor(text, tokens.text)
+
+    boxHeight = boxHeight + MeasureWrappedHeight(config.text, "GameFontHighlight", textWidth)
+    box:SetSize(config.width, boxHeight)
+    callout:SetSize(config.width, boxHeight + WEDGE_H)
+
+    callout:Hide()
+    callout:SetScript("OnShow", function()
+        Components.Tween(callout, function(e)
+            box:SetPoint(wedgeEdge, 0, -away * SLIDE * (1 - e))
+            box:SetAlpha(e)
+        end)
+    end)
+    return callout
 end
 
 BR.CreateMenuItem = CreateMenuItem

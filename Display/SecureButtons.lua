@@ -1681,7 +1681,11 @@ local function GetSyncLatch()
 end
 
 BR.CallbackRegistry:RegisterCallback("FrameLockChanged", function()
-    ScheduleSecureSync("frameLock")
+    -- Not on the next frame: a lock at combat start must place the overlays before the lockdown.
+    pendingReasons.frameLock = true
+    if not RunSecureSync() then
+        ScheduleSecureSync("retry")
+    end
 end)
 -- The choice row holds the choices for the picked person.
 BR.CallbackRegistry:RegisterCallback("ClickPickChanged", function()

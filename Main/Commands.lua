@@ -28,12 +28,10 @@ local SLASH_COMMANDS = {
     snooze = SnoozeCommand,
     lock = function()
         BR.Display.SetFrameLocked(true)
-        BR.Components.RefreshAll()
         print("|cff00ccffBuffReminders:|r " .. L["Display.FramesLocked"])
     end,
     unlock = function()
         BR.Display.SetFrameLocked(false)
-        BR.Components.RefreshAll()
         print("|cff00ccffBuffReminders:|r " .. L["Display.FramesUnlocked"])
     end,
     minimap = function()
@@ -74,6 +72,9 @@ local SLASH_COMMANDS = {
         if arg == "all" then
             WhatsNew.Reset()
             print(PREFIX .. "restarted every tag - open options to view.")
+        elseif arg == "hints" then
+            BR.Hints.Start()
+            print(PREFIX .. "restarted the first-use hints - reload to view.")
         elseif arg then
             if WhatsNew.Reset(arg) then
                 print(PREFIX .. "restarted " .. arg .. " - open options to view.")
@@ -86,7 +87,7 @@ local SLASH_COMMANDS = {
                 any = true
                 print(PREFIX .. id .. " - " .. state)
             end
-            print(PREFIX .. (any and "usage: /br shownew <tag>|all" or "no tags registered."))
+            print(PREFIX .. (any and "usage: /br shownew <tag>|all|hints" or "no tags registered."))
         end
     end,
 }

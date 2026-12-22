@@ -669,7 +669,6 @@ local function CreateOptionsPanel()
         tooltip = { title = L["Options.LockUnlock"], desc = L["Options.LockUnlock.Desc"] },
         onClick = function()
             BR.Display.ToggleLock()
-            Components.RefreshAll()
         end,
     })
     lockToggle:SetWidth(FOOTER_WIDTH)
@@ -688,6 +687,13 @@ local function CreateOptionsPanel()
     footerSepRight:SetPoint("BOTTOMLEFT", lockToggle, "TOP", 0, FOOTER_PAD)
     footerSepRight:SetPoint("BOTTOMRIGHT", lockToggle, "TOPRIGHT", 0, FOOTER_PAD)
 
+    local unlockHint = BR.Options.AttachHint(sidebar, lockToggle, "unlock", {
+        text = L["Hint.Unlock"],
+        width = SIDEBAR_WIDTH,
+        pointsDown = true,
+    })
+    unlockHint:SetPoint("BOTTOM", lockToggle, "TOP")
+
     local unlockBanner = Components.Banner(panel, {
         text = L["Options.AnchorHint"],
         color = "orange",
@@ -699,6 +705,10 @@ local function CreateOptionsPanel()
     })
     unlockBanner:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 0, 0)
     unlockBanner:SetPoint("TOPRIGHT", panel, "BOTTOMRIGHT", 0, 0)
+    BR.CallbackRegistry:RegisterCallback("FrameLockChanged", function()
+        lockToggle:Refresh()
+        unlockBanner:Refresh()
+    end)
 
     -- A query typed on another page opens the search page first.
     searchEdit:HookScript("OnTextChanged", function(self)
@@ -744,6 +754,8 @@ local function ShowOptions()
         optionsPanel:Show()
     end
 end
+
+BR.CallbackRegistry:RegisterCallback("OptionsRequested", ShowOptions)
 
 local function HideOptions()
     if optionsPanel and optionsPanel:IsShown() then

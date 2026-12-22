@@ -54,6 +54,8 @@ local HEADER_H = STRIP_TOP + BAR_H
 -- The status line sits this far under the scope title.
 local STATUS_TOP_GAP = 2
 local STATUS_H = 14
+local SCOPE_HINT_WIDTH = 330
+local SCOPE_HINT_WEDGE_X = 40
 ---The text that names a set of scopes, and its argument: the name of a single scope, or the count.
 ---@param base string A locale key with the variants ".One" (a scope name) and ".Trackers"
 ---@param entries InheritingScope[]
@@ -484,6 +486,20 @@ local function Build(content, scrollFrame)
     local statusText = Components.TruncatingText(status, "GameFontHighlightSmall")
     BR.ApplyNoteColor(statusText)
     statusText:SetPoint("RIGHT")
+
+    local scopeHint = BR.Options.AttachHint(bar, scopeDropdown.dropdown.button, "scope", {
+        text = L["Hint.Scope"],
+        width = SCOPE_HINT_WIDTH,
+        wedgeX = SCOPE_HINT_WEDGE_X,
+    })
+    scopeHint:SetPoint("TOPLEFT", scopeDropdown, "BOTTOMLEFT")
+    -- The hint takes the place of the status line.
+    scopeHint:HookScript("OnShow", function()
+        status:Hide()
+    end)
+    scopeHint:HookScript("OnHide", function()
+        status:Show()
+    end)
 
     -- The RIGHT anchor sets the vertical center, so its y must sit STATUS_H / 2 under the top anchor.
     local statusRightY = BAR_H / 2 - scopeDropdown:GetHeight() - STATUS_TOP_GAP - STATUS_H / 2

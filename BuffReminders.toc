@@ -93,6 +93,7 @@ Foundation\Data\AlertSounds.lua
 Foundation\Settings\Config.lua
 Foundation\Settings\ContentGrids.lua
 Foundation\Settings\Groups.lua
+Foundation\Settings\Hints.lua
 Foundation\Settings\Trackers.lua
 Foundation\Settings\Sounds.lua
 Foundation\Settings\UserBuffs.lua
@@ -157,6 +158,7 @@ Display\Display.lua
 Display\PreviewStrip.lua
 Foundation\Settings\ImportExport.lua
 Display\Movers.lua
+Display\MoveHint.lua
 Display\SubIcons.lua
 Display\SecureButtons.lua
 Display\AuraTracker.lua
@@ -172,6 +174,7 @@ Options\TextRows.lua
 Options\IconStyleChoice.lua
 Options\ListEditor.lua
 Options\DialogShell.lua
+Options\PanelHint.lua
 Options\GroupChoices.lua
 Options\WhatsNew.lua
 Options\Dialogs\Drawer.lua

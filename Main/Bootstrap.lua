@@ -42,6 +42,9 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
     BR.UserBuffs.RebuildLoadout()
 
     BR.Options.WhatsNew.Initialize(isFirstInstall)
+    if isFirstInstall then
+        BR.Hints.Start()
+    end
 
     local settingsPanel = CreateFrame("Frame")
     settingsPanel.name = "BuffReminders"
@@ -106,9 +109,6 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
 
     C_Timer.After(5, function()
         local glob = BR.aceDB.global
-        if isFirstInstall then
-            print("|cff00ccffBuffReminders:|r " .. L["Display.LoginFirstInstall"])
-        end
         -- Dead keys: nothing reads them.
         glob.snoozeNoticeShown = nil
         glob.seenVersions = nil

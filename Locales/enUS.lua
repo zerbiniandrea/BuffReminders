@@ -963,6 +963,14 @@ english["Options.DelveFoodTimer.Desc"] =
 english["WhatsNew.Tag"] = "NEW"
 
 -- ============================================================================
+-- FIRST-USE HINTS
+-- ============================================================================
+english["Hint.Move"] = "Drag this box to place your reminders."
+english["Hint.Move.Later"] = "Later: /br unlock to move, /br for options."
+english["Hint.Unlock"] = "Click here to move your reminders."
+english["Hint.Scope"] = "Pick a category to see its own look and options."
+
+-- ============================================================================
 -- OPTIONS: LAYOUT
 -- ============================================================================
 english["Options.Layout"] = "Layout"
@@ -1274,9 +1282,9 @@ english["Options.TestAppearance.Desc"] =
     "Shows your selected buffs with fake values so you can preview their appearance."
 english["Options.Test"] = "Test"
 english["Options.StopTest"] = "Stop Test"
-english["Options.AnchorHint"] = "Click an anchor to update its anchor point or coordinates"
+english["Options.AnchorHint"] = "Drag a box to move its reminders, or click it for coordinates."
 english["Options.Lock"] = "Lock"
-english["Options.Unlock"] = "Unlock"
+english["Options.Unlock"] = "Unlock to move"
 
 -- ============================================================================
 -- OPTIONS: CUSTOM BUFF DIALOG
