@@ -946,10 +946,11 @@ function BR.Migrations.RunProfile(profile, isImport)
             -- the display drew. Without an override, the stored values never applied, so they go.
             -- A nil iconWidth meant a square icon, which squareIcon now holds.
             do
-                -- The old code defaults of the text sizes, which the defaults no longer hold.
+                -- The old code defaults that the defaults no longer hold.
                 local appearanceFallbacks = setmetatable({
                     countTextSize = 20,
                     missingTextSize = BR.ByClient({ retail = 12, forever = 13 }),
+                    spacing = BR.ByClient({ retail = 8, forever = 4 }),
                 }, { __index = codeDefaults })
                 local function AllValue(key)
                     local value = profileDefaults[key]
