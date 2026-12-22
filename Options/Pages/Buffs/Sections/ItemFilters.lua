@@ -3,55 +3,17 @@ local _, ns = ...
 local BR = ns
 
 -- ============================================================================
--- BUFF PAGE SECTION: Item Display (consumable category only)
+-- BUFF PAGE SECTION: Item filters (consumable category only)
 -- ============================================================================
--- The display mode and the quality icon. The file also exports the item filters (the Items subsection
--- of Visibility).
+-- The Items subsection of Visibility.
 
 local L = BR.L
 local Components = BR.Components
 
 local SectionLayout = BR.Options.SectionLayout
-local SubIcons = BR.Options.SubIcons
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
----@param ctx SectionContext
----@param layout VerticalLayout
-local function Build(ctx, layout)
-    local parent = ctx.content
-
-    SectionLayout.Header(layout, parent, L["Options.ItemDisplay"])
-    layout:Space(COMPONENT_GAP)
-
-    SubIcons.LayoutIconDisplayModeRow(layout, parent, {
-        tooltipDesc = L["Options.ItemDisplay.Mode.Desc"],
-        setting = "defaults.consumableDisplayMode",
-        category = "consumable",
-        columns = ctx.columns,
-        descs = {
-            icon_only = L["Options.ItemDisplay.IconOnlyDesc"],
-            sub_icons = L["Options.ItemDisplay.SubIconsDesc"],
-            expanded = L["Options.ItemDisplay.ExpandedDesc"],
-        },
-    })
-
-    if BR.ConsumableData.features.itemVariants then
-        local qualityIconHolder = Components.Checkbox(parent, {
-            label = L["Options.ShowQualityIcon"],
-            get = function()
-                return BR.profile.categorySettings.consumable.showQualityIcon
-            end,
-            tooltip = { title = L["Options.ShowQualityIcon"], desc = L["Options.ShowQualityIcon.Desc"] },
-            onChange = function(checked)
-                BR.Config.Set("categorySettings.consumable.showQualityIcon", checked)
-            end,
-        })
-        layout:Add(qualityIconHolder, nil, COMPONENT_GAP)
-    end
-end
-
----Items subsection of Visibility: which consumables show.
 ---@param ctx SectionContext
 ---@param layout VerticalLayout
 local function BuildFilters(ctx, layout)
@@ -121,7 +83,5 @@ local function FiltersColumns()
     }
 end
 
-BR.Options.BuffSections.ItemDisplay = Build
-BR.Options.BuffSections.ItemDisplayColumns = SubIcons.IconDisplayModeColumns
 BR.Options.BuffSections.ConsumableFilters = BuildFilters
 BR.Options.BuffSections.ConsumableFiltersColumns = FiltersColumns

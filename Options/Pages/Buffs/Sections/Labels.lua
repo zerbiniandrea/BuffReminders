@@ -456,14 +456,14 @@ local function BuildAlternativesRow(ctx)
             if not isOn() then
                 return ctx.reason
             end
-            return L["DisabledReason.DisplayMode"]:format(L["Options.DisplayMode.SubIcons"], L["Options.ItemDisplay"])
+            return BR.Options.BuffSections.SubIconsModeReason()
         end,
     })
 end
 
 ---@type LabelExtra
 local function BuildPetClasses(ctx)
-    -- The pet section loads after this file.
+    -- PetCaptionClasses loads after this file.
     BR.Options.BuffSections.PetCaptionClasses(ctx)
 end
 

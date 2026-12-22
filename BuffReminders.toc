@@ -194,13 +194,12 @@ Options\Pages\CustomAnchors.lua
 Options\Pages\General.lua
 Options\Pages\Addon.lua
 Options\Pages\Profiles.lua
-Options\Pages\Buffs\_SubIcons.lua
 Options\Pages\Buffs\Sections\AllCategories.lua
 Options\Pages\Buffs\Sections\Visibility.lua
 Options\Pages\Buffs\Sections\Labels.lua
 Options\Pages\Buffs\Sections\ClickToCast.lua
-Options\Pages\Buffs\Sections\PetDisplay.lua
-Options\Pages\Buffs\Sections\ItemDisplay.lua
+Options\Pages\Buffs\Sections\PetCaption.lua
+Options\Pages\Buffs\Sections\ItemFilters.lua
 Options\Pages\Buffs\Sections\Timing.lua
 Options\Pages\Buffs\Sections\CustomAppearance.lua
 Options\Pages\Buffs\Sections\Alerts.lua

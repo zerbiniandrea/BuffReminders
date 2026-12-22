@@ -413,8 +413,6 @@ L["Display.LoginFirstInstall"] =
 -- ============================================================================
 -- OPTIONS: NAVIGATION LABELS
 -- ============================================================================
-L["Tab.DisplayBehavior"] = "Affichage/Comportement"
-
 -- Sidebar groups
 L["Sidebar.AddonSettings"] = "Paramètres de l'addon"
 L["Sidebar.Buffs"] = "Buffs"
@@ -682,13 +680,11 @@ L["Options.FelDomination.Desc"] = "Si Domination corrompue est en recharge, l'in
 -- ============================================================================
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
-L["Options.PetDisplay"] = "Affichage des familiers"
 L["Options.PetDisplay.ExpandedDesc"] = "Chaque sort d'invocation de familier avec sa propre icône"
 
 -- ============================================================================
 -- OPTIONS: CONSUMABLE DISPLAY
 -- ============================================================================
-L["Options.ItemDisplay"] = "Affichage des objets"
 L["Options.DisplayMode.IconOnly"] = "Icône seule"
 L["Options.ItemDisplay.IconOnlyDesc"] = "Affiche l'objet que vous avez en plus grand nombre"
 L["Options.DisplayMode.SubIcons"] = "Icônes d'alternatives"

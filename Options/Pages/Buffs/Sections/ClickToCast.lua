@@ -10,7 +10,6 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local SectionLayout = BR.Options.SectionLayout
-local SubIcons = BR.Options.SubIcons
 local Cascade = BR.Options.Cascade
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
@@ -21,14 +20,6 @@ local GROUP_CAST_OPTIONS = {
     { label = L["Options.GroupCast.Free"], value = "free" },
     { label = L["Options.GroupCast.Always"], value = "always" },
 }
-
----A category with an item row sets the side of its alternatives in its display section instead.
----@param category CategoryName
----@return boolean
-local function SetsSideHere(category)
-    local info = BR.CATEGORIES[category]
-    return info.choiceRow and info.itemRowModeKey == nil
-end
 
 ---@return boolean
 local function HasGroupRanks()
@@ -125,17 +116,6 @@ local function Build(ctx, layout)
         })
         layout:Add(groupCastHolder, nil, COMPONENT_GAP)
     end
-    if category and SetsSideHere(category) then
-        local sideHolder = SubIcons.SideDropdown(
-            parent,
-            category,
-            ctx.columns:LabelWidth(DEPENDENT_INDENT),
-            ctx.columns:FieldWidth(),
-            "dim",
-            L["DisabledReason.ClickToCast"]
-        )
-        layout:Add(sideHolder, nil, COMPONENT_GAP)
-    end
     layout:SetX(baseX)
 
     -- The hover tooltip works on the icon frame itself, not on the click overlay.
@@ -159,27 +139,17 @@ end
 
 ---@return ColumnTracks
 local function Columns()
-    local side = { name = 0, field = 0 }
-    for _, category in ipairs(BR.CATEGORY_ORDER) do
-        if SetsSideHere(category) then
-            side = SubIcons.SideColumns()
-            break
-        end
-    end
     if not HasGroupRanks() then
-        return side
+        return {}
     end
     local labels = {}
     for i, option in ipairs(GROUP_CAST_OPTIONS) do
         labels[i] = option.label
     end
     return {
-        name = math.max(
-            side.name,
-            DEPENDENT_INDENT
-                + Components.MeasureSharedLabelWidth({ L["Options.GroupCast"] }, "GameFontHighlightSmall", 0)
-        ),
-        field = math.max(side.field, Components.DropdownWidth(labels, 60)),
+        name = DEPENDENT_INDENT
+            + Components.MeasureSharedLabelWidth({ L["Options.GroupCast"] }, "GameFontHighlightSmall", 0),
+        field = Components.DropdownWidth(labels, 60),
     }
 end
 

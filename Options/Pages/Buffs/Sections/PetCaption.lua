@@ -3,41 +3,16 @@ local _, ns = ...
 local BR = ns
 
 -- ============================================================================
--- BUFF PAGE SECTION: Pet Display (pet category only)
+-- BUFF PAGE SECTION: Pet caption (pet category only)
 -- ============================================================================
--- The display mode. The file also exports the pet class row of the Caption row in the Labels
--- section.
+-- The pet class row of the Caption row in the Labels section.
 
 local L = BR.L
 local Components = BR.Components
 
-local SectionLayout = BR.Options.SectionLayout
-local SubIcons = BR.Options.SubIcons
-
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
----@param ctx SectionContext
----@param layout VerticalLayout
-local function Build(ctx, layout)
-    local parent = ctx.content
-
-    SectionLayout.Header(layout, parent, L["Options.PetDisplay"] or L["Tab.DisplayBehavior"])
-    layout:Space(COMPONENT_GAP)
-
-    SubIcons.LayoutIconDisplayModeRow(layout, parent, {
-        setting = "defaults.petDisplayMode",
-        category = "pet",
-        columns = ctx.columns,
-        descs = {
-            icon_only = L["Options.PetDisplay.IconOnlyDesc"],
-            sub_icons = L["Options.PetDisplay.SubIconsDesc"],
-            expanded = L["Options.PetDisplay.ExpandedDesc"],
-        },
-    })
-end
-
----The pet class checkboxes under the Caption row of the Labels section. They wrap to a second line
----when one line is too narrow.
+---The checkboxes wrap to a second line when one line is too narrow.
 ---@type LabelExtra
 local function BuildCaptionClasses(ctx)
     local parent, isOn, reason = ctx.parent, ctx.isOn, ctx.reason
@@ -100,6 +75,4 @@ local function BuildCaptionClasses(ctx)
     ctx.layout:Add(classRow, rowHeight, COMPONENT_GAP)
 end
 
-BR.Options.BuffSections.PetDisplay = Build
-BR.Options.BuffSections.PetDisplayColumns = SubIcons.IconDisplayModeColumns
 BR.Options.BuffSections.PetCaptionClasses = BuildCaptionClasses

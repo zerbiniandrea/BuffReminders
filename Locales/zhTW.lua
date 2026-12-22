@@ -472,8 +472,6 @@ L["Display.LoginFirstInstall"] =
 -- ============================================================================
 -- OPTIONS: NAVIGATION LABELS
 -- ============================================================================
-L["Tab.DisplayBehavior"] = "顯示/行為"
-
 -- Sidebar groups
 L["Sidebar.AddonSettings"] = "插件設定"
 L["Sidebar.Buffs"] = "增益"
@@ -709,9 +707,9 @@ L["Options.IconStyle.Forever"] = "永恆"
 -- The name of a label, for example "Caption".
 L["DisabledReason.TurnOnLabel"] = '請先開啟 "%s"。'
 -- The name of a display mode, then the name of the section that holds the Mode option.
-L["DisabledReason.DisplayMode"] = '請先在 %s 下將模式設為「%s」。'
+L["DisabledReason.DisplayMode"] = '請先在 %2$s 下將模式設為「%1$s」。'
 -- The name of the Use Custom Color option, then the name of the link that opens it.
-L["DisabledReason.GlowProcArt"] = '觸發使用其自有色彩。請先在 %s 下啟用「%s」。'
+L["DisabledReason.GlowProcArt"] = '觸發使用其自有色彩。請先在 %2$s 下啟用「%1$s」。'
 L["DisabledReason.SquareIcon"] = "該圖示為正方形。若要設定寬度，請點擊「寬度」與「高度」之間的鏈接圖示。"
 L["DisabledReason.IconStyleFrame"] = '此圖示樣式具備自有框架。若要設定邊框，請將「圖示樣式」設為「%s」（一般頁面）。'
 L["DisabledReason.IconStyleMasque"] = "Masque負責圖示的樣式。若要使用此功能，請在 Masque 中停用 BuffReminders 群組。"
@@ -863,7 +861,6 @@ L["Options.FelDomination.Desc"] =
 -- ============================================================================
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
-L["Options.PetDisplay"] = "寵物顯示"
 L["Options.PetDisplay.IconOnlyDesc"] = "顯示要召喚的寵物"
 L["Options.PetDisplay.SubIconsDesc"] =
     "其他寵物會以小圖示的形式顯示在主圖示旁邊。您可以在「一般」頁面透過「顯示替代選項」來設定它們何時顯示。"
@@ -875,7 +872,6 @@ L["Options.CaptionClasses"] = "標題在"
 -- ============================================================================
 L["Options.ShowQualityIcon"] = "顯示品質圖示"
 L["Options.ShowQualityIcon.Desc"] = "位於左下角的物品製作品質階級。"
-L["Options.ItemDisplay"] = "物品顯示"
 -- The label of the icon display mode dropdown.
 L["Options.DisplayMode"] = "Mode"
 L["Options.DisplayMode.IconOnly"] = "僅圖示"

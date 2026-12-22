@@ -13,6 +13,8 @@ local Components = BR.Components
 local SectionLayout = BR.Options.SectionLayout
 local Cascade = BR.Options.Cascade
 
+local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
+
 ---@return string
 local function IconStyleBorderReason()
     return L["DisabledReason.IconStyleFrame"]:format(L["Options.IconStyle.Modern"])
@@ -66,6 +68,20 @@ local function BuildAppearance(ctx, layout)
     })
     appFrame:SetSize(grid.frame:GetWidth(), grid.height)
     layout:Space(grid.height)
+
+    if category == "consumable" and BR.ConsumableData.features.itemVariants then
+        local qualityIconHolder = Components.Checkbox(parent, {
+            label = L["Options.ShowQualityIcon"],
+            get = function()
+                return BR.profile.categorySettings.consumable.showQualityIcon
+            end,
+            tooltip = { title = L["Options.ShowQualityIcon"], desc = L["Options.ShowQualityIcon.Desc"] },
+            onChange = function(checked)
+                BR.Config.Set("categorySettings.consumable.showQualityIcon", checked)
+            end,
+        })
+        layout:Add(qualityIconHolder, nil, COMPONENT_GAP)
+    end
 end
 
 BR.Options.BuffSections.Appearance = BuildAppearance

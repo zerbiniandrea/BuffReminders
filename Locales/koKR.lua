@@ -324,8 +324,6 @@ L["Display.LoginFirstInstall"] =
 -- ============================================================================
 -- OPTIONS: NAVIGATION LABELS
 -- ============================================================================
-L["Tab.DisplayBehavior"] = "표시/동작"
-
 -- Sidebar groups
 L["Sidebar.AddonSettings"] = "애드온 설정"
 L["Sidebar.Buffs"] = "버프"
@@ -540,13 +538,11 @@ L["Options.FelDomination.Desc"] = "지옥 지배가 쿨타임일 땐 소환은 �
 -- ============================================================================
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
-L["Options.PetDisplay"] = "소환수 표시"
 L["Options.PetDisplay.ExpandedDesc"] = "각 소환수 주문을 개별 아이콘으로 표시"
 
 -- ============================================================================
 -- OPTIONS: CONSUMABLE DISPLAY
 -- ============================================================================
-L["Options.ItemDisplay"] = "아이템 표시"
 L["Options.DisplayMode.IconOnly"] = "아이콘만 표시"
 L["Options.ItemDisplay.IconOnlyDesc"] = "수량이 가장 많은 아이템 표시"
 L["Options.DisplayMode.Expanded"] = "확장"

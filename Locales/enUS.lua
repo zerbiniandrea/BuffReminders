@@ -496,8 +496,6 @@ english["Display.LoginFirstInstall"] =
 -- ============================================================================
 -- OPTIONS: NAVIGATION LABELS
 -- ============================================================================
-english["Tab.DisplayBehavior"] = "Display/Behavior"
-
 -- Sidebar groups
 english["Sidebar.AddonSettings"] = "Addon Settings"
 english["Sidebar.Buffs"] = "Buffs"
@@ -889,7 +887,6 @@ english["Options.FelDomination.Desc"] =
 -- ============================================================================
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
-english["Options.PetDisplay"] = "Pet display"
 english["Options.PetDisplay.IconOnlyDesc"] = "Shows the pet to summon"
 english["Options.PetDisplay.SubIconsDesc"] =
     "The other pets show as small icons next to the main icon. \"Show alternatives\" on the General page sets when they show."
@@ -901,7 +898,6 @@ english["Options.CaptionClasses"] = "Caption for"
 -- ============================================================================
 english["Options.ShowQualityIcon"] = "Show quality icon"
 english["Options.ShowQualityIcon.Desc"] = "The crafted quality tier of the item, in the bottom-left corner."
-english["Options.ItemDisplay"] = "Item display"
 -- The label of the icon display mode dropdown.
 english["Options.DisplayMode"] = "Mode"
 english["Options.DisplayMode.IconOnly"] = "Icon only"

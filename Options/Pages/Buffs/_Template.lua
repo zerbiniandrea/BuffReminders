@@ -42,8 +42,6 @@ local function Columns(contentWidth)
     local Sections = BR.Options.BuffSections
     local tracks = {} ---@type ColumnTracks
     for _, demand in ipairs({
-        Sections.ItemDisplayColumns(),
-        Sections.PetDisplayColumns(),
         Sections.AppearanceColumns(),
         Sections.LayoutColumns(),
         Sections.LabelsColumns(),
@@ -113,12 +111,6 @@ function Template.Build(content, scrollFrame, category, opts)
 
     -- Look: what the reminder shows, how it is drawn, and where its icons sit.
     SectionLayout.BandHeader(layout, content, L["Band.Look"])
-    if category == "pet" then
-        Sections.PetDisplay(ctx, layout)
-    end
-    if category == "consumable" then
-        Sections.ItemDisplay(ctx, layout)
-    end
     Sections.Appearance(ctx, layout)
     Sections.Layout(ctx, layout, category)
     Sections.Labels(ctx, layout)

@@ -321,8 +321,6 @@ L["Display.LoginFirstInstall"] =
 -- ============================================================================
 -- OPTIONS: NAVIGATION LABELS
 -- ============================================================================
-L["Tab.DisplayBehavior"] = "显示与行为"
-
 -- Sidebar groups
 L["Sidebar.AddonSettings"] = "插件设置"
 L["Sidebar.Buffs"] = "增益"
@@ -484,13 +482,11 @@ L["Options.FelDomination.Desc"] = "如果邪能统御在冷却中，则正常召
 -- ============================================================================
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
-L["Options.PetDisplay"] = "宠物显示"
 L["Options.PetDisplay.ExpandedDesc"] = "将每个召唤宠物法术显示为单独的图标"
 
 -- ============================================================================
 -- OPTIONS: CONSUMABLE DISPLAY
 -- ============================================================================
-L["Options.ItemDisplay"] = "物品显示"
 L["Options.DisplayMode.IconOnly"] = "仅图标"
 L["Options.ItemDisplay.IconOnlyDesc"] = "显示数量最多的物品"
 L["Options.DisplayMode.Expanded"] = "展开"
