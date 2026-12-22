@@ -189,10 +189,12 @@ function Loadouts.ListCurrentInstances()
     end)
     -- The Encounter Journal can be unloaded, so the raid list stays optional.
     pcall(function()
-        if not (EJ_GetCurrentTier and EJ_SelectTier and EJ_GetInstanceByIndex) then
+        if not (EJ_GetCurrentTier and EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex) then
             return
         end
-        EJ_SelectTier(EJ_GetCurrentTier())
+        -- EJ_GetInstanceByIndex reads the tier that the player browses. The last tier is the current season.
+        local browsedTier = EJ_GetCurrentTier()
+        EJ_SelectTier(EJ_GetNumTiers())
         local i = 1
         while true do
             -- shouldDisplayDifficulty is false for a world boss group and true for a raid.
@@ -206,6 +208,7 @@ function Loadouts.ListCurrentInstances()
             end
             i = i + 1
         end
+        EJ_SelectTier(browsedTier)
     end)
     return out
 end

@@ -64,6 +64,7 @@ read_globals = {
     "CreateColor",
     "EJ_GetCurrentTier",
     "EJ_GetInstanceByIndex",
+    "EJ_GetNumTiers",
     "EJ_SelectTier",
     "geterrorhandler",
     "GetActionInfo",
