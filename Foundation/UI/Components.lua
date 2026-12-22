@@ -6282,6 +6282,7 @@ local WEDGE_H = 7
 ---@field onClick fun()
 
 ---@class CalloutConfig
+---@field title? string
 ---@field text string
 ---@field width number
 ---@field pointsDown? boolean The wedge sits at the bottom
@@ -6337,7 +6338,18 @@ function Components.Callout(parent, config)
         BR.CreateCloseButton(box, onClose, tokens.close):SetPoint("TOPRIGHT", -2, -2)
         textWidth = textWidth - CLOSE_SIZE
     end
-    text:SetPoint("TOPLEFT", PAD, -PAD)
+    local textTop = PAD
+    if config.title then
+        local title = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        title:SetPoint("TOPLEFT", PAD, -PAD)
+        title:SetShadowColor(0, 0, 0, 0)
+        title:SetText(config.title)
+        SetTextColor(title, tokens.text)
+        local titleHeight = MeasureTextHeight(config.title, "GameFontNormal") + GAP
+        textTop = textTop + titleHeight
+        boxHeight = boxHeight + titleHeight
+    end
+    text:SetPoint("TOPLEFT", PAD, -textTop)
     text:SetWidth(textWidth)
     text:SetJustifyH("LEFT")
     text:SetShadowColor(0, 0, 0, 0)

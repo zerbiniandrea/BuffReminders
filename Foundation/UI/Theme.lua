@@ -110,6 +110,8 @@ end
 ---@class CalloutTokens
 ---@field fill RGBA A light fill, which no control uses
 ---@field text RGBA
+---@field note RGBA Text of less weight
+---@field brand RGBA[] The two parts of the addon name, dark enough for the fill
 ---@field close GlyphButtonStyles
 
 ---@class MoverTokens The box that the player drags on the screen
@@ -231,12 +233,15 @@ local function Tooltip(s, title, desc)
 end
 
 ---@param fill RGBA
+---@param accent RGBA
 ---@return CalloutTokens
-local function Callout(fill)
+local function Callout(fill, accent)
     local ink = { 0.03, 0.02, 0.01, 1 }
     return {
         fill = fill,
         text = ink,
+        note = { 0.36, 0.32, 0.27, 1 },
+        brand = { ink, accent },
         close = {
             normal = Flat(CLEAR, CLEAR, ink),
             hover = Flat(Alpha(ink, 0.15), CLEAR, ink),
@@ -543,7 +548,7 @@ local function BuildRetail()
         search = { glyph = TEXT_DISABLED, glyphActive = ACCENT, clear = TEXT_DISABLED, clearHover = ACCENT },
         ---@type NewTagTokens
         newTag = { text = ACCENT, glow = Alpha(ACCENT, 0.6) },
-        callout = Callout({ 0.980, 0.970, 0.945, 1 }),
+        callout = Callout({ 0.980, 0.970, 0.945, 1 }, { 0.60, 0.40, 0, 1 }),
         ---@type BuffRowTokens
         buffRow = {
             link = { 0.55, 0.55, 0.58 },
@@ -881,7 +886,7 @@ local function BuildForever()
         },
         search = { glyph = P.textDisabled, glyphActive = P.accent, clear = P.textDisabled, clearHover = P.accent },
         newTag = { text = P.knobHoverTop, glow = Alpha(P.accent, 0.55) },
-        callout = Callout({ 1, 0.970, 0.910, 1 }),
+        callout = Callout({ 1, 0.970, 0.910, 1 }, { 0.55, 0.36, 0.10, 1 }),
         buffRow = {
             link = P.textIdle,
             linkHover = P.accent,
