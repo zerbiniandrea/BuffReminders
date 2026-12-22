@@ -211,6 +211,12 @@ local function SetActionType(button, kind)
         button:SetAttribute("type" .. i, attr)
     end
     button._br_rightClick = nil
+    -- The right button stays on the overlay, because it opens the reminder menu.
+    if kind == "none" then
+        button:SetPassThroughButtons("LeftButton", "MiddleButton", "Button4", "Button5")
+    else
+        button:SetPassThroughButtons()
+    end
 end
 
 -- On hover, the game highlights the unit of the `unit` attribute, so a cast with no
