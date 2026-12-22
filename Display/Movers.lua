@@ -11,7 +11,6 @@ local BR = ns
 local floor = math.floor
 local format = string.format
 local strfind = string.find
-local tinsert = table.insert
 local wipe = wipe
 
 local L = BR.L
@@ -475,11 +474,8 @@ local function ScanAnchorFrames()
     for _, desc in ipairs(STATIC_ANCHOR_FRAMES) do
         Add(desc.name)
     end
-    local db = BR.profile
-    if db.customAnchorFrames then
-        for _, name in ipairs(db.customAnchorFrames) do
-            Add(name)
-        end
+    for _, name in ipairs(BR.CustomAnchors.Names()) do
+        Add(name)
     end
 
     for i = 1, #hidden do
@@ -488,26 +484,12 @@ local function ScanAnchorFrames()
     return visible
 end
 
----Keep a picked frame one click away, on this profile, for good. The custom
----anchor list is the surface that already lists, flags and removes these names,
----so a pick writes there rather than into a store of its own.
+---Add a frame to the custom anchors, unless the anchor menus always offer it.
+---@param name? string nil after a canceled pick
 local function RememberAnchorFrame(name)
-    if not name or STATIC_BY_NAME[name] then
-        return
+    if name and not STATIC_BY_NAME[name] then
+        BR.CustomAnchors.Add(name)
     end
-    local db = BR.profile
-    local names = db.customAnchorFrames
-    if not names then
-        names = {}
-        db.customAnchorFrames = names
-    end
-    for i = 1, #names do
-        if names[i] == name then
-            return
-        end
-    end
-    tinsert(names, name)
-    BR.CallbackRegistry:TriggerEvent("CustomAnchorsChanged")
 end
 
 -- ============================================================================

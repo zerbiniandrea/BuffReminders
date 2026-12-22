@@ -99,6 +99,7 @@ Foundation\Settings\Sounds.lua
 Foundation\Settings\UserBuffs.lua
 Foundation\Settings\PoisonPreferences.lua
 Foundation\Settings\WarningLead.lua
+Foundation\Settings\CustomAnchors.lua
 Reminders\ChatRequest.lua
 Foundation\Context\ConsumableMemory.lua
 Foundation\Context\PetMemory.lua

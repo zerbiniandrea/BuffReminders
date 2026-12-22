@@ -18,21 +18,6 @@ local ROW_H = 22
 local REMOVE_SIZE = 16
 local TEXT_GAP = 4
 
----@return string[]
-local function Names()
-    return BR.profile.customAnchorFrames or {}
-end
-
----@param index integer
-local function RemoveName(index)
-    local names = Names()
-    table.remove(names, index)
-    if #names == 0 then
-        BR.profile.customAnchorFrames = nil
-    end
-    BR.CallbackRegistry:TriggerEvent("CustomAnchorsChanged")
-end
-
 ---@param parent Frame
 ---@param index integer
 ---@param name string
@@ -68,7 +53,7 @@ local function CreateNameRow(parent, index, name, width)
     removeBtn:SetNormalFontObject("GameFontRedSmall")
     removeBtn:SetText("x")
     removeBtn:SetScript("OnClick", function()
-        RemoveName(index)
+        BR.CustomAnchors.Remove(index)
     end)
     return row
 end
@@ -96,7 +81,7 @@ local function AddNameList(layout, body, width, relayout)
             row:SetParent(nil)
         end
         wipe(rows)
-        for i, name in ipairs(Names()) do
+        for i, name in ipairs(BR.CustomAnchors.Names()) do
             rows[i] = CreateNameRow(list, i, name, width)
         end
         emptyLine:SetShown(#rows == 0)
@@ -161,5 +146,4 @@ BR.CallbackRegistry:RegisterCallback("CustomAnchorsChanged", Components.RefreshA
 
 BR.Options.Dialogs.CustomAnchors = {
     Show = Show,
-    Names = Names,
 }

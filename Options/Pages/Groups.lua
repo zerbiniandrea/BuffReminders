@@ -14,7 +14,7 @@ local Components = BR.Components
 local GroupChoices = BR.Options.GroupChoices
 local SectionLayout = BR.Options.SectionLayout
 local Cascade = BR.Options.Cascade
-local CustomAnchors = BR.Options.Dialogs.CustomAnchors
+local CustomAnchors = BR.CustomAnchors
 local Groups = BR.Groups
 
 local COL_PADDING = BR.Options.Constants.COL_PADDING
@@ -375,7 +375,7 @@ local function AddAnchorRows(parent, layout, groupId, columns)
         isSet = function()
             return #CustomAnchors.Names() > 0
         end,
-        onClick = CustomAnchors.Show,
+        onClick = BR.Options.Dialogs.CustomAnchors.Show,
         tooltip = {
             title = L["Groups.CustomAnchors"],
             desc = function()
