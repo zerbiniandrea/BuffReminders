@@ -349,7 +349,7 @@ local Spec = BR.Spec
 ---@field sound? string nil = no sound. BR.Sounds owns the value format
 ---@field sounds table<string, string>
 
-local SPACING = BR.ByClient({ retail = 8, forever = 4 })
+local SPACING = 4
 
 ---The defaults of one aura tracker scope.
 ---@param y number Vertical offset from the screen center
@@ -545,9 +545,9 @@ BR.defaults = {
         iconSize = 64,
         squareIcon = true,
         -- Text sizes count screen pixels.
-        timerTextSize = BR.ByClient({ retail = 20, forever = 20 }),
-        statusWordTextSize = BR.ByClient({ retail = 12, forever = 13 }),
-        captionTextSize = BR.ByClient({ retail = 16, forever = 16 }),
+        timerTextSize = 20,
+        statusWordTextSize = 13,
+        captionTextSize = 16,
         -- The labels of an icon. CATEGORY_SEED holds the caption of the categories that show one.
         showTimer = true,
         timerZone = "INSIDE_C",
@@ -780,10 +780,10 @@ BR.defaults = {
 -- The start look of each label that only some categories draw. Each of those categories gets its own copy.
 ---@type table<IconLabel, { size: number, zone: TextZone }>
 local CATEGORY_LABEL_LOOKS = {
-    count = { size = BR.ByClient({ retail = 20, forever = 20 }), zone = "INSIDE_C" },
-    stackCount = { size = BR.ByClient({ retail = 15, forever = 16 }), zone = "INSIDE_BR" },
+    count = { size = 20, zone = "INSIDE_C" },
+    stackCount = { size = 16, zone = "INSIDE_BR" },
     itemDetails = { size = 14, zone = "INSIDE_TL" },
-    badge = { size = BR.ByClient({ retail = 15, forever = 16 }), zone = "INSIDE_L" },
+    badge = { size = 16, zone = "INSIDE_L" },
 }
 for _, category in ipairs(BR.CATEGORY_ORDER) do
     local labels = BR.CATEGORIES[category].labels

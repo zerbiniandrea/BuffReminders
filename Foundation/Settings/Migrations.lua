@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 98
+BR.Migrations.DB_VERSION = 99
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1889,7 +1889,11 @@ function BR.Migrations.RunProfile(profile, isImport)
                 )
             end
             for i = 1, count do
-                BR.Groups.FillDefaults(groups["g" .. i])
+                local group = groups["g" .. i]
+                if group.spacing == nil then
+                    group.spacing = BR.ByClient({ retail = 8, forever = 4 })
+                end
+                BR.Groups.FillDefaults(group)
             end
 
             -- An aura tracker with no own spacing drew the Defaults spacing, clamped at 0.
@@ -1946,6 +1950,34 @@ function BR.Migrations.RunProfile(profile, isImport)
         -- [98] The wait between chat requests is always on.
         [98] = function()
             profile.chatRequestCooldown = nil
+        end,
+
+        -- [99] Retail takes the spacing and the text sizes of WoW Forever as defaults. A retail profile
+        -- keeps the old defaults where it stores no value.
+        [99] = function()
+            if BR.CLIENT ~= BR.ClientType.Retail then
+                return
+            end
+            ---@param scope table
+            ---@param key string
+            ---@param value number
+            local function Keep(scope, key, value)
+                if scope[key] == nil then
+                    scope[key] = value
+                end
+            end
+            Keep(EnsureTableAt(EnsureTableAt(profile, "groups"), "main"), "spacing", 8)
+            Keep(EnsureTableAt(profile, "externals"), "spacing", 8)
+            Keep(EnsureTableAt(profile, "combatBuffs"), "spacing", 8)
+            Keep(EnsureTableAt(profile, "defaults"), "statusWordTextSize", 12)
+            local categorySettings = EnsureTableAt(profile, "categorySettings")
+            for _, category in ipairs({ "consumable", "utility", "custom" }) do
+                Keep(EnsureTableAt(categorySettings, category), "stackCountTextSize", 15)
+            end
+            local consumable = categorySettings.consumable
+            Keep(consumable, "badgeTextSize", 15)
+            Keep(consumable, "subStackCountTextSize", 15)
+            Keep(consumable, "subBadgeTextSize", 15)
         end,
     }
 
