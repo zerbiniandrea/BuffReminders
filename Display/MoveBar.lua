@@ -9,6 +9,8 @@ local BR = ns
 -- the mode and offers Lock.
 
 local L = BR.L
+local pairs = pairs
+local abs = math.abs
 
 local TOP_OFFSET = 64
 local MIN_HEIGHT = 36
@@ -16,6 +18,7 @@ local MAX_TEXT_WIDTH = 420
 local TEXT_INSET = 14
 local BUTTON_INSET = 7
 local GAP = 10
+local BOX_GAP = 8
 
 ---@alias MoveBarBlocker
 ---| "options"
@@ -24,6 +27,70 @@ local GAP = 10
 
 local blockers = {} ---@type table<MoveBarBlocker, true>
 local bar ---@type Frame?
+
+---@type {left: number, right: number, height: number, gap: number}
+local span = { left = 0, right = 0, height = 0, gap = 0 } -- The bar in PlaceBar, in screen coordinates
+
+---The top of a bar that covers no part of a region.
+---@param region Region
+---@param top number
+---@return number top Below the region if the bar at the given top covers it
+local function TopBelow(region, top)
+    local left, bottom, width, height = BR.Movers.ScreenRect(region)
+    if not (left and bottom and width and height) then
+        return top
+    end
+    local clear = left >= span.right
+        or left + width <= span.left
+        or bottom - span.gap >= top
+        or bottom + height + span.gap <= top - span.height
+    return clear and top or bottom - span.gap
+end
+
+---Move the bar down to the first place where it covers no box, name, coordinates or popup.
+---@param frame Frame
+local function PlaceBar(frame)
+    local left, bottom, width, height = BR.Movers.ScreenRect(frame)
+    local _, screenBottom, _, screenHeight = BR.Movers.ScreenRect(UIParent)
+    if not (left and bottom and width and height and screenBottom and screenHeight) then
+        return
+    end
+    local boxes = BR.Movers.GetBoxes()
+    for _, box in pairs(boxes) do
+        -- During a drag the bar stays, so that it does not jump under the cursor.
+        if box.isDragging then
+            return
+        end
+    end
+
+    local scale = frame:GetEffectiveScale()
+    local screenTop = screenBottom + screenHeight
+    local default = screenTop - TOP_OFFSET * scale
+    span.left, span.right, span.height, span.gap = left, left + width, height, BOX_GAP * scale
+    local popup = BR.Movers.GetShownPopup()
+    local top = default
+    -- Each move can bring the bar over another box, so the pass repeats until nothing overlaps.
+    local previous
+    repeat
+        previous = top
+        for _, box in pairs(boxes) do
+            if box:IsVisible() then
+                top = TopBelow(box, top)
+                top = TopBelow(box.label, top)
+                top = TopBelow(box.coordButton, top)
+            end
+        end
+        if popup then
+            top = TopBelow(popup, top)
+        end
+    until top == previous
+    if top - height < screenBottom then
+        top = default
+    end
+    if abs(top - (bottom + height)) > 0.5 then
+        frame:SetPoint("TOP", 0, (top - screenTop) / scale)
+    end
+end
 
 ---@return Frame
 local function CreateBar()
@@ -56,6 +123,8 @@ local function CreateBar()
     frame:SetScript("OnHide", function()
         BR.HideTooltipOf(lock)
     end)
+    -- No single event covers every move of a box.
+    frame:SetScript("OnUpdate", PlaceBar)
     BR.RegisterScaledFrame(frame)
     return frame
 end

@@ -203,22 +203,32 @@ local function RestoreContainer(groupId)
     end
 end
 
+---The rect of a region in absolute screen coordinates (scale-normalized).
+---@param region Region
+---@return number? left, number? bottom, number? width, number? height nil when the region has no laid-out rect yet
+local function ScreenRect(region)
+    -- Plain on every read: the anchor can be any frame the user picked, and an
+    -- aura-owned one hands back secret geometry that throws on arithmetic.
+    local left, bottom, w, h = region:GetScaledRect()
+    left, bottom, w, h = Plain(left), Plain(bottom), Plain(w), Plain(h)
+    if not (left and bottom and w and h) then
+        return nil
+    end
+    return left, bottom, w, h
+end
+
 ---Absolute screen coordinates (scale-normalized) of a named point on a frame.
 ---@param frame Region
 ---@param point string Anchor point name (TOPLEFT, CENTER, BOTTOMRIGHT, ...)
 ---@return number? x, number? y nil when the frame has no laid-out rect yet
 local function GetPointCoords(frame, point)
-    -- Plain on every read: the anchor can be any frame the user picked, and an
-    -- aura-owned one hands back secret geometry that throws on arithmetic.
-    local left, bottom = Plain(frame:GetLeft()), Plain(frame:GetBottom())
-    local w, h = Plain(frame:GetWidth()), Plain(frame:GetHeight())
-    local scale = Plain(frame:GetEffectiveScale())
-    if not (left and bottom and w and h and scale) then
+    local left, bottom, w, h = ScreenRect(frame)
+    if not (left and bottom and w and h) then
         return nil, nil
     end
     local x = strfind(point, "LEFT") and left or (strfind(point, "RIGHT") and (left + w) or (left + w / 2))
     local y = strfind(point, "TOP") and (bottom + h) or (strfind(point, "BOTTOM") and bottom or (bottom + h / 2))
-    return x * scale, y * scale
+    return x, y
 end
 
 ---Offsets of a frame's `selfPoint` from `parent`'s `parentPoint`, in UI units.
@@ -1295,6 +1305,15 @@ BR.Movers = {
     CreateBox = CreateBox,
     HideCoordinatePopup = HidePopupFor,
     AnchoredOffsets = AnchoredOffsets,
+    ScreenRect = ScreenRect,
+    ---@return CoordinatePopup? popup nil while it is closed
+    GetShownPopup = function()
+        return coordPopup and coordPopup:IsShown() and coordPopup or nil
+    end,
+    ---@return table<string, MoverBox>
+    GetBoxes = function()
+        return boxes
+    end,
     GetMoverFrames = function()
         return moverFrames
     end,
