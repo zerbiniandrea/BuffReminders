@@ -41,9 +41,8 @@ local function Start()
                 {
                     label = L["Display.OpenOptions"],
                     onClick = function()
+                        Finish()
                         BR.CallbackRegistry:TriggerEvent("OptionsRequested")
-                        Hints.End("move")
-                        callout:Hide()
                     end,
                 },
                 { label = L["Options.Lock"], onClick = Finish },
