@@ -598,10 +598,9 @@ L["Options.FreeConsumables.Items"] = "Pierres de soins, runes d'augmentation per
 L["Options.Icons"] = "Icônes"
 L["Options.IconStyle"] = "Style d'icône"
 L["Options.IconStyle.Desc"] =
-    "Moderne : une bordure carrée plate. L'autre option : le cadre arrondi des boutons d'action du jeu. Non utilisé sur les buffs externes ni sur les boutons d'objets consommables."
+    "Moderne : une bordure carrée plate. L'autre option : le cadre arrondi des boutons d'action du jeu. Non utilisé sur les buffs externes."
 L["Options.IconStyle.Modern"] = "Moderne"
 L["Options.IconStyle.Blizzard"] = "Blizzard"
-L["Options.IconStyle.Forever"] = "Forever"
 L["DisabledReason.IconStyleMasque"] =
     "Masque gère le style des icônes. Désactivez le groupe BuffReminders dans Masque pour utiliser ceci."
 L["DisabledReason.IconStyleNoArt"] =

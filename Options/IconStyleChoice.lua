@@ -16,11 +16,7 @@ local L = BR.L
 local IconStyleChoice = {
     options = {
         { label = L["Options.IconStyle.Modern"], value = "modern" },
-        {
-            -- One stored value. The label names the art that the client draws.
-            label = BR.ByClient({ retail = L["Options.IconStyle.Blizzard"], forever = L["Options.IconStyle.Forever"] }),
-            value = "blizzard",
-        },
+        { label = L["Options.IconStyle.Blizzard"], value = "blizzard" },
     },
     get = function()
         return BR.profile.defaults.iconStyle

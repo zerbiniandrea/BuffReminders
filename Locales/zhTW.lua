@@ -699,10 +699,9 @@ L["Options.ConsumableWhere.Note"] = "已篩選所有增益效果。 %s"
 -- ============================================================================
 L["Options.Icons"] = "圖示"
 L["Options.IconStyle"] = "圖示樣式"
-L["Options.IconStyle.Desc"] = "不用於外部或消耗品按鈕。"
+L["Options.IconStyle.Desc"] = "不用於外部按鈕。"
 L["Options.IconStyle.Modern"] = "現代"
 L["Options.IconStyle.Blizzard"] = "暴雪"
-L["Options.IconStyle.Forever"] = "永恆"
 -- The name of a label, for example "Caption".
 L["DisabledReason.TurnOnLabel"] = '請先開啟 "%s"。'
 -- The name of a display mode, then the name of the section that holds the Mode option.
