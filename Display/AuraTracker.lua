@@ -695,13 +695,12 @@ local function CreateTracker(spec)
         applyPending = not ok
     end
 
-    ---The green drag box, matching the category movers in Movers.lua. A frame of its own
-    ---rather than a texture on the anchor: it needs HIGH strata to sit above the icons,
-    ---and HIGH strata on the anchor drags the container's whole subtree up with it.
+    ---Not a texture on the anchor: the box needs a strata above the options panel, and that strata
+    ---on the anchor raises the whole subtree of the container.
     local function CreateMover()
         local mover = CreateFrame("Frame", nil, anchorFrame)
         mover:SetAllPoints()
-        mover:SetFrameStrata("HIGH")
+        mover:SetFrameStrata("FULLSCREEN")
         mover:EnableMouse(true)
         mover:RegisterForDrag("LeftButton")
 

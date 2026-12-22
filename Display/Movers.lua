@@ -826,7 +826,9 @@ local function CreateCoordinatePopup()
     local popup = CreateFrame("Frame", nil, UIParent, "BackdropTemplate") --[[@as CoordinatePopup]]
     popup:SetSize(240, 210)
     BR.RegisterScaledFrame(popup, "compact")
-    popup:SetFrameStrata("DIALOG")
+    popup:SetFrameStrata("FULLSCREEN")
+    -- The movers share the strata.
+    popup:SetFrameLevel(100)
     popup:SetClampedToScreen(true)
     popup:EnableMouse(true)
     popup:SetMovable(true)
@@ -924,7 +926,7 @@ local function CreateCoordinatePopup()
     anchorArrow:SetVertexColor(0.6, 0.6, 0.6, 1)
 
     -- A click outside the dropdown menus closes them. The strata sits above the
-    -- DIALOG popup and below the TOOLTIP menus.
+    -- popup and below the TOOLTIP menus.
     local clickAway = CreateFrame("Button", nil, UIParent)
     clickAway:SetFrameStrata("FULLSCREEN_DIALOG")
     clickAway:SetAllPoints(UIParent)
@@ -1287,7 +1289,8 @@ local function CreateMoverFrame(groupId)
 
     local mover = CreateFrame("Frame", nil, UIParent)
     mover:SetSize(MoverSize(groupId))
-    mover:SetFrameStrata("HIGH")
+    -- Above the options panel, which opens over the default position.
+    mover:SetFrameStrata("FULLSCREEN")
     mover:SetClampedToScreen(true)
     mover:SetMovable(true)
     mover:EnableMouse(true)
