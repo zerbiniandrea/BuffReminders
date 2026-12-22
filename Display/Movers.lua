@@ -32,9 +32,12 @@ local MOVER_BODY = BR.Theme.mover.body
 local MOVER_EDGE = BR.Theme.mover.edge
 local MOVER_TEXT = BR.Theme.mover.text
 local MOVER_EDGE_SIZE = 2
+local MOVER_FONT_SIZE = 11
+-- Room for a coordinate button that is wider than its box.
+local POPUP_GAP = 24
+local POPUP_WIDTH = 240
 
 local function AddMoverEdge(mover, color)
-    local r, g, b, a = color[1], color[2], color[3], color[4]
     local sides = {
         { "TOPLEFT", "TOPRIGHT", nil, MOVER_EDGE_SIZE },
         { "BOTTOMLEFT", "BOTTOMRIGHT", nil, MOVER_EDGE_SIZE },
@@ -43,7 +46,7 @@ local function AddMoverEdge(mover, color)
     }
     for _, side in ipairs(sides) do
         local line = mover:CreateTexture(nil, "BORDER")
-        line:SetColorTexture(r, g, b, a)
+        BR.SetThemeColorTexture(line, color)
         line:SetPoint(side[1], 0, 0)
         line:SetPoint(side[2], 0, 0)
         if side[3] then
@@ -81,7 +84,8 @@ local ANCHOR_COORD_FN = {
     end,
 }
 
-local moverFrames = {}
+local moverFrames = {} ---@type table<string, MoverBox> By group id
+local boxes = {} ---@type table<string, MoverBox> The movers of the groups and of the registered targets
 local lastDirection = {} -- Previous layout direction per group id, for the position conversion
 -- Shared coordinate popup, shown on the active mover
 ---@type CoordinatePopup?
@@ -96,7 +100,6 @@ local coordPopup
 ---@field GetAnchor fun(): string?, string?
 ---@field SetAnchorFrame fun(name?: string)
 ---@field SetAnchorPoint fun(point: string)
----@field UpdateLabel? fun()
 
 ---@type table<string, MoverTarget>
 local moverTargets = {}
@@ -249,6 +252,13 @@ local function SyncPopupCoords(key, x, y)
     end
 end
 
+---A lit button marks the box whose coordinate popup is open.
+local function RefreshCoordButtons()
+    for _, box in pairs(boxes) do
+        box.coordButton:Refresh()
+    end
+end
+
 local function HidePopupFor(key)
     local popup = ShownPopupFor(key)
     if popup then
@@ -286,15 +296,11 @@ local function GroupMoverOffsets(mover, groupId)
     return RoundCoord(x), RoundCoord(y), anchor, UIParent, "CENTER"
 end
 
-local function FinishMoverDrag(mover, groupId)
-    mover.isDragging = false
-    mover:SetScript("OnUpdate", nil)
-    mover:StopMovingOrSizing()
+local function SaveMoverPosition(mover, groupId)
     local x, y, point, relativeTo, relativePoint = GroupMoverOffsets(mover, groupId)
     mover:ClearAllPoints()
     mover:SetPoint(point, relativeTo, relativePoint, x, y)
     SavePosition(groupId, x, y)
-    SyncPopupCoords(groupId, x, y)
     RestoreContainer(groupId)
 end
 
@@ -655,6 +661,7 @@ StopPicking = function(name)
         pickHighlight:Hide()
         pickHint:Hide()
     end
+    BR.MoveBar.SetBlocked("pick", false)
 
     wipe(pickChain)
     shownPickFrame = nil
@@ -679,6 +686,7 @@ local function StartPicking(callback)
     if not pickKeys then
         CreatePickFrames()
     end
+    BR.MoveBar.SetBlocked("pick", true)
     pickCallback = callback
     pickArmed = false
     BR.DisplayFonts.Apply(pickHint.name, 13)
@@ -738,27 +746,6 @@ local function RefreshFonts(list)
     end
 end
 
----Rewrite the caption under a mover after its anchor changed.
-local function UpdateMoverCaption(key)
-    local target = moverTargets[key]
-    if target then
-        if target.UpdateLabel then
-            target.UpdateLabel()
-        end
-        return
-    end
-    local mover = moverFrames[key]
-    if not mover then
-        return
-    end
-    local group = Groups.Get(key)
-    local label = AnchorFrameLabel(group.anchorFrame)
-    local dir = group.layoutDirection
-    mover.anchorText:SetText(
-        label and format(L["Mover.AnchorGrowthFrame"], dir, label) or format(L["Mover.AnchorGrowth"], dir)
-    )
-end
-
 ---Write the saved anchor of a key into the coordinate popup.
 ---@param popup CoordinatePopup
 ---@param key string A group id, or a registered target
@@ -785,6 +772,14 @@ local function PaintPopupAnchor(popup, key)
     end
 end
 
+---@param key string A group id, or a registered target
+local function RepaintPopupAnchor(key)
+    local popup = ShownPopupFor(key)
+    if popup then
+        PaintPopupAnchor(popup, key)
+    end
+end
+
 ---Anchor a group or a registered target to a frame, at offset 0, 0 from it.
 ---@param key string A group id, or a registered target
 ---@param frameName? string nil places the frame on the screen
@@ -797,11 +792,7 @@ local function SetAnchorFrame(key, frameName)
     target.SetAnchorFrame(frameName)
     SavePosition(key, 0, 0)
     SyncPopupCoords(key, 0, 0)
-    UpdateMoverCaption(key)
-    local popup = ShownPopupFor(key)
-    if popup then
-        PaintPopupAnchor(popup, key)
-    end
+    RepaintPopupAnchor(key)
 end
 
 ---@class CoordinatePopup: BandedFrame, BackdropTemplate
@@ -824,7 +815,7 @@ local function CreateCoordinatePopup()
         TrackFont(popupFonts, obj, size, outline)
     end
     local popup = CreateFrame("Frame", nil, UIParent, "BackdropTemplate") --[[@as CoordinatePopup]]
-    popup:SetSize(240, 210)
+    popup:SetSize(POPUP_WIDTH, 210)
     BR.RegisterScaledFrame(popup, "compact")
     popup:SetFrameStrata("FULLSCREEN")
     -- The movers share the strata.
@@ -994,7 +985,8 @@ local function CreateCoordinatePopup()
         HideAllMenus()
         popup:Hide()
         StartPicking(function(name)
-            popup:Show()
+            -- A lock during the pick hides the box of the popup.
+            popup:SetShown(not BR.Display.IsFrameLocked())
             if name then
                 RememberAnchorFrame(name)
                 PickAnchorFrame(name)
@@ -1229,41 +1221,183 @@ local function CreateCoordinatePopup()
     function popup:RefreshFonts()
         RefreshFonts(popupFonts)
     end
-    popup:SetScript("OnHide", HideAllMenus)
+    popup:SetScript("OnHide", function()
+        HideAllMenus()
+        RefreshCoordButtons()
+    end)
+    popup:HookScript("OnShow", RefreshCoordButtons)
     popup:Hide()
     return popup
 end
 
-local function ShowCoordinatePopup(key, mover)
+---Point the popup at a box, below its name, on the side that has room.
+---@param popup CoordinatePopup
+---@param box MoverBox
+local function AttachPopup(popup, box)
+    popup.key = box.key
+    popup:ClearAllPoints()
+    local right = GetPointCoords(box, "RIGHT")
+    local room = POPUP_GAP * box:GetEffectiveScale() + POPUP_WIDTH * popup:GetEffectiveScale()
+    if right and right + room > UIParent:GetRight() * UIParent:GetEffectiveScale() then
+        popup:SetPoint("TOPRIGHT", box, "TOPLEFT", -POPUP_GAP, 0)
+    else
+        popup:SetPoint("TOPLEFT", box, "TOPRIGHT", POPUP_GAP, 0)
+    end
+    PaintPopupAnchor(popup, box.key)
+    RefreshCoordButtons()
+end
+
+---@param box MoverBox
+local function ToggleCoordinatePopup(box)
+    if ShownPopupFor(box.key) then
+        HidePopupFor(box.key)
+        return
+    end
     local popup = coordPopup
     if not popup then
         popup = CreateCoordinatePopup()
         coordPopup = popup
     end
     popup:RefreshFonts()
-    popup.key = key
-    popup:ClearAllPoints()
-    popup:SetPoint("LEFT", mover, "RIGHT", 10, 0)
+    AttachPopup(popup, box)
 
-    local pos = GetSavedPosition(key)
+    local pos = GetSavedPosition(box.key)
     popup.xEdit:SetText(tostring(pos.x))
     popup.yEdit:SetText(tostring(pos.y))
 
-    PaintPopupAnchor(popup, key)
     popup.anchorMenu:Hide()
     popup.pointMenu:Hide()
 
     popup:Show()
 end
 
----Write the live mover position into the popup during a drag, in the coordinates that the drop saves.
-local function UpdatePopupLive(mover, groupId)
-    if not coordPopup or not coordPopup:IsShown() then
-        return
+---@class MoverBoxConfig
+---@field key string A group id, or a registered target
+---@field size? fun(): number, number The box stands alone and moves itself. nil: it covers its parent and moves the parent
+---@field coords fun(): number?, number? The position that a drop at the current place saves
+---@field onDragStart? fun()
+---@field onDrop fun() Saves the position
+
+---@class MoverBox : Frame
+---@field key string
+---@field label FontString
+---@field coordButton CoordinateButton
+---@field isDragging boolean
+---@field UpdateStyle fun(self: MoverBox) Applies the font and the size again
+
+---The box that the player drags to place a display, with its name and its coordinates. It starts
+---hidden, and the caller writes the name.
+---@param parent Frame
+---@param config MoverBoxConfig
+---@return MoverBox
+local function CreateBox(parent, config)
+    local ApplyFont = BR.DisplayFonts.Apply
+    local key, size, coords = config.key, config.size, config.coords
+
+    local box = CreateFrame("Frame", nil, parent) --[[@as MoverBox]]
+    box.key = key
+    box.isDragging = false
+    -- Above the options panel, which opens over the default position.
+    box:SetFrameStrata("FULLSCREEN")
+    box:EnableMouse(true)
+    box:RegisterForDrag("LeftButton")
+    local moved = parent
+    if size then
+        moved = box
+        box:SetClampedToScreen(true)
+        box:SetMovable(true)
+    else
+        box:SetAllPoints()
     end
-    local x, y = GroupMoverOffsets(mover, groupId)
-    coordPopup.xEdit:SetText(tostring(x))
-    coordPopup.yEdit:SetText(tostring(y))
+
+    local bg = box:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    BR.SetThemeColorTexture(bg, MOVER_BODY)
+    AddMoverEdge(box, MOVER_EDGE)
+
+    box.label = box:CreateFontString(nil, "OVERLAY")
+    box.label:SetPoint("BOTTOM", box, "TOP", 0, 4)
+
+    function box:UpdateStyle()
+        if size then
+            self:SetSize(size())
+        end
+        ApplyFont(self.label, MOVER_FONT_SIZE)
+    end
+    -- SetText on a FontString with no font raises an error.
+    box:UpdateStyle()
+    BR.SetThemeTextColor(box.label, MOVER_TEXT)
+
+    box.coordButton = BR.Components.CoordinateButton(box, {
+        label = L["Mover.SetPosition"],
+        isOpen = function()
+            return ShownPopupFor(key) ~= nil
+        end,
+        onClick = function()
+            ToggleCoordinatePopup(box)
+        end,
+    })
+    box.coordButton:SetPoint("TOP", box, "BOTTOM", 0, -4)
+    box.coordButton:SetClampedToScreen(true)
+
+    BR.SetupTooltip(box, L["Mover.DragTooltip"])
+
+    local function SyncCoords()
+        local x, y = coords()
+        if x and y then
+            box.coordButton:SetCoords(x, y)
+            SyncPopupCoords(key, x, y)
+        end
+    end
+
+    local function FinishDrag()
+        box.isDragging = false
+        moved:StopMovingOrSizing()
+        SyncCoords()
+        config.onDrop()
+        local popup = ShownPopupFor(key)
+        if popup then
+            AttachPopup(popup, box)
+        end
+    end
+
+    box:SetScript("OnDragStart", function(self)
+        GameTooltip:Hide()
+        if config.onDragStart then
+            config.onDragStart()
+        end
+        local popup = coordPopup
+        if popup and popup:IsShown() then
+            AttachPopup(popup, self)
+        end
+        self.isDragging = true
+        moved:StartMoving()
+    end)
+    box:SetScript("OnDragStop", FinishDrag)
+    box:SetScript("OnHide", function(self)
+        if self.isDragging then
+            FinishDrag()
+        end
+        BR.HideTooltipOf(self)
+        BR.HideTooltipOf(self.coordButton)
+    end)
+    box:SetScript("OnUpdate", function(self)
+        if self.isDragging then
+            SyncCoords()
+        else
+            local pos = GetSavedPosition(key)
+            self.coordButton:SetCoords(RoundCoord(pos.x), RoundCoord(pos.y))
+        end
+    end)
+    box:SetScript("OnMouseUp", function(self, button)
+        if not self.isDragging and button == "LeftButton" then
+            ToggleCoordinatePopup(self)
+        end
+    end)
+
+    box:Hide()
+    boxes[key] = box
+    return box
 end
 
 ---The icon size of the first member of a group, so that the mover covers the first icon. An empty
@@ -1283,88 +1417,30 @@ local function MoverSize(groupId)
     return IconDimensions(category)
 end
 
----@param groupId string A group id
+---@param groupId string
+---@return MoverBox
 local function CreateMoverFrame(groupId)
-    local ApplyFont = BR.DisplayFonts.Apply
-
-    local mover = CreateFrame("Frame", nil, UIParent)
-    mover:SetSize(MoverSize(groupId))
-    -- Above the options panel, which opens over the default position.
-    mover:SetFrameStrata("FULLSCREEN")
-    mover:SetClampedToScreen(true)
-    mover:SetMovable(true)
-    mover:EnableMouse(true)
-    mover:RegisterForDrag("LeftButton")
-
-    local bg = mover:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    bg:SetColorTexture(unpack(MOVER_BODY))
-    AddMoverEdge(mover, MOVER_EDGE)
-
-    mover.label = mover:CreateFontString(nil, "OVERLAY")
-    mover.label:SetPoint("BOTTOM", mover, "TOP", 0, 4)
-    ApplyFont(mover.label, 11)
-    mover.label:SetTextColor(unpack(MOVER_TEXT))
-
-    mover.anchorText = mover:CreateFontString(nil, "OVERLAY")
-    mover.anchorText:SetPoint("TOP", mover, "BOTTOM", 0, -4)
-    ApplyFont(mover.anchorText, 11)
-    mover.anchorText:SetTextColor(unpack(MOVER_TEXT))
-
-    mover.key = groupId
-
-    -- The mover is built once, so it keeps the font it was created with. UpdateSize
-    -- re-applies the label font on every VisualsRefresh.
-    function mover:UpdateSize()
-        self:SetSize(MoverSize(groupId))
-        ApplyFont(self.label, 11)
-        ApplyFont(self.anchorText, 11)
-    end
-
-    local pos = Groups.Get(groupId).position
-    local point, extFrame, extPoint = ContainerAnchor(groupId)
-    mover:SetPoint(point, extFrame or UIParent, extPoint or "CENTER", pos.x, pos.y)
-
-    BR.SetupTooltip(mover, L["Mover.BuffAnchor"], L["Mover.DragTooltip"])
-
-    mover:SetScript("OnDragStart", function(self)
-        GameTooltip:Hide()
-        DimContainer(groupId)
-        -- The sub-icon buttons sit at screen coordinates and do not follow the drag.
-        if BR.SecureButtons then
-            BR.SecureButtons.HideSecureFramesForGroup(groupId)
-        end
-        self.isDragging = true
-        self:StartMoving()
-        if coordPopup and coordPopup:IsShown() then
-            coordPopup:ClearAllPoints()
-            coordPopup:SetPoint("LEFT", self, "RIGHT", 10, 0)
-            coordPopup.key = groupId
-        end
-        self:SetScript("OnUpdate", function()
-            UpdatePopupLive(self, groupId)
-        end)
-    end)
-    mover:SetScript("OnDragStop", function(self)
-        FinishMoverDrag(self, groupId)
-    end)
-    mover:SetScript("OnHide", function(self)
-        if self.isDragging then
-            FinishMoverDrag(self, groupId)
-        end
-    end)
-
-    mover:SetScript("OnMouseUp", function(self, button)
-        if not self.isDragging and button == "LeftButton" then
-            if coordPopup and coordPopup:IsShown() and coordPopup.key == groupId then
-                coordPopup:Hide()
-            else
-                ShowCoordinatePopup(groupId, self)
+    local mover ---@type MoverBox
+    mover = CreateBox(UIParent, {
+        key = groupId,
+        size = function()
+            return MoverSize(groupId)
+        end,
+        coords = function()
+            local x, y = GroupMoverOffsets(mover, groupId)
+            return x, y
+        end,
+        onDragStart = function()
+            DimContainer(groupId)
+            -- The sub-icon buttons sit at screen coordinates and do not follow the drag.
+            if BR.SecureButtons then
+                BR.SecureButtons.HideSecureFramesForGroup(groupId)
             end
-        end
-    end)
-
-    mover:Hide()
+        end,
+        onDrop = function()
+            SaveMoverPosition(mover, groupId)
+        end,
+    })
     return mover
 end
 
@@ -1387,6 +1463,7 @@ local function InitializeMovers()
     ResolveAnchorParent = BR.Display.ResolveAnchorParent
     for _, groupId in ipairs(Groups.Ids()) do
         moverFrames[groupId] = CreateMoverFrame(groupId)
+        PositionMoverFrame(groupId)
         lastDirection[groupId] = Groups.Get(groupId).layoutDirection
     end
 end
@@ -1409,8 +1486,7 @@ local function UpdateAnchor()
                 lastDirection[groupId] = Groups.Get(groupId).layoutDirection
             end
             mover.label:SetText(MoverLabel(groupId))
-            mover:UpdateSize()
-            UpdateMoverCaption(groupId)
+            mover:UpdateStyle()
             PositionMoverFrame(groupId)
             mover:Show()
             shown[groupId] = true
@@ -1475,12 +1551,8 @@ BR.CallbackRegistry:RegisterCallback("GroupsChanged", function(_, groupId, key)
     if key == "position" or key == "anchorFrame" then
         RepositionGroup(groupId)
     end
-    if key == "anchorFrame" then
-        UpdateMoverCaption(groupId)
-    end
-    local popup = (key == "anchorFrame" or key == "anchorPoint") and ShownPopupFor(groupId)
-    if popup then
-        PaintPopupAnchor(popup, groupId)
+    if key == "anchorFrame" or key == "anchorPoint" then
+        RepaintPopupAnchor(groupId)
     end
 end)
 
@@ -1500,14 +1572,11 @@ BR.Movers = {
     Initialize = InitializeMovers,
     UpdateAnchor = UpdateAnchor,
     HideAll = HideAllMovers,
-    AnchorFrameLabel = AnchorFrameLabel,
     RegisterTarget = RegisterTarget,
     PickFrame = StartPicking,
     RememberAnchorFrame = RememberAnchorFrame,
-    ShowCoordinatePopup = ShowCoordinatePopup,
+    CreateBox = CreateBox,
     HideCoordinatePopup = HidePopupFor,
-    ShownCoordinatePopupFor = ShownPopupFor,
-    SyncPopupCoords = SyncPopupCoords,
     AnchoredOffsets = AnchoredOffsets,
     GetMoverFrames = function()
         return moverFrames

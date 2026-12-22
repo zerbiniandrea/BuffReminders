@@ -112,6 +112,12 @@ end
 ---@field text RGBA
 ---@field close GlyphButtonStyles
 
+---@class MoverTokens The box that the player drags on the screen
+---@field body RGBA
+---@field edge RGBA
+---@field text RGBA The name
+---@field button {normal: LabeledStyle, hover: LabeledStyle} The coordinates
+
 ---@class ScrollbarTokens
 ---@field trackInset number
 ---@field trackLeft RGBA
@@ -268,6 +274,7 @@ local function BuildRetail()
     local ON = { 0.20, 0.16, 0.05, 1 }
     local ON_HI = { 0.24, 0.19, 0.06, 1 }
     local POP = { 0.110, 0.108, 0.104, 0.98 }
+    local MOVER_TEXT = { 0.4, 1, 0.4, 1 }
 
     local button = {
         normal = Flat(RAISE, HAIR, TEXT),
@@ -507,23 +514,16 @@ local function BuildRetail()
             hover = { left = Alpha(WARM, 0.32), right = Alpha(WARM, 0.32) },
         },
         scrollFade = { height = 16, color = Alpha(BODY, 1) },
-        banner = {
-            red = {
-                bg = { 0.18, 0.06, 0.06, 0.6 },
-                text = { 0.85, 0.7, 0.65 },
-                accentBottom = { 0.7, 0.12, 0.1, 0.8 },
-                accentLeft = CLEAR,
-                line = CLEAR,
-            },
-            orange = {
-                bg = { 0.18, 0.12, 0.04, 0.6 },
-                text = { 0.9, 0.78, 0.6 },
-                accentBottom = { 0.7, 0.45, 0.1, 0.8 },
-                accentLeft = CLEAR,
-                line = CLEAR,
+        ---@type MoverTokens
+        mover = {
+            body = { 0, 0.7, 0, 0.6 },
+            edge = CLEAR,
+            text = MOVER_TEXT,
+            button = {
+                normal = Flat({ 0, 0.3, 0, 0.95 }, Alpha(MOVER_TEXT, 0.35), MOVER_TEXT),
+                hover = Flat({ 0, 0.42, 0, 1 }, MOVER_TEXT, TEXT),
             },
         },
-        mover = { body = { 0, 0.7, 0, 0.6 }, edge = CLEAR, text = { 0.4, 1, 0.4, 1 } },
         cell = {
             edge = HAIR_BOX,
             selected = ACCENT,
@@ -621,6 +621,9 @@ local function BuildForever()
 
     local SHADE_BLACK = { 0, 0, 0, 1 }
     local FILL_LINE = { 1, 1, 1, 0.35 }
+    local MOVER_BODY = { 0.08, 0.055, 0.03, 0.88 }
+    local MOVER_EDGE = { 0.72, 0.54, 0.29, 1 }
+    local MOVER_TEXT = { 1.0, 0.929, 0.824, 1 }
 
     ---@param state RaisedState
     local function Raised(state)
@@ -851,23 +854,15 @@ local function BuildForever()
             drag = { left = P.knobTop, right = P.knobBottom },
         },
         scrollFade = { height = 8, color = P.scrollShade },
-        banner = {
-            red = {
-                bg = { 0.16, 0.05, 0.03, 0.7 },
-                text = { 0.94, 0.80, 0.75 },
-                accentBottom = CLEAR,
-                accentLeft = { 0.69, 0.25, 0.18, 1 },
-                line = P.edge,
-            },
-            orange = {
-                bg = Alpha(P.fieldOnBottom, 0.7),
-                text = NOTE,
-                accentBottom = CLEAR,
-                accentLeft = P.edgeActive,
-                line = P.edge,
+        mover = {
+            body = MOVER_BODY,
+            edge = MOVER_EDGE,
+            text = MOVER_TEXT,
+            button = {
+                normal = Flat(MOVER_BODY, MOVER_EDGE, MOVER_TEXT),
+                hover = Labeled(Raised("hover"), TITLE),
             },
         },
-        mover = { body = { 0.08, 0.055, 0.03, 0.88 }, edge = { 0.72, 0.54, 0.29, 1 }, text = { 1.0, 0.929, 0.824, 1 } },
         cell = {
             edge = P.edge,
             selected = P.edgeActive,

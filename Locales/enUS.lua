@@ -421,9 +421,9 @@ english["Mover.AnchorFrame"] = "Anchor frame"
 english["Mover.AnchorPoint"] = "Anchor point"
 english["Mover.Screen"] = "Screen"
 english["Mover.Apply"] = "Apply"
-english["Mover.BuffAnchor"] = "Buff Anchor"
 english["Mover.GroupEmpty"] = "%s (empty)"
-english["Mover.DragTooltip"] = "Drag to reposition\nClick to toggle coordinate editor"
+english["Mover.DragTooltip"] = "Drag to move"
+english["Mover.DragHint"] = "Drag a box to move its reminders."
 
 -- ============================================================================
 -- GROUPS PAGE
@@ -1277,12 +1277,12 @@ english["Dialog.Close"] = "Close"
 -- OPTIONS: TEST / LOCK
 -- ============================================================================
 english["Options.LockUnlock"] = "Lock / Unlock"
-english["Options.LockUnlock.Desc"] = "Unlock to show anchor handles for repositioning buff frames."
+english["Options.LockUnlock.Desc"] =
+    "Unlock to show a box for each group and aura tracker. While unlocked, a click on a reminder casts nothing."
 english["Options.TestAppearance.Desc"] =
     "Shows your selected buffs with fake values so you can preview their appearance."
 english["Options.Test"] = "Test"
 english["Options.StopTest"] = "Stop Test"
-english["Options.AnchorHint"] = "Drag a box to move its reminders, or click it for coordinates."
 english["Options.Lock"] = "Lock"
 english["Options.Unlock"] = "Unlock to move"
 
@@ -1464,8 +1464,6 @@ english["DimensionLink.Unlink"] = "Unlink width and height"
 english["DimensionLink.Desc"] = "When linked, changing one updates both."
 
 -- Mover labels
-english["Mover.AnchorGrowth"] = "Anchor · Growth %s"
-english["Mover.AnchorGrowthFrame"] = "Anchor · Growth %s · > %s"
 -- Anchor dropdown: "%s %s" takes the owner (Blizzard, Cell, ...) and the role.
 -- "%s (%s)" takes the role and the frame's own name, for a discovered unit frame.
 english["Mover.AnchorFrameEntry"] = "%s %s"

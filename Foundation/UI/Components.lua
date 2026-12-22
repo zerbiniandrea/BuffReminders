@@ -358,6 +358,14 @@ end
 BR.ShowTooltip = ShowTooltip
 BR.HideTooltip = HideTooltip
 
+---Hide the GameTooltip of one owner. A frame that hides under the cursor sends no OnLeave.
+---@param owner Frame
+function BR.HideTooltipOf(owner)
+    if GameTooltip:IsOwned(owner) then
+        GameTooltip:Hide()
+    end
+end
+
 ---A GameTooltip that a frame outside the options UI owns stays.
 function BR.HideOptionsTooltip()
     if ownTooltip then
@@ -803,6 +811,65 @@ function Components.ArrowButton(parent, config)
     btn:SetScript("OnClick", function()
         onClick()
     end)
+    return btn
+end
+
+-- ============================================================================
+-- COORDINATE BUTTON
+-- ============================================================================
+
+local PENCIL_TEXTURE = "Interface\\AddOns\\BuffReminders\\Media\\pencil.tga"
+
+---@class CoordinateButtonConfig : ComponentConfig
+---@field label string Titles the hover tooltip
+---@field isOpen fun(): boolean True while the editor of the coordinates shows
+---@field onClick fun()
+
+---@class CoordinateButton : ReasonButton
+---@field Refresh fun(self: CoordinateButton) Call it when the isOpen answer changes
+---@field SetCoords fun(self: CoordinateButton, x: number, y: number) Safe to call on every frame
+
+---The coordinates of an object that the player drags on the screen, and a pencil. A click edits them.
+---@param parent Frame
+---@param config CoordinateButtonConfig
+---@return CoordinateButton
+function Components.CoordinateButton(parent, config)
+    local HEIGHT, PAD, GAP, GLYPH_SIZE = 18, 6, 4, 10
+    local styles = Theme.mover.button
+    local btn = CreateFrame("Button", nil, parent) --[[@as CoordinateButton]]
+    btn:SetHeight(HEIGHT)
+    local surface = CreateSurface(btn)
+    local text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    text:SetPoint("LEFT", PAD, 0)
+    local glyph = btn:CreateTexture(nil, "OVERLAY")
+    glyph:SetTexture(PENCIL_TEXTURE)
+    glyph:SetSize(GLYPH_SIZE, GLYPH_SIZE)
+    glyph:SetPoint("RIGHT", -PAD, 0)
+
+    local function UpdateVisual()
+        local style = (btn:IsMouseOver() or config.isOpen()) and styles.hover or styles.normal
+        PaintSurface(surface, style)
+        SetTextColor(text, style.text)
+        SetVertexColor(glyph, style.text)
+    end
+    btn.Refresh = UpdateVisual
+
+    local shownX, shownY ---@type number?, number?
+    function btn:SetCoords(x, y)
+        if x == shownX and y == shownY then
+            return
+        end
+        shownX, shownY = x, y
+        text:SetText(x .. ", " .. y)
+        self:SetWidth(PAD + text:GetStringWidth() + GAP + GLYPH_SIZE + PAD)
+    end
+
+    WireButtonHover(btn, config, UpdateVisual, { title = config.label })
+    btn:SetScript("OnClick", function()
+        config.onClick()
+    end)
+    btn:SetCoords(0, 0)
+    UpdateVisual()
     return btn
 end
 
@@ -6202,129 +6269,6 @@ function Components.VerticalLayout(parent, config)
     end
 
     return layout
-end
-
--- ============================================================================
--- BANNER
--- ============================================================================
-
----@class Banner : ComponentHolder
----@field FitHeight fun(self: Banner)
----@field SetText fun(self: Banner, newText: string)
----@field Refresh fun(self: Banner)
-
----Without config.height, the caller must anchor both sides of the banner, then call :FitHeight(),
----so that later siblings see the final height.
----@param parent Frame
----@param config {text: string, icon?: string, color?: string, visible?: function, height?: number, bgAlpha?: number}
----@return Banner
-function Components.Banner(parent, config)
-    local ICON_SIZE = 14
-    local ICON_LEFT = 10
-    local ICON_GAP = 6
-    local TEXT_RIGHT_PAD = 8
-    local TEXT_VERT_PAD = 12
-    local TEXT_NONFLOW_W = ICON_LEFT + ICON_SIZE + ICON_GAP + TEXT_RIGHT_PAD
-
-    local hasExplicitHeight = config.height ~= nil
-    local BANNER_MIN = 26
-    local BANNER_HEIGHT = config.height
-        or max(BANNER_MIN, MeasureTextHeight("Wg", "GameFontHighlightSmall") + TEXT_VERT_PAD)
-
-    local c = Theme.banner[config.color] or Theme.banner.red
-
-    local holder = CreateFrame("Frame", nil, parent) --[[@as Banner]]
-    holder:SetHeight(BANNER_HEIGHT)
-
-    local bg = holder:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    local bgColor = { unpack(c.bg) }
-    if config.bgAlpha then
-        bgColor[4] = config.bgAlpha
-    end
-    bg:SetColorTexture(unpack(bgColor))
-
-    local accentBottom = holder:CreateTexture(nil, "ARTWORK")
-    accentBottom:SetPoint("BOTTOMLEFT")
-    accentBottom:SetPoint("BOTTOMRIGHT")
-    accentBottom:SetHeight(1.5)
-    SetColorTexture(accentBottom, c.accentBottom)
-    local accentLeft = holder:CreateTexture(nil, "ARTWORK")
-    accentLeft:SetPoint("TOPLEFT")
-    accentLeft:SetPoint("BOTTOMLEFT")
-    accentLeft:SetWidth(2)
-    SetColorTexture(accentLeft, c.accentLeft)
-    local bottomLine = holder:CreateTexture(nil, "ARTWORK")
-    bottomLine:SetPoint("BOTTOMLEFT")
-    bottomLine:SetPoint("BOTTOMRIGHT")
-    bottomLine:SetHeight(1)
-    SetColorTexture(bottomLine, c.line)
-
-    local icon = holder:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(ICON_SIZE, ICON_SIZE)
-    icon:SetPoint("LEFT", ICON_LEFT, 0)
-    local iconPath = config.icon or "services-icon-warning"
-    if iconPath:find("\\") or iconPath:find("/") then
-        icon:SetTexture(iconPath)
-    else
-        icon:SetAtlas(iconPath)
-    end
-
-    local text = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    text:SetPoint("LEFT", icon, "RIGHT", ICON_GAP, 0)
-    text:SetPoint("RIGHT", -TEXT_RIGHT_PAD, 0)
-    text:SetJustifyH("LEFT")
-    text:SetText(config.text or "")
-    text:SetTextColor(unpack(c.text))
-
-    local lastWidth
-    function holder:FitHeight()
-        if hasExplicitHeight then
-            return
-        end
-        local w = holder:GetWidth()
-        if w <= 0 then
-            return
-        end
-        local textW = w - TEXT_NONFLOW_W
-        if textW <= 0 then
-            return
-        end
-        local h = MeasureWrappedHeight(text:GetText(), "GameFontHighlightSmall", textW)
-        if h <= 0 then
-            return
-        end
-        local newH = max(BANNER_MIN, h + TEXT_VERT_PAD)
-        if newH ~= holder:GetHeight() then
-            holder:SetHeight(newH)
-        end
-    end
-
-    holder:SetScript("OnSizeChanged", function(_, w)
-        -- FitHeight changes the height, which fires OnSizeChanged again.
-        if w == lastWidth then
-            return
-        end
-        lastWidth = w
-        holder:FitHeight()
-    end)
-
-    function holder:SetText(newText)
-        text:SetText(newText)
-        holder:FitHeight()
-    end
-
-    function holder:Refresh()
-        if config.visible then
-            holder:SetShown(config.visible())
-        end
-    end
-
-    if config.visible then
-        tinsert(RefreshableComponents, holder)
-    end
-
-    return holder
 end
 
 -- ============================================================================

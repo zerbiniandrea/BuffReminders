@@ -287,6 +287,7 @@ CallbackRegistry:GenerateCallbackEvents({
     "StateChanged", -- The reminder state or the hide reason was recomputed: (refreshMode)
     "TestModeChanged", -- Test mode turned on or off: (enabled)
     "FrameLockChanged", -- The global frame lock changed: (locked)
+    "OptionsShownChanged", -- The options panel showed or hid: (shown)
     "OptionsRequested", -- The player asked for the options panel outside the panel
     "ClickPickChanged", -- The click pick of a hovered buff changed: (key)
     "PixelGridChanged", -- The UI scale or the resolution changed, so one screen pixel has a new size

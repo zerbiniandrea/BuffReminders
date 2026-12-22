@@ -137,9 +137,7 @@ local hoverTip
 local function HideHoverTip(owner)
     HideLastTargetTooltip()
     BR.Display.EndHoverTooltip(owner)
-    if GameTooltip:IsOwned(owner) then
-        GameTooltip:Hide()
-    end
+    BR.HideTooltipOf(owner)
 end
 
 local function ForgetHoverTip()
@@ -1681,11 +1679,7 @@ local function GetSyncLatch()
 end
 
 BR.CallbackRegistry:RegisterCallback("FrameLockChanged", function()
-    -- Not on the next frame: a lock at combat start must place the overlays before the lockdown.
-    pendingReasons.frameLock = true
-    if not RunSecureSync() then
-        ScheduleSecureSync("retry")
-    end
+    ScheduleSecureSync("frameLock")
 end)
 -- The choice row holds the choices for the picked person.
 BR.CallbackRegistry:RegisterCallback("ClickPickChanged", function()

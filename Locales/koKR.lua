@@ -303,8 +303,7 @@ L["Mover.SetPosition"] = "위치 설정"
 L["Mover.AnchorFrame"] = "앵커 프레임"
 L["Mover.AnchorPoint"] = "앵커 지점"
 L["Mover.Apply"] = "적용"
-L["Mover.BuffAnchor"] = "버프 앵커"
-L["Mover.DragTooltip"] = "드래그로 위치 조정\n클릭으로 좌표 편집기 열기/닫기"
+L["Mover.DragTooltip"] = "드래그로 위치 조정"
 
 -- ============================================================================
 -- DISPLAY
@@ -726,7 +725,6 @@ L["Options.TestAppearance.Desc"] =
     "가짜 값으로 선택한 버프를 표시해서 외형을 미리 볼 수 있습니다."
 L["Options.Test"] = "테스트"
 L["Options.StopTest"] = "테스트 중지"
-L["Options.AnchorHint"] = "앵커를 클릭하면 앵커 지점이나 좌표값을 업데이트합니다."
 L["Options.Lock"] = "잠금"
 L["Options.Unlock"] = "잠금 해제"
 
@@ -860,8 +858,6 @@ L["Options.Min"] = "분"
 L["Content.ClickToFilter"] = "클릭하면 %s 난이도별로 필터 설정을 합니다"
 
 -- Mover labels
-L["Mover.AnchorGrowth"] = "앵커 · 증가 방향 %s"
-L["Mover.AnchorGrowthFrame"] = "앵커 · 증가 방향 %s · > %s"
 
 L["Mover.Role.Player"] = "내 프레임"
 L["Mover.Role.Target"] = "대상 프레임"

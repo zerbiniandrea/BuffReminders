@@ -157,6 +157,7 @@ Display\Bounce.lua
 Display\Display.lua
 Display\PreviewStrip.lua
 Foundation\Settings\ImportExport.lua
+Display\MoveBar.lua
 Display\Movers.lua
 Display\MoveHint.lua
 Display\SubIcons.lua

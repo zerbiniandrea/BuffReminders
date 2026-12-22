@@ -12,8 +12,9 @@ local BR = ns
 ---@param button Button
 ---@param id HintId
 ---@param config CalloutConfig
+---@param when? fun(): boolean False while the control does not do what the hint says. nil: always true
 ---@return Frame callout
-function BR.Options.AttachHint(host, button, id, config)
+function BR.Options.AttachHint(host, button, id, config, when)
     local callout ---@type Frame
     local function EndHint()
         BR.Hints.End(id)
@@ -23,7 +24,9 @@ function BR.Options.AttachHint(host, button, id, config)
     callout = BR.Components.Callout(host, config)
     button:HookScript("OnClick", EndHint)
     host:HookScript("OnShow", function()
-        callout:SetShown(not BR.GameContext.IsInCombat() and BR.Hints.Take(id))
+        local fits = not BR.GameContext.IsInCombat() and (not when or when())
+        -- Take counts a show, so it runs last.
+        callout:SetShown(fits and BR.Hints.Take(id))
     end)
     BR.Client.RegisterEvent(callout, "PLAYER_REGEN_DISABLED")
     callout:SetScript("OnEvent", callout.Hide)

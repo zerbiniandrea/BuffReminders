@@ -398,9 +398,8 @@ L["Mover.AnchorFrame"] = "定位點框架"
 L["Mover.AnchorPoint"] = "定位點位置"
 L["Mover.Screen"] = "螢幕"
 L["Mover.Apply"] = "套用"
-L["Mover.BuffAnchor"] = "增益定位點"
 L["Mover.GroupEmpty"] = "%s (空)"
-L["Mover.DragTooltip"] = "拖動以調整位置\n點擊以打開/關閉坐標編輯器"
+L["Mover.DragTooltip"] = "拖動以調整位置"
 
 -- ============================================================================
 -- GROUPS PAGE
@@ -1245,7 +1244,6 @@ L["Options.TestAppearance"] = "測試圖示外觀"
 L["Options.TestAppearance.Desc"] = "使用模擬數據顯示選定的增益以預覽外觀。"
 L["Options.Test"] = "測試"
 L["Options.StopTest"] = "停止測試"
-L["Options.AnchorHint"] = "點擊定位點以更改其對齊位置或坐標。"
 L["Options.Lock"] = "鎖定"
 L["Options.Unlock"] = "解鎖"
 
@@ -1427,8 +1425,6 @@ L["DimensionLink.Unlink"] = "取消寬度和高度的連動"
 L["DimensionLink.Desc"] = "連動後，更改其中一個會同時更新兩個。"
 
 -- Mover labels
-L["Mover.AnchorGrowth"] = "定位點 \194\183 增長方向 %s"
-L["Mover.AnchorGrowthFrame"] = "定位點 \194\183 增長方向 %s \194\183 > %s"
 -- Anchor dropdown: "%s %s" takes the owner (Blizzard, Cell, ...) and the role.
 -- "%s (%s)" takes the role and the frame's own name, for a discovered unit frame.
 L["Mover.AnchorFrameEntry"] = "%s %s"

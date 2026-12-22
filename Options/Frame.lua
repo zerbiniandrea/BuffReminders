@@ -174,7 +174,7 @@ local function CreateSidebarGroupHeader(parent, text, labelX)
 end
 
 -- A toggle for the sidebar footer (Lock / Test).
--- opts: { accent = {r,g,b}, tooltip = {title, desc}, onClick = fn(self) }.
+-- opts: { tooltip = {title, desc}, onClick = fn(self) }.
 local function CreateFooterToggle(parent, opts)
     local btn = CreateFrame("Button", nil, parent)
     btn:SetHeight(24)
@@ -184,9 +184,10 @@ local function CreateFooterToggle(parent, opts)
     btn.label = label
 
     local styles = Theme.footer
-    local normalStyle = BR.ResolveStyle(styles.normal, opts.accent)
-    local hoverStyle = BR.ResolveStyle(styles.hover, opts.accent)
-    local activeStyle = BR.ResolveStyle(styles.active, opts.accent)
+    local accent = BR.Colors.Accent
+    local normalStyle = BR.ResolveStyle(styles.normal, accent)
+    local hoverStyle = BR.ResolveStyle(styles.hover, accent)
+    local activeStyle = BR.ResolveStyle(styles.active, accent)
     local isHovered, isActive = false, false
     local function Update()
         local style = normalStyle
@@ -634,6 +635,12 @@ local function CreateOptionsPanel()
     -- After SetScript, which drops the hooks of an earlier script.
     BR.RegisterScaledFrame(panel)
     panel:HookScript("OnShow", UpdateZoom)
+    panel:HookScript("OnShow", function()
+        BR.CallbackRegistry:TriggerEvent("OptionsShownChanged", true)
+    end)
+    panel:HookScript("OnHide", function()
+        BR.CallbackRegistry:TriggerEvent("OptionsShownChanged", false)
+    end)
 
     -- ====================================================================
     -- SIDEBAR FOOTER (global tools: Lock + Test)
@@ -641,10 +648,8 @@ local function CreateOptionsPanel()
     -- Both are global mode toggles, so they stay reachable from every page.
     local FOOTER_WIDTH = SIDEBAR_WIDTH - 24
     local FOOTER_PAD = 10 -- gap from the toggles up to the divider and down to the sidebar edge
-    local UNLOCK_ACCENT = { 0.95, 0.55, 0.2 } -- the orange of the anchor hint banner
 
     local testToggle = CreateFooterToggle(sidebar, {
-        accent = BR.Colors.Accent,
         tooltip = { title = L["Options.Test"], desc = L["Options.TestAppearance.Desc"] },
         onClick = function(self)
             ToggleTestMode()
@@ -665,7 +670,6 @@ local function CreateOptionsPanel()
     panel.testToggle = testToggle
 
     local lockToggle = CreateFooterToggle(sidebar, {
-        accent = UNLOCK_ACCENT,
         tooltip = { title = L["Options.LockUnlock"], desc = L["Options.LockUnlock.Desc"] },
         onClick = function()
             BR.Display.ToggleLock()
@@ -691,23 +695,14 @@ local function CreateOptionsPanel()
         text = L["Hint.Unlock"],
         width = SIDEBAR_WIDTH,
         pointsDown = true,
-    })
+    }, BR.Display.IsFrameLocked)
     unlockHint:SetPoint("BOTTOM", lockToggle, "TOP")
 
-    local unlockBanner = Components.Banner(panel, {
-        text = L["Options.AnchorHint"],
-        color = "orange",
-        icon = "services-icon-warning",
-        bgAlpha = 0.95,
-        visible = function()
-            return not BR.Display.IsFrameLocked()
-        end,
-    })
-    unlockBanner:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 0, 0)
-    unlockBanner:SetPoint("TOPRIGHT", panel, "BOTTOMRIGHT", 0, 0)
-    BR.CallbackRegistry:RegisterCallback("FrameLockChanged", function()
+    BR.CallbackRegistry:RegisterCallback("FrameLockChanged", function(_, locked)
         lockToggle:Refresh()
-        unlockBanner:Refresh()
+        if not locked then
+            unlockHint:Hide()
+        end
     end)
 
     -- A query typed on another page opens the search page first.

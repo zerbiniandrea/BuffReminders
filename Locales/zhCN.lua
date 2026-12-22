@@ -300,8 +300,7 @@ L["Mover.SetPosition"] = "设置位置"
 L["Mover.AnchorFrame"] = "锚点框体"
 L["Mover.AnchorPoint"] = "锚点位置"
 L["Mover.Apply"] = "应用"
-L["Mover.BuffAnchor"] = "增益锚点"
-L["Mover.DragTooltip"] = "拖动以调整位置\n点击以打开/关闭坐标编辑器"
+L["Mover.DragTooltip"] = "拖动以调整位置"
 
 -- ============================================================================
 -- DISPLAY
@@ -652,7 +651,6 @@ L["Options.LockUnlock.Desc"] = "解锁后将显示锚点手柄，以便调整增
 L["Options.TestAppearance.Desc"] = "使用模拟数据显示选定的增益以预览外观。"
 L["Options.Test"] = "测试"
 L["Options.StopTest"] = "停止测试"
-L["Options.AnchorHint"] = "点击锚点以更新其对齐位置或坐标"
 L["Options.Lock"] = "锁定"
 L["Options.Unlock"] = "解锁"
 
@@ -751,9 +749,6 @@ L["Options.Min"] = "分钟"
 -- Content filter tooltip
 L["Content.ClickToFilter"] = "点击以按 %s 难度过滤"
 
--- Mover labels
-L["Mover.AnchorGrowth"] = "锚点 \194\183 增长方向 %s"
-L["Mover.AnchorGrowthFrame"] = "锚点 \194\183 增长方向 %s \194\183 > %s"
 
 -- Pet labels
 L["Pet.Revive"] = "复活宠物"

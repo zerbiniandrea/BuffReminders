@@ -6,7 +6,7 @@ local BR = ns
 -- MOVE HINT
 -- ============================================================================
 -- After a first install, the frames start unlocked, and a callout under the box of Main tells the
--- player to drag it. An unlocked icon takes no click, so combat locks the frames again.
+-- player to drag it. That player did not ask for the unlock, so combat locks the frames again.
 
 local L = BR.L
 local Groups = BR.Groups
@@ -14,8 +14,8 @@ local Hints = BR.Hints
 
 local LOGIN_DELAY = 1 -- seconds
 local WIDTH = 300
--- The caption of the mover sits between the box and the callout.
-local CAPTION_ROOM = 20
+-- The coordinate button of the box sits between the box and the callout.
+local COORD_BUTTON_ROOM = 26
 
 local callout ---@type Frame?
 
@@ -45,7 +45,14 @@ local function Start()
                 { label = L["Options.Lock"], onClick = Finish },
             },
         })
-        callout:SetPoint("TOP", mover, "BOTTOM", 0, -CAPTION_ROOM)
+        callout:SetPoint("TOP", mover, "BOTTOM", 0, -COORD_BUTTON_ROOM)
+        -- The callout has its own Lock button.
+        callout:HookScript("OnShow", function()
+            BR.MoveBar.SetBlocked("moveHint", true)
+        end)
+        callout:HookScript("OnHide", function()
+            BR.MoveBar.SetBlocked("moveHint", false)
+        end)
     end
     callout:Show()
 end

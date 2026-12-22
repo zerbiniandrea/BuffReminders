@@ -386,8 +386,7 @@ L["Mover.SetPosition"] = "Définir la position"
 L["Mover.AnchorFrame"] = "Cadre d'ancrage"
 L["Mover.AnchorPoint"] = "Point d'ancrage"
 L["Mover.Apply"] = "Appliquer"
-L["Mover.BuffAnchor"] = "Ancre des buffs"
-L["Mover.DragTooltip"] = "Glisser pour déplacer\nCliquer pour ouvrir l'éditeur de coordonnées"
+L["Mover.DragTooltip"] = "Glisser pour déplacer"
 
 -- ============================================================================
 -- DISPLAY
@@ -950,7 +949,6 @@ L["Options.TestAppearance.Desc"] =
     "Affiche les buffs choisis avec de fausses valeurs pour prévisualiser leur apparence."
 L["Options.Test"] = "Test"
 L["Options.StopTest"] = "Arrêter le test"
-L["Options.AnchorHint"] = "Cliquez sur une ancre pour modifier son point d'ancrage ou ses coordonnées"
 L["Options.Lock"] = "Verrouiller"
 L["Options.Unlock"] = "Déverrouiller"
 
@@ -1133,8 +1131,6 @@ L["DimensionLink.Unlink"] = "Délier largeur et hauteur"
 L["DimensionLink.Desc"] = "Une fois liées, modifier l'une met à jour les deux."
 
 -- Mover labels
-L["Mover.AnchorGrowth"] = "Ancre · Croissance %s"
-L["Mover.AnchorGrowthFrame"] = "Ancre · Croissance %s · > %s"
 -- Anchor dropdown: owner (Blizzard, Cell, ...) and role. French puts the role first.
 L["Mover.AnchorFrameEntry"] = "%2$s (%1$s)"
 L["Mover.UnitFrameEntry"] = "%s (%s)"

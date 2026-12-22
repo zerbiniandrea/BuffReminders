@@ -1059,9 +1059,7 @@ modifierFrame:SetScript("OnEvent", function()
         hoverShow()
         return
     end
-    if GameTooltip:IsOwned(hoverOwner) then
-        GameTooltip:Hide()
-    end
+    BR.HideTooltipOf(hoverOwner)
     if hoverFallback then
         hoverFallback()
     end
@@ -2539,7 +2537,7 @@ CallbackRegistry:RegisterCallback("VisualsRefresh", function()
     WipeStyleCaches()
     UpdateVisuals()
     for _, mover in pairs(BR.Movers.GetMoverFrames()) do
-        mover:UpdateSize()
+        mover:UpdateStyle()
     end
 end)
 

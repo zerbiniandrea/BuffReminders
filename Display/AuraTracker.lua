@@ -16,7 +16,6 @@ local BR = ns
 
 local min = math.min
 local floor = math.floor
-local format = string.format
 local ipairs = ipairs
 local pcall = pcall
 local UnitCanAssist = UnitCanAssist
@@ -39,8 +38,6 @@ local MAX_FRAMES = 20
 -- Test mode cap: enough frames to judge spacing and growth direction, few enough
 -- that a player with dozens of buffs does not preview a wall of icons.
 local TEST_MODE_CAP = 3
--- Matches the category movers' label size in Movers.lua.
-local MOVER_LABEL_SIZE = 11
 
 ---@class AuraTrackerSpec
 ---@field scope AuraTrackerScope
@@ -547,7 +544,6 @@ local function CreateTracker(spec)
         else
             anchorFrame:SetPoint("CENTER", UIParent, "CENTER", x, y)
         end
-        BR.Movers.SyncPopupCoords(moverKey, x, y)
     end
 
     local function ApplyPosition()
@@ -563,20 +559,6 @@ local function CreateTracker(spec)
             local screenPoint = position.point or "CENTER"
             anchorFrame:SetPoint(screenPoint, UIParent, screenPoint, x, y)
         end
-    end
-
-    ---Caption under the mover, matching the category movers.
-    local function UpdateMoverCaption()
-        local mover = anchorFrame and anchorFrame.mover
-        if not mover then
-            return
-        end
-        local settings = BR.profile[scope]
-        local dir = settings.growDirection
-        local label = BR.Movers.AnchorFrameLabel(settings.anchorFrame)
-        mover.anchorText:SetText(
-            label and format(L["Mover.AnchorGrowthFrame"], dir, label) or format(L["Mover.AnchorGrowth"], dir)
-        )
     end
 
     ---Growth is flow-layout state of the container, and unlike per-button styling it is
@@ -698,77 +680,12 @@ local function CreateTracker(spec)
     ---Not a texture on the anchor: the box needs a strata above the options panel, and that strata
     ---on the anchor raises the whole subtree of the container.
     local function CreateMover()
-        local mover = CreateFrame("Frame", nil, anchorFrame)
-        mover:SetAllPoints()
-        mover:SetFrameStrata("FULLSCREEN")
-        mover:EnableMouse(true)
-        mover:RegisterForDrag("LeftButton")
-
-        local bg = mover:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints()
-        bg:SetColorTexture(0, 0.7, 0, 0.6)
-
-        local label = mover:CreateFontString(nil, "OVERLAY")
-        label:SetPoint("BOTTOM", mover, "TOP", 0, 4)
-        mover.label = label
-
-        local anchorText = mover:CreateFontString(nil, "OVERLAY")
-        anchorText:SetPoint("TOP", mover, "BOTTOM", 0, -4)
-        mover.anchorText = anchorText
-
-        -- The mover is built once, so font setting changes must be pushed to its
-        -- labels explicitly. The frame belongs to the addon, not to a forbidden
-        -- button subtree, so the apply is safe.
-        function mover:UpdateFont()
-            BR.DisplayFonts.Apply(self.label, MOVER_LABEL_SIZE)
-            BR.DisplayFonts.Apply(self.anchorText, MOVER_LABEL_SIZE)
-        end
-        -- Must run before SetText: SetText on a font-less FontString raises an error.
-        mover:UpdateFont()
-
-        label:SetTextColor(0.4, 1, 0.4, 1)
-        label:SetText(spec.title)
-        anchorText:SetTextColor(0.4, 1, 0.4, 1)
-
-        BR.SetupTooltip(mover, spec.title, L["Mover.DragTooltip"])
-
-        local function FinishDrag()
-            mover.isDragging = false
-            mover:SetScript("OnUpdate", nil)
-            anchorFrame:StopMovingOrSizing()
-            SavePosition()
-        end
-
-        mover:SetScript("OnDragStart", function(self)
-            GameTooltip:Hide()
-            self.isDragging = true
-            anchorFrame:StartMoving()
-            self:SetScript("OnUpdate", function()
-                local x, y = ComputeCoords()
-                if x then
-                    BR.Movers.SyncPopupCoords(moverKey, x, y)
-                end
-            end)
-        end)
-        mover:SetScript("OnDragStop", FinishDrag)
-        mover:SetScript("OnHide", function(self)
-            if self.isDragging then
-                FinishDrag()
-            end
-        end)
-
-        mover:SetScript("OnMouseUp", function(self, button)
-            if self.isDragging or button ~= "LeftButton" then
-                return
-            end
-            if BR.Movers.ShownCoordinatePopupFor(moverKey) then
-                BR.Movers.HideCoordinatePopup(moverKey)
-            else
-                BR.Movers.ShowCoordinatePopup(moverKey, self)
-            end
-        end)
-
-        mover:Hide()
+        local mover = BR.Movers.CreateBox(anchorFrame, {
+            key = moverKey,
+            coords = ComputeCoords,
+            onDrop = SavePosition,
+        })
+        mover.label:SetText(spec.title)
         return mover
     end
 
@@ -853,8 +770,7 @@ local function CreateTracker(spec)
 
         ApplyPosition()
         anchorFrame:SetSize(IconDimensions(scope))
-        anchorFrame.mover:UpdateFont()
-        UpdateMoverCaption()
+        anchorFrame.mover:UpdateStyle()
         ApplyConfig()
         local suppressed = IsSuppressed()
         anchorFrame:SetShown(not suppressed and not IsWaitingForCombat())
@@ -969,7 +885,6 @@ local function CreateTracker(spec)
                 ApplyPosition()
             end
         end,
-        UpdateLabel = UpdateMoverCaption,
     })
 
     return {
