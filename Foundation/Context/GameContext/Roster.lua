@@ -128,6 +128,12 @@ local classMaxLevels = {}
 ---@type table<ClassName, number>
 local partyClassMaxLevels = {}
 
+---@param unit string
+---@return boolean? isPlayer nil when the answer is secret
+local function IsPlayerUnit(unit)
+    return Plain(UnitIsUnit(unit, "player"))
+end
+
 -- Raid subgroup per raid unit token, and the player's own subgroup under "player"
 ---@type table<string, number>
 local raidSubgroups = {}
@@ -154,7 +160,7 @@ local function GetRaidSubgroups()
         local _, _, subgroup = GetRaidRosterInfo(i)
         subgroup = Plain(subgroup)
         raidSubgroups[unit] = subgroup
-        if Plain(UnitIsUnit(unit, "player")) then
+        if IsPlayerUnit(unit) then
             raidSubgroups.player = subgroup
         end
     end
@@ -280,6 +286,27 @@ function Roster.GetValidUnits()
     return currentValidUnits
 end
 
+---The group unit of a character name: a roster name, else a name that the game
+---resolves, such as a pin typed without its realm.
+---@param name string
+---@return string?
+function Roster.ValidUnitOfName(name)
+    for _, data in ipairs(currentValidUnits) do
+        if data.name == name then
+            return data.unit
+        end
+    end
+    if Plain(UnitExists(name)) ~= true then
+        return nil
+    end
+    for _, data in ipairs(currentValidUnits) do
+        if Plain(UnitIsUnit(data.unit, name)) == true then
+            return data.unit
+        end
+    end
+    return nil
+end
+
 ---Number of valid units of a class, the player included.
 ---@param class string
 ---@return integer
@@ -381,6 +408,32 @@ function Roster.GroupRankSubgroup(unit)
         return 0
     end
     return GetRaidSubgroups()[unit]
+end
+
+---@alias CastReach "reached"|"missed"|"unknown"
+
+---Whether a cast of the player on the named target lands on the player too.
+---@param targetName string
+---@param isGroupRank boolean The cast covers the subgroup of its target
+---@return CastReach
+function Roster.CastReachesPlayer(targetName, isGroupRank)
+    local unit = Roster.ValidUnitOfName(targetName)
+    if not unit then
+        return "unknown"
+    end
+    local reached
+    if isGroupRank then
+        local group, playerGroup = Roster.GroupRankSubgroup(unit), Roster.GroupRankSubgroup("player")
+        if group and playerGroup then
+            reached = group == playerGroup
+        end
+    else
+        reached = IsPlayerUnit(unit)
+    end
+    if reached == nil then
+        return "unknown"
+    end
+    return reached and "reached" or "missed"
 end
 
 ---@type table<number, string>

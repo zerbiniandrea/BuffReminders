@@ -11,6 +11,7 @@ local AuraField = BR.Secret.AuraField
 local GameContext = BR.GameContext
 local AsSpellList = GameContext.Spells.AsList
 local CountClass = GameContext.Roster.CountClass
+local CastReachesPlayer = GameContext.Roster.CastReachesPlayer
 local FindPlayer = BR.Auras.FindPlayer
 local playerClass = GameContext.PLAYER_CLASS
 local GetTime = GetTime
@@ -24,10 +25,13 @@ local AURA_LAND_SECONDS = 1
 ---@class CastMemoryRecord
 ---@field spellID SpellID
 ---@field trust CastMemoryTrust
+---@field takesTarget boolean The cast can land on another member
+---@field castBlocked? fun(unit: string): boolean
+---@field renewBlocked? fun(unit: string): boolean
 ---@field presence RecordedPresence
 ---@field expiresAt? number GetTime()-based end of a present buff. nil: the buff never ends
 ---@field duration? number Duration that a cast gives. nil: the buff never ends
----@field castAt? number GetTime() of the last cast since the last death
+---@field castAt? number GetTime() of the last cast since the last death that can have reached the player
 
 ---@type CastMemoryRecord[]
 local records = {}
@@ -35,6 +39,8 @@ local records = {}
 local recordByBuff = {}
 ---@type table<number, CastMemoryRecord>
 local recordBySpell = {}
+---@type table<number, true>
+local isGroupRank = {}
 
 ---@param list (RaidBuff|SelfBuff)[]
 local function AddRecords(list)
@@ -42,11 +48,22 @@ local function AddRecords(list)
         local trust, spellID = buff.castMemory, buff.spellID
         if trust and spellID and buff.class == playerClass then
             ---@type CastMemoryRecord
-            local record = { spellID = spellID, trust = trust, presence = "unknown", duration = buff.assumedDuration }
+            local record = {
+                spellID = spellID,
+                trust = trust,
+                takesTarget = buff.castOnMissing == true,
+                castBlocked = buff.castBlocked,
+                renewBlocked = buff.renewBlocked,
+                presence = "unknown",
+                duration = buff.assumedDuration,
+            }
             records[#records + 1] = record
             recordByBuff[buff] = record
             for _, id in ipairs(AsSpellList(spellID)) do
                 recordBySpell[id] = record
+            end
+            for _, rank in ipairs(buff.groupCast or {}) do
+                isGroupRank[rank.spellID] = true
             end
         end
     end
@@ -68,12 +85,16 @@ function CastMemory.Seed()
                 record.duration = duration > 0 and duration or nil
             end
             local expiresAt = AuraField(aura, "expirationTime")
-            record.presence = expiresAt and "present" or "unknown"
+            -- A present record warns before its end, and the player cannot renew a stronger copy.
+            local blocked = record.renewBlocked and record.renewBlocked("player")
+            record.presence = expiresAt and not blocked and "present" or "unknown"
             if expiresAt and expiresAt > 0 then
                 record.expiresAt = expiresAt
             end
         elseif not record.castAt or GetTime() - record.castAt > AURA_LAND_SECONDS then
-            record.presence, record.expiresAt = "absent", nil
+            -- The end of the blocking aura is unseen while auras are secret.
+            local blocked = record.castBlocked and record.castBlocked("player")
+            record.presence, record.expiresAt = blocked and "unknown" or "absent", nil
         end
     end
 end
@@ -109,14 +130,46 @@ function CastMemory.Read(buff)
     return "present", remaining, record.duration
 end
 
+-- UNIT_SPELLCAST_SUCCEEDED names no target, so the cast GUID links it to the target of UNIT_SPELLCAST_SENT.
+---@type string?
+local sentGUID
+---@type string?
+local sentTarget
+
+---@param castGUID string
+---@param spellID number
+---@return CastReach
+local function SentCastReach(castGUID, spellID)
+    local guid = Plain(castGUID)
+    if not guid or guid ~= sentGUID or not sentTarget then
+        return "unknown"
+    end
+    return CastReachesPlayer(sentTarget, isGroupRank[spellID] == true)
+end
+
 local eventHandlers = {
-    UNIT_SPELLCAST_SUCCEEDED = function(_, _, spellID)
+    UNIT_SPELLCAST_SENT = function(_, targetName, castGUID, spellID)
         local id = Plain(spellID)
         local record = id and recordBySpell[id]
-        if record then
+        if record and record.takesTarget then
+            sentGUID, sentTarget = Plain(castGUID), Plain(targetName)
+        end
+    end,
+    UNIT_SPELLCAST_SUCCEEDED = function(_, castGUID, spellID)
+        local id = Plain(spellID)
+        local record = id and recordBySpell[id]
+        if id and record then
+            local reach = record.takesTarget and SentCastReach(castGUID, id) or "reached"
+            if reach == "missed" then
+                return
+            end
             local now = GetTime()
-            record.presence, record.castAt = "present", now
-            record.expiresAt = record.duration and now + record.duration
+            record.castAt = now
+            if reach == "reached" then
+                record.presence, record.expiresAt = "present", record.duration and now + record.duration
+            else
+                record.presence, record.expiresAt = "unknown", nil
+            end
             BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
         end
     end,
@@ -129,6 +182,7 @@ local eventHandlers = {
 
 if #records > 0 then
     local frame = CreateFrame("Frame")
+    BR.Client.RegisterEvent(frame, "UNIT_SPELLCAST_SENT", "player")
     BR.Client.RegisterEvent(frame, "UNIT_SPELLCAST_SUCCEEDED", "player")
     BR.Client.RegisterEvent(frame, "PLAYER_DEAD")
     frame:SetScript("OnEvent", function(_, event, ...)

@@ -13,6 +13,7 @@ local BuffTargets = BR.BuffTargets
 local TargetMemory = BR.TargetMemory
 local Roster = BR.GameContext.Roster
 local CastRange = Roster.CastRange
+local ValidUnitOfName = Roster.ValidUnitOfName
 local Plain = BR.Secret.Plain
 local Reach = BR.Reach
 local KnownRank = Reach.KnownRank
@@ -28,28 +29,6 @@ local wipe = wipe
 
 ---@class ClickTargets
 local ClickTargets = {}
-
----The group unit of a character name: a roster name, else a name that the game
----resolves, such as a pin typed without its realm.
----@param name string
----@return string?
-local function ValidUnitOfName(name)
-    local units = Roster.GetValidUnits()
-    for _, data in ipairs(units) do
-        if data.name == name then
-            return data.unit
-        end
-    end
-    if Plain(UnitExists(name)) ~= true then
-        return nil
-    end
-    for _, data in ipairs(units) do
-        if Plain(UnitIsUnit(data.unit, name)) == true then
-            return data.unit
-        end
-    end
-    return nil
-end
 
 ---The first player in the group with the role, who can receive a cast.
 ---@param role RoleType
