@@ -44,8 +44,7 @@ end
 function UserBuffs.RebuildLoadout()
     -- The cached per-rule verdicts can belong to the definitions of the previous rule set.
     GameContext.Invalidate("loadout")
-    local db = BR.profile
-    FillSorted(LoadoutRules, BR.IsCategoryAvailable("loadout") and db and db.loadoutReminders or nil)
+    FillSorted(LoadoutRules, BR.IsCategoryAvailable("loadout") and BR.profile.loadoutReminders or nil)
 end
 
 ---A new key for a custom buff, unique in the profile.
@@ -56,7 +55,7 @@ function UserBuffs.NewCustomKey(spellID)
     local base = "custom_" .. id .. "_" .. time()
     -- time() has one-second resolution, so two buffs added in the same second get the same base key.
     local existing = BR.profile.customBuffs
-    if not existing or not existing[base] then
+    if not existing[base] then
         return base
     end
     local suffix = 2
@@ -69,10 +68,9 @@ end
 ---@param list UserBuffList
 ---@param path? string The config path of the edit. Without an entry key, the whole list changed.
 local function ApplyEdit(list, path)
-    local db = BR.profile
     local root = list == "custom" and "customBuffs" or "loadoutReminders"
     local key = path and path:match("^" .. root .. "%.([^.]+)")
-    if key and not (db[root] and db[root][key]) then
+    if key and not BR.profile[root][key] then
         BR.Groups.RemoveBuff(key)
     end
     if list == "custom" then

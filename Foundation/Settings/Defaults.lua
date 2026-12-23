@@ -173,14 +173,14 @@ local Spec = BR.Spec
 ---@field showDescriptionTooltips? boolean
 ---@field tooltipModifier? "SHIFT"|"CTRL"|"ALT" Key that hover tooltips wait for. nil: no key
 ---@field rightClickMenu? boolean false: the right click does the left-click action
----@field subIconReveal? SubIconReveal
+---@field subIconReveal SubIconReveal
 
 ---@class DriveBySettings
----@field driveByGreeting? "none"|"whisper"|"emote"
+---@field driveByGreeting "none"|"whisper"|"emote"
 ---@field driveByWhisper? string Greeting whisper. nil = the localized default
----@field driveByEmote? string Emote token for DoEmote, or "CUSTOM" for driveByEmoteText
+---@field driveByEmote string Emote token for DoEmote, or "CUSTOM" for driveByEmoteText
 ---@field driveByEmoteText? string Custom greeting emote. nil = the localized default
----@field driveByAllowPvP? boolean Drive-by buffs also offer PvP-flagged targets
+---@field driveByAllowPvP boolean Drive-by buffs also offer PvP-flagged targets
 
 ---@class ClassSettings
 ---@field shamanImbues? table<string, table<string, boolean>> Talent group row -> the imbue that the click casts, at
@@ -458,7 +458,7 @@ end
 ---@field dbVersion? integer
 ---@field enabledBuffs table<string, boolean> Explicit user choices only
 ---@field loadoutReminders table<string, LoadoutRule>
----@field customBuffs? table<string, CustomBuff>
+---@field customBuffs table<string, CustomBuff>
 ---@field showMissingCountOnly boolean
 ---@field petPassiveOnlyInCombat boolean
 ---@field bronzeHideInCombat boolean
@@ -493,6 +493,7 @@ BR.defaults = {
     enabledBuffs = {},
     -- User loadout reminders for a talent, a talent loadout, or an equipment set, by rule key.
     loadoutReminders = {},
+    customBuffs = {},
     showOnlyInGroup = false,
     hideWhileResting = false,
     hideInCombat = false,

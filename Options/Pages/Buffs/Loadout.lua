@@ -140,7 +140,7 @@ local function FillRowBody(body, key, rule, onEdit, onDelete)
 end
 
 local function GetSortedRules()
-    local rules = BR.profile.loadoutReminders or {}
+    local rules = BR.profile.loadoutReminders
     local items = {}
     for key, rule in pairs(rules) do
         table.insert(items, { key = key, rule = rule })

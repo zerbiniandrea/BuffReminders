@@ -2484,7 +2484,7 @@ end
 ---Create, update or remove the frame of a custom buff, so that it matches the saved entry.
 ---@param key string
 local function SyncCustomBuff(key)
-    local customBuff = BR.profile.customBuffs and BR.profile.customBuffs[key]
+    local customBuff = BR.profile.customBuffs[key]
     local frame = buffFrames[key]
     if not customBuff then
         RemoveCustomBuffFrame(key)
@@ -2524,7 +2524,7 @@ end
 ---@param key string
 local function SyncLoadoutRule(key)
     RemoveLoadoutRuleFrame(key)
-    local rule = BR.profile.loadoutReminders and BR.profile.loadoutReminders[key]
+    local rule = BR.profile.loadoutReminders[key]
     if rule then
         CreateLoadoutRuleFrameRuntime(rule)
     end

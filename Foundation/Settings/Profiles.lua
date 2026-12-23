@@ -92,10 +92,6 @@ local function RefreshAfterProfileChange()
     -- string leaves out must be filled here.
     DeepCopyDefault(BR.defaults, BR.profile)
 
-    if not BR.profile.customBuffs then
-        BR.profile.customBuffs = {}
-    end
-
     -- Listener order inside one event is not fixed, so the caches drop in ProfileChanged
     -- and the refresh events fire after it, in this order.
     local registry = BR.CallbackRegistry

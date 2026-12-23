@@ -29,16 +29,7 @@ bootstrapFrame:SetScript("OnEvent", function(_, event, arg1)
 
     BR.Profiles.Initialize({ profile = BR.defaults, global = BR.globalDefaults })
 
-    local db = BR.profile
-
-    if not db.customBuffs then
-        db.customBuffs = {}
-    end
     BR.UserBuffs.RebuildCustom()
-
-    if not db.loadoutReminders then
-        db.loadoutReminders = {}
-    end
     BR.UserBuffs.RebuildLoadout()
 
     BR.Options.WhatsNew.Initialize(isFirstInstall)

@@ -178,8 +178,7 @@ local function Pick()
     if not current then
         return nil
     end
-    local defaults = BR.profile.defaults
-    if current.pvp and not (defaults and defaults.driveByAllowPvP) then
+    if current.pvp and not BR.profile.defaults.driveByAllowPvP then
         return nil
     end
     for _, buff in ipairs(candidates) do
@@ -288,7 +287,7 @@ end
 ---@param spellID number
 local function SendGreeting(name, spellID)
     local defaults = BR.profile.defaults
-    local mode = defaults and defaults.driveByGreeting or "none"
+    local mode = defaults.driveByGreeting
     if mode == "none" or greeted[name] or GameContext.IsInCombat() then
         return
     end
@@ -298,7 +297,7 @@ local function SendGreeting(name, spellID)
         local text = defaults.driveByWhisper or L["DriveBy.WhisperDefault"]
         send(FillGreeting(text, name, spellID), "WHISPER", nil, name)
     elseif mode == "emote" then
-        local emote = defaults.driveByEmote or "WAVE"
+        local emote = defaults.driveByEmote
         if emote == "CUSTOM" then
             local text = defaults.driveByEmoteText or L["DriveBy.EmoteDefault"]
             send(FillGreeting(text, name, spellID), "EMOTE")

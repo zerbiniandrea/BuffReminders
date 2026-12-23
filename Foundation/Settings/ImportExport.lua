@@ -20,7 +20,6 @@ local DEFLATE_CONFIG = { level = 9 }
 -- Shareable profile keys with no entry in BR.defaults. An import replaces them too.
 -- rememberedConsumables and rememberedPets are runtime memory and stay local.
 local EXTRA_PROFILE_KEYS = {
-    "customBuffs",
     "buffSounds",
     "readyCheckOnlyOverrides",
     "consumableContent",
@@ -366,8 +365,7 @@ end
 ---@return string|nil
 ---@return string|nil error
 local function ExportCustomBuff(key)
-    local buffs = BR.profile.customBuffs
-    local buff = buffs and buffs[key]
+    local buff = BR.profile.customBuffs[key]
     if not buff then
         return nil, "Unknown custom buff"
     end

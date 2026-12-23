@@ -99,7 +99,7 @@ local function FillRowBody(body, key, buff, onEdit, onDelete)
 end
 
 local function GetSortedBuffs()
-    local buffs = BR.profile.customBuffs or {}
+    local buffs = BR.profile.customBuffs
     local items = {}
     for key, buff in pairs(buffs) do
         tinsert(items, { key = key, buff = buff })

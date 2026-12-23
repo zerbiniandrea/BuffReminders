@@ -352,8 +352,7 @@ end
 
 ---@return SubIconReveal
 local function RowRevealMode()
-    local defaults = BR.profile.defaults
-    return defaults and defaults.subIconReveal == "always" and "always" or "hover"
+    return BR.profile.defaults.subIconReveal
 end
 
 ---@param frame BuffFrame The buff frame
@@ -1714,7 +1713,7 @@ end
 ---@param frameHighlight boolean Per-frame highlight
 ---@param db BRProfile
 local function UpdateConsumableSubElements(frame, actionItems, frameHighlight, db)
-    local displayMode = (db.defaults or {}).consumableDisplayMode or "sub_icons"
+    local displayMode = db.defaults.consumableDisplayMode
 
     -- The sync applies the click settings to the item row.
     if frame._br_rowItems then
