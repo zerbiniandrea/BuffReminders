@@ -677,6 +677,13 @@ function BR.Config.GetCategorySetting(category, key)
     return db.defaults[key]
 end
 
+---Whether the chosen text outline can draw smooth. The client draws a MONOCHROME outline only rasterized.
+---@return boolean
+function BR.Config.CanSmoothOutline()
+    local outline = BR.profile.defaults.textOutline
+    return outline == "OUTLINE" or outline == "THICKOUTLINE"
+end
+
 ---Whether the click-to-cast setting of a category is on.
 ---@param category CategoryName
 ---@return boolean

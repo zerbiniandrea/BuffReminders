@@ -167,16 +167,11 @@ local function Build(content, scrollFrame)
     })
     layout:Add(defOutlineHolder, nil, COMPONENT_GAP)
 
-    -- Only the plain and thick outlines draw a smooth outline, so the option shares the Outline row
-    -- and hides at the other values.
     local slugOutlineHolder = Components.Checkbox(content, {
         label = L["Options.SlugOutline"],
         tooltip = { title = L["Options.SlugOutline"], desc = L["Options.SlugOutline.Desc"] },
         get = MakeDefaultsGetter("slugOutline"),
-        shown = function()
-            local outline = BR.profile.defaults.textOutline
-            return outline == "OUTLINE" or outline == "THICKOUTLINE"
-        end,
+        shown = BR.Config.CanSmoothOutline,
         onChange = MakeDefaultsSetter("slugOutline"),
     })
     slugOutlineHolder:SetPoint("LEFT", defOutlineHolder, "LEFT", columns:X(2), 0)

@@ -183,8 +183,7 @@ local function Resolve()
     if outline == "NONE" then
         outline = ""
     end
-    -- MONOCHROME combinations always keep the classic rasterized outline.
-    if defaults.slugOutline and (outline == "OUTLINE" or outline == "THICKOUTLINE") then
+    if defaults.slugOutline and BR.Config.CanSmoothOutline() then
         outline = outline .. ", SLUG"
     end
 
