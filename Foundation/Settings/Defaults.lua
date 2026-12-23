@@ -92,8 +92,8 @@ local Spec = BR.Spec
 ---@field glowType number
 ---@field glowSize number
 ---@field fontFace? string
----@field textOutline? "NONE"|"OUTLINE"|"THICKOUTLINE"|"MONOCHROME"|"OUTLINE, MONOCHROME"|"THICKOUTLINE, MONOCHROME"
----@field slugOutline? boolean
+---@field textOutline "NONE"|"OUTLINE"|"THICKOUTLINE"|"MONOCHROME"|"OUTLINE, MONOCHROME"|"THICKOUTLINE, MONOCHROME"
+---@field slugOutline boolean
 
 ---@class GlowDetailSettings
 ---@field glowColor? RGBA
@@ -136,43 +136,43 @@ local Spec = BR.Spec
 
 ---@class ConsumableSettings
 ---@field missingItems MissingItemsMode
----@field delveFoodOnly? boolean
----@field delveFoodTimer? boolean
+---@field delveFoodOnly boolean
+---@field delveFoodTimer boolean
 ---@field freeConsumableMode "follow"|"override"
 ---@field freeConsumableVisibility ContentVisibility
----@field healthstoneVisibility? CasterReadyCheckMode
----@field healthstoneThreshold? number
----@field healthstoneLowStock? boolean
----@field manaGemVisibility? "readyCheck"|"always"
+---@field healthstoneVisibility CasterReadyCheckMode
+---@field healthstoneThreshold number
+---@field healthstoneLowStock boolean
+---@field manaGemVisibility "readyCheck"|"always"
 ---@field conjuredWaterVisibility? CasterInstanceMode
 ---@field conjuredFoodVisibility? CasterInstanceMode
----@field soulstoneVisibility? ReadyCheckMode
----@field soulstoneHideCooldown? boolean
+---@field soulstoneVisibility ReadyCheckMode
+---@field soulstoneHideCooldown boolean
 ---@field soulstonePinnedTarget? string
----@field repairThreshold? number Durability percent
----@field repairHideInCombat? boolean
----@field reagentThresholds? table<string, number> Reagent key -> count. nil = the warnBelow of the reagent
----@field reagentRestedOnly? boolean
----@field reagentDropWarning? boolean
----@field campLightFire? boolean
----@field ammoThresholdStacks? number
----@field ammoThresholdShots? number
+---@field repairThreshold number Durability percent
+---@field repairHideInCombat boolean
+---@field reagentThresholds table<string, number> Reagent key -> count. No entry = the warnBelow of the reagent
+---@field reagentRestedOnly boolean
+---@field reagentDropWarning boolean
+---@field campLightFire boolean
+---@field ammoThresholdStacks number
+---@field ammoThresholdShots number
 ---@field foodMacroBefore string Macro lines that run before a click eats the food
 ---@field foodMacroAfter string Macro lines that run after a click eats the food
 ---@field consumableDisplayMode IconDisplayMode
----@field hideLegacyConsumables? boolean
----@field preferReusableRunes? boolean
+---@field hideLegacyConsumables boolean
+---@field preferReusableRunes boolean
 ---@field placedItemOrder PlacedItemOrder Whether a click uses a feast or a cauldron before or after the other items
----@field ignoredConsumableItems? table<number, true> Item ID -> true. The bag scan skips the item
+---@field ignoredConsumableItems table<number, true> Item ID -> true. The bag scan skips the item
 
 ---@class InteractionSettings
 ---@field groupCastMode? GroupCastMode
----@field placeAtPlayer? boolean
----@field clickable? boolean
----@field clickableHighlight? boolean
----@field showDescriptionTooltips? boolean
+---@field placeAtPlayer boolean
+---@field clickable boolean
+---@field clickableHighlight boolean
+---@field showDescriptionTooltips boolean
 ---@field tooltipModifier? "SHIFT"|"CTRL"|"ALT" Key that hover tooltips wait for. nil: no key
----@field rightClickMenu? boolean false: the right click does the left-click action
+---@field rightClickMenu boolean false: the right click does the left-click action
 ---@field subIconReveal SubIconReveal
 
 ---@class DriveBySettings
@@ -185,13 +185,13 @@ local Spec = BR.Spec
 ---@class ClassSettings
 ---@field shamanImbues? table<string, table<string, boolean>> Talent group row -> the imbue that the click casts, at
 ---most one (WoW Forever)
----@field useFelDomination? boolean
----@field warlockDemons? table<string, table<WarlockDemonKey, boolean>> Content row -> allowed demon keys
+---@field useFelDomination boolean
+---@field warlockDemons table<string, table<WarlockDemonKey, boolean>> Content row -> allowed demon keys
 ---@field warlockSacrificeDemons? table<string, table<SacrificeDemonKey, boolean>> Talent group row -> the demon to
 ---sacrifice, exactly one (WoW Forever)
 ---@field warlockStones? table<string, table<string, boolean>> Talent group row -> the picked stone, at most one (WoW
 ---Forever)
----@field warlockWrongDemon? boolean
+---@field warlockWrongDemon boolean
 ---@field warriorStances? table<string, table<string, boolean>> Talent group row -> allowed stance keys (WoW Forever)
 ---@field druidForms? table<string, table<string, boolean>> Talent group row -> allowed form keys (WoW Forever)
 ---@field paladinBlessingsByClass? table<string, (string|false)[]> Class token -> blessing keys in priority order
@@ -209,8 +209,8 @@ local Spec = BR.Spec
 
 ---@class PetSettings
 ---@field petDisplayMode IconDisplayMode
----@field petSpecIconOnHover? boolean
----@field petLabelClasses? table<ClassName, boolean>
+---@field petSpecIconOnHover boolean
+---@field petLabelClasses table<ClassName, boolean>
 
 ---@class BuffOptionSettings: ConsumableSettings, DriveBySettings, ClassSettings, PetSettings
 

@@ -58,8 +58,7 @@ BR.BuffGateSettings = {}
 
 ---@return CombatVisibility?
 function BR.BuffGateSettings.RepairCombat()
-    local defaults = BR.profile.defaults
-    return defaults and defaults.repairHideInCombat ~= false and "hideInCombat" or nil
+    return BR.profile.defaults.repairHideInCombat and "hideInCombat" or nil
 end
 
 ---@return CombatVisibility?

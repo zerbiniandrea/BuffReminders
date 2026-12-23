@@ -10,8 +10,7 @@ local BR = ns
 ---@param scope AuraTrackerScope
 ---@return boolean
 function BR.IsTrackerEnabled(scope)
-    local entries = BR.profile[scope].entries
-    return entries ~= nil and next(entries) ~= nil
+    return next(BR.profile[scope].entries) ~= nil
 end
 
 -- durationSize is absent on purpose: `defaults` has no countdown text.
@@ -51,8 +50,7 @@ end
 ---@return string|nil
 function BR.GetExternalEntrySound(entry)
     local settings = BR.profile.externals
-    local sounds = settings.sounds
-    local value = sounds and sounds[entry.key]
+    local value = settings.sounds[entry.key]
     if value ~= nil then
         return value
     end
@@ -66,8 +64,7 @@ end
 ---@param key string
 ---@return boolean
 function BR.IsExternalSoundOverridden(key)
-    local sounds = BR.profile.externals.sounds
-    return sounds ~= nil and sounds[key] ~= nil
+    return BR.profile.externals.sounds[key] ~= nil
 end
 
 -- ============================================================================
@@ -86,7 +83,7 @@ local type = type
 function BR.GetTrackerEntries(scope)
     local curated = BR.AURA_TRACKER_SCOPES[scope].curated
     local custom = BR.profile[scope].custom
-    if not custom or next(custom) == nil then
+    if next(custom) == nil then
         return curated
     end
 

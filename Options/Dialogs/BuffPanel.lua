@@ -1390,7 +1390,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["Common.HideInCombat"],
                 get = function()
-                    return BR.profile.bronzeHideInCombat == true
+                    return BR.profile.bronzeHideInCombat
                 end,
                 onChange = function(checked)
                     BR.Config.Set("bronzeHideInCombat", checked)
@@ -1407,7 +1407,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["Options.DruidIgnoreTravelForm"],
                 get = function()
-                    return BR.profile.druidIgnoreTravelForm ~= false
+                    return BR.profile.druidIgnoreTravelForm
                 end,
                 tooltip = {
                     title = L["Options.DruidIgnoreTravelForm"],
@@ -1545,7 +1545,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["Options.PetPassiveCombat"],
                 get = function()
-                    return BR.profile.petPassiveOnlyInCombat == true
+                    return BR.profile.petPassiveOnlyInCombat
                 end,
                 onChange = function(checked)
                     BR.Config.Set("petPassiveOnlyInCombat", checked)

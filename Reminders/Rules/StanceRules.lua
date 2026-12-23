@@ -54,7 +54,7 @@ function StanceRules.IsWrongDruidForm()
     if playerClass ~= "DRUID" then
         return false
     end
-    if BR.profile.druidIgnoreTravelForm ~= false and (Stances.IsTravelFamilyForm() or BR.GameContext.IsMounted()) then
+    if BR.profile.druidIgnoreTravelForm and (Stances.IsTravelFamilyForm() or BR.GameContext.IsMounted()) then
         return false
     end
     return IsOutsideAllowedStances(STANCE_RULES.DRUID)

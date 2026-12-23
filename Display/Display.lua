@@ -1125,8 +1125,7 @@ end)
 ---@param show fun() Draws the tooltip on owner
 ---@param fallback? fun() Draws a short tooltip while the key is up
 local function ShowHoverTooltip(owner, show, fallback)
-    local profileDefaults = BR.profile.defaults
-    local isDown = profileDefaults and MODIFIER_DOWN[profileDefaults.tooltipModifier]
+    local isDown = MODIFIER_DOWN[BR.profile.defaults.tooltipModifier]
     if not isDown then
         show()
         return
@@ -2335,7 +2334,7 @@ local ReparentBuffFrames
 local function WireLoadoutFrameClick(frame)
     frame:SetScript("OnMouseUp", function(self, button)
         local db = BR.profile
-        if button == "RightButton" and db.defaults.rightClickMenu ~= false then
+        if button == "RightButton" and db.defaults.rightClickMenu then
             if BR.Config.IsCategoryClickable("loadout") then
                 BR.Display.OpenReminderMenu(self)
             end

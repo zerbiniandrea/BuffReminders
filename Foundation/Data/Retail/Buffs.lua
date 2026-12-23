@@ -743,8 +743,7 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoFood"],
             groupId = "delveFood",
             entryMode = function()
-                local defaults = BR.profile.defaults
-                return defaults and defaults.delveFoodTimer and "only" or nil
+                return BR.profile.defaults.delveFoodTimer and "only" or nil
             end,
             entryWindow = "delve",
             ownContentGate = "delve",

@@ -412,10 +412,6 @@ local function CreateTracker(spec)
     local function BuildSpellIDMap()
         local enabled = BR.profile[scope].entries
         local map, entryCount = {}, 0
-        if not enabled then
-            return map, entryCount
-        end
-
         for _, entry in ipairs(Entries()) do
             if enabled[entry.key] then
                 entryCount = entryCount + 1
@@ -548,7 +544,7 @@ local function CreateTracker(spec)
 
     local function ApplyPosition()
         local position = BR.profile[scope].position
-        local x, y = position.x or 0, position.y or 0
+        local x, y = position.x, position.y
         local parent, point = ResolveAnchor()
         anchorFrame:ClearAllPoints()
         if parent and point then
@@ -556,7 +552,7 @@ local function CreateTracker(spec)
         else
             -- Older saves carry the screen point the drag left behind, so it still
             -- drives both sides of the anchor.
-            local screenPoint = position.point or "CENTER"
+            local screenPoint = position.point
             anchorFrame:SetPoint(screenPoint, UIParent, screenPoint, x, y)
         end
     end

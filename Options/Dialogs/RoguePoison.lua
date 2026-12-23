@@ -19,14 +19,10 @@ local RESET_GAP = 6
 local RESET_HEIGHT = 22
 
 local function EnsureRoguePoisonPrefs()
-    local db = BR.profile
-    if not db.roguePoisonPreferences then
-        db.roguePoisonPreferences = {}
-    end
-    local prefs = db.roguePoisonPreferences
+    local prefs = BR.profile.roguePoisonPreferences
     for _, column in ipairs(BR.BuffData.poisonColumns) do
         local cat = column.key
-        if not prefs[cat] or #prefs[cat] == 0 then
+        if #prefs[cat] == 0 then
             prefs[cat] = {}
             for _, seed in ipairs(BR.BuffData.poisonDefaults[cat]) do
                 tinsert(prefs[cat], { spellID = seed.spellID, enabled = seed.enabled })

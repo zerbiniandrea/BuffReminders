@@ -251,7 +251,7 @@ end
 -- re-apply on every display cycle. Must run out of combat.
 ---@param button SecureActionButton
 local function SetRightClickMode(button)
-    local mode = BR.profile.defaults.rightClickMenu == false and "own" or "menu"
+    local mode = BR.profile.defaults.rightClickMenu and "menu" or "own"
     if button._br_rightClick == mode then
         return
     end
@@ -985,7 +985,7 @@ local function FillItemRow(frame)
         frame.actionButtons = buttons
     end
     local clickable = IsCategoryClickable(frame.buffCategory)
-    local showHighlight = clickable and GetCategorySetting(frame.buffCategory, "clickableHighlight") ~= false
+    local showHighlight = clickable and GetCategorySetting(frame.buffCategory, "clickableHighlight")
     local def = frame.buffDef
     frame._br_rowDirty = nil
     local count = 0
@@ -1152,7 +1152,7 @@ local function UpdateChoiceRow(frame, active, shown)
     end
     local valid, count = 0, 0
     if others and unit then
-        local showHighlight = GetCategorySetting(frame.buffCategory, "clickableHighlight") ~= false
+        local showHighlight = GetCategorySetting(frame.buffCategory, "clickableHighlight")
         for _, choice in ipairs(others) do
             local itemID = choice.itemID
             local castID = ClickTargets.ChoiceCast(choice, unit)
@@ -1919,7 +1919,7 @@ local function UpdateActionButtons(category)
 
     local db = BR.profile
     local enabled = IsCategoryClickable(category)
-    local showHighlight = enabled and GetCategorySetting(category, "clickableHighlight") ~= false
+    local showHighlight = enabled and GetCategorySetting(category, "clickableHighlight")
 
     local mayOverride = ClickActions.MayResolve(category)
 
@@ -1929,12 +1929,7 @@ local function UpdateActionButtons(category)
             if mayOverride then
                 action, actionItems = ResolveFrameAction(frame)
             end
-            if
-                not action
-                and enabled
-                and not BR.CATEGORIES[category].ownsClicks
-                and db.defaults.rightClickMenu ~= false
-            then
+            if not action and enabled and not BR.CATEGORIES[category].ownsClicks and db.defaults.rightClickMenu then
                 action = MENU_ONLY_ACTION
             end
 

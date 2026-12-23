@@ -169,21 +169,22 @@ end
 ---A loadability probe must not gate the result: a probe at login can fail
 ---for a face that loads a moment later.
 local function Resolve()
-    local defaults = BR.profile and BR.profile.defaults
-    local fontName = defaults and defaults.fontFace
+    -- Another addon can register a font before the login step creates the profile.
+    if not BR.profile then
+        return
+    end
+    local defaults = BR.profile.defaults
+    local fontName = defaults.fontFace
     local path = fontName and LSM:Fetch("font", fontName)
     path = path or STANDARD_TEXT_FONT
 
-    ---@type string?
-    local outline = defaults and defaults.textOutline
+    ---@type string
+    local outline = defaults.textOutline
     if outline == "NONE" then
         outline = ""
-    else
-        outline = outline or "OUTLINE"
     end
     -- MONOCHROME combinations always keep the classic rasterized outline.
-    local useSlug = not defaults or defaults.slugOutline ~= false
-    if useSlug and (outline == "OUTLINE" or outline == "THICKOUTLINE") then
+    if defaults.slugOutline and (outline == "OUTLINE" or outline == "THICKOUTLINE") then
         outline = outline .. ", SLUG"
     end
 

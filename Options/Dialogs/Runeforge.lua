@@ -37,17 +37,6 @@ local function GetRuneIcons()
     return cachedRuneIcons
 end
 
-local function EnsureSpecPrefs(specId)
-    local db = BR.profile
-    if not db.dkRunePreferences then
-        db.dkRunePreferences = {}
-    end
-    if not db.dkRunePreferences[specId] then
-        db.dkRunePreferences[specId] = {}
-    end
-    return db.dkRunePreferences[specId]
-end
-
 -- Tab to open on each build: the player's current spec. Frost splits into
 -- dual-wield and two-handed.
 local function DefaultTabKey()
@@ -79,11 +68,11 @@ local function BuildInline(parent, opts)
                 labelFont = RUNE_LABEL_FONT,
                 icons = runeIcons[enchantID],
                 get = function()
-                    local prefs = EnsureSpecPrefs(specId)
+                    local prefs = BR.profile.dkRunePreferences[specId]
                     return prefs[slot] and prefs[slot][enchantID] or false
                 end,
                 onChange = function(checked)
-                    local prefs = EnsureSpecPrefs(specId)
+                    local prefs = BR.profile.dkRunePreferences[specId]
                     if not prefs[slot] then
                         prefs[slot] = {}
                     end

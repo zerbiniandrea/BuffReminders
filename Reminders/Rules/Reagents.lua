@@ -47,9 +47,7 @@ end
 ---@param reagent ForeverReagent
 ---@return number
 local function Threshold(reagent)
-    local defaults = BR.profile.defaults
-    local thresholds = defaults and defaults.reagentThresholds
-    return thresholds and thresholds[reagent.key] or reagent.warnBelow
+    return BR.profile.defaults.reagentThresholds[reagent.key] or reagent.warnBelow
 end
 
 local windowTimer

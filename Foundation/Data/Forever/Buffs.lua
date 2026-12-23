@@ -1062,12 +1062,10 @@ local BUFF_TABLES = {
             end,
             customCheck = function()
                 local defaults = BR.profile.defaults
-                local restedOnly = not defaults or defaults.reagentRestedOnly ~= false
-                local dropWarning = not defaults or defaults.reagentDropWarning ~= false
                 if
-                    restedOnly
+                    defaults.reagentRestedOnly
                     and not BR.GameContext.IsResting()
-                    and not (dropWarning and BR.Reagents.IsWindowOpen())
+                    and not (defaults.reagentDropWarning and BR.Reagents.IsWindowOpen())
                 then
                     return false
                 end
