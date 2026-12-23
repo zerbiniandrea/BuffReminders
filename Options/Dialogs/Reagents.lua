@@ -81,8 +81,7 @@ local function BuildInline(parent, opts)
     restedHolder:SetPoint("TOPLEFT", x, y)
     register(restedHolder)
 
-    local seconds = BR.Reagents.WINDOW_SECONDS
-    local dropLabel = L["Options.Reagent.DropWarning"]:format(seconds)
+    local dropLabel = L["Options.Reagent.DropWarning"]:format(BR.REAGENT_DROP_SECONDS)
     local dropHolder = Components.Checkbox(parent, {
         label = dropLabel,
         holderWidth = width - DEPENDENT_INDENT,

@@ -17,8 +17,6 @@ local GetItemCountCached = GameContext.Items.Count
 local ItemName = GameContext.Items.Name
 local NeedsReagents = BR.Ranks.NeedsReagents
 
-local WINDOW_SECONDS = 15
-
 local playerClass = GameContext.PLAYER_CLASS
 
 ---@type ForeverReagent[]
@@ -135,7 +133,7 @@ local function OpenWindow(reagent)
         windowTimer:Cancel()
     end
     windowReagent = reagent
-    windowTimer = C_Timer.NewTimer(WINDOW_SECONDS, function()
+    windowTimer = C_Timer.NewTimer(BR.REAGENT_DROP_SECONDS, function()
         windowTimer = nil
         windowReagent = nil
         BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
@@ -202,7 +200,6 @@ if #PLAYER_REAGENTS > 0 then
 end
 
 BR.Reagents = {
-    WINDOW_SECONDS = WINDOW_SECONDS,
     Low = Low,
     AddTooltipLines = AddTooltipLines,
     ---@return boolean

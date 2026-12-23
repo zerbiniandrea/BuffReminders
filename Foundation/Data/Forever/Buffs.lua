@@ -356,6 +356,7 @@ local function DefaultReagentIcon()
 end
 
 BR.REAGENTS = REAGENTS
+BR.REAGENT_DROP_SECONDS = 15
 
 ---@type SubChoiceRow
 local DRIVE_BY_ROW = {
