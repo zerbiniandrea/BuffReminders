@@ -704,8 +704,6 @@ L["Options.IconStyle.Modern"] = "現代"
 L["Options.IconStyle.Blizzard"] = "暴雪"
 -- The name of a label, for example "Caption".
 L["DisabledReason.TurnOnLabel"] = '請先開啟 "%s"。'
--- The name of a display mode, then the name of the section that holds the Mode option.
-L["DisabledReason.DisplayMode"] = '請先在 %2$s 下將模式設為「%1$s」。'
 -- The name of the Use Custom Color option, then the name of the link that opens it.
 L["DisabledReason.GlowProcArt"] = '觸發使用其自有色彩。請先在 %2$s 下啟用「%1$s」。'
 L["DisabledReason.SquareIcon"] = "該圖示為正方形。若要設定寬度，請點擊「寬度」與「高度」之間的鏈接圖示。"
@@ -870,8 +868,6 @@ L["Options.CaptionClasses"] = "標題在"
 -- ============================================================================
 L["Options.ShowQualityIcon"] = "顯示品質圖示"
 L["Options.ShowQualityIcon.Desc"] = "位於左下角的物品製作品質階級。"
--- The label of the icon display mode dropdown.
-L["Options.DisplayMode"] = "Mode"
 L["Options.DisplayMode.IconOnly"] = "僅圖示"
 L["Options.ItemDisplay.IconOnlyDesc"] = "顯示數量最多的物品"
 L["Options.DisplayMode.SubIcons"] = "替代圖示"

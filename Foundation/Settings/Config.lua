@@ -259,6 +259,7 @@ local DefaultSettingKeys = {
     tooltipModifier = false, -- Read at hover time
     rightClickMenu = "DisplayRefresh", -- Re-wires the type2 attribute of the click overlays
     subIconReveal = "DisplayRefresh",
+    subIconSide = "LayoutRefresh",
     hideLegacyConsumables = "DisplayRefresh",
     preferReusableRunes = "DisplayRefresh",
     ignoredConsumableItems = "DisplayRefresh",
@@ -642,13 +643,16 @@ end
 
 ---True when a category value of the key falls back to the global default. The custom and loadout
 ---categories have no content visibility and no ready check choice. A category inherits no key of a
----label that its icons never draw.
+---label that its icons never draw, and no side of alternatives that they never open.
 ---@param category CategoryName
 ---@param key string A setting key, or a key from BR.Config.VisibilityKey
 ---@return boolean
 function BR.Config.IsInheritedKey(category, key)
     if key == "showOnlyOnReadyCheck" or BR.Config.ParseVisibilityKey(key) then
         return not BR.CATEGORIES[category].userAuthored
+    end
+    if key == "subIconSide" and not BR.CATEGORIES[category].opensRow then
+        return false
     end
     if not BR.TextPositions.UsesKey(category, key) then
         return false

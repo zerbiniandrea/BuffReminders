@@ -20,6 +20,7 @@ local L = BR.L
 ---@field ownsClicks boolean The frames of the category take their own mouse and clicks
 ---@field itemRowModeKey? string The display mode setting of a category whose icons hold an item row
 ---@field choiceRow boolean A buff of the category offers a row of choice icons
+---@field opensRow boolean The icons of the category can open a row of alternatives
 ---@field labels table<IconLabel, true> The labels that the icons of the category draw
 ---@field subIconLabels boolean The sub-icons of the category draw labels
 ---@field captionChoices? CaptionContent[] The caption contents the user can choose from
@@ -84,6 +85,7 @@ local function Category(name, label, title, traits)
         ownsClicks = traits.ownsClicks == true,
         itemRowModeKey = traits.itemRowModeKey,
         choiceRow = choiceRow,
+        opensRow = choiceRow or traits.itemRowModeKey ~= nil,
         labels = traits.labels or ALL_CATEGORIES_LABELS,
         subIconLabels = traits.subIconLabels == true,
         captionChoices = traits.captionChoices,

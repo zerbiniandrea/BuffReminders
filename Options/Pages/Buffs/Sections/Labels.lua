@@ -456,7 +456,7 @@ local function BuildAlternativesRow(ctx)
             if not isOn() then
                 return ctx.reason
             end
-            return BR.Options.BuffSections.SubIconsModeReason()
+            return BR.Options.BuffSections.SubIconsModeReason("consumable")
         end,
     })
 end

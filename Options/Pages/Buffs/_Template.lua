@@ -112,7 +112,7 @@ function Template.Build(content, scrollFrame, category, opts)
     -- Look: what the reminder shows, how it is drawn, and where its icons sit.
     SectionLayout.BandHeader(layout, content, L["Band.Look"])
     Sections.Appearance(ctx, layout)
-    Sections.Layout(ctx, layout, category)
+    Sections.Layout(ctx, layout)
     Sections.Labels(ctx, layout)
     Sections.Alerts(ctx, layout)
 

@@ -3,12 +3,13 @@ local _, ns = ...
 local BR = ns
 
 -- ============================================================================
--- BUFF PAGE SECTION: Layout (category scopes only)
+-- BUFF PAGE SECTION: Layout
 -- ============================================================================
 -- The group that shows the category, how it shows its other items, and the side where its alternatives
--- open. None is a cascaded value, so the rows draw no mark.
+-- open. Only the side is a cascaded value, so All categories shows no other row.
 
 local L = BR.L
+local Cascade = BR.Options.Cascade
 local Components = BR.Components
 local GroupChoices = BR.Options.GroupChoices
 local SectionLayout = BR.Options.SectionLayout
@@ -28,6 +29,7 @@ local MODES = {
 }
 
 ---@class DisplayModeTexts
+---@field label string
 ---@field tooltip? string
 ---@field descs table<IconDisplayMode, string>
 
@@ -35,6 +37,7 @@ local MODES = {
 ---@type table<CategoryName, DisplayModeTexts>
 local MODE_TEXTS = {
     pet = {
+        label = L["Options.PetDisplay.Mode"],
         descs = {
             icon_only = L["Options.PetDisplay.IconOnlyDesc"],
             sub_icons = L["Options.PetDisplay.SubIconsDesc"],
@@ -42,6 +45,7 @@ local MODE_TEXTS = {
         },
     },
     consumable = {
+        label = L["Options.ItemDisplay.Mode"],
         tooltip = L["Options.ItemDisplay.Mode.Desc"],
         descs = {
             icon_only = L["Options.ItemDisplay.IconOnlyDesc"],
@@ -52,9 +56,65 @@ local MODE_TEXTS = {
 }
 
 ---The reason of a control that needs the sub_icons mode.
+---@param category CategoryName A category with an itemRowModeKey
 ---@return string
-local function SubIconsModeReason()
-    return L["DisabledReason.DisplayMode"]:format(L["Options.DisplayMode.SubIcons"], L["Options.Layout"])
+local function SubIconsModeReason(category)
+    return L["DisabledReason.DisplayMode"]:format(
+        MODE_TEXTS[category].label,
+        L["Options.DisplayMode.SubIcons"],
+        L["Options.Layout"]
+    )
+end
+
+---@return string
+local function NoAlternativesReason()
+    return L["DisabledReason.NoAlternatives"]:format(
+        MODE_TEXTS.pet.label,
+        BR.CATEGORIES.pet.label,
+        MODE_TEXTS.consumable.label,
+        BR.CATEGORIES.consumable.label,
+        L["Options.DisplayMode.SubIcons"]
+    )
+end
+
+---@return boolean
+local function AnyCategoryOpensRow()
+    for _, category in ipairs(BR.AvailableCategories()) do
+        if BR.Config.CanOpenRow(category) then
+            return true
+        end
+    end
+    return false
+end
+
+---The side tooltip of All categories: the categories that use the side, and those where it has no effect now.
+---@return string
+local function SharedSideDesc()
+    local users, closed = {}, {}
+    for _, category in ipairs(BR.AvailableCategories()) do
+        local info = BR.CATEGORIES[category]
+        if info.opensRow then
+            users[#users + 1] = info.label
+            if not BR.Config.CanOpenRow(category) then
+                closed[#closed + 1] = info.label
+            end
+        end
+    end
+    local separator = L["Keep.Own.Separator"]
+    local text = L["Options.SubIconSide.Desc"]
+        .. "\n\n"
+        .. L["Options.SubIconSide.UsedBy"]:format(table.concat(users, separator))
+    if #closed > 0 then
+        text = text .. "\n" .. L["Options.SubIconSide.ClosedIn"]:format(table.concat(closed, separator))
+    end
+    return text
+end
+
+---@param read CascadeRead
+---@return string
+local function SideFormat(read)
+    local side = read("subIconSide")
+    return Components.OptionLabel(Components.ICON_SIDE_OPTIONS, side) or side
 end
 
 ---@param ctx SectionContext
@@ -68,11 +128,11 @@ local function BuildMode(ctx, layout, category, modeKey)
         options[i] = { value = mode.value, label = mode.label, desc = texts.descs[mode.value] }
     end
     local holder = Components.Dropdown(ctx.content, {
-        label = L["Options.DisplayMode"],
+        label = texts.label,
         labelWidth = ctx.columns:LabelWidth(),
         width = ctx.columns:FieldWidth(),
         options = options,
-        tooltip = texts.tooltip and { title = L["Options.DisplayMode"], desc = texts.tooltip },
+        tooltip = texts.tooltip and { title = texts.label, desc = texts.tooltip },
         get = function()
             return BR.profile.defaults[modeKey]
         end,
@@ -86,10 +146,11 @@ end
 
 ---@param ctx SectionContext
 ---@param layout VerticalLayout
----@param category CategoryName
 ---@param indent number
 ---@param disabledReason string
-local function BuildSide(ctx, layout, category, indent, disabledReason)
+local function BuildSide(ctx, layout, indent, disabledReason)
+    local category = ctx.category
+    local scope = Cascade.SectionScope(category)
     local baseX = layout:GetX()
     layout:SetX(baseX + indent)
     local holder = Components.Dropdown(ctx.content, {
@@ -97,15 +158,23 @@ local function BuildSide(ctx, layout, category, indent, disabledReason)
         labelWidth = ctx.columns:LabelWidth(indent),
         width = ctx.columns:FieldWidth(),
         options = Components.ICON_SIDE_OPTIONS,
+        tooltip = {
+            title = L["Options.SubIconSide"],
+            desc = category and L["Options.SubIconSide.Desc"] or SharedSideDesc,
+        },
         get = function()
-            return BR.profile.categorySettings[category].subIconSide
+            return scope.read("subIconSide")
         end,
         enabled = function()
-            return BR.Config.CanOpenRow(category)
+            if category then
+                return BR.Config.CanOpenRow(category)
+            end
+            return AnyCategoryOpensRow()
         end,
         disabledReason = disabledReason,
+        override = scope.mark({ "subIconSide" }, L["Options.SubIconSide"], { format = SideFormat }),
         onChange = function(value)
-            BR.Config.Set("categorySettings." .. category .. ".subIconSide", value)
+            scope.write("subIconSide", value)
         end,
     })
     layout:Add(holder, nil, COMPONENT_GAP)
@@ -114,11 +183,16 @@ end
 
 ---@param ctx SectionContext
 ---@param layout VerticalLayout
----@param category CategoryName
-local function Build(ctx, layout, category)
+local function Build(ctx, layout)
     local parent = ctx.content
     local columns = ctx.columns
+    local category = ctx.category
     SectionLayout.Header(layout, parent, L["Options.Layout"])
+
+    if not category then
+        BuildSide(ctx, layout, 0, NoAlternativesReason())
+        return
+    end
 
     local holder = GroupChoices.Dropdown(parent, { kind = "category", category = category }, {
         label = L["Groups.Group"],
@@ -146,9 +220,9 @@ local function Build(ctx, layout, category)
     local modeKey = BR.CATEGORIES[category].itemRowModeKey
     if modeKey then
         BuildMode(ctx, layout, category, modeKey)
-        BuildSide(ctx, layout, category, DEPENDENT_INDENT, SubIconsModeReason())
-    elseif BR.defaults.categorySettings[category].subIconSide ~= nil then
-        BuildSide(ctx, layout, category, 0, L["DisabledReason.ClickToCast"])
+        BuildSide(ctx, layout, DEPENDENT_INDENT, SubIconsModeReason(category))
+    elseif BR.CATEGORIES[category].opensRow then
+        BuildSide(ctx, layout, 0, L["DisabledReason.ClickToCast"])
     end
 end
 
@@ -164,7 +238,8 @@ local function Columns()
     return {
         name = math.max(
             Components.MeasureSharedLabelWidth({ L["Groups.Group"] }),
-            Components.DropdownLabelWidth(L["Options.DisplayMode"]),
+            Components.DropdownLabelWidth(L["Options.PetDisplay.Mode"]),
+            Components.DropdownLabelWidth(L["Options.ItemDisplay.Mode"]),
             DEPENDENT_INDENT + Components.DropdownLabelWidth(L["Options.SubIconSide"])
         ),
         field = math.max(

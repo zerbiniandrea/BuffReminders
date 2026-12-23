@@ -257,11 +257,11 @@ function BR.TextPositions.GetSub(category, label)
 end
 
 ---Whether an open row of sub-icons draws over a zone. The row opens on the side that the
----subIconSide setting of the category names.
+---subIconSide setting names.
 ---@param category string
 ---@param zone TextZone
 ---@return boolean
 function BR.TextPositions.RowCovers(category, zone)
     local side = OUTSIDE_SIDES[zone]
-    return side ~= nil and side == BR.profile.categorySettings[category].subIconSide
+    return side ~= nil and side == BR.Config.GetCategorySetting(category, "subIconSide")
 end

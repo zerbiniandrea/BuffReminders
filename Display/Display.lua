@@ -203,7 +203,7 @@ end
 ---@field subLabels table<SubIconLabel, LabelStyle>
 ---@field shownCaption? CaptionContent
 ---@field showQualityIcon boolean
----@field subIconSide? IconSide
+---@field subIconSide IconSide
 ---@field expiringGlowOn boolean
 ---@field missingGlowOn boolean
 ---@field expiringBounceOn boolean
@@ -213,7 +213,6 @@ end
 ---@return CategoryStyle
 local function BuildCategorySettings(category)
     local GetSetting = BR.Config.GetCategorySetting
-    local catSettings = BR.profile.categorySettings[category]
     local iconWidth, iconSize = IconDimensions(category)
 
     local labels = {} ---@type table<IconLabel, LabelStyle>
@@ -244,7 +243,7 @@ local function BuildCategorySettings(category)
         subLabels = subLabels,
         shownCaption = TextPositions.ShownCaption(category),
         showQualityIcon = category == "consumable" and BR.profile.categorySettings.consumable.showQualityIcon,
-        subIconSide = catSettings.subIconSide,
+        subIconSide = GetSetting(category, "subIconSide"),
         expiringGlowOn = GetSetting(category, "showExpirationGlow"),
         missingGlowOn = GetSetting(category, "showMissingGlow"),
         expiringBounceOn = GetSetting(category, "showExpirationBounce"),

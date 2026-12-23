@@ -736,8 +736,11 @@ english["Options.IconStyle.Modern"] = "Modern"
 english["Options.IconStyle.Blizzard"] = "Blizzard"
 -- The name of a label, for example "Caption".
 english["DisabledReason.TurnOnLabel"] = 'Turn on "%s" first.'
--- The name of a display mode, then the name of the section that holds the Mode option.
-english["DisabledReason.DisplayMode"] = 'Set Mode to "%s" under %s first.'
+-- The name of a display mode option, the mode, then the name of the section that holds the option.
+english["DisabledReason.DisplayMode"] = 'Set "%s" to "%s" under %s first.'
+-- A display mode option and its category, two times, then the mode.
+english["DisabledReason.NoAlternatives"] =
+    'No category shows alternatives now. Set "%s" (%s) or "%s" (%s) to "%s" first.'
 -- The name of the Use Custom Color option, then the name of the link that opens it.
 english["DisabledReason.GlowProcArt"] = 'Proc uses its own colors. Turn on "%s" under %s first.'
 english["DisabledReason.SquareIcon"] = "The icon is square. To set a width, click the chain icon between Width and Height."
@@ -826,9 +829,9 @@ english["Options.ClickToCast.Custom.Desc"] =
 english["Options.RightClickMenu"] = "Right-click: snooze and settings menu"
 english["Options.RightClickMenu.Desc"] =
     "Out of combat, right-click opens a menu to snooze or open settings. Off: right-click acts like left-click.\n\nA snooze ends at the next loading screen, or when you leave the city or inn where it started. |cFFFFD100/br snooze|r snoozes all reminders, and again shows them."
-english["Options.SubIconReveal"] = "Show alternatives"
+english["Options.SubIconReveal"] = "Alternatives appear"
 english["Options.SubIconReveal.Desc"] =
-    "Small icons for the alternatives: other consumables, blessings, tracking, camp features, or the other version of a raid buff. A click uses one if Click to cast is on for the category."
+    "Small icons for the alternatives: other consumables, blessings, tracking, camp features, or the other version of a raid buff. A click uses one if Click to cast is on for the category.\n\nTo set their side, go to Layout of All categories."
 english["Options.SubIconReveal.Hover"] = "On hover"
 english["Options.RequestBuffInChat"] = "Request missing buffs in chat"
 english["Options.RequestBuffInChat.Tooltip"] = "Click a missing buff your class can't cast to ask your group for it."
@@ -892,9 +895,10 @@ english["Options.FelDomination.Desc"] =
 -- ============================================================================
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
+english["Options.PetDisplay.Mode"] = "Other pets"
 english["Options.PetDisplay.IconOnlyDesc"] = "Shows the pet to summon"
 english["Options.PetDisplay.SubIconsDesc"] =
-    "The other pets show as small icons next to the main icon. \"Show alternatives\" on the General page sets when they show."
+    "The other pets show as small icons next to the main icon. \"Alternatives appear\" on the General page sets when they show."
 english["Options.PetDisplay.ExpandedDesc"] = "Each pet summon spell as its own icon"
 english["Options.CaptionClasses"] = "Caption for"
 
@@ -903,17 +907,21 @@ english["Options.CaptionClasses"] = "Caption for"
 -- ============================================================================
 english["Options.ShowQualityIcon"] = "Show quality icon"
 english["Options.ShowQualityIcon.Desc"] = "The crafted quality tier of the item, in the bottom-left corner."
--- The label of the icon display mode dropdown.
-english["Options.DisplayMode"] = "Mode"
-english["Options.DisplayMode.IconOnly"] = "Icon only"
+english["Options.DisplayMode.IconOnly"] = "Hidden"
 english["Options.ItemDisplay.IconOnlyDesc"] = "Shows the item with the highest count"
 english["Options.DisplayMode.SubIcons"] = "Alternative icons"
 english["Options.ItemDisplay.SubIconsDesc"] =
-    "The other items show as small icons next to the main icon. \"Show alternatives\" on the General page sets when they show."
+    "The other items show as small icons next to the main icon. \"Alternatives appear\" on the General page sets when they show."
 english["Options.DisplayMode.Expanded"] = "Expanded"
 english["Options.ItemDisplay.ExpandedDesc"] = "Each item variant as a full-sized icon"
+english["Options.ItemDisplay.Mode"] = "Other items"
 english["Options.ItemDisplay.Mode.Desc"] = "For items with several variants, like flask types."
 english["Options.SubIconSide"] = "Alternatives side"
+english["Options.SubIconSide.Desc"] = "The side of the reminder icon where the small icons of your other choices open."
+-- A list of category names.
+english["Options.SubIconSide.UsedBy"] = "Used by: %s."
+-- A list of category names.
+english["Options.SubIconSide.ClosedIn"] = "No alternatives now: %s."
 english["Options.MissingItems"] = "Show when not in bags"
 english["Options.MissingItems.Desc"] = "Shows the reminder of a consumable that you do not carry, with a gray icon."
 english["Options.MissingItems.ReadyCheck"] = "During a ready check"

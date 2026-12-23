@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 99
+BR.Migrations.DB_VERSION = 100
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1648,7 +1648,7 @@ function BR.Migrations.RunProfile(profile, isImport)
             ---@type CategoryName[]
             local categories = BR.ByClient({
                 retail = { "consumable", "pet" },
-                forever = { "consumable", "pet", "raid", "utility" },
+                forever = { "consumable", "pet", "raid", "self", "utility" },
             })
             local categorySettings = EnsureTableAt(profile, "categorySettings")
             for _, category in ipairs(categories) do
@@ -1978,6 +1978,36 @@ function BR.Migrations.RunProfile(profile, isImport)
             Keep(consumable, "badgeTextSize", 15)
             Keep(consumable, "subStackCountTextSize", 15)
             Keep(consumable, "subBadgeTextSize", 15)
+        end,
+
+        -- [100] The side of the alternatives inherits from All categories. One side in every category
+        -- becomes the shared value. Different sides stay as own values.
+        [100] = function()
+            ---@type CategoryName[]
+            local categories = BR.ByClient({
+                retail = { "consumable", "pet" },
+                forever = { "consumable", "pet", "raid", "self", "utility" },
+            })
+            local categorySettings = TableAt(profile, "categorySettings")
+            local function SideOf(category)
+                local settings = TableAt(categorySettings, category)
+                return settings and settings.subIconSide or "BOTTOM"
+            end
+            local shared = SideOf(categories[1])
+            for _, category in ipairs(categories) do
+                if SideOf(category) ~= shared then
+                    shared = "BOTTOM"
+                    break
+                end
+            end
+            if shared ~= "BOTTOM" then
+                EnsureTableAt(profile, "defaults").subIconSide = shared
+            end
+            for _, category in ipairs(categories) do
+                if SideOf(category) == shared then
+                    ClearKeys(TableAt(categorySettings, category), "subIconSide")
+                end
+            end
         end,
     }
 

@@ -217,6 +217,7 @@ local Spec = BR.Spec
 ---@class DefaultSettings: IconLookSettings, GlowDetailSettings, ExpirationSettings, InteractionSettings, BuffOptionSettings
 ---@field contentVisibility ContentVisibility
 ---@field showOnlyOnReadyCheck boolean
+---@field subIconSide IconSide The side where a row of alternatives opens
 
 ---@alias LayoutDirection "CENTER"|"LEFT"|"RIGHT"|"UP"|"DOWN"
 ---@alias IconsPerRow integer|"off"
@@ -290,7 +291,7 @@ local Spec = BR.Spec
 ---@field showOnlyOnReadyCheck? boolean
 ---@field contentVisibility? ContentVisibility The leaves that differ from All categories
 ---@field showDescriptionTooltips? boolean Loadout ignores it
----@field subIconSide? IconSide The side where a row of alternatives opens
+---@field subIconSide? IconSide
 
 ---@class RaidCategorySetting: CategorySetting
 ---@field captionContent CaptionContent
@@ -631,6 +632,7 @@ BR.defaults = {
         showDescriptionTooltips = false,
         rightClickMenu = true,
         subIconReveal = "hover",
+        subIconSide = "BOTTOM",
         hideLegacyConsumables = true,
         preferReusableRunes = false,
         ignoredConsumableItems = {},
@@ -815,12 +817,6 @@ for _, category in ipairs(BR.CATEGORY_ORDER) do
             settings[keys.x] = 0
             settings[keys.y] = 0
         end
-    end
-end
-
-for category, info in pairs(BR.CATEGORIES) do
-    if info.choiceRow or info.itemRowModeKey ~= nil then
-        BR.defaults.categorySettings[category].subIconSide = "BOTTOM"
     end
 end
 
