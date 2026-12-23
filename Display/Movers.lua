@@ -691,7 +691,7 @@ end
 ---@param name string? Saved global frame name
 ---@return string? label nil when no anchor is set
 local function AnchorFrameLabel(name)
-    if not name or name == "" then
+    if not name then
         return nil
     end
     local desc = STATIC_BY_NAME[name]
@@ -749,7 +749,7 @@ local function PaintPopupAnchor(popup, key)
     popup.anchorDropdown.dropdown:SetOptions(AnchorOptions(frameName))
     popup.anchorDropdown:SetValue(frameName or ANCHOR_SCREEN)
     popup.pointDropdown:SetValue(point)
-    popup.pointDropdown:SetEnabled(frameName ~= nil and frameName ~= "")
+    popup.pointDropdown:SetEnabled(frameName ~= nil)
 end
 
 ---@param key string A group id, or a registered target

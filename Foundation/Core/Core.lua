@@ -247,7 +247,7 @@ BR.Secret = {
 ---@param name string? Global frame name
 ---@return Region? frame
 function BR.ResolveAnchorFrame(name)
-    if not name or name == "" then
+    if not name then
         return nil
     end
     local frame = _G[name]
