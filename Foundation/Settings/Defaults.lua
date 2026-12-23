@@ -325,7 +325,7 @@ local Spec = BR.Spec
 ---@class TrackerSettings
 ---@field position CategoryPosition
 ---@field anchorFrame? string Frame name; nil = screen placement, as for the categories
----@field anchorPoint? string
+---@field anchorPoint FramePoint
 ---@field iconSize? number nil = the global default, as for each appearance key below
 ---@field squareIcon? boolean
 ---@field iconWidth? number
@@ -359,6 +359,7 @@ local SPACING = 4
 local function NewTrackerDefaults(y, extra)
     local settings = {
         position = { point = "CENTER", x = 0, y = y },
+        anchorPoint = "CENTER",
         durationSize = 16,
         showSwipe = true,
         growDirection = "RIGHT",
@@ -399,7 +400,7 @@ end
 ---@field members? GroupMember[] No AceDB default, because AceDB would fill a removed index again
 ---@field position CategoryPosition
 ---@field anchorFrame? string Frame name; nil = screen placement
----@field anchorPoint? string
+---@field anchorPoint FramePoint
 ---@field layoutDirection LayoutDirection
 ---@field iconsPerRow IconsPerRow
 ---@field wrapDirection WrapDirection
@@ -771,6 +772,7 @@ BR.defaults = {
             enabled = true,
             sortMode = "fixed",
             position = { point = "CENTER", x = 0, y = 200 },
+            anchorPoint = "CENTER",
             layoutDirection = "CENTER",
             iconsPerRow = "off",
             wrapDirection = "forward",

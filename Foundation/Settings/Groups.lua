@@ -41,7 +41,7 @@ local function Rebuild()
     local list = {}
     for id, group in pairs(groups) do
         if type(id) == "string" and GroupNumber(id) and type(group) == "table" then
-            -- A broken import is the only source of a group with a missing key.
+            -- A broken import, or a save from before a layout key existed, lacks keys.
             FillDefaults(group)
             list[#list + 1] = id
         end

@@ -482,19 +482,19 @@ local function CreateTracker(spec)
     end
 
     ---The frame this display is attached to, chosen in the mover coordinate popup.
-    ---@return Region? frame, string? point nil when unset, or when the frame does not exist
+    ---@return Region? frame, FramePoint? point nil when unset, or when the frame does not exist
     local function ResolveAnchor()
         local frame = BR.ResolveAnchorFrame(BR.profile[scope].anchorFrame)
         if frame then
-            return frame, BR.profile[scope].anchorPoint or "CENTER"
+            return frame, BR.profile[scope].anchorPoint
         end
         return nil, nil
     end
 
     ---The corner of this display that meets the anchor frame's point. Growth has no
     ---centered value, so the CENTER column of the map never applies.
-    ---@param point string Anchor point on the anchor frame
-    ---@return string
+    ---@param point FramePoint Anchor point on the anchor frame
+    ---@return FramePoint
     local function SelfPoint(point)
         local map = BR.EXT_DIRECTION_ANCHORS[point]
         return map and map[BR.profile[scope].growDirection] or point
@@ -502,7 +502,7 @@ local function CreateTracker(spec)
 
     ---Where the display sits now, in the coordinates it is saved in: relative to the
     ---anchor frame when one is set, otherwise to the center of the screen.
-    ---@return number? x, number? y, string? selfPoint, table? parent, string? parentPoint
+    ---@return number? x, number? y, FramePoint? selfPoint, table? parent, FramePoint? parentPoint
     local function ComputeCoords()
         local parent, point = ResolveAnchor()
         if parent and point then

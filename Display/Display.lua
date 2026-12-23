@@ -594,7 +594,7 @@ local function ResolveAnchorParent(groupId)
     local group = Groups.Get(groupId)
     local frame = BR.ResolveAnchorFrame(group.anchorFrame)
     if frame then
-        return frame, group.anchorPoint or "CENTER"
+        return frame, group.anchorPoint
     end
     return nil, nil
 end

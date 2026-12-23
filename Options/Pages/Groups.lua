@@ -395,7 +395,7 @@ local function AddAnchorRows(parent, layout, groupId, columns)
             width = columns:FieldWidth(),
             options = Components.ANCHOR_POINT_OPTIONS,
             get = function()
-                return read("anchorPoint") or "CENTER"
+                return read("anchorPoint")
             end,
             onChange = function(value)
                 BR.Config.Set("groups." .. groupId .. ".anchorPoint", value)
