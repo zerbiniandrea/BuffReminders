@@ -1,10 +1,19 @@
-.PHONY: all lint format check typecheck compile i18n ascii-clean ascii-check events-check api-audit
+.PHONY: all steps lint format check typecheck compile i18n ascii-clean ascii-check events-check api-audit
 
 # Prefer the real Lua 5.1 compiler (enforces the 200-local AND 60-upvalue
 # limits WoW hits); fall back to whatever luac is around.
 LUAC := $(shell command -v luac5.1 || command -v luac)
 
-all: typecheck lint compile events-check ascii-clean format
+LOG := .ignored/make.log
+
+# XXX: `tee` in place of the redirect loses the exit code, and `make | head` cuts the log.
+all:
+	@mkdir -p $(dir $(LOG))
+	@$(MAKE) --no-print-directory steps >$(LOG) 2>&1 \
+		&& echo "make: ok ($(LOG))" \
+		|| { tail -n 40 $(LOG); echo "make: FAILED, full output in $(LOG)"; exit 1; }
+
+steps: typecheck lint compile events-check ascii-clean format
 
 lint:
 	luacheck .
