@@ -281,11 +281,17 @@ local DefaultSettingKeys = {
     battleShoutWithoutRage = "DisplayRefresh",
     battleShoutSeconds = "DisplayRefresh",
     sleepingBagSeconds = "DisplayRefresh",
-    righteousFuryShow = "DisplayRefresh",
     -- Font, global only
     fontFace = "VisualsRefresh",
     textOutline = "VisualsRefresh",
     slugOutline = "VisualsRefresh",
+}
+
+-- Tables of one value per key (path = defaults.{table}.{key})
+local DefaultTableKeys = {
+    reagentThresholds = true, -- A nil value restores the reagent default
+    petLabelClasses = true, -- A nil value shows the label
+    righteousFuryShow = true,
 }
 
 -- Choice grids (path = defaults.{grid}.{row}.{choice})
@@ -361,12 +367,7 @@ local function ValidatePath(segments)
             end
             return false, nil
         end
-        -- defaults.reagentThresholds.<reagent>. A nil value restores the reagent default.
-        if segments[2] == "reagentThresholds" and #segments == 3 then
-            return true, "DisplayRefresh"
-        end
-        -- defaults.petLabelClasses.<class>. A nil value shows the label.
-        if segments[2] == "petLabelClasses" and #segments == 3 then
+        if DefaultTableKeys[segments[2]] and #segments == 3 then
             return true, "DisplayRefresh"
         end
         -- defaults.<grid>.<row>.<choice>

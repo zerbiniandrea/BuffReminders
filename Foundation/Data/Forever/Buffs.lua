@@ -116,6 +116,9 @@ end
 
 local NO_STANCE = BR.NO_STANCE
 
+---@alias WarriorStanceKey "battle"|"defensive"|"berserker"
+---@alias DruidFormKey "bear"|"cat"|"moonkin"|"caster"
+
 ---@type StanceGrid
 local WARRIOR_STANCE_GRID = {
     setting = "warriorStances",
@@ -193,10 +196,7 @@ local STANCE_RULES = {
     DRUID = GridStanceRule(DRUID_FORM_GRID),
 }
 
----@return boolean
-local function RighteousFuryWanted()
-    return BR.profile.defaults.righteousFuryShow == "always" or BR.GameContext.Roster.IsPlayerTank()
-end
+---@alias MageArmorKey "mage"|"ice"
 
 -- Ice Armor is the higher rank line of Frost Armor, so both are one choice. Highest rank first.
 local ICE_ARMOR_IDS = { 10220, 10219, 7320, 7302, 7301, 7300, 168 }
@@ -687,17 +687,7 @@ local BUFF_TABLES = {
             castMemory = "always",
             assumedDuration = 600,
         },
-        {
-            spellID = 25780,
-            key = "righteousFury",
-            name = L["Buff.RighteousFury"],
-            class = "PALADIN",
-            overlayText = L["Overlay.NoRighteousFury"],
-            visibilityCondition = RighteousFuryWanted,
-            infoTooltip = { title = L["Tooltip.TankOnly"], desc = L["Tooltip.RighteousFuryTank.Desc"] },
-            castMemory = "always",
-            assumedDuration = 1800,
-        },
+        Take("righteousFury"),
         Take("roguePoisons"),
         -- The stance bar shows Shadowform, and it stays readable in combat.
         {

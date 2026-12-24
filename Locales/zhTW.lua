@@ -356,9 +356,6 @@ L["Tooltip.InstanceEntryReminder.Desc"] =
     "進入地下城時會短暫顯示放置靈魂井的提示。施放法術或30秒後將消失。"
 L["Tooltip.MageFood"] = "僅限治療者"
 L["Tooltip.MageFood.Desc"] = "只有當你玩捕時才顯示"
-L["Tooltip.TankOnly"] = "坦克檢查"
-L["Tooltip.RighteousFuryTank.Desc"] =
-    "僅在您擔任坦克角色（或主坦克）時顯示。若要永遠顯示，請在設定中將“顯示”設為“永遠”。"
 L["Tooltip.TankHint"] = "(坦克)"
 L["Tooltip.TankTarget"] = "坦克目標"
 L["Tooltip.ThornsTank.Desc"] =
@@ -1053,10 +1050,7 @@ L["BuffPanel.SleepingBagMinutes"] = "剩餘多少分鐘時發出提醒"
 L["BuffPanel.SleepingBagMinutes.Inherited"] = "繼承"
 L["BuffPanel.SleepingBagMinutes.Desc"] =
     "當「充分休息」狀態僅剩特定分鐘數時，系統會顯示此提醒。若處於「繼承」狀態，則適用該類別的到期警告。"
-L["BuffPanel.RighteousFuryShow"] = "顯示"
 L["BuffPanel.RighteousFuryShow.Tank"] = "擔任坦克時"
-L["BuffPanel.RighteousFuryShow.Desc"] =
-    "擔任坦克時：僅限坦克職業或主坦克標記。永遠：單人或組隊均可。"
 L["BuffPanel.MageArmor.Mage"] = "魔甲術"
 L["BuffPanel.MageArmor.Ice"] = "霜/冰甲術"
 L["BuffPanel.MageArmor.Hint"] =

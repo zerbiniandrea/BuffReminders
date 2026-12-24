@@ -346,9 +346,6 @@ L["Tooltip.InstanceEntryReminder.Desc"] =
     "S'affiche brièvement à l'entrée d'un donjon pour rappeler de poser un puits des âmes. Disparaît après le lancement ou après 30 secondes."
 L["Tooltip.MageFood"] = "Soigneurs uniquement"
 L["Tooltip.MageFood.Desc"] = "S'affiche seulement quand vous jouez un soigneur"
-L["Tooltip.TankOnly"] = "Contrôle tank"
-L["Tooltip.RighteousFuryTank.Desc"] =
-    "S'affiche seulement quand vous tankez (rôle Tank ou Tank principal). Pour toujours l'afficher, réglez Afficher sur Toujours dans ses paramètres."
 L["Tooltip.TankHint"] = "(tank)"
 L["Tooltip.TankTarget"] = "Cible tank"
 L["Tooltip.ThornsTank.Desc"] =
@@ -815,10 +812,7 @@ L["BuffPanel.PaladinAura.None.Desc"] = "N'importe quelle aura compte."
 L["DisabledReason.AuraDefaults"] = "Toutes les lignes de contenu utilisent leurs valeurs par défaut."
 L["BuffPanel.ThornsRequest"] = "Les tanks peuvent demander Épines"
 L["BuffPanel.BattleShoutWithoutRage"] = "Afficher même sans rage"
-L["BuffPanel.RighteousFuryShow"] = "Afficher"
 L["BuffPanel.RighteousFuryShow.Tank"] = "Quand vous tankez"
-L["BuffPanel.RighteousFuryShow.Desc"] =
-    "Quand vous tankez : seulement avec le rôle Tank ou une marque de Tank principal. Toujours : seul et dans tout groupe."
 L["BuffPanel.MageArmor.Mage"] = "Armure du mage"
 L["BuffPanel.MageArmor.Ice"] = "Armure de givre/de glace"
 L["BuffPanel.MageArmor.Hint"] =

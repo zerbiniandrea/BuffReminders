@@ -183,29 +183,33 @@ local Spec = BR.Spec
 ---@field driveByAllowPvP boolean Drive-by buffs also offer PvP-flagged targets
 
 ---@class ClassSettings
----@field shamanImbues? table<string, table<string, boolean>> Talent group row -> the imbue that the click casts, at
----most one (WoW Forever)
+---@field shamanImbues? table<TalentGroupRow, table<ShamanImbueKey, boolean>> Talent group row -> the imbue that the
+---click casts, at most one (WoW Forever)
 ---@field useFelDomination boolean
----@field warlockDemons table<string, table<WarlockDemonKey, boolean>> Content row -> allowed demon keys
----@field warlockSacrificeDemons? table<string, table<SacrificeDemonKey, boolean>> Talent group row -> the demon to
----sacrifice, exactly one (WoW Forever)
----@field warlockStones? table<string, table<string, boolean>> Talent group row -> the picked stone, at most one (WoW
----Forever)
+---@field warlockDemons table<ContentGridRow, table<WarlockDemonKey, boolean>> Content row -> allowed demon keys
+---@field warlockSacrificeDemons? table<TalentGroupRow, table<SacrificeDemonKey, boolean>> Talent group row -> the demon
+---to sacrifice, exactly one (WoW Forever)
+---@field warlockStones? table<TalentGroupRow, table<WarlockStoneKey, boolean>> Talent group row -> the picked stone, at
+---most one (WoW Forever)
 ---@field warlockWrongDemon boolean
----@field warriorStances? table<string, table<string, boolean>> Talent group row -> allowed stance keys (WoW Forever)
----@field druidForms? table<string, table<string, boolean>> Talent group row -> allowed form keys (WoW Forever)
----@field paladinBlessingsByClass? table<string, (string|false)[]> Class token -> blessing keys in priority order
+---@field warriorStances? table<TalentGroupRow, table<WarriorStanceKey, boolean>> Talent group row -> allowed stance
+---keys (WoW Forever)
+---@field druidForms? table<TalentGroupRow, table<DruidFormKey, boolean>> Talent group row -> allowed form keys (WoW
+---Forever)
+---@field paladinBlessingsByClass? table<ClassName, (string|false)[]> Class token -> blessing keys in priority order
 ---@field paladinBlessingScope? "group"|"self"
 ---@field poisonChoiceRow? boolean
----@field trackingSpells? table<TrackingKind, table<string, boolean>> Tracking kind -> allowed spell keys (WoW Forever)
+---@field trackingSpells? table<TrackingKind, table<TrackingSpellKey, boolean>> Tracking kind -> allowed spell keys (WoW
+---Forever)
 ---@field trackingPvP? TrackingPvPMode
----@field paladinAuraOrder? table<string, (string|false)[]> Content row -> aura keys in priority order. An empty row
----accepts any aura
+---@field paladinAuraOrder? table<ContentGridRow, (string|false)[]> Content row -> aura keys in priority order. An empty
+---row accepts any aura
 ---@field thornsRequest? boolean A tank of another class sees a Thorns request reminder
----@field righteousFuryShow? "tank"|"always"
+---@field righteousFuryShow? table<TalentGroupRow, RighteousFuryShow> Talent group row -> when the reminder shows (WoW
+---Forever)
 ---@field battleShoutWithoutRage? BattleShoutWithoutRage
----@field mageArmors? table<string, table<string, boolean>> Content row -> the armor that the icon shows and the click
----casts, at most one (WoW Forever)
+---@field mageArmors? table<ContentGridRow, table<MageArmorKey, boolean>> Content row -> the armor that the icon shows
+---and the click casts, at most one (WoW Forever)
 
 ---@class PetSettings
 ---@field petDisplayMode IconDisplayMode
@@ -733,7 +737,7 @@ BR.defaults = {
         battleShoutWithoutRage = BR.ByClient({ retail = BR.NONE, forever = "combat" }),
         battleShoutSeconds = 15, -- WoW Forever: the Battle Shout reminder warns this many seconds before the end
         -- sleepingBagSeconds is absent: nil means the expiration settings decide.
-        righteousFuryShow = BR.ByClient({ retail = BR.NONE, forever = "tank" }),
+        righteousFuryShow = BR.ByClient({ retail = BR.NONE, forever = { spec1 = "tank", spec2 = "tank" } }),
         -- The armor that the icon shows and a click casts in each content row (WoW Forever), at most one.
         mageArmors = BR.ByClient({
             retail = BR.NONE,

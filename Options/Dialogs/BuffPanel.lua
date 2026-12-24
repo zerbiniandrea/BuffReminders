@@ -224,6 +224,7 @@ end
 ---@field key GridRow
 ---@field label string
 ---@field desc? string
+---@field choices? ContentGridChoice[] The row ignores the shared choices of the grid
 
 ---@type GridRowInfo[]
 local GRID_ROWS = {
@@ -283,7 +284,7 @@ end
 ---@class ChoiceCell : Button, BackdropTemplate
 ---@field icon Texture
 ---@field check Texture
----@field row string
+---@field row GridRow
 ---@field choiceKey string
 
 -- One row of choice toggles per row of the grid in profile.defaults[setting].
@@ -293,8 +294,7 @@ end
 ---@param choices ContentGridChoice[]
 ---@param pick? "atMostOne"|"exactlyOne" Choices per row. Default any number. "atMostOne": a click on the
 ---selected choice clears the row. "exactlyOne": a click on the selected choice does nothing.
----@param rows? { key: string, label: string, desc: string?, choices: ContentGridChoice[]? }[] The content rows if nil.
----A row with its own choices ignores the choices argument. Cells wrap at the body width.
+---@param rows? GridRowInfo[] The content rows if nil. Cells wrap at the body width.
 local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
     rows = rows or GRID_ROWS
     if hintText then
@@ -1474,24 +1474,27 @@ local SPECIAL_SECTIONS = {
 
     righteousFury = {
         build = function(layout)
-            local drop = Components.Dropdown(body, {
-                label = L["BuffPanel.RighteousFuryShow"],
-                labelWidth = DRAWER_LABEL_W,
-                width = DRAWER_FIELD_W,
-                options = {
-                    { label = L["BuffPanel.RighteousFuryShow.Tank"], value = "tank" },
-                    { label = L["Common.Always"], value = "always" },
-                },
-                get = function()
-                    return BR.profile.defaults.righteousFuryShow
-                end,
-                tooltip = { title = L["BuffPanel.RighteousFuryShow"], desc = L["BuffPanel.RighteousFuryShow.Desc"] },
-                onChange = function(val)
-                    BR.Config.Set("defaults.righteousFuryShow", val)
-                end,
-            })
-            trackHolder(drop)
-            layout:Add(drop, 26, COMPONENT_GAP)
+            AddDrawerHint(layout, L["BuffPanel.RighteousFuryShow.Hint"])
+            for _, row in ipairs(TALENT_GROUP_ROWS) do
+                local drop = Components.Dropdown(body, {
+                    label = row.label,
+                    labelWidth = DRAWER_LABEL_W,
+                    width = DRAWER_FIELD_W,
+                    options = {
+                        { label = L["BuffPanel.RighteousFuryShow.Tank"], value = "tank" },
+                        { label = L["BuffPanel.RighteousFuryShow.Group"], value = "group" },
+                        { label = L["BuffPanel.RighteousFuryShow.Always"], value = "always" },
+                    },
+                    get = function()
+                        return BR.profile.defaults.righteousFuryShow[row.key]
+                    end,
+                    onChange = function(val)
+                        BR.Config.Set("defaults.righteousFuryShow." .. row.key, val)
+                    end,
+                })
+                trackHolder(drop)
+                layout:Add(drop, 26, COMPONENT_GAP)
+            end
         end,
     },
 

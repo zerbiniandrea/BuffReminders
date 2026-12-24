@@ -13,8 +13,11 @@ local L = BR.L
 local Lib = BR.ForeverLib
 local CastHighestKnownMacro = Lib.CastHighestKnownMacro
 local Define = BR.BuffCatalog.Define
+
+---@alias WarlockStoneKey "spellstone"|"firestone"
+
 ---@class WarlockStone
----@field key string Choice key in the warlockStones grid
+---@field key WarlockStoneKey Choice key in the warlockStones grid
 ---@field create number[] Create spells, highest rank first
 ---@field items number[] Stone items, highest rank first
 ---@field enchants table<number, true>

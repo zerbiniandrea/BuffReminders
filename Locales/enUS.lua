@@ -378,9 +378,6 @@ english["Tooltip.InstanceEntryReminder.Desc"] =
     "Briefly shown when entering a dungeon as a reminder to drop a Soulwell. Dismissed after casting or after 30 seconds."
 english["Tooltip.MageFood"] = "Healers Only"
 english["Tooltip.MageFood.Desc"] = "Only shown while you're playing a healer"
-english["Tooltip.TankOnly"] = "Tank Check"
-english["Tooltip.RighteousFuryTank.Desc"] =
-    "Shows only while you tank (Tank role or Main Tank). To always show it, set Show to Always in its settings."
 english["Tooltip.TankHint"] = "(tank)"
 english["Tooltip.TankTarget"] = "Tank Target"
 english["Tooltip.ThornsTank.Desc"] =
@@ -1111,10 +1108,10 @@ english["BuffPanel.SleepingBagMinutes"] = "Warn at minutes left"
 english["BuffPanel.SleepingBagMinutes.Inherited"] = "Inherited"
 english["BuffPanel.SleepingBagMinutes.Desc"] =
     "The reminder shows when your Well-Rested has this many minutes left. At Inherited, the expiration warning of the category applies."
-english["BuffPanel.RighteousFuryShow"] = "Show"
-english["BuffPanel.RighteousFuryShow.Tank"] = "When tanking"
-english["BuffPanel.RighteousFuryShow.Desc"] =
-    "When tanking: only with the Tank role or a Main Tank mark. Always: solo and in any group."
+english["BuffPanel.RighteousFuryShow.Hint"] = "When to show it in each talent group."
+english["BuffPanel.RighteousFuryShow.Tank"] = "With the Tank role"
+english["BuffPanel.RighteousFuryShow.Group"] = "In any group"
+english["BuffPanel.RighteousFuryShow.Always"] = "Always, also solo"
 english["BuffPanel.MageArmor.Mage"] = "Mage Armor"
 english["BuffPanel.MageArmor.Ice"] = "Frost/Ice Armor"
 english["BuffPanel.MageArmor.Hint"] =

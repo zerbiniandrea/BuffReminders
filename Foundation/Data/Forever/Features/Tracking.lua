@@ -16,9 +16,10 @@ local Define = BR.BuffCatalog.Define
 local Plain = BR.Secret.Plain
 
 ---@alias TrackingKind "profession"|"racial"|"class"
+---@alias TrackingSpellKey "herbs"|"minerals"|"treasure"|"beasts"|"humanoids"|"undead"|"demons"|"elementals"|"giants"|"dragonkin"|"hidden"|"humanoidsCat"|"senseUndead"|"senseDemons"
 
 ---@class TrackingSpell
----@field key string Choice key in defaults.trackingSpells[kind]
+---@field key TrackingSpellKey Choice key in defaults.trackingSpells[kind]
 ---@field spellID number
 ---@field kind TrackingKind
 ---@field form? number Stance spell that the cast needs. The game ends the tracking when the form ends

@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 100
+BR.Migrations.DB_VERSION = 101
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -2007,6 +2007,19 @@ function BR.Migrations.RunProfile(profile, isImport)
                 if SideOf(category) == shared then
                     ClearKeys(TableAt(categorySettings, category), "subIconSide")
                 end
+            end
+        end,
+
+        -- [101] The Righteous Fury mode becomes one mode per talent group. Both groups keep the old mode.
+        [101] = function()
+            local profileDefaults = TableAt(profile, "defaults")
+            if not profileDefaults then
+                return
+            end
+            if profileDefaults.righteousFuryShow == "always" then
+                profileDefaults.righteousFuryShow = { spec1 = "always", spec2 = "always" }
+            else
+                profileDefaults.righteousFuryShow = nil
             end
         end,
     }

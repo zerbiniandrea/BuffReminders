@@ -68,6 +68,7 @@ Foundation\Data\Forever\Features\WarlockStones.lua
 Foundation\Data\Forever\Features\Poisons.lua
 Foundation\Data\Forever\Features\Blessings.lua
 Foundation\Data\Forever\Features\PaladinAuras.lua
+Foundation\Data\Forever\Features\RighteousFury.lua
 Foundation\Data\Forever\Features\Ammo.lua
 Foundation\Data\Forever\Features\BattleShout.lua
 Foundation\Data\Forever\Features\Scrolls.lua

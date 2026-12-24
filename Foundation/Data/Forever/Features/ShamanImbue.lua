@@ -10,7 +10,11 @@ end
 
 local L = BR.L
 local Define = BR.BuffCatalog.Define
+
+---@alias ShamanImbueKey "windfury"|"flametongue"|"rockbiter"|"frostbrand"
+
 -- Shaman weapon imbues per choice key of the shamanImbues grid, highest rank first.
+---@type table<ShamanImbueKey, number[]>
 local SHAMAN_IMBUE_RANKS = {
     windfury = { 16362, 10486, 8235, 8232 },
     flametongue = { 16342, 16341, 16339, 8030, 8027, 8024 },
@@ -18,6 +22,7 @@ local SHAMAN_IMBUE_RANKS = {
     frostbrand = { 16356, 16355, 10456, 8038, 8033 },
 }
 -- Frostbrand is cast only when the player picks it.
+---@type ShamanImbueKey[]
 local SHAMAN_IMBUE_FALLBACK = { "windfury", "flametongue", "rockbiter" }
 -- Each rank applies its own temporary enchant. 7566-7569 come from the rank
 -- variants 461633-461636, which the addon detects but never casts.
