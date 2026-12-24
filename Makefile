@@ -35,7 +35,7 @@ format:
 
 typecheck:
 	@scripts/fetch-annotations.sh
-	lua-language-server --check . --checklevel=Warning
+	lua-language-server --check . --checklevel=Warning --num_threads=4
 
 i18n:
 	@scripts/check-locales.sh $(ARGS)
