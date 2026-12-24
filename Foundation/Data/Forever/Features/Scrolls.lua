@@ -72,21 +72,18 @@ do
     ---The highest usable scroll of the first stat that the player lacks and benefits from.
     ---@return number? itemID
     function PickScroll()
-        local getCount = BR.GameContext.Items.Count
+        local FirstUsable = BR.GameContext.Items.FirstUsable
         for _, stat in ipairs(SCROLLS) do
             local key = stat.beneficiaries
             if not key or BR.ClassBenefits(key, BR.GameContext.PLAYER_CLASS) then
-                for _, itemID in ipairs(stat.items) do
-                    if getCount(itemID) > 0 and C_Item.IsUsableItem(itemID) then
-                        local blocks = stat.blocks
-                        if
-                            not BR.Auras.Has("player", stat.auras)
-                            and not (blocks and BR.Auras.Has("player", blocks.buff.auraIDs))
-                        then
-                            return itemID
-                        end
-                        break
-                    end
+                local itemID = FirstUsable(stat.items)
+                local blocks = stat.blocks
+                if
+                    itemID
+                    and not BR.Auras.Has("player", stat.auras)
+                    and not (blocks and BR.Auras.Has("player", blocks.buff.auraIDs))
+                then
+                    return itemID
                 end
             end
         end

@@ -43,16 +43,7 @@ local SCROLLS = {
 ---@return number? itemID
 local function PickScroll()
     local scrolls = SCROLLS[BR.GameContext.Equipment.GetWeaponSubclass(MAIN_HAND)]
-    if not scrolls then
-        return nil
-    end
-    for _, itemID in ipairs(scrolls) do
-        -- A scroll above the level of the player is not usable.
-        if BR.GameContext.Items.Has(itemID) and C_Item.IsUsableItem(itemID) then
-            return itemID
-        end
-    end
-    return nil
+    return scrolls and BR.GameContext.Items.FirstUsable(scrolls)
 end
 
 ---@type SelfBuff

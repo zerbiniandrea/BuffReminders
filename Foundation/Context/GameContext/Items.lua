@@ -90,6 +90,18 @@ function Items.FirstOwned(items, mode)
     return nil
 end
 
+---The usable check reads live: the level of the player and the place where they stand change the answer.
+---@param items number[]
+---@return number? itemID The first item in list order that the player has and can use
+function Items.FirstUsable(items)
+    for _, itemID in ipairs(items) do
+        if Has(itemID) and C_Item.IsUsableItem(itemID) then
+            return itemID
+        end
+    end
+    return nil
+end
+
 ---@type table<number, number>
 local cachedItemCounts = {}
 

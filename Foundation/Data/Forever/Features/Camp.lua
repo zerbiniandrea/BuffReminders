@@ -104,14 +104,7 @@ local function ComputeCampStage()
     if not BR.profile.defaults.campLightFire then
         return nil
     end
-    -- IsUsableItem also answers false indoors, so a cached answer goes stale on the way out.
-    local kitID
-    for _, itemID in ipairs(CAMP.kits) do
-        if BR.GameContext.Items.Count(itemID) > 0 and C_Item.IsUsableItem(itemID) then
-            kitID = itemID
-            break
-        end
-    end
+    local kitID = BR.GameContext.Items.FirstUsable(CAMP.kits)
     if not kitID or not BR.GameContext.Items.IsOffCooldown(kitID) then
         return nil
     end
