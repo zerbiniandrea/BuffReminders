@@ -68,7 +68,7 @@ end
 ---@param key string?
 ---@param press MarkerPress
 function CastMarker.Show(frame, category, key, press)
-    if not key then
+    if not key or (press ~= "select" and not BR.profile.showCastKey) then
         CastMarker.Hide()
         return
     end

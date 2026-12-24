@@ -460,6 +460,7 @@ end
 ---@field chatRequestMessages table<string, string>
 
 ---@class BRProfile: VisibilitySettings, ChatRequestSettings
+---@field showCastKey boolean Whether the next icon shows the key that casts it
 ---@field dbVersion? integer
 ---@field enabledBuffs table<string, boolean> Explicit user choices only
 ---@field loadoutReminders table<string, LoadoutRule>
@@ -519,6 +520,7 @@ BR.defaults = {
     petPassiveOnlyInCombat = false,
     bronzeHideInCombat = false,
     druidIgnoreTravelForm = true, -- hide the wrong form reminder in travel form or on a mount
+    showCastKey = true,
     requestBuffInChat = true,
     chatRequestMessages = {},
 

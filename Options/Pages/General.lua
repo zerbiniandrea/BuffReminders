@@ -198,6 +198,17 @@ local function BuildCastKey(content, layout, columns)
     })
     layout:Add(castNextHolder, nil, COMPONENT_GAP)
     layout:Add(CreateCastNextPrompts(content, columns), nil, COMPONENT_GAP)
+    local showKeyHolder = Components.Checkbox(content, {
+        label = L["Options.ShowCastKey"],
+        tooltip = { title = L["Options.ShowCastKey"], desc = L["Options.ShowCastKey.Desc"] },
+        get = function()
+            return BR.profile.showCastKey
+        end,
+        onChange = function(checked)
+            BR.Config.Set("showCastKey", checked)
+        end,
+    })
+    layout:Add(showKeyHolder, nil, COMPONENT_GAP)
     -- The last line of the page, so an empty result leaves no visible gap.
     layout:AddRegion(bindResult, 14, 0)
 end

@@ -850,6 +850,9 @@ english["Options.TextPositions.Badge.Desc"] = 'The quality letter of the item in
 english["Options.Interaction"] = "Interaction"
 english["Options.Mouse"] = "Mouse"
 english["Options.KeyboardController"] = "Keyboard & controller"
+english["Options.ShowCastKey"] = "Show the key or button on the next icon"
+english["Options.ShowCastKey.Desc"] =
+    "Off: the icon has no mark, but a tap and a hold still work. While you choose an icon, its button always shows."
 english["Options.PerCategory"] = "Per category"
 english["Options.PerCategory.Desc"] =
     "Click to cast, the hover highlight and tooltips have a value for each category. Opens All categories."

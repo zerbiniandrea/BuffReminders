@@ -43,6 +43,7 @@ local RootSettings = {
     petPassiveOnlyInCombat = "VisibilityRefresh",
     bronzeHideInCombat = "VisibilityRefresh",
     druidIgnoreTravelForm = "DisplayRefresh", -- recompute wrong-form state, then render
+    showCastKey = "DisplayRefresh",
     requestBuffInChat = "DisplayRefresh", -- A request reminder shows only while requests are on
 }
 
