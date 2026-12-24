@@ -79,27 +79,18 @@ end
 
 ---@return boolean
 local function AnyCategoryOpensRow()
-    for _, category in ipairs(BR.AvailableCategories()) do
-        if BR.Config.CanOpenRow(category) then
-            return true
-        end
-    end
-    return false
+    return #Cascade.CategoryLabels(BR.Config.CanOpenRow) > 0
 end
 
 ---The side tooltip of All categories: the categories that use the side, and those where it has no effect now.
 ---@return string
 local function SharedSideDesc()
-    local users, closed = {}, {}
-    for _, category in ipairs(BR.AvailableCategories()) do
-        local info = BR.CATEGORIES[category]
-        if info.opensRow then
-            users[#users + 1] = info.label
-            if not BR.Config.CanOpenRow(category) then
-                closed[#closed + 1] = info.label
-            end
-        end
-    end
+    local users = Cascade.CategoryLabels(function(category)
+        return BR.CATEGORIES[category].opensRow
+    end)
+    local closed = Cascade.CategoryLabels(function(category)
+        return BR.CATEGORIES[category].opensRow and not BR.Config.CanOpenRow(category)
+    end)
     local separator = L["Keep.Own.Separator"]
     local text = L["Options.SubIconSide.Desc"]
         .. "\n\n"

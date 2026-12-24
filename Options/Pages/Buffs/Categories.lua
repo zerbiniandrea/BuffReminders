@@ -331,11 +331,14 @@ local function CreateKeepBar(scrollFrame, level)
     return bar
 end
 
+local revealInteraction ---@type fun() Set by Build
+
 local function Build(content, scrollFrame)
     local contentWidth = scrollFrame:GetContentWidth()
 
     local scopeFrames = {}
     local activeScope ---@type PreviewScope?
+    local interactionHeader ---@type FontString
     local previewHeader ---@type PreviewHeader
     local keepBar = CreateKeepBar(scrollFrame, scrollFrame:GetPinnedLevel())
 
@@ -374,7 +377,7 @@ local function Build(content, scrollFrame)
         if scope == ALL_SCOPE then
             local ctx, layout, fitHeight =
                 BR.Options.Pages.BuffTemplate.NewContext(frame, scrollFrame, nil, APPEARANCE_PADDING, UpdatePageHeight)
-            BR.Options.BuffSections.AllCategories(ctx, layout)
+            interactionHeader = BR.Options.BuffSections.AllCategories(ctx, layout)
             fitHeight()
             return frame
         end
@@ -576,9 +579,28 @@ local function Build(content, scrollFrame)
     end)
 
     Activate(ALL_SCOPE)
+
+    revealInteraction = function()
+        Activate(ALL_SCOPE)
+        -- A new body has its positions only on the next frame.
+        C_Timer.After(0, function()
+            local top, headerTop = content:GetTop(), interactionHeader:GetTop()
+            if top and headerTop then
+                scrollFrame:ScrollTo(top - headerTop - previewHeader:GetHeight() + PAGE_TOP_PADDING)
+            end
+        end)
+    end
 end
 
 BR.Options.Pages.categories = {
     title = L["Page.Categories"],
     Build = Build,
+}
+
+BR.Options.Categories = {
+    ---Open the page on All categories, at its Interaction section.
+    OpenInteraction = function()
+        BR.Options.ActivatePage("categories")
+        revealInteraction()
+    end,
 }

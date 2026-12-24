@@ -5,7 +5,8 @@ local BR = ns
 -- ============================================================================
 -- GENERAL PAGE
 -- ============================================================================
--- The values that every category shares and none can change.
+-- The values that every category shares and none can change, and the cast key, which the client saves
+-- outside the profile.
 
 local L = BR.L
 local Components = BR.Components
@@ -16,6 +17,7 @@ local LSM = LibStub("LibSharedMedia-3.0")
 local IsFontPathValid = BR.DisplayFonts.IsFontPathValid
 
 local LeadOf = BR.WarningLead.Of
+local CastNextKey = BR.CastNextKey
 
 -- For a plain truthy or equality read only. A write with side effects gets an explicit closure.
 local function MakeDefaultsGetter(key)
@@ -76,6 +78,130 @@ local function DescribeShare(threshold, share)
         .. Example(60)
 end
 
+---@return boolean
+local function AnyCategoryShowsTooltips()
+    return #Cascade.CategoryLabels(BR.Config.ShowsTooltips) > 0
+end
+
+---@return string
+local function DescribeTooltips()
+    local off = Cascade.CategoryLabels(function(category)
+        return not BR.CATEGORIES[category].ownsClicks and not BR.Config.ShowsTooltips(category)
+    end)
+    local desc = L["Options.TooltipModifier.Desc"]:format(L["Common.ShowTooltips"])
+    if #off > 0 then
+        desc = desc .. "\n\n" .. L["Options.TooltipModifier.OffIn"]:format(table.concat(off, L["Keep.Own.Separator"]))
+    end
+    return desc
+end
+
+---@return string
+local function DescribeCastNext()
+    local desc = L["Binding.CastNext.Desc"]
+    if BR.Client.IsGamepadUIOn() then
+        desc = desc .. "\n\n" .. L["Binding.CastNext.Desc.Gamepad"]
+    end
+    if CastNextKey.HasExtraKey() then
+        desc = desc .. "\n\n" .. L["Binding.SecondKey"]
+    end
+    return desc
+end
+
+---The two actions of the binding, under its field.
+---@param content Frame
+---@param columns ColumnGrid
+---@return Frame
+local function CreateCastNextPrompts(content, columns)
+    local holder = CreateFrame("Frame", nil, content)
+    holder:SetSize(columns:X(2) + columns:Room(2), 26)
+    ---@param line 1|2
+    ---@param press string
+    ---@param name string
+    ---@param hold boolean
+    ---@return KeyPrompt
+    local function CreatePrompt(line, press, name, hold)
+        local prompt = Components.KeyPrompt(holder, {
+            press = press,
+            name = name,
+            hold = hold,
+            artSize = 24,
+            tab = BR.Theme.editBox.normal,
+            textColor = BR.Theme.text,
+        })
+        prompt:SetPoint("LEFT", columns:X(line), 0)
+        return prompt
+    end
+    local tap = CreatePrompt(1, L["KeyPrompt.Tap"], L["KeyPrompt.CastNext"], false)
+    local hold = CreatePrompt(2, L["KeyPrompt.Hold"], L["KeyPrompt.Choose"], true)
+
+    local function Refresh()
+        local keys = { CastNextKey.DeviceKey() }
+        tap:SetKeys(keys)
+        hold:SetKeys(keys)
+    end
+    holder.Refresh = Refresh
+    Refresh()
+    tinsert(BR.RefreshableComponents, holder)
+    BR.Client.RegisterEvent(holder, "UPDATE_BINDINGS")
+    BR.Client.RegisterEvent(holder, "INPUT_DEVICE_INTERFACE_TRANSITION")
+    holder:SetScript("OnEvent", function()
+        if holder:IsVisible() then
+            -- The client changes the device inside the event.
+            C_Timer.After(0, Refresh)
+        end
+    end)
+    return holder
+end
+
+---@param content Frame
+---@param layout VerticalLayout
+---@param columns ColumnGrid
+local function BuildCastKey(content, layout, columns)
+    SectionLayout.Header(layout, content, L["Options.KeyboardController"])
+
+    local bindResult = Components.TruncatingText(content, "GameFontHighlightSmall")
+    BR.ApplyNoteColor(bindResult)
+    bindResult:SetWidth(columns:X(2) + columns:Room(2))
+
+    ---@param line 1|2
+    ---@param device KeyDevice
+    ---@param emptyText string
+    ---@return KeySlotConfig
+    local function KeySlot(line, device, emptyText)
+        return {
+            x = columns:X(line),
+            width = math.min(columns:FieldWidth(), columns:Room(line)),
+            emptyText = emptyText,
+            get = function()
+                return CastNextKey.KeyOf(device)
+            end,
+            onClear = function()
+                CastNextKey.Clear(device)
+            end,
+        }
+    end
+    local castNextHolder = Components.KeyField(content, {
+        label = L["Binding.CastNext"],
+        labelWidth = columns:LabelWidth(),
+        slots = {
+            KeySlot(1, "keyboard", L["KeyDevice.Keyboard"]),
+            KeySlot(2, "gamepad", L["KeyDevice.Controller"]),
+        },
+        tooltip = { title = L["Binding.CastNext"], desc = DescribeCastNext },
+        onCapture = function(key)
+            local _, result = CastNextKey.Set(key)
+            bindResult:SetText(result)
+        end,
+        onReset = function()
+            bindResult:SetText("")
+        end,
+    })
+    layout:Add(castNextHolder, nil, COMPONENT_GAP)
+    layout:Add(CreateCastNextPrompts(content, columns), nil, COMPONENT_GAP)
+    -- The last line of the page, so an empty result leaves no visible gap.
+    layout:AddRegion(bindResult, 14, 0)
+end
+
 local hasKeystones = BR.BuffData.instanceContent.keystones
 
 ---The lines of the page. The name width fits every named control that the client shows.
@@ -89,6 +215,7 @@ local function Columns(contentWidth)
         L["Options.CountdownStyle"],
         L["Options.SubIconReveal"],
         L["Options.TooltipModifier"],
+        L["Binding.CastNext"],
     }
     if hasKeystones then
         tinsert(names, L["Options.PreKeyThreshold"])
@@ -101,7 +228,10 @@ local function Columns(contentWidth)
         name = name,
         mid1 = Components.DropdownHolderWidth(0, FIELD_W),
         field = FIELD_W,
-        tail = Components.TextLinkWidth(L["Options.Customize"]),
+        tail = math.max(
+            Components.TextLinkWidth(L["Options.Customize"]),
+            Components.TextLinkWidth(L["Options.PerCategory"])
+        ),
     })
 end
 
@@ -291,16 +421,16 @@ local function Build(content, scrollFrame)
         end)
     end
 
-    SectionLayout.Header(layout, content, L["Options.Interaction"])
-
-    local menuHolder = Components.Checkbox(content, {
-        label = L["Options.RightClickMenu"],
-        tooltip = { title = L["Options.RightClickMenu"], desc = L["Options.RightClickMenu.Desc"] },
-        get = MakeDefaultsGetter("rightClickMenu"),
-        onChange = MakeDefaultsSetter("rightClickMenu"),
+    SectionLayout.Header(layout, content, L["Options.Mouse"], {
+        frame = Components.TextLink(content, {
+            text = function()
+                return L["Options.PerCategory"]
+            end,
+            onClick = BR.Options.Categories.OpenInteraction,
+            tooltip = { title = L["Options.PerCategory"], desc = L["Options.PerCategory.Desc"] },
+        }),
+        x = BR.Options.Constants.CONTENT_INDENT + columns:X(3),
     })
-    BR.Options.WhatsNew.AttachTag(menuHolder.label, "defaults.rightClickMenu")
-    layout:Add(menuHolder, nil, COMPONENT_GAP)
 
     local requestsHolder = Components.Checkbox(content, {
         label = L["Options.RequestBuffInChat"],
@@ -339,12 +469,21 @@ local function Build(content, scrollFrame)
     })
     customizeLink:SetPoint("LEFT", requestsHolder, "LEFT", columns:X(3), 0)
 
+    local menuHolder = Components.Checkbox(content, {
+        label = L["Options.RightClickMenu"],
+        tooltip = { title = L["Options.RightClickMenu"], desc = L["Options.RightClickMenu.Desc"] },
+        get = MakeDefaultsGetter("rightClickMenu"),
+        onChange = MakeDefaultsSetter("rightClickMenu"),
+    })
+    BR.Options.WhatsNew.AttachTag(menuHolder.label, "defaults.rightClickMenu")
+    layout:Add(menuHolder, nil, COMPONENT_GAP)
+
     local revealHolder = Components.Dropdown(content, {
         label = L["Options.SubIconReveal"],
         labelWidth = labelWidth,
         tooltip = { title = L["Options.SubIconReveal"], desc = L["Options.SubIconReveal.Desc"] },
         options = {
-            { label = L["Options.SubIconReveal.Hover"], value = "hover" },
+            { label = L["Common.OnHover"], value = "hover" },
             { label = L["Common.Always"], value = "always" },
         },
         width = fieldWidth,
@@ -358,12 +497,14 @@ local function Build(content, scrollFrame)
         labelWidth = labelWidth,
         width = fieldWidth,
         options = {
-            { label = L["Options.TooltipModifier.None"], value = "NONE" },
+            { label = L["Common.OnHover"], value = "NONE" },
             { label = L["Options.TooltipModifier.Shift"], value = "SHIFT" },
             { label = L["Options.TooltipModifier.Ctrl"], value = "CTRL" },
             { label = L["Options.TooltipModifier.Alt"], value = "ALT" },
         },
-        tooltip = { title = L["Options.TooltipModifier"], desc = L["Options.TooltipModifier.Desc"] },
+        tooltip = { title = L["Options.TooltipModifier"], desc = DescribeTooltips },
+        enabled = AnyCategoryShowsTooltips,
+        disabledReason = L["DisabledReason.NoTooltips"]:format(L["Common.ShowTooltips"], L["Scope.AllCategories"]),
         get = function()
             return BR.profile.defaults.tooltipModifier or "NONE"
         end,
@@ -372,6 +513,8 @@ local function Build(content, scrollFrame)
         end,
     })
     layout:Add(tooltipModifierHolder, nil, COMPONENT_GAP)
+
+    BuildCastKey(content, layout, columns)
 
     content:SetHeight(math.abs(layout:GetY()) + 20)
 end

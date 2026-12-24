@@ -41,6 +41,7 @@ Choose which buffs you want to track and how you want them to look. The panel ma
 ## Highlights
 
 - **External buffs (Retail)** - see the Power Infusion, Innervate, Bloodlust, and defensives you receive, even in combat and Mythic+.
+- **One-button casting** - bind a key or controller button: tap it to cast the next missing buff, hold it to pick one.
 - **Custom buffs** - track any spell or item you like.
 - **Smart counts** - only alive, connected group members who benefit from a buff are counted, filtered by spec where possible.
 

@@ -1090,17 +1090,6 @@ end
 
 local CONSUMABLE_KIND_OF_BUFF = BR.CONSUMABLE_KIND_OF_BUFF
 
----True when the category shows a tooltip on hover.
----@param category? CategoryName
----@return boolean
-local function IsDescriptionTooltipOn(category)
-    if not category or BR.CATEGORIES[category].ownsClicks then
-        return false
-    end
-    return BR.Config.GetCategorySetting(category, "showDescriptionTooltips") == true
-end
-BR.Display.IsDescriptionTooltipOn = IsDescriptionTooltipOn
-
 local MODIFIER_DOWN = { SHIFT = IsShiftKeyDown, CTRL = IsControlKeyDown, ALT = IsAltKeyDown }
 
 local hoverOwner, hoverShow, hoverIsDown, hoverFallback
@@ -1162,7 +1151,7 @@ local function ApplyBuffFrameMouse(frame, category)
         frame:EnableMouse(frameLocked)
         return
     end
-    if frameLocked and IsDescriptionTooltipOn(category) then
+    if frameLocked and BR.Config.ShowsTooltips(category) then
         frame:SetMouseClickEnabled(false)
         frame:SetMouseMotionEnabled(true)
         frame:SetScript("OnEnter", function(self)
@@ -2684,6 +2673,12 @@ BR.Display.Snooze = Snooze
 BR.Display.ClearSnoozes = ClearSnoozes
 BR.Display.ToggleLock = ToggleLock
 BR.Display.IsFrameLocked = IsFrameLocked
+---The frames of the last render of a group, in screen order. A frame can be hidden since then.
+---@param groupId string
+---@return BuffFrame[]
+function BR.Display.ShownFrames(groupId)
+    return reusableGroupFrames[groupId] or NO_ENTRIES
+end
 BR.Display.SetFrameLocked = SetFrameLocked
 BR.Display.IsTestMode = IsTestModeOn
 BR.IconStyle = {
@@ -2774,6 +2769,11 @@ eventHandlers.GROUP_ROSTER_UPDATE = function()
     BR.SecureButtons.RefreshChatRequestMacros()
 end
 eventHandlers.GROUP_FORMED = eventHandlers.GROUP_ROSTER_UPDATE
+
+eventHandlers.PLAYER_REGEN_DISABLED = function()
+    BR.SecureButtons.CloseAllRows()
+    BR.CastNext.Stop()
+end
 
 eventHandlers.PLAYER_REGEN_ENABLED = function()
     BR.SecureButtons.UpdateAllActionButtons()

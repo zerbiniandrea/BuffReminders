@@ -692,6 +692,16 @@ function BR.Config.IsCategoryClickable(category)
     return BR.Config.GetCategorySetting(category, "clickable") == true
 end
 
+---Whether the icons of a category show a tooltip on hover.
+---@param category? CategoryName
+---@return boolean
+function BR.Config.ShowsTooltips(category)
+    if not category or BR.CATEGORIES[category].ownsClicks then
+        return false
+    end
+    return BR.Config.GetCategorySetting(category, "showDescriptionTooltips") == true
+end
+
 ---Whether the display mode of a category shows its items as a row of sub-icons.
 ---@param category CategoryName
 ---@return boolean

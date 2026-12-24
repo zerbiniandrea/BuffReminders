@@ -6,6 +6,7 @@ local BR = ns
 
 local AsSpellList = BR.GameContext.Spells.AsList
 local FirstOwnedItem = BR.GameContext.Items.FirstOwned
+local ItemCooldownState = BR.GameContext.Items.CooldownState
 local ChatRequest = BR.ChatRequest
 local IsCategoryClickable = BR.Config.IsCategoryClickable
 local IsCountdownEntry = BR.Reminders.IsCountdownEntry
@@ -515,6 +516,29 @@ end
 ---@return boolean
 function ClickActions.MayResolve(category)
     return IsCategoryClickable(category) or category == "custom" or ChatRequest.WantsCategory(category)
+end
+
+---Whether a press on the icon runs the action now. Out of combat only.
+---@param key string Buff key of the icon
+---@param action BRSecureAction
+---@return boolean
+function ClickActions.CanRunNow(key, action)
+    if action.kind == "none" then
+        return false
+    end
+    local entry = BR.Reminders.entries[key]
+    if entry and entry.noClick then
+        return false
+    end
+    -- An unknown cooldown passes, because the use then only fails.
+    if action.itemID and ItemCooldownState(action.itemID, true) == "cooling" then
+        return false
+    end
+    if action.pickDef then
+        local spellID, _, blocked = PickDefCast(action.pickDef, action.spellID)
+        return spellID ~= nil and not blocked
+    end
+    return true
 end
 
 ---@alias TooltipSubjectKind "spell"|"item"

@@ -123,6 +123,12 @@ function BR.Client.HasPetHappiness()
     return C_PetInfo ~= nil and C_PetInfo.GetPetHappiness ~= nil
 end
 
+---Whether the player uses the Gamepad UI, which only WoW Forever has. The player can switch it at any time.
+---@return boolean
+function BR.Client.IsGamepadUIOn()
+    return InputUtil ~= nil and InputUtil.IsGamepadUIEnabled ~= nil and InputUtil.IsGamepadUIEnabled()
+end
+
 local IsEventValid = C_EventUtils and C_EventUtils.IsEventValid
 
 ---Register the event on the frame if the client defines it. RegisterEvent throws on an event

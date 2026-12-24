@@ -38,6 +38,7 @@ end
 
 ---@param ctx SectionContext
 ---@param layout VerticalLayout
+---@return FontString header
 local function Build(ctx, layout)
     local category = ctx.category
     local parent = ctx.content
@@ -47,7 +48,7 @@ local function Build(ctx, layout)
         return scope.read("clickable")
     end
 
-    SectionLayout.Header(layout, parent, L["Options.Interaction"])
+    local header = SectionLayout.Header(layout, parent, L["Options.Interaction"])
 
     local clickableHolder = Components.Checkbox(parent, {
         label = L["Options.ClickToCast"],
@@ -135,6 +136,7 @@ local function Build(ctx, layout)
         end,
     })
     layout:Add(tooltipsHolder, nil, COMPONENT_GAP)
+    return header
 end
 
 ---@return ColumnTracks

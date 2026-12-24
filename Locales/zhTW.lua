@@ -792,7 +792,6 @@ L["Options.RightClickMenu.Desc"] =
 L["Options.SubIconReveal"] = "顯示替代的"
 L["Options.SubIconReveal.Desc"] =
     "某些提醒會顯示替代方案的小圖示。例如：背包中的其他消耗品、其他祝福、其他追蹤功能、營地功能，以及團隊或單人版本的團隊增益效果。或是另一種版本的團隊增益效果。若該類別已啟用「點擊施放」，點擊圖示即可使用。"
-L["Options.SubIconReveal.Hover"] = "懸停時"
 L["Options.RequestBuffInChat"] = "在聊天中請求缺失的增益"
 L["Options.RequestBuffInChat.Tooltip"] = "點選你職業無法施放的缺失增益，向你的隊友請求幫助。"
 L["Options.ChatRequest.ResetMessages"] = "重設訊息"
@@ -834,13 +833,6 @@ L["Options.GroupCast.Free"] = "搭配材料節約功能"
 L["Options.GroupCast.Always"] = "搭配材料節約或材料"
 L["Options.ShowDescriptionTooltips.Desc"] =
     "顯示圖示的法術或物品，或哪個職業提供了缺少的增益。非戰鬥中。"
-L["Options.TooltipModifier"] = "提示鍵"
-L["Options.TooltipModifier.Desc"] =
-    "只有在按住此按鍵時，才會顯示提示資訊。您可在「所有類別」>「互動」中將其開啟。"
-L["Options.TooltipModifier.None"] = "無"
-L["Options.TooltipModifier.Shift"] = "Shift"
-L["Options.TooltipModifier.Ctrl"] = "Ctrl"
-L["Options.TooltipModifier.Alt"] = "Alt"
 L["Menu.Snooze"] = "暫停 %s"
 L["Menu.SnoozeAll"] = "暫停所有提醒"
 L["Menu.UnsnoozeAll"] = "取消暫停所有提醒"
@@ -1482,6 +1474,7 @@ L["DisabledReason.ClickToCast"] = '請先啟用"點擊施法"。'
 
 -- Common words
 L["Common.Add"] = "添加"
+L["Common.OnHover"] = "懸停時"
 L["Common.Edit"] = "編輯"
 L["Common.Export"] = "導出"
 L["Common.Import"] = "導入"

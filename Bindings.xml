@@ -1,0 +1,3 @@
+<Bindings>
+    <Binding name="CLICK BuffRemindersNextButton:LeftButton" category="BuffReminders"/>
+</Bindings>

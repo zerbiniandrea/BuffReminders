@@ -199,7 +199,7 @@ function BR.TextAnchors.AnchorLabels(frame, placements)
 end
 
 ---Anchor a region to a zone of the icon, plus the user nudge.
----@param region FontString|Texture
+---@param region FontString|Texture|Frame
 ---@param frame BuffFrame|SubIconButton
 ---@param zone TextZone
 ---@param offsetX number?

@@ -424,14 +424,14 @@ end
 ---@field opens integer Panel opens that showed the tag
 ---@field done boolean
 
----@alias HintId "move"|"unlock"|"scope"
+---@alias HintId "move"|"unlock"|"scope"|"hold"
 
 ---The settings that every profile of the account shares.
 ---@class BRGlobal
 ---@field minimap MinimapButtonSettings
 ---@field language? string A locale code. nil: the locale of the client
 ---@field whatsNew? table<string, WhatsNewRecord>
----@field hints? table<HintId, integer> How often each unfinished hint showed. nil: the account gets no hints
+---@field hints? table<HintId, integer> How often each hint showed. nil: no hint showed, and only a hint for every account can
 -- Removed keys. The login clears them from old saved data.
 ---@field snoozeNoticeShown? any
 ---@field seenVersions? any

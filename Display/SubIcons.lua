@@ -100,6 +100,7 @@ end
 ---@field _br_masked? boolean
 ---@field _br_visible? boolean
 ---@field _br_choice? boolean
+---@field _br_showTip? fun() Draws the tooltip of a choice
 ---@field _br_subChoice? SubChoice The choice that the button casts or uses
 ---@field _br_item? BagItem The consumable item that the button uses, absent in a pet row
 ---@field _br_petSpellID? number

@@ -11,6 +11,7 @@ local BR = ns
 local L = BR.L
 local Components = BR.Components
 local CreatePanel = BR.CreatePanel
+local ControllerMenu = BR.Options.ControllerMenu
 
 local PANEL_ZOOM = BR.PANEL_ZOOM
 
@@ -475,12 +476,8 @@ local function CreateOptionsPanel()
 
     -- The header divider is the top layout primitive: the sidebar hangs from it, and the
     -- content area hangs from the sidebar.
-    local headerSep = panel:CreateTexture(nil, "ARTWORK")
-    headerSep:SetHeight(1)
+    local headerSep = panel.headerLine
     local shellInset = panel.shellInset
-    headerSep:SetPoint("TOPLEFT", shellInset, -HEADER_HEIGHT)
-    headerSep:SetPoint("TOPRIGHT", -shellInset, -HEADER_HEIGHT)
-    BR.AddGroove(headerSep, Theme.groove.header)
 
     -- ====================================================================
     -- SIDEBAR
@@ -634,6 +631,19 @@ local function CreateOptionsPanel()
     end)
     -- After SetScript, which drops the hooks of an earlier script.
     BR.RegisterScaledFrame(panel)
+
+    local backHint = Components.KeyFace(panel, {
+        artSize = 20,
+        tab = Theme.editBox.normal,
+        textColor = Theme.text,
+    })
+    backHint:SetKeys({ BR.Gamepad.BACK_KEY })
+    backHint:SetPoint("RIGHT", closeButton, "LEFT", -HEADER_GAP_TEXT, 0)
+    backHint:Hide()
+    BR.Gamepad.CloseOnBack(panel, function(isBound)
+        backHint:SetShown(isBound)
+        zoomHolder:SetPoint("RIGHT", isBound and backHint or closeButton, "LEFT", -HEADER_GAP_CONTROL, 0)
+    end)
     panel:HookScript("OnShow", UpdateZoom)
     panel:HookScript("OnShow", function()
         BR.CallbackRegistry:TriggerEvent("OptionsShownChanged", true)
@@ -743,6 +753,7 @@ end
 BR.CallbackRegistry:RegisterCallback("ProfileRefreshed", Components.RefreshAll)
 
 local function ShowOptions()
+    ControllerMenu.Hide()
     if not optionsPanel then
         optionsPanel = CreateOptionsPanel()
     end
@@ -762,6 +773,10 @@ end
 local function ToggleOptions()
     if optionsPanel and optionsPanel:IsShown() then
         HideOptions()
+    elseif ControllerMenu.IsShown() then
+        ControllerMenu.Hide()
+    elseif BR.Client.IsGamepadUIOn() then
+        ControllerMenu.Show()
     else
         ShowOptions()
     end

@@ -303,14 +303,16 @@ end
 ---@field _br_chatRequestKey? string
 ---@field _br_chatRequestCooldownUntil? number
 
----@class ClickOverlay: SecureActionButton
----@field highlight Texture
+---@class CastButton: SecureActionButton
 ---@field _br_hostFrame BuffFrame
+---@field _br_spellCleared? boolean
 ---@field _br_chatRequestCooldown? ArtCooldown
+
+---@class ClickOverlay: CastButton
+---@field highlight Texture
 ---@field _br_pet_hover_hooked? boolean
 ---@field _br_pet_hovering? boolean
 ---@field _br_pet_real_icon? number|string
----@field _br_spellCleared? boolean
 ---@field _br_left? number
 ---@field _br_bottom? number
 ---@field _br_width? number
@@ -362,6 +364,9 @@ local function HasRow(frame)
     return frame._br_rowItems ~= nil
         or (ClickTargets.RowOf(frame.buffDef) ~= nil and category ~= nil and BR.Config.CanOpenRow(category))
 end
+
+---@type BRSecureAction
+local NO_ACTION = { kind = "none", tag = "none", id = true }
 
 ---Wire an action onto a secure button. UpdateActionButtons resolves every frame on
 ---every display cycle, but the action rarely changes, so SameAction gates the
@@ -562,13 +567,28 @@ local function CloseRow(frame, instant)
     end)
 end
 
+---@param frame BuffFrame The buff frame
+local function EndRow(frame)
+    ClickTargets.ReleasePick(frame.key)
+    -- An "always" row never closes, and a close shows the covered texts for one frame.
+    if RowRevealMode() == "hover" then
+        CloseRow(frame)
+    end
+end
+
 local HOVER_GRACE = 0.3
+
+---@type BuffFrame? The icon whose row select mode keeps open
+local selectedFrame
 
 ---Release the pick and close the row when the cursor leaves both the icon and its
 ---row. The delay covers the gap between them.
 ---@param frame BuffFrame The buff frame
 local function EndHoverSoon(frame)
     C_Timer.After(HOVER_GRACE, function()
+        if frame == selectedFrame then
+            return
+        end
         -- IsMouseOver ignores the mouse state, so it also covers an icon with no overlay.
         if frame:IsVisible() and frame:IsMouseOver() then
             return
@@ -586,11 +606,7 @@ local function EndHoverSoon(frame)
                 return
             end
         end
-        ClickTargets.ReleasePick(frame.key)
-        -- An "always" row never closes, and a close shows the covered texts for one frame.
-        if RowRevealMode() == "hover" then
-            CloseRow(frame)
-        end
+        EndRow(frame)
     end)
 end
 
@@ -614,8 +630,17 @@ local function OpenRow(frame)
     BR.SecureButtons.ScheduleSecureSync("rowOpen")
 end
 
+---Hold the pick and open the row while the player is on the icon.
+---@param frame BuffFrame The buff frame
+local function BeginRow(frame)
+    if HasRow(frame) then
+        ClickTargets.HoldPick(frame.key)
+        OpenRow(frame)
+    end
+end
+
 ---Draw the swipe of the chat-request lockout over a click overlay.
----@param overlay ClickOverlay
+---@param overlay CastButton
 ---@param frame BuffFrame The buff frame of the overlay
 local function ShowRequestLockout(overlay, frame)
     if not overlay._br_chatRequestCooldown then
@@ -710,6 +735,110 @@ local function ParkOverlay(overlay)
     overlay._br_left = nil
 end
 
+---@param delay number Seconds
+local function RefreshAfterClick(delay)
+    C_Timer.After(delay, function()
+        if not InCombatLockdown() then
+            BR.GameContext.Invalidate("item")
+            BR.GameContext.Invalidate("consumables")
+            BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
+        end
+    end)
+end
+
+-- Never write macrotext for a chat-request overlay here. The secure dispatcher
+-- can read the attribute snapshot before the write propagates, which sends a
+-- stale channel prefix. RefreshChatRequestMacros rewires those overlays instead.
+---@param self CastButton
+---@param button string
+local function PrepareCast(self, button)
+    local frame = self._br_hostFrame
+    if button == "RightButton" and self._br_rightClick == "menu" then
+        return
+    end
+    -- A spell action with no spell casts nothing. PostClick writes the spell back.
+    local entry = BR.Reminders.entries[frame.key]
+    if entry and entry.noClick and self._br_action_type == "spell" and not InCombatLockdown() then
+        self:SetAttribute("spell", nil)
+        self._br_spellCleared = true
+        return
+    end
+    if self._br_clickMacroFn then
+        local noClick = entry and entry.noClick
+        self:SetAttribute("macrotext", noClick and "" or self._br_clickMacroFn(self._br_clickMacroSpellID))
+    end
+    local pickDef = self._br_pickDef
+    if pickDef and not InCombatLockdown() then
+        -- With no pick, the click casts nothing, and PostClick writes the spell back.
+        local castID, castUnit = ClickTargets.PickDefCast(pickDef, self._br_action.spellID)
+        WriteSpellCast(self, castID, castUnit or "player")
+        self._br_spellCleared = castID == nil or nil
+    end
+    local spellFn = self._br_clickSpellFn
+    if spellFn and not InCombatLockdown() then
+        self:SetAttribute("spell", spellFn())
+    end
+end
+
+---Whether a chat request went out a moment ago, so that the next one must wait.
+---@param overlay CastButton
+---@return boolean
+local function IsRequestLocked(overlay)
+    local lockedUntil = overlay._br_chatRequestCooldownUntil
+    return lockedUntil ~= nil and lockedUntil > GetTime()
+end
+
+---@param self CastButton
+---@param button string
+---@param down boolean
+local function FinishCast(self, button, down)
+    local frame = self._br_hostFrame
+    if self._br_spellCleared then
+        self._br_spellCleared = nil
+        if not InCombatLockdown() then
+            WriteActionCast(self, self._br_action)
+        end
+    end
+    if HandleMenuClick(self, button, down, frame) then
+        return
+    end
+    -- The down event can carry the cast, so the up event drops the pick. The
+    -- refresh after the cast fills the row for the next pick.
+    if not down then
+        ClickTargets.ForgetPick(frame.key)
+    end
+    -- XXX: A chat lockout on the other event blocks the send.
+    if self._br_action_type == "none" or not IsActionEvent(self, down) then
+        return
+    end
+    if self._br_chatRequestKey then
+        -- The "cast next" button shares the lockout of the overlay.
+        local overlay = frame.clickOverlay or self
+        overlay._br_chatRequestCooldownUntil = GetTime() + REQUEST_LOCKOUT_SECONDS
+        overlay:EnableMouse(false)
+        ShowRequestLockout(overlay, frame)
+        C_Timer.After(REQUEST_LOCKOUT_SECONDS, function()
+            -- A cleared flag makes a stale fire after a role change do nothing.
+            -- EnableMouse is protected during lockdown. The post-combat button
+            -- update restores the mouse.
+            if overlay._br_chatRequestKey then
+                overlay._br_chatRequestCooldownUntil = nil
+                if not InCombatLockdown() then
+                    overlay:EnableMouse(true)
+                    BR.SecureButtons.ScheduleSecureSync("castNext")
+                end
+            end
+        end)
+        return
+    end
+    BR.ConsumableMemory.RememberChoice(self.itemID, frame)
+    RefreshAfterClick(0.3)
+    -- Second refresh for spells with a cast time, such as rogue poisons.
+    if self._br_clickMacroFn then
+        RefreshAfterClick(2)
+    end
+end
+
 -- The overlay is parented to UIParent with NO anchor to the buff frame hierarchy:
 -- a layout dependency on that hierarchy makes the hierarchy protected.
 -- SyncSecureButtons positions it after each layout pass.
@@ -729,101 +858,15 @@ local function CreateClickOverlay(frame)
             self:Hide()
         end
     end)
-    -- Never write macrotext for a chat-request overlay here. The secure dispatcher
-    -- can read the attribute snapshot before the write propagates, which sends a
-    -- stale channel prefix. RefreshChatRequestMacros rewires those overlays instead.
-    overlay:SetScript("PreClick", function(self, button)
-        if button == "RightButton" and self._br_rightClick == "menu" then
-            return
-        end
-        -- A spell action with no spell casts nothing. PostClick writes the spell back.
-        local entry = BR.Reminders.entries[frame.key]
-        if entry and entry.noClick and self._br_action_type == "spell" and not InCombatLockdown() then
-            self:SetAttribute("spell", nil)
-            self._br_spellCleared = true
-            return
-        end
-        if self._br_clickMacroFn then
-            local noClick = entry and entry.noClick
-            self:SetAttribute("macrotext", noClick and "" or self._br_clickMacroFn(self._br_clickMacroSpellID))
-        end
-        local pickDef = self._br_pickDef
-        if pickDef and not InCombatLockdown() then
-            -- With no pick, the click casts nothing, and PostClick writes the spell back.
-            local castID, castUnit = ClickTargets.PickDefCast(pickDef, self._br_action.spellID)
-            WriteSpellCast(self, castID, castUnit or "player")
-            self._br_spellCleared = castID == nil or nil
-        end
-        local spellFn = self._br_clickSpellFn
-        if spellFn and not InCombatLockdown() then
-            self:SetAttribute("spell", spellFn())
-        end
-    end)
-    overlay:SetScript("PostClick", function(self, button, down)
-        if self._br_spellCleared then
-            self._br_spellCleared = nil
-            if not InCombatLockdown() then
-                WriteActionCast(self, self._br_action)
-            end
-        end
-        if HandleMenuClick(self, button, down, frame) then
-            return
-        end
-        -- The down event can carry the cast, so the up event drops the pick. The
-        -- refresh after the cast fills the row for the next pick.
-        if not down then
-            ClickTargets.ForgetPick(frame.key)
-        end
-        -- XXX: A chat lockout on the other event blocks the send.
-        if self._br_action_type == "none" or not IsActionEvent(self, down) then
-            return
-        end
-        if self._br_chatRequestKey then
-            self._br_chatRequestCooldownUntil = GetTime() + REQUEST_LOCKOUT_SECONDS
-            self:EnableMouse(false)
-            ShowRequestLockout(self, frame)
-            C_Timer.After(REQUEST_LOCKOUT_SECONDS, function()
-                -- A cleared flag makes a stale fire after a role change do nothing.
-                -- EnableMouse is protected during lockdown. The post-combat button
-                -- update restores the mouse.
-                if self._br_chatRequestKey then
-                    self._br_chatRequestCooldownUntil = nil
-                    if not InCombatLockdown() then
-                        self:EnableMouse(true)
-                    end
-                end
-            end)
-            return
-        end
-        BR.ConsumableMemory.RememberChoice(self.itemID, frame)
-        C_Timer.After(0.3, function()
-            if not InCombatLockdown() then
-                BR.GameContext.Invalidate("item")
-                BR.GameContext.Invalidate("consumables")
-                BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
-            end
-        end)
-        -- Second refresh for spells with a cast time, such as rogue poisons.
-        if self._br_clickMacroFn then
-            C_Timer.After(2, function()
-                if not InCombatLockdown() then
-                    BR.GameContext.Invalidate("item")
-                    BR.GameContext.Invalidate("consumables")
-                    BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
-                end
-            end)
-        end
-    end)
+    overlay:SetScript("PreClick", PrepareCast)
+    overlay:SetScript("PostClick", FinishCast)
     overlay.highlight = overlay:CreateTexture(nil, "HIGHLIGHT")
     overlay.highlight:SetAllPoints()
     overlay.highlight:SetTexCoord(BR.TEXCOORD_INSET, 1 - BR.TEXCOORD_INSET, BR.TEXCOORD_INSET, 1 - BR.TEXCOORD_INSET)
     overlay.highlight:SetColorTexture(1, 1, 1, 0.2)
     overlay:HookScript("OnEnter", StyleOverlayHighlight)
     overlay:HookScript("OnEnter", function()
-        if HasRow(frame) then
-            ClickTargets.HoldPick(frame.key)
-            OpenRow(frame)
-        end
+        BeginRow(frame)
         StartHoverTip(overlay, frame, function()
             ShowOverlayTooltip(overlay, frame)
         end)
@@ -918,13 +961,7 @@ local function CreateActionButton()
             return
         end
         BR.ConsumableMemory.RememberChoice(self.itemID, self._br_buff_frame)
-        C_Timer.After(0.3, function()
-            if not InCombatLockdown() then
-                BR.GameContext.Invalidate("item")
-                BR.GameContext.Invalidate("consumables")
-                BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
-            end
-        end)
+        RefreshAfterClick(0.3)
     end)
     btn:SetScript("OnEnter", ShowItemRowTooltip)
     btn:SetScript("OnLeave", function(self)
@@ -1125,6 +1162,7 @@ local function CreateChoiceButton(frame)
             ShowPickTooltip(btn, unit, castID)
         end
     end
+    btn._br_showTip = showTip
     btn:SetScript("OnEnter", function()
         ClickTargets.HoldPick(frame.key)
         StartHoverTip(btn, frame, showTip)
@@ -1200,14 +1238,75 @@ local function UpdateChoiceRow(frame, active, shown)
     SetRowCover(frame, count > 0)
 end
 
--- An open row closes on combat start.
-local rowEvents = CreateFrame("Frame")
-BR.Client.RegisterEvent(rowEvents, "PLAYER_REGEN_DISABLED")
-rowEvents:SetScript("OnEvent", function()
+---Do what a hover does, for a player with no mouse: open the row, and show the tooltip.
+---@param frame BuffFrame
+---@param region BuffFrame|SubIconButton The icon, or a button of its row
+local function BeginSelect(frame, region)
+    selectedFrame = frame
+    BeginRow(frame)
+    if region == frame then
+        if frame.clickOverlay then
+            ShowOverlayTooltip(frame.clickOverlay, frame)
+        end
+    else
+        ---@cast region SubIconButton
+        local showTip = region._br_showTip
+        if showTip then
+            showTip()
+        else
+            ShowItemRowTooltip(region)
+        end
+    end
+end
+
+---@param frame BuffFrame
+---@param region BuffFrame|SubIconButton
+---@param keepRow boolean The selection stays on the icon or its row
+local function EndSelect(frame, region, keepRow)
+    selectedFrame = nil
+    HideHoverTip(region == frame and frame.clickOverlay or region)
+    if not keepRow and HasRow(frame) then
+        EndRow(frame)
+    end
+end
+
+---Whether the row of the icon holds an alternative that a click can use. The row can be closed.
+---@param frame BuffFrame
+---@return boolean
+local function HasRowChoice(frame)
+    return (frame._br_rowItems ~= nil or frame._br_rowHasChoices == true) and IsCategoryClickable(frame.buffCategory)
+end
+
+---The alternatives of the icon that a click can use and that show now.
+---@param frame BuffFrame
+---@return SubIconButton[]
+local function OpenChoices(frame)
+    local choices = {}
+    for _, btn in ipairs(HasRowChoice(frame) and frame.actionButtons or {}) do
+        if btn._br_visible and btn:IsShown() and btn._br_action then
+            choices[#choices + 1] = btn
+        end
+    end
+    return choices
+end
+
+---The action that a click on the icon runs now.
+---@param frame BuffFrame
+---@return BRSecureAction? action nil when a click casts nothing
+local function LiveAction(frame)
+    local overlay = frame.clickOverlay
+    local action = overlay and overlay:IsShown() and overlay._br_has_action and overlay._br_action or nil
+    if action and action.kind == "none" then
+        return nil
+    end
+    return action
+end
+
+local function CloseAllRows()
     for frame in pairs(openRows) do
         CloseRow(frame, true)
     end
-end)
+end
 
 -- ============================================================================
 -- SECURE FRAME SYNC
@@ -1249,6 +1348,7 @@ local function HideAllSecureFrames()
     if InCombatLockdown() then
         return
     end
+    BR.CastNext.Clear()
     for frame in pairs(secureHostFrames) do
         if frame.clickOverlay then
             ParkOverlay(frame.clickOverlay)
@@ -1332,6 +1432,7 @@ end
 ---| "actions"
 ---| "mover"
 ---| "editMode"
+---| "castNext"
 ---| "retry"
 
 ---@alias SecureSyncEnd "combat"|"testOrUnlocked"|"ran"
@@ -1406,8 +1507,7 @@ local function SyncSecureButtons(entry)
             if result == "placed" then
                 -- The cooldown timer clears the timestamp when it expires.
                 -- The next sync run then re-enables the mouse.
-                local cdUntil = overlay._br_chatRequestCooldownUntil
-                overlay:EnableMouse(not (cdUntil and cdUntil > GetTime()))
+                overlay:EnableMouse(not IsRequestLocked(overlay))
             end
             if hostVisible or result == "noRect" then
                 ---@type OverlayHiddenReason?
@@ -1574,6 +1674,7 @@ local function SyncSecureButtons(entry)
             end
         end
     end
+    BR.CastNext.Update()
     return not rectMissing
 end
 
@@ -1862,7 +1963,7 @@ end
 ---@param opts DescriptionTooltipOpts?
 ---@return boolean shown false when the setting or combat blocks the tooltip, or when nothing describes the frame
 local function ShowDescriptionTooltip(owner, frame, opts)
-    if InCombatLockdown() or not BR.Display.IsDescriptionTooltipOn(frame.buffCategory) then
+    if InCombatLockdown() or not BR.Config.ShowsTooltips(frame.buffCategory) then
         return false
     end
     ---@type TooltipSubjectKind?, number?
@@ -1901,10 +2002,6 @@ end
 -- UPDATE ACTION BUTTONS (CLICK-TO-CAST WIRING)
 -- ============================================================================
 
--- A right-click menu needs an overlay also where the left click does nothing.
----@type BRSecureAction
-local MENU_ONLY_ACTION = { kind = "none", tag = "none", id = true }
-
 ---@param category CategoryName
 local function UpdateActionButtons(category)
     if InCombatLockdown() or BR.TestMode.IsOn() then
@@ -1930,7 +2027,8 @@ local function UpdateActionButtons(category)
                 action, actionItems = ResolveFrameAction(frame)
             end
             if not action and enabled and not BR.CATEGORIES[category].ownsClicks and db.defaults.rightClickMenu then
-                action = MENU_ONLY_ACTION
+                -- The right-click menu needs an overlay also where the left click does nothing.
+                action = NO_ACTION
             end
 
             local frameEnabled = enabled
@@ -2014,6 +2112,17 @@ BR.SecureButtons = {
     RefreshChatRequestMacros = RefreshChatRequestMacros,
     SetItemRow = SetItemRow,
     HideAllSecureFrames = HideAllSecureFrames,
+    CloseAllRows = CloseAllRows,
+    LiveAction = LiveAction,
+    HasRowChoice = HasRowChoice,
+    OpenChoices = OpenChoices,
+    IsRequestLocked = IsRequestLocked,
+    BeginSelect = BeginSelect,
+    EndSelect = EndSelect,
+    ApplyAction = ApplyAction,
+    PrepareCast = PrepareCast,
+    FinishCast = FinishCast,
+    NO_ACTION = NO_ACTION,
     HideSecureFramesForGroup = HideSecureFramesForGroup,
     ScheduleSecureSync = ScheduleSecureSync,
     GetSyncLog = GetSyncLog,

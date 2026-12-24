@@ -107,6 +107,12 @@ end
 ---@field text RGBA
 ---@field glow RGBA Peak color of the pulsing glow behind the text
 
+---The bar that fills while a key is down.
+---@class HoldBarTokens
+---@field track RGBA
+---@field edge RGBA
+---@field fill RGBA
+
 ---@class CalloutTokens
 ---@field fill RGBA
 ---@field edge RGBA
@@ -552,6 +558,10 @@ local function BuildRetail()
             light = LightCallout({ 0.980, 0.970, 0.945, 1 }),
             dark = { fill = POP, edge = Alpha(ACCENT, 0.6), text = TEXT },
         },
+        -- A key, or a strip of keys, on the game screen.
+        keyTab = FlatSurface(POP, Alpha(ACCENT, 0.6)),
+        ---@type HoldBarTokens
+        holdBar = { track = POP, edge = TEXT, fill = ACCENT },
         ---@type BuffRowTokens
         buffRow = {
             link = { 0.55, 0.55, 0.58 },
@@ -894,6 +904,8 @@ local function BuildForever()
             light = LightCallout({ 1, 0.970, 0.910, 1 }),
             dark = { fill = P.menuBg, edge = P.edgeActive, text = P.text },
         },
+        keyTab = FlatSurface(P.menuBg, P.edgeActive),
+        holdBar = { track = P.menuBg, edge = P.text, fill = P.accent },
         buffRow = {
             link = P.textIdle,
             linkHover = P.accent,

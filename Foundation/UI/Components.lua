@@ -1225,28 +1225,45 @@ function BR.AddCloseButton(parent, onClick)
     return btn
 end
 
+---@type Frame[] The popups that close on Escape, in the order of their last show. Some are hidden now.
+local popups = {}
+---@type table<Frame, fun(frame: Frame)>
+local closePopup = {}
+
+---Close the popup that opened last.
+---@return boolean closed false when no popup shows
+function BR.CloseTopPopup()
+    for i = #popups, 1, -1 do
+        local popup = popups[i]
+        if popup:IsVisible() then
+            closePopup[popup](popup)
+            return true
+        end
+    end
+    return false
+end
+
 ---Close the frame on Escape, and pass every other key to the game.
 ---A keyboard frame swallows every key until it sets propagation, which combat forbids.
 ---So a frame that shows in combat takes no keys until it shows again.
 ---@param frame Frame
 ---@param onEscape? fun(frame: Frame) defaults to frame:Hide()
 function BR.CloseOnEscape(frame, onEscape)
+    closePopup[frame] = onEscape or frame.Hide
     frame:SetScript("OnKeyDown", function(self, key)
         if InCombatLockdown() then
             return
         end
         if key == "ESCAPE" then
             self:SetPropagateKeyboardInput(false)
-            if onEscape then
-                onEscape(self)
-            else
-                self:Hide()
-            end
+            closePopup[self](self)
         else
             self:SetPropagateKeyboardInput(true)
         end
     end)
     local function TakeKeys(self)
+        tDeleteItem(popups, self)
+        tinsert(popups, self)
         local canPropagate = not InCombatLockdown()
         self:EnableKeyboard(canPropagate)
         if canPropagate then
@@ -2817,6 +2834,7 @@ end
 ---@field label FontString
 ---@field check Texture
 ---@field idleColor RGBA The label color when the row is not hovered
+---@field tooltip? TooltipText
 ---@field opt? DropdownOption The dropdown option of the row
 ---@field value? any
 ---@field onClick? fun() The action of a context menu row
@@ -2838,7 +2856,7 @@ local function PaintMenuItemHover(self)
     SetTextColor(self.label, colors.textHover)
 end
 
----Create a row of a popup list. The row paints its hover state, and shows a tooltip if item.opt has a desc.
+---Create a row of a popup list. The row paints its hover state, and shows item.tooltip.
 ---@param parent Frame
 ---@return MenuItem
 local function CreateMenuItem(parent)
@@ -2879,8 +2897,9 @@ local function CreateMenuItem(parent)
             return
         end
         item:PaintHover()
-        if item.opt and item.opt.desc then
-            ShowTooltip(item, item.opt.label, item.opt.desc, "ANCHOR_RIGHT")
+        local tooltip = item.tooltip
+        if tooltip then
+            ShowTooltip(item, tooltip.title, tooltip.desc, "ANCHOR_RIGHT")
         end
     end)
     item:SetScript("OnLeave", function()
@@ -3240,6 +3259,7 @@ local function CreateDropdownCore(parent, width, createField, options, initialVa
                     item:SetWidth(rowWidth)
                     item:SetPoint("TOPLEFT", 0, y)
                     item.opt = opt
+                    item.tooltip = opt.desc and { title = opt.label, desc = opt.desc } or nil
                     item.value = opt.value
                     item.label:SetText(opt.label)
                     item:PaintIdle()
@@ -4690,6 +4710,30 @@ local SEARCH_BOX = {
     glyphTexture = "Interface\\AddOns\\BuffReminders\\Media\\search.tga",
 }
 
+---The small x at the right end of a field.
+---@param parent Frame
+---@param onClick fun()
+---@return Button
+local function CreateClearButton(parent, onClick)
+    local tokens = Theme.search
+    local clear = CreateFrame("Button", nil, parent)
+    clear:SetSize(SEARCH_BOX.clearSize, SEARCH_BOX.clearSize)
+    clear:SetPoint("RIGHT", -3, 0)
+    local glyph = clear:CreateTexture(nil, "ARTWORK")
+    glyph:SetTexture(CLEAR_GLYPH_TEXTURE)
+    glyph:SetSize(8, 8)
+    glyph:SetPoint("CENTER")
+    SetVertexColor(glyph, tokens.clear)
+    clear:SetScript("OnEnter", function()
+        SetVertexColor(glyph, tokens.clearHover)
+    end)
+    clear:SetScript("OnLeave", function()
+        SetVertexColor(glyph, tokens.clear)
+    end)
+    clear:SetScript("OnClick", onClick)
+    return clear
+end
+
 ---@class SearchBoxConfig
 ---@field width number
 ---@field placeholder string
@@ -4716,10 +4760,6 @@ function Components.SearchBox(parent, config)
     holder.editBox = editBox
     box:SetAllPoints(holder)
 
-    local function PaintGlyph(tex, color)
-        SetVertexColor(tex, color)
-    end
-
     local glyph = box:CreateTexture(nil, "OVERLAY")
     glyph:SetTexture(SEARCH_BOX.glyphTexture)
     glyph:SetSize(SEARCH_BOX.glyphSize, SEARCH_BOX.glyphSize)
@@ -4731,32 +4771,18 @@ function Components.SearchBox(parent, config)
     SetTextColor(placeholder, Theme.editBox.defaultText)
     placeholder:SetText(config.placeholder)
 
-    local clear = CreateFrame("Button", nil, box)
-    clear:SetSize(SEARCH_BOX.clearSize, SEARCH_BOX.clearSize)
-    clear:SetPoint("RIGHT", box, "RIGHT", -3, 0)
-    clear:SetFrameLevel(editBox:GetFrameLevel() + 2)
-    local clearTex = clear:CreateTexture(nil, "ARTWORK")
-    clearTex:SetTexture(CLEAR_GLYPH_TEXTURE)
-    clearTex:SetSize(8, 8)
-    clearTex:SetPoint("CENTER")
-    PaintGlyph(clearTex, tokens.clear)
-    clear:SetScript("OnEnter", function()
-        PaintGlyph(clearTex, tokens.clearHover)
-    end)
-    clear:SetScript("OnLeave", function()
-        PaintGlyph(clearTex, tokens.clear)
-    end)
-    clear:SetScript("OnClick", function()
+    local clear = CreateClearButton(box, function()
         editBox:SetText("")
         editBox:SetFocus()
     end)
+    clear:SetFrameLevel(editBox:GetFrameLevel() + 2)
     clear:Hide()
     holder.clear = clear
     holder.box = box
 
     local function PaintSearchGlyph()
         local active = editBox:HasFocus() or editBox:GetText() ~= ""
-        PaintGlyph(glyph, active and tokens.glyphActive or tokens.glyph)
+        SetVertexColor(glyph, active and tokens.glyphActive or tokens.glyph)
     end
     editBox:HookScript("OnEditFocusGained", PaintSearchGlyph)
     editBox:HookScript("OnEditFocusLost", PaintSearchGlyph)
@@ -4790,6 +4816,235 @@ function Components.SearchBox(parent, config)
 
     editBox:HookScript("OnTextChanged", Sync)
     Sync()
+    return holder
+end
+
+-- ============================================================================
+-- KEY FIELD
+-- ============================================================================
+
+---@class KeyCatcherConfig
+---@field onStart fun()
+---@field onStop fun() Runs at a cancel, and before onCapture
+---@field onCapture fun(key: string) Gets the key chord
+
+---A hidden frame that takes the next key, controller button or mouse button while it shows. Show starts it,
+---and Hide, Escape or a left or right click cancels it.
+---@param config KeyCatcherConfig
+---@return Button
+function Components.KeyCatcher(config)
+    -- Covers the screen, so that a wheel step or a side button reaches neither the page nor the game.
+    -- A page clips its children, so the parent is UIParent.
+    local catcher = CreateFrame("Button", nil, UIParent)
+    catcher:SetFrameStrata("TOOLTIP")
+    catcher:SetAllPoints(UIParent)
+    catcher:RegisterForClicks("AnyDown")
+    catcher:EnableMouseWheel(true)
+    catcher:Hide()
+
+    local function Capture(input)
+        local key = GetConvertedKeyOrButton(input)
+        if key == "ESCAPE" or key == "BUTTON1" or key == "BUTTON2" then
+            catcher:Hide()
+            return
+        end
+        if IsKeyPressIgnoredForBinding(key) then
+            return
+        end
+        local chord = CreateKeyChordStringUsingMetaKeyState(key)
+        catcher:Hide()
+        config.onCapture(chord)
+    end
+
+    catcher:SetScript("OnShow", function(self)
+        self:EnableKeyboard(true)
+        self:EnableGamePadButton(true)
+        HideTooltip()
+        config.onStart()
+    end)
+    catcher:SetScript("OnHide", config.onStop)
+    catcher:SetScript("OnKeyDown", function(_, key)
+        Capture(key)
+    end)
+    catcher:SetScript("OnGamePadButtonDown", function(_, key)
+        Capture(key)
+    end)
+    catcher:SetScript("OnClick", function(_, button)
+        Capture(button)
+    end)
+    catcher:SetScript("OnMouseWheel", function(_, delta)
+        Capture(delta > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN")
+    end)
+    return catcher
+end
+
+---@class KeySlotConfig
+---@field x number Left edge of the slot, from the left edge of the holder
+---@field width number
+---@field emptyText string Shown while the slot holds no key
+---@field get fun(): string?
+---@field onClear fun()
+
+---@class KeyFieldConfig
+---@field label string
+---@field labelWidth number
+---@field slots KeySlotConfig[]
+---@field tooltip TooltipText
+---@field onCapture fun(key: string) Binds the key chord. The key decides its slot, not the clicked slot
+---@field onReset fun() The result of the last capture is out of date
+
+---@class KeyFieldHolder : ControlHolder
+---@field label FontString
+
+---A row of slots that show the keybindings of one action, and bind the next key after a click.
+---@param parent Frame
+---@param config KeyFieldConfig
+---@return KeyFieldHolder
+function Components.KeyField(parent, config)
+    -- The same room on both sides keeps the key in the middle beside the clear button.
+    local TEXT_INSET = 22
+    local KEY_ICON_SIZE = 24
+
+    local holder = CreateFrame("Frame", nil, parent) --[[@as KeyFieldHolder]]
+    local last = config.slots[#config.slots]
+    holder:SetSize(last.x + last.width, 26)
+
+    local label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    label:SetPoint("LEFT", 0, 0)
+    label:SetWidth(config.labelWidth)
+    label:SetWordWrap(false)
+    label:SetJustifyH("LEFT")
+    label:SetText(config.label)
+    holder.label = label
+
+    local listening, hovered ---@type KeySlotConfig?, KeySlotConfig?
+    -- PLAYER_REGEN_DISABLED fires before the lockdown, so the events set the state.
+    local inCombat = InCombatLockdown()
+    local paints = {} ---@type fun()[]
+
+    local function Paint()
+        SetLabelEnabled(label, not inCombat)
+        for _, paint in ipairs(paints) do
+            paint()
+        end
+    end
+
+    local catcher = Components.KeyCatcher({
+        onStart = function()
+            config.onReset()
+            Paint()
+        end,
+        onStop = function()
+            listening = nil
+            Paint()
+        end,
+        onCapture = function(key)
+            config.onCapture(key)
+            Paint()
+        end,
+    })
+
+    local tooltip = config.tooltip
+    label:EnableMouse(true)
+    label:SetScript("OnEnter", function()
+        ShowTooltip(label, tooltip.title, tooltip.desc, "ANCHOR_TOP")
+    end)
+    label:SetScript("OnLeave", HideTooltip)
+
+    for _, slot in ipairs(config.slots) do
+        local field = CreateFrame("Button", nil, holder)
+        field:SetSize(slot.width, 22)
+        field:SetPoint("LEFT", slot.x, 0)
+        local surface = CreateSurface(field)
+        local keyText = field:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        keyText:SetWordWrap(false)
+        keyText:SetJustifyH("CENTER")
+        local clear = CreateClearButton(field, function()
+            slot.onClear()
+            config.onReset()
+            Paint()
+        end)
+
+        paints[#paints + 1] = function()
+            local styles = Theme.editBox
+            local style = styles.normal
+            if inCombat then
+                style = styles.disabled
+            elseif listening == slot then
+                style = styles.focus
+            elseif hovered == slot then
+                style = styles.hover
+            end
+            PaintSurface(surface, style)
+            -- The clear button hides while the slot listens, so the longer text takes its room.
+            local inset = listening == slot and 4 or TEXT_INSET
+            keyText:SetPoint("LEFT", inset, 0)
+            keyText:SetPoint("RIGHT", -inset, 0)
+            local key = slot.get()
+            if listening == slot then
+                keyText:SetText(L["Component.KeyField.Listening"])
+            elseif key then
+                -- The parentheses drop the second result.
+                keyText:SetText((Components.KeyLabel(key, KEY_ICON_SIZE, inCombat and style.text or nil)))
+            else
+                keyText:SetText(slot.emptyText)
+            end
+            SetTextColor(keyText, key and listening ~= slot and style.text or styles.defaultText)
+            clear:SetShown(key ~= nil and listening ~= slot and not inCombat)
+        end
+
+        field:SetScript("OnEnter", function()
+            hovered = slot
+            Paint()
+            if not inCombat then
+                ShowTooltip(field, tooltip.title, tooltip.desc, "ANCHOR_TOP")
+            end
+        end)
+        field:SetScript("OnLeave", function()
+            hovered = nil
+            Paint()
+            HideTooltip()
+        end)
+        field:SetScript("OnClick", function()
+            if not inCombat then
+                listening = slot
+                catcher:Show()
+            end
+        end)
+    end
+
+    function holder:SetEnabled(enabled)
+        inCombat = not enabled
+        if inCombat then
+            catcher:Hide()
+        end
+        Paint()
+    end
+
+    function holder:Refresh()
+        self:SetEnabled(not InCombatLockdown())
+    end
+
+    holder:SetScript("OnEvent", function(self, event)
+        if event == "UPDATE_BINDINGS" then
+            Paint()
+        else
+            self:SetEnabled(event == "PLAYER_REGEN_ENABLED")
+        end
+    end)
+    BR.Client.RegisterEvent(holder, "UPDATE_BINDINGS")
+    BR.Client.RegisterEvent(holder, "PLAYER_REGEN_DISABLED")
+    BR.Client.RegisterEvent(holder, "PLAYER_REGEN_ENABLED")
+    holder:SetScript("OnHide", function()
+        catcher:Hide()
+        config.onReset()
+    end)
+
+    AttachDisabledReason(holder, function()
+        return not inCombat
+    end, L["DisabledReason.KeybindingCombat"], config.label)
+    tinsert(RefreshableComponents, holder)
+    Paint()
     return holder
 end
 
@@ -5900,6 +6155,7 @@ local PINNED_LEVEL = 200
 ---@field GetContentWidth fun(self): number
 ---@field GetPinnedLevel fun(self): number
 ---@field CompensatePinnedResize fun(self, delta: number)
+---@field ScrollTo fun(self, offset: number)
 ---@field GetContentHeight fun(self): number
 ---@field SetContentHeight fun(self, height: number)
 
@@ -6003,6 +6259,17 @@ function Components.ScrollableContainer(parent, config)
         -- The scroll range follows a new content height only on the next frame without this.
         self:UpdateScrollChildRect()
         self:SetVerticalScroll(max(0, min(self:GetVerticalScrollRange(), self:GetVerticalScroll() + delta)))
+    end
+
+    ---Move the body to an offset, limited to the scroll range.
+    ---@param offset number
+    function scrollFrame:ScrollTo(offset)
+        self:UpdateScrollChildRect()
+        local target = max(0, min(self:GetVerticalScrollRange(), offset))
+        local from = self:GetVerticalScroll()
+        Components.Tween(content, function(e)
+            self:SetVerticalScroll(from + (target - from) * e)
+        end)
     end
 
     function scrollFrame:GetContentHeight()
@@ -6291,22 +6558,25 @@ local WEDGE_H = 7
 ---@field look CalloutLook
 ---@field title? string
 ---@field text string
----@field width number
+---@field width? number nil: the longest line of the text
 ---@field pointsDown? boolean The wedge sits at the bottom
 ---@field wedgeX? number x of the wedge from the left edge. nil: the center
 ---@field actions? CalloutAction[] A row of buttons under the text, in place of the close button
 ---@field onClose? fun() Runs on a click of the close button
 
+---@class Callout : Frame
+---@field SetText fun(self: Callout, text: string)
+
 ---A bubble with a wedge that points at a control above or below it. It starts hidden, and
 ---the caller places it. Only its buttons take the mouse.
 ---@param parent Frame
 ---@param config CalloutConfig
----@return Frame
+---@return Callout
 function Components.Callout(parent, config)
     local PAD, GAP, SLIDE = 8, 8, 14
     local tokens = Theme.callout[config.look]
 
-    local callout = CreateFrame("Frame", nil, parent)
+    local callout = CreateFrame("Frame", nil, parent) --[[@as Callout]]
     callout:SetFrameLevel(parent:GetFrameLevel() + 50)
     local box = CreateFrame("Frame", nil, callout)
     local border = box:CreateTexture(nil, "BACKGROUND", nil, 0)
@@ -6339,7 +6609,7 @@ function Components.Callout(parent, config)
         AddWedgeLine(row, 2 * (WEDGE_H - row), tokens.fill, 2)
     end
 
-    local textWidth = config.width - 2 * PAD
+    local textInset = 2 * PAD
     local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     local boxHeight = 2 * PAD
     local onClose = config.onClose
@@ -6358,7 +6628,7 @@ function Components.Callout(parent, config)
         end
     elseif onClose then
         BR.CreateCloseButton(box, onClose, tokens.close):SetPoint("TOPRIGHT", -2, -2)
-        textWidth = textWidth - CLOSE_SIZE
+        textInset = textInset + CLOSE_SIZE
     end
     local textTop = PAD
     if config.title then
@@ -6372,15 +6642,26 @@ function Components.Callout(parent, config)
         boxHeight = boxHeight + titleHeight
     end
     text:SetPoint("TOPLEFT", PAD, -textTop)
-    text:SetWidth(textWidth)
     text:SetJustifyH("LEFT")
     text:SetShadowColor(0, 0, 0, 0)
-    text:SetText(config.text)
     SetTextColor(text, tokens.text)
 
-    boxHeight = boxHeight + MeasureWrappedHeight(config.text, "GameFontHighlight", textWidth)
-    box:SetSize(config.width, boxHeight)
-    callout:SetSize(config.width, boxHeight + WEDGE_H)
+    function callout:SetText(newText)
+        local width = config.width
+        if not width then
+            width = 0
+            for line in newText:gmatch("[^\n]+") do
+                width = max(width, ceil(MeasureTextWidth(line, "GameFontHighlight")))
+            end
+            width = width + textInset
+        end
+        text:SetWidth(width - textInset)
+        text:SetText(newText)
+        local height = boxHeight + MeasureWrappedHeight(newText, "GameFontHighlight", width - textInset)
+        box:SetSize(width, height)
+        self:SetSize(width, height + WEDGE_H)
+    end
+    callout:SetText(config.text)
 
     callout:Hide()
     callout:SetScript("OnShow", function()

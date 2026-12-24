@@ -102,6 +102,7 @@ Foundation\Settings\UserBuffs.lua
 Foundation\Settings\PoisonPreferences.lua
 Foundation\Settings\WarningLead.lua
 Foundation\Settings\CustomAnchors.lua
+Foundation\Settings\CastNextKey.lua
 Reminders\ChatRequest.lua
 Foundation\Context\ConsumableMemory.lua
 Foundation\Context\PetMemory.lua
@@ -150,7 +151,9 @@ Reminders\ClickActions.lua
 Reminders\Rules\DriveBy.lua
 Reminders\Rules\Reagents.lua
 Reminders\Scheduler.lua
+Foundation\UI\Gamepad.lua
 Foundation\UI\Components.lua
+Foundation\UI\KeyFace.lua
 Foundation\UI\Panel.lua
 Foundation\UI\Glow.lua
 Display\Fonts.lua
@@ -165,6 +168,11 @@ Display\Movers.lua
 Display\MoveHint.lua
 Display\SubIcons.lua
 Display\SecureButtons.lua
+Display\CastNextHint.lua
+Display\CastMarker.lua
+Display\CastLegend.lua
+Display\CastSelect.lua
+Display\CastNext.lua
 Display\AuraTracker.lua
 Display\AuraSounds.lua
 Display\Debug.lua
@@ -220,4 +228,5 @@ Options\Pages\Buffs\Categories.lua
 Options\Pages\Buffs\Custom.lua
 Options\Pages\Buffs\Loadout.lua
 Options\Pages\Externals.lua
+Options\ControllerMenu.lua
 Options\Frame.lua

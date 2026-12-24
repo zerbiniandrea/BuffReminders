@@ -640,7 +640,6 @@ L["Options.RightClickMenu"] = "Clic droit : menu de mise en veille et de paramè
 L["Options.RightClickMenu.Desc"] =
     "Faites un clic droit sur une icône de rappel cliquable pour ouvrir un menu. Le menu met en veille le rappel, sa catégorie ou tous les rappels, met fin à toutes les veilles et ouvre les paramètres du rappel. Le menu fonctionne seulement hors combat. Si cette option est désactivée, le clic droit fait la même chose que le clic gauche."
 L["Options.SubIconReveal"] = "Afficher les alternatives"
-L["Options.SubIconReveal.Hover"] = "Au survol"
 L["Options.RequestBuffInChat"] = "Demander les buffs manquants dans la discussion"
 L["Options.RequestBuffInChat.Tooltip"] =
     "Cliquez sur un buff manquant que votre classe ne peut pas lancer pour le demander à votre groupe."
@@ -658,11 +657,6 @@ L["Options.PetSpecIcon.Desc"] =
 L["Options.GroupCast"] = "Version de groupe"
 L["Options.ShowDescriptionTooltips.Desc"] =
     "Quand la souris est sur une icône de rappel, affiche l'infobulle du sort ou de l'objet qu'un clic utilise. Si le clic demande un buff au groupe, l'infobulle montre le buff et la classe qui le fournit. Pas d'infobulles en combat."
-L["Options.TooltipModifier"] = "Touche d'infobulle"
-L["Options.TooltipModifier.None"] = "Aucune"
-L["Options.TooltipModifier.Shift"] = "Maj"
-L["Options.TooltipModifier.Ctrl"] = "Ctrl"
-L["Options.TooltipModifier.Alt"] = "Alt"
 L["Menu.Snooze"] = "Mettre en veille : %s"
 L["Menu.SnoozeAll"] = "Mettre tous les rappels en veille"
 L["Menu.UnsnoozeAll"] = "Réactiver tous les rappels"
@@ -1183,6 +1177,7 @@ L["DisabledReason.ClickToCast"] = "Activez d'abord « Clic pour lancer »."
 
 -- Common words
 L["Common.Add"] = "Ajouter"
+L["Common.OnHover"] = "Au survol"
 L["Common.Edit"] = "Modifier"
 L["Common.Export"] = "Exporter"
 L["Common.Import"] = "Importer"

@@ -876,13 +876,8 @@ local function Build(content, scrollFrame)
         if not block then
             return
         end
-        scrollFrame:UpdateScrollChildRect()
         local _, _, _, _, blockY = block:GetPoint(1)
-        local target = math.max(0, math.min(scrollFrame:GetVerticalScrollRange(), PAGE_TOP_PADDING - blockY))
-        local from = scrollFrame:GetVerticalScroll()
-        Components.Tween(content, function(e)
-            scrollFrame:SetVerticalScroll(from + (target - from) * e)
-        end)
+        scrollFrame:ScrollTo(PAGE_TOP_PADDING - blockY)
     end
 
     local holder = CreateFrame("Frame", nil, content)

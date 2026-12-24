@@ -124,6 +124,7 @@ local DIALOG_TITLE_LINE = 32
 
 ---@class BRPanel : BandedFrame
 ---@field shellInset? number Width of the frame lines. Nil on a dialog
+---@field headerLine? Texture The line under the header band. Nil on a panel with no band, and on a dialog
 
 ---Create a draggable panel with the shell of the theme
 ---@param name string? Frame name (nil for anonymous)
@@ -186,7 +187,16 @@ function BR.CreatePanel(name, width, height, options)
             tinsert(UISpecialFrames, name)
         end
         panel.bandHeight = options.header
-        panel.shellInset = BR.AddShell(panel, shell.panel, options.header)
+        local inset = BR.AddShell(panel, shell.panel, options.header)
+        panel.shellInset = inset
+        if options.header then
+            local headerLine = panel:CreateTexture(nil, "ARTWORK")
+            headerLine:SetHeight(1)
+            headerLine:SetPoint("TOPLEFT", inset, -options.header)
+            headerLine:SetPoint("TOPRIGHT", -inset, -options.header)
+            BR.AddGroove(headerLine, BR.Theme.groove.header)
+            panel.headerLine = headerLine
+        end
     end
     if options.brackets then
         BR.AddCornerBrackets(panel)

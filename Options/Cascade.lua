@@ -161,6 +161,18 @@ function Cascade.FindInheritingScope(name)
     return scopeByName[name]
 end
 
+---@param matches fun(category: CategoryName): boolean?
+---@return string[] labels The names of the available categories that match
+function Cascade.CategoryLabels(matches)
+    local labels = {}
+    for _, category in ipairs(BR.AvailableCategories()) do
+        if matches(category) then
+            labels[#labels + 1] = BR.CATEGORIES[category].label
+        end
+    end
+    return labels
+end
+
 ---The reset tooltip of a mark.
 ---@class MarkText
 ---@field format CascadeFormat The value of the unit as its control shows it
