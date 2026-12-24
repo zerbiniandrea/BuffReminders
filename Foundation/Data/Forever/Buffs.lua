@@ -651,6 +651,7 @@ local BUFF_TABLES = {
             castMemory = "always",
             assumedDuration = 1800,
         },
+        Take("mageImbueScroll"),
         {
             spellID = {
                 25296, -- Aspect of the Hawk

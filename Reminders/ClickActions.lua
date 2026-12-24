@@ -414,7 +414,7 @@ local function ResolveBuffAction(req, def, category, db)
             if blocked then
                 return NewAction("none", "pinblocked", true)
             end
-            return ItemAction(itemID, nil, nil, unit)
+            return ItemAction(itemID, def.weaponSlot, nil, unit)
         end
     end
 

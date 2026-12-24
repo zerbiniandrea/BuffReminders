@@ -255,6 +255,7 @@
 ---spell
 ---@field clickMacro? fun(spellID: number?): string Macro text of the click. Receives the castable spell ID
 ---@field clickItem? fun(): number? Item that the click uses. nil: the click casts
+---@field weaponSlot? HandSlot Hand that the clickItem applies to
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field buffIdOverride? number|number[]
 ---@field requireSpecId? number Show only when the spec of the player has this spec ID
