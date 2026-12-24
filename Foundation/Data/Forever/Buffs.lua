@@ -299,7 +299,7 @@ local REAGENTS = {
     {
         key = "symbolOfDivinity",
         classes = { "PALADIN" },
-        warnBelow = 3,
+        warnBelow = 0,
         ranks = { { item = 17033, icon = 135259, spells = { 19752 } } }, -- Divine Intervention
     },
     {
