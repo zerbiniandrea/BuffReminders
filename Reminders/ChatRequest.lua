@@ -103,9 +103,7 @@ function ChatRequest.DefaultMessage(key, fallbackName)
     local def = entry and entry.def
     if text and def and def.chatRequestable and def.chatRequestSpell then
         local spellID = def.chatRequestSpell()
-        -- A translation with another format sequence must not throw.
-        local ok, formatted = pcall(string.format, text, spellID and BR.GetSpellName(spellID) or def.name)
-        return ok and formatted or text
+        return string.format(text, spellID and BR.GetSpellName(spellID) or def.name)
     end
     return text or fallbackName
 end

@@ -125,7 +125,7 @@ function ClickTargets.GetCastUnit(buff, category)
     if target == "allyOrSelf" and BR.GameContext.Roster.IsAlone() then
         return "player"
     end
-    local pinned = buff.pinnedTarget and buff.pinnedTarget()
+    local pinned = buff.pinnedTarget and BR.profile.defaults[buff.pinnedTarget]
     if pinned then
         local unit = ValidUnitOfName(pinned)
         if unit then

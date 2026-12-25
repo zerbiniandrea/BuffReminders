@@ -191,7 +191,7 @@
 ---@field entryWindow? EntryWindow
 ---@field target? BuffTarget Default "anyone"
 ---@field copies? BuffCopies Default "any"
----@field pinnedTarget? fun(): string? Name of the target that the user pinned. nil when unset
+---@field pinnedTarget? "soulstonePinnedTarget" Key in the defaults settings of the name that the user pinned
 ---@field fallbackRole? RoleType With no pin and no remembered target, the click casts on the first member with this
 ---role
 ---@field clickItem? fun(): number? Item that the click uses on the cast target. nil: the click casts castSpellID

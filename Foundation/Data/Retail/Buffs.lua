@@ -308,13 +308,7 @@ local BUFF_TABLES = {
                 local state, readyIn = BR.GameContext.Spells.CooldownState(20707, true)
                 return state == "ready", readyIn
             end,
-            pinnedTarget = function()
-                local pinned = BR.profile.defaults.soulstonePinnedTarget
-                if pinned and pinned ~= "" then
-                    return pinned
-                end
-                return nil
-            end,
+            pinnedTarget = "soulstonePinnedTarget",
             fallbackRole = "HEALER",
         },
     },

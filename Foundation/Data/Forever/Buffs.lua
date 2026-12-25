@@ -495,10 +495,7 @@ local BUFF_TABLES = {
                 local state, readyIn = BR.GameContext.Items.CooldownState(SOULSTONE_ITEMS[1], true)
                 return state == "ready", readyIn
             end,
-            pinnedTarget = function()
-                local pinned = BR.profile.defaults.soulstonePinnedTarget
-                return pinned ~= "" and pinned or nil
-            end,
+            pinnedTarget = "soulstonePinnedTarget",
             fallbackRole = "HEALER",
             clickItem = function()
                 return BR.GameContext.Items.FirstOwned(SOULSTONE_ITEMS)
@@ -541,7 +538,7 @@ local BUFF_TABLES = {
             chatRequestable = true,
             -- A tank of another class sees the request only when the user turns it on.
             visibilityCondition = function()
-                return BR.GameContext.PLAYER_CLASS == "DRUID" or BR.profile.defaults.thornsRequest == true
+                return BR.GameContext.PLAYER_CLASS == "DRUID" or BR.profile.defaults.thornsRequest
             end,
             infoTooltip = { title = L["Tooltip.TankTarget"], desc = L["Tooltip.ThornsTank.Desc"] },
         },

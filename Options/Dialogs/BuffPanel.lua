@@ -1520,7 +1520,7 @@ local SPECIAL_SECTIONS = {
             AddSpecialCheckbox(layout, {
                 label = L["BuffPanel.ThornsRequest"],
                 get = function()
-                    return BR.profile.defaults.thornsRequest == true
+                    return BR.profile.defaults.thornsRequest
                 end,
                 tooltip = { title = L["BuffPanel.ThornsRequest"], desc = L["BuffPanel.ThornsRequest.Desc"] },
                 enabled = function()

@@ -204,7 +204,7 @@ local Spec = BR.Spec
 ---@field trackingPvP? TrackingPvPMode
 ---@field paladinAuraOrder? table<ContentGridRow, (string|false)[]> Content row -> aura keys in priority order. An empty
 ---row accepts any aura
----@field thornsRequest? boolean A tank of another class sees a Thorns request reminder
+---@field thornsRequest boolean A tank of another class sees a Thorns request reminder
 ---@field righteousFuryShow? table<TalentGroupRow, RighteousFuryShow> Talent group row -> when the reminder shows (WoW
 ---Forever)
 ---@field battleShoutWithoutRage? BattleShoutWithoutRage
@@ -735,7 +735,7 @@ BR.defaults = {
                 pvp = { false, false },
             },
         }),
-        -- thornsRequest is absent: nil means off.
+        thornsRequest = false, -- WoW Forever
         battleShoutWithoutRage = BR.ByClient({ retail = BR.NONE, forever = "combat" }),
         battleShoutSeconds = 15, -- WoW Forever: the Battle Shout reminder warns this many seconds before the end
         -- sleepingBagSeconds is absent: nil means the expiration settings decide.

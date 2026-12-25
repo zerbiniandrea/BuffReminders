@@ -672,7 +672,7 @@ local function ShowOverlayTooltip(overlay, frame)
     local pickDef = overlay._br_pickDef
     local name, class, hint
     if def and ClickTargets.PicksMember(def, frame.buffCategory) and not (def.class and def.class ~= playerClass) then
-        local pinned = def.pinnedTarget and def.pinnedTarget()
+        local pinned = def.pinnedTarget and BR.profile.defaults[def.pinnedTarget]
         local unit, blocked = ClickTargets.GetTarget(def, frame.buffCategory)
         if blocked then
             name, hint = pinned, L["Tooltip.PinNotInGroup"]
