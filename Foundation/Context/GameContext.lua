@@ -539,6 +539,10 @@ local EVENT_HANDLERS = {
     UNIT_AURA = function(_, updateInfo)
         GameContext.Eating.Update(updateInfo)
     end,
+    -- A hidden display reads no items, and the memory learns a food only from a scan during the meal.
+    BAG_UPDATE_DELAYED = function()
+        BR.ConsumableMemory.GetBagItems()
+    end,
     -- A temporary weapon enchant starts and ends with no aura event.
     UNIT_INVENTORY_CHANGED = RequestRender,
     PLAYER_MOUNT_DISPLAY_CHANGED = function()

@@ -2812,11 +2812,6 @@ do
     end
 end
 
-eventHandlers.BAG_UPDATE_DELAYED = function()
-    BR.SecureButtons.UpdateActionButtons("consumable")
-    BR.SecureButtons.UpdateActionButtons("utility")
-end
-
 -- A newly collected repair mount changes the repair reminder's click action.
 eventHandlers.NEW_MOUNT_ADDED = function()
     BR.SecureButtons.UpdateActionButtons("utility")
