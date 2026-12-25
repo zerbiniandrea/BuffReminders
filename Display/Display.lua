@@ -1691,9 +1691,9 @@ end
 ---@param count number
 ---@param fill fun(extra: BuffFrame, index: number) Sets the art of sub-icon index (1..count)
 local function ShowPlainSubIcons(frame, first, count, fill)
-    local size, spacing = BR.SubIcons.Metrics(ArtSize(frame))
-    size, spacing = Pixels.Snap(size, frame), Pixels.Snap(spacing, frame)
-    local side = GetCategorySettings(frame.buffCategory).subIconSide
+    local catSettings = GetCategorySettings(frame.buffCategory)
+    local size, spacing = BR.SubIcons.Metrics(frame, catSettings.iconSize)
+    local side = catSettings.subIconSide
     local width, height = frame:GetWidth(), frame:GetHeight()
     local hostInset = frame._br_borderInset or 0
     for i = 1, count do

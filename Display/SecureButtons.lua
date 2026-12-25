@@ -1545,15 +1545,12 @@ local function SyncSecureButtons(entry)
                 local left, bottom, width, height = frame:GetRect()
                 rectMissing = rectMissing or not left
                 if left then
-                    -- The row and its metrics follow the icon art, inside the border.
+                    -- The row follows the icon art, inside the border.
                     local hostInset = frame._br_borderInset or 0
                     left, bottom = left + hostInset, bottom + hostInset
                     width, height = width - 2 * hostInset, height - 2 * hostInset
                     local catSettings = GetCategorySettings(frame.buffCategory)
-                    local baseIconSize = catSettings.iconSize - 2 * (frame._br_artBorder or 0)
-                    local size, btnSpacing = SubIcons.Metrics(baseIconSize)
-                    size = Pixels.Snap(size, frame)
-                    btnSpacing = Pixels.Snap(btnSpacing, frame)
+                    local size, btnSpacing = SubIcons.Metrics(frame, catSettings.iconSize)
                     local subIconSide = catSettings.subIconSide
                     local visibleCount = 0
                     for _, btn in ipairs(frame.actionButtons) do

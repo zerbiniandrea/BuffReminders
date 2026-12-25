@@ -5,7 +5,8 @@ local BR = ns
 -- ============================================================================
 -- SUB-ICON ROWS
 -- The small icons around a reminder icon: the secure buttons of consumable items and
--- choice rows, and the item labels that the plain sub-icons of test mode and the preview share.
+-- choice rows, and the layout and item labels that the plain sub-icons of test mode and the
+-- preview share.
 -- Each secure button anchors to UIParent, never to the buff frame, because an anchor
 -- protects the buff frame hierarchy. Call CreateButton, Activate and Park only out of combat.
 -- ============================================================================
@@ -13,6 +14,7 @@ local BR = ns
 local floor, max, min = math.floor, math.max, math.min
 local select = select
 local SetBounce = BR.Bounce.Set
+local Pixels = BR.Pixels
 
 local SubIcons = {}
 
@@ -34,12 +36,15 @@ SubIcons.STRATA_ABOVE = {
     TOOLTIP = "TOOLTIP",
 }
 
----@param iconSize number Main icon size of the host category
+---The size and spacing of the sub-icons of a host, on its pixel grid.
+---@param host BuffFrame
+---@param iconHeight number Icon height of the host category, border included
 ---@return number size Side of one sub-icon
 ---@return number spacing Gap between two sub-icons
-function SubIcons.Metrics(iconSize)
-    local size = max(ICON_MIN, floor(iconSize * ICON_SCALE))
-    return size, max(2, floor(size * 0.2))
+function SubIcons.Metrics(host, iconHeight)
+    local artHeight = iconHeight - 2 * (host._br_artBorder or 0)
+    local size = max(ICON_MIN, floor(artHeight * ICON_SCALE))
+    return Pixels.Snap(size, host), Pixels.Snap(max(2, floor(size * 0.2)), host)
 end
 
 ---Screen position of one sub-icon. Rows wrap at the host width (TOP, BOTTOM) or
