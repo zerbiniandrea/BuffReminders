@@ -2270,18 +2270,15 @@ do
         if not IsTestModeOn() then
             BR.SecureButtons.ScheduleSecureSync("render")
 
-            if not groupOnly and not InCombatLockdown() then
-                BR.SecureButtons.UpdateActionButtons("consumable")
-                BR.SecureButtons.UpdateActionButtons("pet")
-                BR.SecureButtons.UpdateActionButtons("custom")
-                -- An aura can change the action of a utility reminder (the camp stage).
-                BR.SecureButtons.UpdateActionButtons("utility")
-            end
-            -- The cast unit follows the roster, the auras, the remembered target and the bags.
             if not InCombatLockdown() then
-                BR.SecureButtons.UpdateActionButtons("raid")
-                BR.SecureButtons.UpdateActionButtons("presence")
-                BR.SecureButtons.UpdateActionButtons("targeted")
+                if groupOnly then
+                    -- The cast unit follows the roster, the auras, the remembered target and the bags.
+                    BR.SecureButtons.UpdateActionButtons("raid")
+                    BR.SecureButtons.UpdateActionButtons("presence")
+                    BR.SecureButtons.UpdateActionButtons("targeted")
+                else
+                    BR.SecureButtons.UpdateAllActionButtons()
+                end
                 BR.SecureButtons.RefreshHoverTip()
             end
         end
