@@ -144,6 +144,7 @@ L["Overlay.NoDetectInvisibility"] = "無\n偵測\n隱形"
 L["Overlay.NoTouchOfWeakness"] = "沒有\n虛弱\n之觸"
 L["Overlay.NoThorns"] = "沒有\n荊棘術"
 L["Overlay.NoOath"] = "沒有\n誓言"
+L["Overlay.NoFireShield"] = "沒有\n火焰\n之盾"
 L["Overlay.NoFearWard"] = "沒有\n恐懼\n守衛"
 L["Overlay.NoBuff"] = "沒有\n增益"
 L["Overlay.NoRune"] = "沒有\n符文"
@@ -302,12 +303,14 @@ L["Buff.RighteousFury"] = "正義之怒"
 L["Buff.InnerFire"] = "心靈之火"
 L["Buff.Shadowguard"] = "暗影守衛"
 L["Buff.TouchOfWeakness"] = "虛弱之觸"
-L["Buff.ShamanImbue"] = "武器灌注"
+L["Buff.ShamanImbue"] = "薩滿武器灌注"
+L["Buff.MageImbueScroll"] = "法師灌注卷軸"
 L["Buff.SkyborneAttunement"] = "同調 / 充能 (天裔)"
 L["Buff.WarlockArmor"] = "惡魔皮膚/護甲"
 L["Buff.DetectInvisibility"] = "偵測隱形"
 L["Buff.Thorns"] = "荊棘術"
 L["Buff.OathOfLight"] = "誓言之光"
+L["Buff.FireShield"] = "火焰之盾"
 L["Buff.FearWard"] = "恐懼守衛"
 -- Consumable
 L["Buff.AugmentRune"] = "增強符文"
@@ -356,10 +359,15 @@ L["Tooltip.InstanceEntryReminder.Desc"] =
     "進入地下城時會短暫顯示放置靈魂井的提示。施放法術或30秒後將消失。"
 L["Tooltip.MageFood"] = "僅限治療者"
 L["Tooltip.MageFood.Desc"] = "只有當你玩捕時才顯示"
+L["Tooltip.TankOnly"] = "坦克檢查"
+L["Tooltip.RighteousFuryTank.Desc"] =
+    "僅在您擔任坦克角色（或主坦克）時顯示。若要永遠顯示，請在設定中將“顯示”設為“永遠”。"
 L["Tooltip.TankHint"] = "(坦克)"
 L["Tooltip.TankTarget"] = "坦克目標"
 L["Tooltip.ThornsTank.Desc"] =
     "組隊時，它會檢查你的坦克（坦克角色或主坦克），點擊即可對他們施放荊棘術。單人或沒有坦克時，它會檢查你。"
+L["Tooltip.FireShieldTank.Desc"] =
+    "當你的小鬼在場時會顯示。若身處隊伍中，它會偵測隊伍裡的坦克（擔任坦克職責或主坦），點擊即可讓你的小鬼對其施放「火焰之盾」。若為單人狀態或隊伍中無坦克，則會偵測你自己。若目標身上已有「荊棘術」，則視為已受保護。"
 L["Tooltip.DemonSetup"] = "惡魔配置"
 L["Tooltip.DemonSetup.Desc"] =
     "展示惡魔配置的下一步。使用靈魂鏈接，將你的惡魔鏈接起來。使用惡魔契約，犧牲一個惡魔，召喚另一個惡魔，然後連結它。"
@@ -397,10 +405,13 @@ L["Mover.Screen"] = "螢幕"
 L["Mover.Apply"] = "套用"
 L["Mover.GroupEmpty"] = "%s (空)"
 L["Mover.DragTooltip"] = "拖動以調整位置"
+L["Mover.DragHint"] = "拖曳方框以移動其中的提醒。"
 
 -- ============================================================================
 -- GROUPS PAGE
 -- ============================================================================
+L["Groups.Note"] =
+    "「群組」是一組圖示，在螢幕上有其專屬的位置與版面配置。若想在其他地方顯示特定提醒，請將它們移至新的群組。"
 L["Groups.New"] = "新群組"
 L["Groups.DefaultName"] = "群組 %d"
 L["Groups.Rename"] = "重命名"
@@ -418,9 +429,13 @@ L["Groups.Sort.Fixed"] = "如所列"
 L["Groups.Sort.Missing"] = "缺少優先"
 L["Groups.Sort.Expiring"] = "到期優先"
 L["Groups.Sort.Ties"] = "若出現並列情形，則維持下方列表的順序。"
+L["Groups.Empty"] = "沒有成員。請在類別或增益效果上使用「移至群組」。"
 L["Groups.MoveUp"] = "上移"
 L["Groups.MoveDown"] = "下移"
 L["Groups.MoveTo"] = "移至"
+L["Groups.MoveTo.Desc"] =
+    "將 %s 中未歸入任何群組的增益進行移動。若要移動某個增益效果，請在「提醒」頁面的設定中，為其指定「群組」。"
+L["Groups.MoveTo.UserDesc"] = "移動 %s 的所有提醒。"
 L["Groups.BuffOf"] = "%s 增益"
 L["Groups.BuffOfOff"] = "%s 增益，關閉"
 L["Groups.CategoryShowsIn"] = "其類別顯示於 %s。"
@@ -428,13 +443,14 @@ L["Groups.BuffElsewhere"] = "%s 中的1個增益"
 L["Groups.BuffsElsewhere"] = "%s 中的%d個增益"
 L["Groups.BuffsElsewhereMany"] = "其他隊伍中的%d個增益"
 L["Groups.BuffInGroup"] = "%s：%s"
-L["Groups.SummaryPart"] = "%s：%s"
 L["Groups.WithCategory"] = "包含其類別 (%s)"
 L["Groups.Here"] = "%s (這裡)"
 L["Groups.Off"] = "%s (關閉)"
 L["Groups.NewGroupEntry"] = "新群組..."
 L["Groups.PerRow"] = "每列%d個"
 L["Groups.OneRow"] = "一列"
+L["Groups.SummaryPart"] = "%s：%s"
+L["Groups.CustomAnchors"] = "自訂定位"
 L["Groups.NoAnchorFrame"] = "先選一個定位框架。"
 L["Groups.Group"] = "群組"
 L["Groups.Group.BuffDesc"] = "選擇一個群組，以便將此增益效果顯示在所屬類別之外。"
@@ -448,8 +464,47 @@ L["Dialog.DeleteGroup"] =
     '刪除群組「%s」嗎？其中的類別將移至「主要」，而增益效果則會歸回各自類別所屬的群組。'
 
 -- ============================================================================
+-- CAST KEY
+-- ============================================================================
+L["Binding.CastNext"] = "施放缺失的增益"
+L["Binding.CastNext.Desc"] =
+    "僅限非戰鬥狀態下使用。輕按按鍵不會在聊天頻道中請求增益；若要提出請求，請按住按鍵並選擇圖示。\n\n遊戲會儲存此鍵，因此所有設定檔皆共用此鍵。"
+L["Binding.CastNext.Desc.Gamepad"] =
+    "無論是在戰鬥中、選單內，還是當所有增益皆齊全時，控制手把按鍵均維持其原本的功能。"
+L["Binding.SecondKey"] =
+    "你可以在遊戲的按鍵設定中綁定更多按鍵。這些按鍵確實有效，但你只能在該處進行變更。"
+L["Binding.TakenFrom"] = "取自：%s"
+L["Binding.Refused"] = "遊戲不允許使用此按鍵。"
+L["KeyDevice.Keyboard"] = "鍵盤"
+L["KeyDevice.Controller"] = "控制手把"
+L["KeyPrompt.Tap"] = "點擊"
+L["KeyPrompt.Hold"] = "長按"
+L["KeyPrompt.CastNext"] = "施放下個"
+L["KeyPrompt.Choose"] = "選擇"
+L["KeyPrompt.Move"] = "移動"
+L["KeyPrompt.Arrows"] = "箭頭"
+L["KeyPrompt.Cast"] = "施放"
+L["KeyPrompt.Ask"] = "聊天中請求"
+L["KeyPrompt.Select"] = "選擇"
+L["ControllerMenu.NotSet"] = "沒有設定"
+-- %s is the picture of a controller button
+L["ControllerMenu.ChooseButton"] = "按下 %s 以選擇按鈕"
+L["ControllerMenu.TapHold"] = "點擊：施放下一項。長按：選擇其中一項。"
+L["ControllerMenu.Change"] = "變更或移除"
+L["ControllerMenu.Listening"] = "按下控制手把按鈕"
+-- %s is the picture of a controller button
+L["ControllerMenu.PressAgain"] = "再次按下 %s 即可移除。"
+-- %d is a number of seconds
+L["ControllerMenu.CancelsIn"] = "將於 %d 後取消"
+L["ControllerMenu.OpenAll"] = "開啟全部選項"
+L["ControllerMenu.OpenAll.Note"] = "需要滑鼠"
+L["ControllerMenu.Combat"] = "控制手把選單僅在非戰鬥狀態下開啟。"
+
+-- ============================================================================
 -- DISPLAY
 -- ============================================================================
+L["Display.BindController"] =
+    "用控制手把玩？綁定一個按鈕：點擊它可以施放缺少的增益，按住它可以選擇一個。輸入 |cFFFFD100/br|r 選擇按鈕。"
 L["Display.FramesLocked"] = "框架已鎖定。"
 L["Display.FramesUnlocked"] = "框架已解鎖。"
 L["Display.MinimapHidden"] = "小地圖圖示已隱藏。"
@@ -538,7 +593,6 @@ L["Scope.Status.Own"] = "%d 自有的數值"
 L["Scope.Status.Own.One"] = "1 自有的數值"
 L["Page.Profiles"] = "設定檔"
 L["Page.Reminders"] = "提醒"
-L["Groups.CustomAnchors"] = "自訂定位"
 
 -- Per-category page section headers
 L["Section.Tracking"] = "追蹤"
@@ -696,13 +750,18 @@ L["Options.ConsumableWhere.Note"] = "已篩選所有增益效果。 %s"
 -- ============================================================================
 L["Options.Icons"] = "圖示"
 L["Options.IconStyle"] = "圖示樣式"
-L["Options.IconStyle.Desc"] = "現代: 扁平的方形邊框。其他選項: 遊戲中的圓形動作按鈕邊框。"
+L["Options.IconStyle.Desc"] = "現代：帶有可調整邊框的扁平化圖示。\n暴雪：採用與您的行動按鈕相同的樣式。"
 L["Options.IconStyle.Modern"] = "現代"
 L["Options.IconStyle.Blizzard"] = "暴雪"
 -- The name of a label, for example "Caption".
 L["DisabledReason.TurnOnLabel"] = '請先開啟 "%s"。'
+-- The name of a display mode option, the mode, then the name of the section that holds the option.
+L["DisabledReason.DisplayMode"] = '請先在 %s 下將模式設為「%s」。'
+-- A display mode option and its category, two times, then the mode.
+L["DisabledReason.NoAlternatives"] =
+    '目前沒有任何類別顯示替代選項。請先將「%s」(%s) 或「%s」(%s) 設定為「%s」。'
 -- The name of the Use Custom Color option, then the name of the link that opens it.
-L["DisabledReason.GlowProcArt"] = '觸發使用其自有色彩。請先在 %2$s 下啟用「%1$s」。'
+L["DisabledReason.GlowProcArt"] = '觸發使用其自有色彩。請先在 %s 下啟用「%s」。'
 L["DisabledReason.SquareIcon"] = "該圖示為正方形。若要設定寬度，請點擊「寬度」與「高度」之間的鏈接圖示。"
 L["DisabledReason.IconStyleFrame"] = '此圖示樣式具備自有框架。若要設定邊框，請將「圖示樣式」設為「%s」（一般頁面）。'
 L["DisabledReason.IconStyleMasque"] = "Masque負責圖示的樣式。若要使用此功能，請在 Masque 中停用 BuffReminders 群組。"
@@ -771,6 +830,11 @@ L["Options.TextPositions.Badge.Desc"] = '代表該品項特質的字母，例如
 -- OPTIONS: CLICK TO CAST
 -- ============================================================================
 L["Options.Interaction"] = "互動"
+L["Options.Mouse"] = "滑鼠"
+L["Options.KeyboardController"] = "鍵盤 & 控制手把"
+L["Options.PerCategory"] = "每個類別"
+L["Options.PerCategory.Desc"] =
+    "點擊施放；懸停時的醒目顯示與提示框，會針對各類別呈現相應數值。開啟所有類別。"
 L["Options.TextOverlays"] = "文字 & 遮蓋層"
 L["Options.ItemFilters"] = "物品"
 L["Options.Direction.Desc"] = "設定主框架，以及各個本身未指定方向的框架。"
@@ -792,8 +856,10 @@ L["Options.RightClickMenu.Desc"] =
 L["Options.SubIconReveal"] = "顯示替代的"
 L["Options.SubIconReveal.Desc"] =
     "某些提醒會顯示替代方案的小圖示。例如：背包中的其他消耗品、其他祝福、其他追蹤功能、營地功能，以及團隊或單人版本的團隊增益效果。或是另一種版本的團隊增益效果。若該類別已啟用「點擊施放」，點擊圖示即可使用。"
+L["Options.SubIconReveal.Hover"] = "懸停時"
 L["Options.RequestBuffInChat"] = "在聊天中請求缺失的增益"
-L["Options.RequestBuffInChat.Tooltip"] = "點選你職業無法施放的缺失增益，向你的隊友請求幫助。"
+L["Options.RequestBuffInChat.Tooltip"] =
+    "針對您職業無法施放的增益效果。至於其他圖示，若該類別已啟用「點擊施放」功能，則左鍵點擊即可施放。"
 L["Options.ChatRequest.ResetMessages"] = "重設訊息"
 L["ChatRequests.Customize.Desc"] = "各項增益效果的訊息。"
 L["ChatRequests.Messages.Custom"] = "自訂：%s"
@@ -833,6 +899,15 @@ L["Options.GroupCast.Free"] = "搭配材料節約功能"
 L["Options.GroupCast.Always"] = "搭配材料節約或材料"
 L["Options.ShowDescriptionTooltips.Desc"] =
     "顯示圖示的法術或物品，或哪個職業提供了缺少的增益。非戰鬥中。"
+L["Options.TooltipModifier"] = "工具提示顯示"
+L["Options.TooltipModifier.Desc"] = '針對標示有「%s」的每個類別。'
+-- A list of category names.
+L["Options.TooltipModifier.OffIn"] = "現已關閉：%s。"
+-- The name of the tooltip option, then the scope that holds it.
+L["DisabledReason.NoTooltips"] = '請先在 %s 中開啟「%s」。'
+L["Options.TooltipModifier.Shift"] = "Shift + 長按"
+L["Options.TooltipModifier.Ctrl"] = "Ctrl + 長按"
+L["Options.TooltipModifier.Alt"] = "Alt + 長按"
 L["Menu.Snooze"] = "暫停 %s"
 L["Menu.SnoozeAll"] = "暫停所有提醒"
 L["Menu.UnsnoozeAll"] = "取消暫停所有提醒"
@@ -846,6 +921,7 @@ L["Options.FelDomination.Desc"] =
 -- ============================================================================
 -- OPTIONS: PET DISPLAY
 -- ============================================================================
+L["Options.PetDisplay.Mode"] = "其他寵物"
 L["Options.PetDisplay.IconOnlyDesc"] = "顯示要召喚的寵物"
 L["Options.PetDisplay.SubIconsDesc"] =
     "其他寵物會以小圖示的形式顯示在主圖示旁邊。您可以在「一般」頁面透過「顯示替代選項」來設定它們何時顯示。"
@@ -856,17 +932,23 @@ L["Options.CaptionClasses"] = "標題在"
 -- OPTIONS: CONSUMABLE DISPLAY
 -- ============================================================================
 L["Options.ShowQualityIcon"] = "顯示品質圖示"
-L["Options.ShowQualityIcon.Desc"] = "位於左下角的物品製作品質階級。"
-L["Options.DisplayMode.IconOnly"] = "僅圖示"
+L["Options.ShowQualityIcon.Desc"] = "物品的製作品質階級，位於左下角。"
+L["Options.DisplayMode.IconOnly"] = "隱藏"
 L["Options.ItemDisplay.IconOnlyDesc"] = "顯示數量最多的物品"
 L["Options.DisplayMode.SubIcons"] = "替代圖示"
 L["Options.ItemDisplay.SubIconsDesc"] =
     "其他項目以小圖示的形式顯示在主圖示旁。\"顯示替代的\" 在「預設值」頁面上設定它們何時顯示。"
 L["Options.DisplayMode.Expanded"] = "展開"
 L["Options.ItemDisplay.ExpandedDesc"] = "將每個物品變體顯示為全尺寸圖示"
+L["Options.ItemDisplay.Mode"] = "其他物品"
 L["Options.ItemDisplay.Mode.Desc"] =
     "設置具有多個變體的消耗品物品（例如各種精鍊類型）的顯示方式。"
 L["Options.SubIconSide"] = "替代方向"
+L["Options.SubIconSide.Desc"] = "提醒圖示的方向，您其他選項的小圖示會在此展開。"
+-- A list of category names.
+L["Options.SubIconSide.UsedBy"] = "使用在：%s。"
+-- A list of category names.
+L["Options.SubIconSide.ClosedIn"] = "目前無替代選項：%s。"
 L["Options.MissingItems"] = "不在背包內時顯示"
 L["Options.MissingItems.Desc"] = "顯示您未持有的消耗品提醒，以灰色圖示呈現。"
 L["Options.MissingItems.ReadyCheck"] = "在準備確認期間"
@@ -919,6 +1001,14 @@ L["Options.DelveFoodTimer.Desc"] =
 -- OPTIONS: WHAT'S NEW
 -- ============================================================================
 L["WhatsNew.Tag"] = "新"
+
+-- ============================================================================
+-- FIRST-USE HINTS
+-- ============================================================================
+L["Hint.Move"] = "拖曳此方框以放置您的提醒。"
+L["Hint.Move.Later"] = "稍後：輸入 `/br unlock` 即可移動，輸入 `/br` 顯示選項。"
+L["Hint.Unlock"] = "點擊此處以移動您的提醒。"
+L["Hint.Scope"] = "選擇一個類別，即可查看其專屬外觀與選項。"
 
 -- ============================================================================
 -- OPTIONS: LAYOUT
@@ -1017,6 +1107,10 @@ L["BuffPanel.Blessing.AddBackup"] = "新增備用"
 L["DisabledReason.BlessSelfOnly"] = '當"只有祝福我自己"啟用時關閉。'
 L["DisabledReason.BlessingDefaults"] = "所有職業都使用其預設值。"
 L["BuffPanel.BlessSelfOnly"] = "只有祝福我自己"
+L["BuffPanel.Tracking.PvP"] = "在PvP"
+L["BuffPanel.Tracking.PvP.Class"] = "僅職業追蹤"
+L["BuffPanel.Tracking.PvP.Desc"] =
+    "戰場與競技場。職業追蹤僅計算「職業」列中所選的法術；「追蹤人型生物」優先。"
 L["BuffPanel.Tracking.Profession"] = "專業"
 L["BuffPanel.Tracking.Racial"] = "種族"
 L["BuffPanel.PaladinAura.Hint"] = "抗性光環在生效期間始終有效。"
@@ -1042,7 +1136,10 @@ L["BuffPanel.SleepingBagMinutes"] = "剩餘多少分鐘時發出提醒"
 L["BuffPanel.SleepingBagMinutes.Inherited"] = "繼承"
 L["BuffPanel.SleepingBagMinutes.Desc"] =
     "當「充分休息」狀態僅剩特定分鐘數時，系統會顯示此提醒。若處於「繼承」狀態，則適用該類別的到期警告。"
+L["BuffPanel.RighteousFuryShow"] = "顯示"
 L["BuffPanel.RighteousFuryShow.Tank"] = "擔任坦克時"
+L["BuffPanel.RighteousFuryShow.Desc"] =
+    "擔任坦克時：僅限坦克職業或主坦克標記。永遠：單人或組隊均可。"
 L["BuffPanel.MageArmor.Mage"] = "魔甲術"
 L["BuffPanel.MageArmor.Ice"] = "霜/冰甲術"
 L["BuffPanel.MageArmor.Hint"] =
@@ -1226,7 +1323,7 @@ L["Options.TestAppearance.Desc"] = "使用模擬數據顯示選定的增益以�
 L["Options.Test"] = "測試"
 L["Options.StopTest"] = "停止測試"
 L["Options.Lock"] = "鎖定"
-L["Options.Unlock"] = "解鎖"
+L["Options.Unlock"] = "解鎖來移動"
 
 -- ============================================================================
 -- OPTIONS: CUSTOM BUFF DIALOG
@@ -1460,6 +1557,9 @@ L["Component.AdjustValue.ClickHint"] = "點擊數字即可輸入具體數值"
 -- Dropdown menu search
 L["Component.Dropdown.NoMatch"] = "無匹配的選項。"
 
+-- Key field
+L["Component.KeyField.Listening"] = "按下按鍵或按鈕（按 Esc 取消）"
+
 -- Disabled-control explanations
 -- The title of the disabled reason of a control with no name.
 L["Component.DisabledReason.Title"] = "已停用"
@@ -1470,11 +1570,12 @@ L["DisabledReason.LevelingOverride"] =
     '上面"升級"隱藏已啟用，因此在升級時不會顯示任何內容，且此覆蓋不會產生任何效果。\nU取消勾選以使用升級追蹤覆蓋。'
 L["DisabledReason.ExpiringInCombat"] = '"戰鬥中"隱藏已啟用，所以在戰鬥中一切都被隱藏了。'
 L["DisabledReason.HealthstoneThreshold"] = '請先啟用"低時發出警告"。'
+L["DisabledReason.KeybindingCombat"] = "戰鬥中無法更改按鍵設定。"
 L["DisabledReason.ClickToCast"] = '請先啟用"點擊施法"。'
 
 -- Common words
 L["Common.Add"] = "添加"
-L["Common.OnHover"] = "懸停時"
+L["Common.OnHover"] = "在懸停"
 L["Common.Edit"] = "編輯"
 L["Common.Export"] = "導出"
 L["Common.Import"] = "導入"
