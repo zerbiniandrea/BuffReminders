@@ -19,7 +19,7 @@ local ALERT_PREFIX = "blizz:"
 local ALERT_PATTERN = "^blizz:(.+)$"
 -- Shared media's silent placeholder. Its value is the number 1, not a file.
 local NONE = "None"
--- Dropdown sentinel for "no sound". A real sound name can never collide with it.
+-- "No sound". A real sound name can never collide with it.
 local NO_SOUND = "__none"
 
 local LABEL_PREFIX = "CDMSND_"
@@ -46,10 +46,10 @@ local Sounds = {
 }
 
 ---Playable value for a stored setting.
----@param value string?
+---@param value string
 ---@return string|number|nil sound A file path or a file id
 function Sounds.Resolve(value)
-    if not value or value == NONE or value == NO_SOUND then
+    if value == NO_SOUND then
         return nil
     end
     local key = value:match(ALERT_PATTERN)
@@ -62,10 +62,10 @@ function Sounds.Resolve(value)
 end
 
 ---Display name for a stored setting.
----@param value string?
----@return string?
+---@param value string
+---@return string? label nil for "no sound"
 function Sounds.Label(value)
-    if not value or value == NO_SOUND then
+    if value == NO_SOUND then
         return nil
     end
     local key = value:match(ALERT_PATTERN)

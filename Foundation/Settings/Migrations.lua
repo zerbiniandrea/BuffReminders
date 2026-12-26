@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 101
+BR.Migrations.DB_VERSION = 102
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -2020,6 +2020,26 @@ function BR.Migrations.RunProfile(profile, isImport)
                 profileDefaults.righteousFuryShow = { spec1 = "always", spec2 = "always" }
             else
                 profileDefaults.righteousFuryShow = nil
+            end
+        end,
+
+        -- [102] The shared media name "None" becomes the saved form of "no sound" in each sound setting.
+        [102] = function()
+            local buffSounds = TableAt(profile, "buffSounds")
+            for key, value in pairs(buffSounds or {}) do
+                if value == "None" then
+                    buffSounds[key] = nil
+                end
+            end
+            local externals = TableAt(profile, "externals")
+            if externals and externals.sound == "None" then
+                externals.sound = nil
+            end
+            local sounds = TableAt(externals, "sounds")
+            for key, value in pairs(sounds or {}) do
+                if value == "None" then
+                    sounds[key] = "__none"
+                end
             end
         end,
     }

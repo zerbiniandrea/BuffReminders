@@ -47,7 +47,7 @@ end
 ---`defaultSound = false` marks an entry that re-applies too often for the shared
 ---sound, so it stays silent until the player overrides it.
 ---@param entry TrackerEntry
----@return string|nil
+---@return string
 function BR.GetExternalEntrySound(entry)
     local settings = BR.profile.externals
     local value = settings.sounds[entry.key]
@@ -55,7 +55,7 @@ function BR.GetExternalEntrySound(entry)
         return value
     end
     if entry.defaultSound == false then
-        return nil
+        return BR.Sounds.NO_SOUND
     end
     return settings.sound
 end

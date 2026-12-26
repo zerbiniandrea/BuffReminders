@@ -2009,10 +2009,10 @@ local function MakeBuffSoundModel(key)
     return {
         get = function()
             local sounds = BR.profile.buffSounds
-            return sounds and sounds[key]
+            return sounds and sounds[key] or Sounds.NO_SOUND
         end,
         set = function(value)
-            -- Shipped storage holds a name or nothing, never the sentinel.
+            -- An absent key means that the buff has no alert sound.
             BR.Config.Set("buffSounds." .. key, value ~= Sounds.NO_SOUND and value or nil)
         end,
     }
@@ -2161,10 +2161,9 @@ end
 ---@field isOn fun(): boolean
 ---@field setOn fun(on: boolean)
 ---@field desc string
----@field effective fun(): string?
 
 ---@class SoundModel
----@field get fun(): string?
+---@field get fun(): string The sound that plays, inherited or not
 ---@field set fun(value: string)
 ---@field override? SoundOverride
 
@@ -2174,13 +2173,6 @@ end
 ---@param model SoundModel
 local function AddSoundRow(layout, model)
     local override = model.override
-    local function effectiveValue()
-        if override and not override.isOn() then
-            return override.effective()
-        end
-        return model.get()
-    end
-
     if override then
         AddOverrideRow(body, layout, {
             get = override.isOn,
@@ -2208,11 +2200,8 @@ local function AddSoundRow(layout, model)
         options = Sounds.BuildOptions(),
         enabled = override and override.isOn or nil,
         disabledReason = override and L["DisabledReason.SoundOverride"] or nil,
-        get = function()
-            return effectiveValue() or Sounds.NO_SOUND
-        end,
+        get = model.get,
         onChange = function(val)
-            -- The raw value: each model decides whether the sentinel is stored.
             model.set(val)
             -- Repaint the row that opened the drawer so its sound glyph follows.
             Components.RefreshAll()
@@ -2223,7 +2212,7 @@ local function AddSoundRow(layout, model)
     trackHolder(soundDrop)
 
     local playBtn = Components.SoundPreviewButton(soundRow, function()
-        return BR.Sounds.Resolve(effectiveValue())
+        return BR.Sounds.Resolve(model.get())
     end)
     playBtn:SetPoint("LEFT", soundDrop, "RIGHT", 8, 0)
     layout:Add(soundRow, 24, COMPONENT_GAP)

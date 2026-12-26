@@ -351,7 +351,7 @@ local Spec = BR.Spec
 ---@field sounds? table<string, string> Per-entry sound override: nil inherits `sound`. Absent in a scope without sounds
 
 ---@class ExternalsSettings: TrackerSettings
----@field sound? string nil = no sound. BR.Sounds owns the value format
+---@field sound string BR.Sounds owns the value format
 ---@field sounds table<string, string>
 
 local SPACING = 4
@@ -542,8 +542,8 @@ BR.defaults = {
     -- Externals: a display of present auras, the inverse of the reminder pipeline. The
     -- game renders it through an AuraContainer, so it shows auras that the addon cannot read.
     -- The engine plays the sound when the aura lands, because no Lua code can see that
-    -- happen. The no-sound sentinel in `sounds` silences one entry.
-    externals = NewTrackerDefaults(-180, { sounds = {} }),
+    -- happen.
+    externals = NewTrackerDefaults(-180, { sound = BR.Sounds.NO_SOUND, sounds = {} }),
 
     combatBuffs = NewTrackerDefaults(-240),
 

@@ -87,15 +87,13 @@ local function BuildSoundModel(GetEntry)
     return {
         get = function()
             local entry = GetEntry()
-            local sounds = BR.profile.externals.sounds
-            return entry and sounds[entry.key]
+            return entry and BR.GetExternalEntrySound(entry) or BR.Sounds.NO_SOUND
         end,
         set = function(value)
             local entry = GetEntry()
             if not entry then
                 return
             end
-            -- At entry level nil means "inherit", so silence needs a stored value of its own.
             BR.Config.Set(Path(entry), value)
         end,
         override = {
@@ -115,14 +113,7 @@ local function BuildSoundModel(GetEntry)
                 end
                 -- Store the current sound, so the override changes nothing until the
                 -- player picks another sound.
-                BR.Config.Set(Path(entry), BR.GetExternalEntrySound(entry) or BR.Sounds.NO_SOUND)
-            end,
-            effective = function()
-                local entry = GetEntry()
-                if not entry or entry.defaultSound == false then
-                    return nil
-                end
-                return BR.profile.externals.sound
+                BR.Config.Set(Path(entry), BR.GetExternalEntrySound(entry))
             end,
         },
     }
@@ -1275,10 +1266,10 @@ local function Build(content, scrollFrame)
         options = BR.Sounds.BuildOptions(),
         tooltip = { title = L["Externals.Sound"], desc = L["Externals.Sound.Tooltip"] },
         get = function()
-            return BR.profile.externals.sound or BR.Sounds.NO_SOUND
+            return BR.profile.externals.sound
         end,
         onChange = function(val)
-            BR.Config.Set("externals.sound", val ~= BR.Sounds.NO_SOUND and val or nil)
+            BR.Config.Set("externals.sound", val)
             Components.RefreshAll()
         end,
     })
