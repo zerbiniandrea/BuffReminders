@@ -58,8 +58,6 @@
 ---@alias AlertKind "expiring"|"missing"
 ---@alias GlowKeyPrefix "glow"|"missingGlow" Setting key prefix of the expiring glow and of the missing glow
 ---@alias IconSide "TOP"|"BOTTOM"|"LEFT"|"RIGHT"
--- group: refresh only the entries that depend on the state of group members.
----@alias RefreshMode "full"|"group"
 -- What one cast of the buff covers: the party of the caster, or the whole raid.
 ---@alias BuffReach "party"|"raid"
 -- How the reminder tests that a click reaches a member. "spell": the range of the rank that the

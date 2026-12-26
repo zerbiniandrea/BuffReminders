@@ -101,7 +101,6 @@ local scratch = { isOwnCaster = false, scanned = false, scanHasBuff = false, sco
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.presence,
-    groupRefresh = true,
     groupSpells = function(add)
         BR.GroupSpells.AddBuffSpells(BR.BuffData.buffTables.presence, add)
     end,

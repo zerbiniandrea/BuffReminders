@@ -479,7 +479,6 @@ end
 ---@class CategoryHandler
 ---@field list BuffDef[]
 ---@field userDefined? true The list holds user data, which a profile change rebuilds
----@field groupRefresh? true A "group" refresh runs the category
 ---@field unrestrictedOnly? true
 ---@field visibility? fun(): boolean nil: IsCategoryVisibleForContent of the category
 ---@field prepare? fun(ctx: RefreshContext)
@@ -624,8 +623,8 @@ local function RefreshCategory(category, handler)
     end
 end
 
--- A snooze and a suppression filter only the published lists. entry.visible stays true, because a
--- "group" refresh does not recompute every entry, and a later pass must show it again.
+-- A snooze and a suppression filter only the published lists. entry.visible stays true, because
+-- the check of a suppressor reads it.
 local anySnoozed = false
 
 ---Whether a visible entry stays off the published lists. A suppressor hides its entry while its
@@ -690,24 +689,18 @@ local function ResetEntry(entry)
     entry.noClick = nil
 end
 
----@param refreshMode? RefreshMode
-local function Refresh(refreshMode)
+local function Refresh()
     local db = BR.profile
     if not db then
         return
     end
-    refreshMode = refreshMode or "full"
-    local groupOnly = refreshMode == "group"
     BR.Reach.ClearWatched()
     nextTimedChangeIn = nil
     -- A callback that threw in the previous refresh can leave the record filled.
     ClearEmitRecord()
 
-    -- Reset entries that will be recomputed this cycle.
     for _, entry in pairs(Reminders.entries) do
-        if not groupOnly or CategoryHandlers[entry.category].groupRefresh then
-            ResetEntry(entry)
-        end
+        ResetEntry(entry)
     end
 
     RosterSnapshot()
@@ -727,7 +720,7 @@ local function Refresh(refreshMode)
 
     for _, category in ipairs(REFRESH_ORDER) do
         local handler = CategoryHandlers[category]
-        if (not groupOnly or handler.groupRefresh) and not (isAuraRestricted and handler.unrestrictedOnly) then
+        if not (isAuraRestricted and handler.unrestrictedOnly) then
             RefreshCategory(category, handler)
         end
     end
@@ -751,18 +744,16 @@ end
 ---@type fun(): boolean
 Reminders.IsRestricted = BR.Restrictions.AurasRestricted
 
----@param refreshMode? RefreshMode
-function Reminders.Compute(refreshMode)
-    refreshMode = refreshMode or "full"
+function Reminders.Compute()
     -- The record must stay current under a hidden display, because auras can turn secret before it shows again.
     if not Reminders.IsRestricted() then
         BR.CastMemory.Seed()
     end
     Reminders.hideReason = Visibility.HideAllReason(BR.profile)
     if not Reminders.hideReason then
-        Refresh(refreshMode)
+        Refresh()
     end
-    BR.CallbackRegistry:TriggerEvent("StateChanged", refreshMode)
+    BR.CallbackRegistry:TriggerEvent("StateChanged")
 end
 
 ---Publish sample entries as the state, in place of a compute.
@@ -770,7 +761,7 @@ end
 function Reminders.PublishSamples(entries)
     Reminders.hideReason = nil
     PublishVisible(entries)
-    BR.CallbackRegistry:TriggerEvent("StateChanged", "full")
+    BR.CallbackRegistry:TriggerEvent("StateChanged")
 end
 
 ---Whether the UNIT_AURA payload of a group unit can change tracked buff state.

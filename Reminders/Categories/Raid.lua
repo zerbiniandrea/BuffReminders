@@ -584,7 +584,6 @@ local scratch = { scope = SCOPE_HIDDEN, requester = false }
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.raid,
-    groupRefresh = true,
     groupSpells = function(add)
         local AddSpellIDs = BR.GroupSpells.AddSpellIDs
         local list = BR.BuffData.buffTables.raid

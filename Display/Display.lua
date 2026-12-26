@@ -2128,21 +2128,14 @@ do
     }
 
     ---@param visibleByCategory table<CategoryName, VisibleEntryList>
-    ---@param refreshMode RefreshMode
     ---@param hideReason HideAllReason?
-    local function Render(visibleByCategory, refreshMode, hideReason)
-        local groupOnly = refreshMode == "group"
-
+    local function Render(visibleByCategory, hideReason)
         -- Clear the per-cycle caches before any early return.
-        if groupOnly then
-            wipe(categorySettingsCache)
-        else
-            WipeStyleCaches()
-            for key in pairs(CONSUMABLE_KIND_OF_BUFF) do
-                local frame = buffFrames[key]
-                if frame then
-                    InvalidateCachedItems(frame)
-                end
+        WipeStyleCaches()
+        for key in pairs(CONSUMABLE_KIND_OF_BUFF) do
+            local frame = buffFrames[key]
+            if frame then
+                InvalidateCachedItems(frame)
             end
         end
 
@@ -2271,26 +2264,18 @@ do
             BR.SecureButtons.ScheduleSecureSync("render")
 
             if not InCombatLockdown() then
-                if groupOnly then
-                    -- The cast unit follows the roster, the auras, the remembered target and the bags.
-                    BR.SecureButtons.UpdateActionButtons("raid")
-                    BR.SecureButtons.UpdateActionButtons("presence")
-                    BR.SecureButtons.UpdateActionButtons("targeted")
-                else
-                    BR.SecureButtons.UpdateAllActionButtons()
-                end
+                BR.SecureButtons.UpdateAllActionButtons()
                 BR.SecureButtons.RefreshHoverTip()
             end
         end
     end
 
     ---Render the published state, without a compute. Safe only after a change that the compute does not read.
-    ---@param refreshMode? RefreshMode
-    RenderPublished = function(refreshMode)
+    RenderPublished = function()
         if not framesReady then
             return
         end
-        Render(BR.Reminders.visibleByCategory, refreshMode or "full", BR.Reminders.hideReason)
+        Render(BR.Reminders.visibleByCategory, BR.Reminders.hideReason)
     end
 
     UpdateDisplay = function()
@@ -2299,9 +2284,7 @@ do
         end
     end
 
-    BR.CallbackRegistry:RegisterCallback("StateChanged", function(_, refreshMode)
-        RenderPublished(refreshMode)
-    end)
+    BR.CallbackRegistry:RegisterCallback("StateChanged", RenderPublished)
 
     -- The icon of a raid buff shows what the click casts, and a hover can pick again between computes.
     BR.CallbackRegistry:RegisterCallback("ClickPickChanged", function(_, key)

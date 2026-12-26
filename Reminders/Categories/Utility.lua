@@ -2,7 +2,7 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Chores: class-gated and driven by customCheck. Chores never depend on group state.
+-- Chores: class-gated and driven by customCheck.
 
 local Reminders = BR.Reminders
 local ExpiryWanted = Reminders.CategoryAPI.ExpiryWanted

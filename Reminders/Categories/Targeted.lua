@@ -301,7 +301,6 @@ local scratch = { scope = SCOPE_HIDDEN }
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.targeted,
-    groupRefresh = true,
     groupSpells = function(add)
         local list = BR.BuffData.buffTables.targeted
         BR.GroupSpells.AddBuffSpells(list, add)
