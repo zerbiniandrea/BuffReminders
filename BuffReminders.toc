@@ -77,6 +77,7 @@ Foundation\Data\Forever\Features\Camp.lua
 Foundation\Data\Forever\Features\Elixirs.lua
 Foundation\Data\Forever\Features\MiscConsumables.lua
 Foundation\Data\Forever\Features\HeadmastersCharge.lua
+Foundation\Data\Forever\Features\MageArmor.lua
 Foundation\Data\Forever\Features\MageConjures.lua
 Foundation\Data\Forever\Features\MageImbueScrolls.lua
 Foundation\Data\Forever\Features\Tracking.lua
