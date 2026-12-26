@@ -470,11 +470,29 @@
 -- CHOICE GRIDS
 -- ============================================================================
 
----@class StanceChoice
+---@class PickChoice
 ---@field key string Saved-variable key in the grid rows
----@field spellIDs number[] Highest rank first. Empty for the caster choice (no form)
----@field label? string Label of a choice with no spell
----@field iconSpellID? number Icon of a choice with no spell
+---@field spellIDs? number[] Highest rank first. The lowest rank gives the name and the texture
+---@field labelSpellID? number Spell that gives the name in place of spellIDs
+---@field label? string Name of a choice when no spell gives one
+---@field iconSpellID? number Spell that gives the texture in place of the name spell
+---@field icon? number Texture file ID, in place of a spell texture
+
+---"atMostOne": a click on the selected choice clears the row. "exactlyOne": a click on it does nothing.
+---@alias GridPickMode "atMostOne"|"exactlyOne"
+
+---@class PickGrid
+---@field setting string Key of the grid in profile.defaults
+---@field hint string
+---@field choices PickChoice[] In grid order
+---@field rows "content"|"talentGroup"
+---@field pick? GridPickMode nil: a row holds any number of choices
+
+---@class StanceGrid : PickGrid
+---@field choices StanceChoice[] In grid order. The click prefers the first allowed choice
+
+---@class StanceChoice : PickChoice
+---@field spellIDs number[] Empty for the caster choice (no form)
 ---@field groupCast? GroupCastRank[] Group ranks of a buff choice, highest first
 ---@field auraIDs? number[] Every aura ID that counts as the buff choice
 ---@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail
@@ -509,28 +527,6 @@
 ---@field spellID number Spell that the choice button casts as is, with no rank fit
 
 ---@alias SubChoice number[]|SubChoiceItem|SubChoiceSpell A rank list, highest rank first, an item, or one spell
-
----@class StanceGrid
----@field setting string Key of the grid in profile.defaults
----@field choices StanceChoice[] In grid order. The click prefers the first allowed choice
----@field hint string
-
----@class PickChoice
----@field key string Saved-variable key in the grid rows
----@field label string
----@field labelSpellID? number The name of this spell replaces label
----@field icon? number Texture file ID
----@field iconSpellID? number Spell that gives the texture in place of icon
-
----"atMostOne": a click on the selected choice clears the row. "exactlyOne": a click on it does nothing.
----@alias GridPickMode "atMostOne"|"exactlyOne"
-
----@class PickGrid
----@field setting string Key of the grid in profile.defaults
----@field hint string
----@field choices PickChoice[] In grid order
----@field rows "content"|"talentGroup"
----@field pick GridPickMode
 
 ---@class StanceRule
 ---@field allowed fun(): table<number, boolean>? Allowed stance spells. BR.NO_STANCE: no stance. nil: no reminder

@@ -123,6 +123,7 @@ local NO_STANCE = BR.NO_STANCE
 local WARRIOR_STANCE_GRID = {
     setting = "warriorStances",
     hint = L["BuffPanel.WarriorStance.Hint"],
+    rows = "talentGroup",
     choices = {
         { key = "battle", spellIDs = { 2457 } },
         { key = "defensive", spellIDs = { 71 } },
@@ -135,6 +136,7 @@ local WARRIOR_STANCE_GRID = {
 local DRUID_FORM_GRID = {
     setting = "druidForms",
     hint = L["BuffPanel.DruidForm.Hint"],
+    rows = "talentGroup",
     choices = {
         { key = "bear", spellIDs = { 9634, 5487 } },
         { key = "cat", spellIDs = { 768 } },

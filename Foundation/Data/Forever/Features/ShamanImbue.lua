@@ -15,7 +15,7 @@ local Define = BR.BuffCatalog.Define
 
 ---@class ShamanImbue: PickChoice
 ---@field key ShamanImbueKey
----@field ranks number[] Highest rank first
+---@field spellIDs number[]
 ---@field onlyPicked? boolean Cast only when the player picks it
 
 ---@type ShamanImbue[]
@@ -23,22 +23,22 @@ local SHAMAN_IMBUES = {
     {
         key = "windfury",
         label = L["Buff.WindfuryWeapon"],
-        ranks = { 16362, 10486, 8235, 8232 },
+        spellIDs = { 16362, 10486, 8235, 8232 },
     },
     {
         key = "flametongue",
         label = L["Buff.FlametongueWeapon"],
-        ranks = { 16342, 16341, 16339, 8030, 8027, 8024 },
+        spellIDs = { 16342, 16341, 16339, 8030, 8027, 8024 },
     },
     {
         key = "rockbiter",
         label = L["Buff.RockbiterWeapon"],
-        ranks = { 16316, 16315, 16314, 10399, 8019, 8018, 8017 },
+        spellIDs = { 16316, 16315, 16314, 10399, 8019, 8018, 8017 },
     },
     {
         key = "frostbrand",
         label = L["Buff.FrostbrandWeapon"],
-        ranks = { 16356, 16355, 10456, 8038, 8033 },
+        spellIDs = { 16356, 16355, 10456, 8038, 8033 },
         onlyPicked = true,
     },
 }
@@ -58,10 +58,7 @@ for _, enchantIDs in ipairs({
 end
 local SHAMAN_IMBUE_IDS = {}
 for _, imbue in ipairs(SHAMAN_IMBUES) do
-    local firstRank = imbue.ranks[#imbue.ranks]
-    imbue.labelSpellID = firstRank
-    imbue.iconSpellID = firstRank
-    for _, id in ipairs(imbue.ranks) do
+    for _, id in ipairs(imbue.spellIDs) do
         SHAMAN_IMBUE_IDS[#SHAMAN_IMBUE_IDS + 1] = id
     end
 end
@@ -81,14 +78,14 @@ local function ShamanImbueCastID()
     local row = BR.ContentGrids.TalentGroupRow()
     for _, imbue in ipairs(SHAMAN_IMBUES) do
         if BR.ContentGrids.IsChoiceAllowed(SHAMAN_IMBUE_GRID.setting, row, imbue.key) then
-            local id = BR.GameContext.Spells.FirstKnown(imbue.ranks)
+            local id = BR.GameContext.Spells.FirstKnown(imbue.spellIDs)
             if id then
                 return id
             end
         end
     end
     for _, imbue in ipairs(SHAMAN_IMBUES) do
-        local id = not imbue.onlyPicked and BR.GameContext.Spells.FirstKnown(imbue.ranks)
+        local id = not imbue.onlyPicked and BR.GameContext.Spells.FirstKnown(imbue.spellIDs)
         if id then
             return id
         end

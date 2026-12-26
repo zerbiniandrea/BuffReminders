@@ -493,19 +493,15 @@ local function StanceGridNeedsSetup(grid)
     return true
 end
 
----@param layout VerticalLayout
----@param grid StanceGrid
-local function AddStanceGrid(layout, grid)
-    local choices = {}
-    for i, choice in ipairs(grid.choices) do
-        local spellID = choice.iconSpellID or choice.spellIDs[#choice.spellIDs]
-        choices[i] = {
-            key = choice.key,
-            label = choice.label or BR.GetSpellName(spellID) or choice.key,
-            icon = C_Spell.GetSpellTexture(spellID),
-        }
-    end
-    AddContentGrid(layout, grid.setting, grid.hint, choices, nil, TALENT_GROUP_ROWS)
+---@param choice PickChoice
+---@return string name
+---@return number? texture
+local function ChoiceLook(choice)
+    local ranks = choice.spellIDs
+    local nameSpellID = choice.labelSpellID or (ranks and ranks[#ranks])
+    local iconSpellID = choice.iconSpellID or nameSpellID
+    local name = nameSpellID and BR.GetSpellName(nameSpellID) or choice.label or choice.key
+    return name, choice.icon or (iconSpellID and C_Spell.GetSpellTexture(iconSpellID))
 end
 
 ---@param layout VerticalLayout
@@ -513,12 +509,8 @@ end
 local function AddPickGrid(layout, grid)
     local choices = {}
     for i, choice in ipairs(grid.choices) do
-        local iconSpellID = choice.iconSpellID
-        choices[i] = {
-            key = choice.key,
-            label = choice.labelSpellID and BR.GetSpellName(choice.labelSpellID) or choice.label,
-            icon = iconSpellID and C_Spell.GetSpellTexture(iconSpellID) or choice.icon,
-        }
+        local name, texture = ChoiceLook(choice)
+        choices[i] = { key = choice.key, label = name, icon = texture }
     end
     local rows = grid.rows == "talentGroup" and TALENT_GROUP_ROWS or GRID_ROWS
     AddContentGrid(layout, grid.setting, grid.hint, choices, grid.pick, rows)
@@ -750,22 +742,22 @@ local function CreateChoiceFlyout(grid, isLearned, inMainNote)
         item:SetHeight(FLYOUT_ITEM_H)
         item.check:Hide()
         local textLeft = 6
+        local text = L["BuffPanel.Blessing.Clear"]
         local icon, slash
         if choice then
+            local name, texture = ChoiceLook(choice)
+            text = name
             local iconHolder = CreateFrame("Frame", nil, item)
             iconHolder:SetSize(16, 16)
             iconHolder:SetPoint("LEFT", 6, 0)
-            icon = BR.CreateBuffIcon(iconHolder, 16, C_Spell.GetSpellTexture(choice.spellIDs[#choice.spellIDs]))
+            icon = BR.CreateBuffIcon(iconHolder, 16, texture)
             icon:SetPoint("CENTER")
             slash = AddNotLearnedSlash(iconHolder)
             textLeft = 28
         end
         item.label:ClearAllPoints()
         item.label:SetPoint("LEFT", textLeft, 0)
-        item.label:SetText(
-            choice and (BR.GetSpellName(choice.spellIDs[#choice.spellIDs]) or choice.key)
-                or L["BuffPanel.Blessing.Clear"]
-        )
+        item.label:SetText(text)
         local note = item:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         note:SetPoint("RIGHT", -6, 0)
         note:SetJustifyH("RIGHT")
@@ -915,7 +907,7 @@ local function AddChoiceOrderGrid(layout, grid, spec)
     local function ChoiceName(key)
         for _, choice in ipairs(grid.choices) do
             if choice.key == key then
-                return BR.GetSpellName(choice.spellIDs[#choice.spellIDs]) or key, choice
+                return ChoiceLook(choice), choice
             end
         end
         return key
@@ -1140,7 +1132,8 @@ local function AddChoiceOrderGrid(layout, grid, spec)
                 slot.plus:SetShown(isAdd)
                 slot.slash:SetShown(false)
                 if choice then
-                    slot.icon:SetTexture(C_Spell.GetSpellTexture(choice.spellIDs[#choice.spellIDs]))
+                    local _, texture = ChoiceLook(choice)
+                    slot.icon:SetTexture(texture)
                     PaintLearned(slot.icon, slot.slash, IsLearned(choice))
                     slot.edge = s == 1 and Theme.cell.selected or Theme.cell.edge
                     slot:SetAlpha(CHOICE_SLOT_ALPHA[s])
@@ -1417,7 +1410,7 @@ local SPECIAL_SECTIONS = {
     druidWrongForm = {
         build = function(layout)
             if DRUID_FORM_GRID then
-                AddStanceGrid(layout, DRUID_FORM_GRID)
+                AddPickGrid(layout, DRUID_FORM_GRID)
             end
             AddSpecialCheckbox(layout, {
                 label = L["Options.DruidIgnoreTravelForm"],
@@ -1534,7 +1527,7 @@ local SPECIAL_SECTIONS = {
 
     warriorWrongStance = WARRIOR_STANCE_GRID and {
         build = function(layout)
-            AddStanceGrid(layout, WARRIOR_STANCE_GRID)
+            AddPickGrid(layout, WARRIOR_STANCE_GRID)
         end,
         warn = function()
             return BR.Config.IsBuffEnabled("warriorWrongStance") and StanceGridNeedsSetup(WARRIOR_STANCE_GRID)
