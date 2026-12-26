@@ -2357,9 +2357,6 @@ local function CreateCustomBuffFrameRuntime(customBuff)
     end
     local frame = CreateBuffFrame(customBuff, "custom")
     RegisterBuffFrame(customBuff.key, frame, "custom")
-    if BR.SecureButtons then
-        BR.SecureButtons.UpdateActionButtons("custom")
-    end
     -- The next render then repositions every frame.
     ResetLayoutSignatures()
 end
@@ -2444,9 +2441,6 @@ local function UpdateCustomBuffFrame(frame, customBuff)
     frame.spellIDs = customBuff.spellID
     -- The click actions read the new fields through buffDef.
     frame.buffDef = customBuff
-    if BR.SecureButtons then
-        BR.SecureButtons.UpdateActionButtons("custom")
-    end
 end
 
 ---Create, update or remove the frame of a custom buff, so that it matches the saved entry.
@@ -2574,8 +2568,6 @@ end)
 local function RefreshDisplay()
     ResetLayoutSignatures()
     UpdateDisplay()
-    -- A setting can change the right-click mode of any overlay.
-    BR.SecureButtons.UpdateAllActionButtons()
 end
 CallbackRegistry:RegisterCallback("DisplayRefresh", RefreshDisplay)
 
@@ -2690,7 +2682,7 @@ BR.Display.IconDimensions = IconDimensions
 -- The repair macro branches on whether the repair mount can be summoned here, and
 -- that answer follows the subzone. Subzone crossings are frequent, so the secure
 -- rebuild waits for a changed verdict. A verdict that changes in combat still
--- lands: PLAYER_REGEN_ENABLED rebuilds every action button.
+-- lands: the render at combat end wires every shown icon.
 local lastRepairMountUsable
 local function RefreshRepairAction()
     local usable = GameContext.Equipment.IsRepairMountUsable()
@@ -2707,7 +2699,6 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
     DisplayFonts.Resolve()
     if not framesReady then
         InitializeFrames()
-        BR.SecureButtons.UpdateAllActionButtons()
         -- The client applies some cosmetic overrides after login, for example warlock green
         -- fire on Burning Rush. The resolve also covers a custom buff with the same spell ID.
         C_Timer.After(2, function()
@@ -2719,10 +2710,8 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
             end
         end)
     end
-    -- The first action-button setup above can scan the bags, so this clear must come after it.
+    -- A bag event can scan the bags before this event, while the item data still loads.
     GameContext.Invalidate("consumables")
-    -- An instance entry, for example a solo dungeon, can flip IsInGroup(2) without GROUP_ROSTER_UPDATE.
-    BR.SecureButtons.RefreshChatRequestMacros()
     -- IsIndoors() still answers for the old zone while the loading screen runs, so
     -- the repair macro waits for the zone to settle.
     lastRepairMountUsable = nil
@@ -2755,10 +2744,6 @@ eventHandlers.PLAYER_REGEN_DISABLED = function()
     BR.CastNext.Stop()
 end
 
-eventHandlers.PLAYER_REGEN_ENABLED = function()
-    BR.SecureButtons.UpdateAllActionButtons()
-end
-
 -- A ghost cannot mount, so a corpse run resolves the repair macro to the item.
 eventHandlers.PLAYER_UNGHOST = function()
     RefreshRepairAction()
@@ -2768,7 +2753,6 @@ eventHandlers.PLAYER_SPECIALIZATION_CHANGED = function(arg1)
     if arg1 ~= "player" then
         return
     end
-    BR.SecureButtons.UpdateAllActionButtons()
     -- Spells can become available shortly after a spec swap.
     C_Timer.After(0.5, BR.SecureButtons.UpdateAllActionButtons)
 end

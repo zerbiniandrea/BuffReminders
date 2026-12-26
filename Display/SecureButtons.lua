@@ -368,7 +368,7 @@ end
 ---@type BRSecureAction
 local NO_ACTION = { kind = "none", tag = "none", id = true }
 
----Wire an action onto a secure button. UpdateActionButtons resolves every frame on
+---Wire an action onto a secure button. UpdateActionButtons resolves every shown frame on
 ---every display cycle, but the action rarely changes, so SameAction gates the
 ---attribute writes. The right-click write stays outside that gate, because the
 ---right-click option can change while the action does not.
@@ -1999,6 +1999,8 @@ end
 -- UPDATE ACTION BUTTONS (CLICK-TO-CAST WIRING)
 -- ============================================================================
 
+---Wire the clicks of the shown icons of a category. Each render wires the icons that it shows, so a
+---hidden icon keeps its old action until then.
 ---@param category CategoryName
 local function UpdateActionButtons(category)
     if InCombatLockdown() or BR.TestMode.IsOn() then
@@ -2018,7 +2020,7 @@ local function UpdateActionButtons(category)
     local mayOverride = ClickActions.MayResolve(category)
 
     for _, frame in pairs(frames) do
-        if frame.buffCategory == category then
+        if frame:IsShown() then
             local action, actionItems
             if mayOverride then
                 action, actionItems = ResolveFrameAction(frame)
@@ -2076,7 +2078,7 @@ local function RefreshChatRequestMacros()
     end
 end
 
----Rewire every category, also the ones whose click to cast just turned off.
+---Wire the shown icons of every category, also the ones whose click to cast just turned off.
 local function UpdateAllActionButtons()
     for _, cat in ipairs(BR.CATEGORY_ORDER) do
         UpdateActionButtons(cat)
@@ -2090,12 +2092,6 @@ local RequestRewire = NewNextFrameRunner(UpdateAllActionButtons)
 -- Deferred, so that one SetMulti rewires once, after every cache wipe.
 BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
     if CLICK_SETTING_KEYS[path:match("[^.]+$")] or path:match("^[^.]+") == "chatRequestMessages" then
-        RequestRewire()
-    end
-end)
--- Test mode blocks every rewire, so a setting or profile change inside it lands here.
-BR.CallbackRegistry:RegisterCallback("TestModeChanged", function(_, enabled)
-    if not enabled then
         RequestRewire()
     end
 end)

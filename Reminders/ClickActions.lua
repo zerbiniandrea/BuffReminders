@@ -136,8 +136,8 @@ end
 ---@field tipItemID number? Item that the hover tooltip names, for a macro. With tipSpellID: the repair item
 
 -- Every action constructor fills this one table, and a caller copies what it keeps
--- before the next fill. A resolve runs for every frame on every display cycle, so it
--- must not allocate.
+-- before the next fill. A resolve runs for every shown frame on every display cycle, so
+-- it must not allocate.
 local scratchAction = {}
 
 ---@param kind SecureActionKind

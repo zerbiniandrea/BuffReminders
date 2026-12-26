@@ -118,6 +118,8 @@ local function ComputeNow()
     if not worldEntered then
         return
     end
+    -- Before the compute, so that a request from inside it stays.
+    dirty = false
     if TestMode.IsOn() then
         TestMode.Compute()
         UpdateReachTicker()
@@ -128,12 +130,6 @@ local function ComputeNow()
         ArmNextChangeTimer()
     end
     UpdateReachTicker()
-end
-
-local function ComputeAll()
-    dirty = false
-    lastUpdateTime = GetTime()
-    ComputeNow()
 end
 
 local function StartUpdates()
@@ -159,11 +155,11 @@ local function StartUpdates()
         if now - lastUpdateTime < MIN_UPDATE_INTERVAL then
             return
         end
-        dirty = false
         lastUpdateTime = now
         ComputeNow()
     end)
-    ComputeAll()
+    lastUpdateTime = GetTime()
+    ComputeNow()
 end
 
 local function OnGroupChanged()
@@ -225,9 +221,6 @@ local handlers = {
         if not IsTrackedUnit(unit) then
             return
         end
-        -- Most group payloads, for example HoTs, procs and debuffs, cannot affect the display
-        -- and skip the rescan. The fallback ticker bounds what the filter cannot see: secret
-        -- values and unrecordable instance IDs.
         if unit == "player" or unit == "pet" or Reminders.GroupAuraUpdateMatters(unit, updateInfo) then
             SetDirty()
         end
