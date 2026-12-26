@@ -80,7 +80,6 @@ local BR = ns
 ---@field _br_rowHasChoices? boolean
 ---@field _br_hoverCatcher? Frame
 ---@field _br_masked? boolean
----@field loadoutHighlight? Texture
 
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
@@ -2315,12 +2314,19 @@ local function WireLoadoutFrameClick(frame)
         BR.LoadoutActions.ApplyFix(self.key)
     end)
     -- The highlight matches the click-to-cast overlay and needs no opt-in.
-    if not frame.loadoutHighlight then
-        local highlight = frame:CreateTexture(nil, "HIGHLIGHT")
-        highlight:SetAllPoints(frame.icon)
-        highlight:SetTexCoord(TEXCOORD_INSET, 1 - TEXCOORD_INSET, TEXCOORD_INSET, 1 - TEXCOORD_INSET)
-        highlight:SetColorTexture(1, 1, 1, 0.2)
-        frame.loadoutHighlight = highlight
+    local highlight = frame:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetAllPoints(frame.icon)
+    highlight:SetTexCoord(TEXCOORD_INSET, 1 - TEXCOORD_INSET, TEXCOORD_INSET, 1 - TEXCOORD_INSET)
+    highlight:SetColorTexture(1, 1, 1, 0.2)
+end
+
+---@param buff BuffDef
+---@param category CategoryName
+local function AddBuffFrame(buff, category)
+    local frame = CreateBuffFrame(buff, category)
+    RegisterBuffFrame(buff.key, frame, category)
+    if category == "loadout" then
+        WireLoadoutFrameClick(frame)
     end
 end
 
@@ -2338,27 +2344,11 @@ local function InitializeFrames()
 
     for category, buffArray in pairs(BUFF_TABLES) do
         for _, buff in ipairs(buffArray) do
-            local frame = CreateBuffFrame(buff, category)
-            RegisterBuffFrame(buff.key, frame, category)
-            if category == "loadout" then
-                WireLoadoutFrameClick(frame)
-            end
+            AddBuffFrame(buff, category)
         end
     end
 
     ReparentBuffFrames()
-end
-
----Create the frame of a custom buff that the user adds at runtime.
----@param customBuff CustomBuff
-local function CreateCustomBuffFrameRuntime(customBuff)
-    if not framesReady then
-        return
-    end
-    local frame = CreateBuffFrame(customBuff, "custom")
-    RegisterBuffFrame(customBuff.key, frame, "custom")
-    -- The next render then repositions every frame.
-    ResetLayoutSignatures()
 end
 
 -- Parent each buff frame to the container of its group.
@@ -2421,21 +2411,10 @@ local function SyncCustomBuff(key)
         RemoveUserBuffFrame(key)
     elseif frame then
         UpdateCustomBuffFrame(frame, customBuff)
-    else
-        CreateCustomBuffFrameRuntime(customBuff)
+    elseif framesReady then
+        AddBuffFrame(customBuff, "custom")
+        ResetLayoutSignatures()
     end
-end
-
----Create the frame of a loadout rule at runtime.
----@param rule LoadoutRule
-local function CreateLoadoutRuleFrameRuntime(rule)
-    if not framesReady then
-        return
-    end
-    local frame = CreateBuffFrame(rule, "loadout")
-    RegisterBuffFrame(rule.key, frame, "loadout")
-    WireLoadoutFrameClick(frame)
-    ResetLayoutSignatures()
 end
 
 ---Rebuild the frame of a loadout rule from its saved entry, or remove it. A new definition
@@ -2444,8 +2423,8 @@ end
 local function SyncLoadoutRule(key)
     RemoveUserBuffFrame(key)
     local rule = BR.profile.loadoutReminders[key]
-    if rule then
-        CreateLoadoutRuleFrameRuntime(rule)
+    if rule and framesReady then
+        AddBuffFrame(rule, "loadout")
     end
 end
 
