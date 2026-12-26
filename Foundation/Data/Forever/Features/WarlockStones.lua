@@ -16,8 +16,8 @@ local Define = BR.BuffCatalog.Define
 
 ---@alias WarlockStoneKey "spellstone"|"firestone"
 
----@class WarlockStone
----@field key WarlockStoneKey Choice key in the warlockStones grid
+---@class WarlockStone: PickChoice
+---@field key WarlockStoneKey
 ---@field create number[] Create spells, highest rank first
 ---@field items number[] Stone items, highest rank first
 ---@field enchants table<number, true>
@@ -28,6 +28,8 @@ local Define = BR.BuffCatalog.Define
 local WARLOCK_STONES = {
     {
         key = "spellstone",
+        label = L["Buff.Spellstone"],
+        labelSpellID = 1237152,
         create = { 17728, 17727, 2362 },
         items = { 13603, 13602, 5522 },
         enchants = { [8061] = true, [8060] = true, [8059] = true },
@@ -35,11 +37,21 @@ local WARLOCK_STONES = {
     },
     {
         key = "firestone",
+        label = L["Buff.Firestone"],
+        labelSpellID = 758,
         create = { 17953, 17952, 17951, 6366 },
         items = { 13701, 13700, 13699, 1254 },
         enchants = { [1825] = true, [1824] = true, [1823] = true, [1803] = true },
         icon = 134085,
     },
+}
+---@type PickGrid
+local WARLOCK_STONE_GRID = {
+    setting = "warlockStones",
+    hint = L["BuffPanel.WarlockStone.Hint"],
+    choices = WARLOCK_STONES,
+    rows = "talentGroup",
+    pick = "atMostOne",
 }
 local WARLOCK_STONE_CREATE = {}
 local WARLOCK_STONE_ENCHANTS = {}
@@ -57,7 +69,7 @@ end
 local function PickedStone()
     local row = BR.ContentGrids.TalentGroupRow()
     for _, stone in ipairs(WARLOCK_STONES) do
-        if BR.ContentGrids.IsChoiceAllowed("warlockStones", row, stone.key) then
+        if BR.ContentGrids.IsChoiceAllowed(WARLOCK_STONE_GRID.setting, row, stone.key) then
             return BR.GameContext.Spells.FirstKnown(stone.create) and stone or nil
         end
     end
@@ -99,6 +111,7 @@ end
 ---@type SelfBuff
 local WARLOCK_STONE = {
     spellID = WARLOCK_STONE_CREATE,
+    pickGrid = WARLOCK_STONE_GRID,
     key = "warlockStone",
     name = L["Buff.WarlockStone"],
     class = "WARLOCK",

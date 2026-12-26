@@ -208,10 +208,22 @@ for _, list in ipairs({ ICE_ARMOR_IDS, MAGE_ARMOR_IDS }) do
     end
 end
 
+---@type PickGrid
+local MAGE_ARMOR_GRID = {
+    setting = "mageArmors",
+    hint = L["BuffPanel.MageArmor.Hint"],
+    choices = {
+        { key = "mage", label = L["BuffPanel.MageArmor.Mage"], iconSpellID = MAGE_ARMOR_IDS[1] },
+        { key = "ice", label = L["BuffPanel.MageArmor.Ice"], iconSpellID = ICE_ARMOR_IDS[1] },
+    },
+    rows = "content",
+    pick = "exactlyOne",
+}
+
 ---Highest known rank of the armor that the content row picks, else of the other armor.
 ---@return number?
 local function PreferredMageArmor()
-    local preferIce = BR.ContentGrids.IsChoiceAllowed("mageArmors", BR.ContentGrids.ContentRow(), "ice")
+    local preferIce = BR.ContentGrids.IsChoiceAllowed(MAGE_ARMOR_GRID.setting, BR.ContentGrids.ContentRow(), "ice")
     local first, second = MAGE_ARMOR_IDS, ICE_ARMOR_IDS
     if preferIce then
         first, second = ICE_ARMOR_IDS, MAGE_ARMOR_IDS
@@ -631,6 +643,7 @@ local BUFF_TABLES = {
         },
         {
             spellID = ALL_MAGE_ARMOR_IDS,
+            pickGrid = MAGE_ARMOR_GRID,
             key = "mageArmor",
             icons = {
                 spells = { 10220 },

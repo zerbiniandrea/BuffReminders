@@ -292,8 +292,7 @@ end
 ---@param setting string
 ---@param hintText? string
 ---@param choices ContentGridChoice[]
----@param pick? "atMostOne"|"exactlyOne" Choices per row. Default any number. "atMostOne": a click on the
----selected choice clears the row. "exactlyOne": a click on the selected choice does nothing.
+---@param pick? GridPickMode nil: a row holds any number of choices
 ---@param rows? GridRowInfo[] The content rows if nil. Cells wrap at the body width.
 local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
     rows = rows or GRID_ROWS
@@ -507,6 +506,22 @@ local function AddStanceGrid(layout, grid)
         }
     end
     AddContentGrid(layout, grid.setting, grid.hint, choices, nil, TALENT_GROUP_ROWS)
+end
+
+---@param layout VerticalLayout
+---@param grid PickGrid
+local function AddPickGrid(layout, grid)
+    local choices = {}
+    for i, choice in ipairs(grid.choices) do
+        local iconSpellID = choice.iconSpellID
+        choices[i] = {
+            key = choice.key,
+            label = choice.labelSpellID and BR.GetSpellName(choice.labelSpellID) or choice.label,
+            icon = iconSpellID and C_Spell.GetSpellTexture(iconSpellID) or choice.icon,
+        }
+    end
+    local rows = grid.rows == "talentGroup" and TALENT_GROUP_ROWS or GRID_ROWS
+    AddContentGrid(layout, grid.setting, grid.hint, choices, grid.pick, rows)
 end
 
 ---A stored list without unknown keys, repeats and empty slots.
@@ -1498,23 +1513,6 @@ local SPECIAL_SECTIONS = {
         end,
     },
 
-    mageArmor = {
-        build = function(layout)
-            AddContentGrid(layout, "mageArmors", L["BuffPanel.MageArmor.Hint"], {
-                {
-                    key = "mage",
-                    label = L["BuffPanel.MageArmor.Mage"],
-                    icon = C_Spell.GetSpellTexture(22783),
-                },
-                {
-                    key = "ice",
-                    label = L["BuffPanel.MageArmor.Ice"],
-                    icon = C_Spell.GetSpellTexture(10220),
-                },
-            }, "exactlyOne")
-        end,
-    },
-
     thorns = {
         build = function(layout)
             AddSpecialCheckbox(layout, {
@@ -1605,32 +1603,6 @@ local SPECIAL_SECTIONS = {
         end,
     },
 
-    shamanImbue = {
-        build = function(layout)
-            local choices = {}
-            for _, imbue in ipairs({
-                { key = "windfury", spellID = 8232, fallback = L["Buff.WindfuryWeapon"] },
-                { key = "flametongue", spellID = 8024, fallback = L["Buff.FlametongueWeapon"] },
-                { key = "rockbiter", spellID = 8017, fallback = L["Buff.RockbiterWeapon"] },
-                { key = "frostbrand", spellID = 8033, fallback = L["Buff.FrostbrandWeapon"] },
-            }) do
-                tinsert(choices, {
-                    key = imbue.key,
-                    label = BR.GetSpellName(imbue.spellID) or imbue.fallback,
-                    icon = C_Spell.GetSpellTexture(imbue.spellID),
-                })
-            end
-            AddContentGrid(
-                layout,
-                "shamanImbues",
-                L["BuffPanel.ShamanImbue.Hint"],
-                choices,
-                "atMostOne",
-                TALENT_GROUP_ROWS
-            )
-        end,
-    },
-
     demonicSacrifice = {
         build = function(layout)
             local choices = WarlockDemonGridChoices()
@@ -1643,15 +1615,6 @@ local SPECIAL_SECTIONS = {
                 "exactlyOne",
                 TALENT_GROUP_ROWS
             )
-        end,
-    },
-
-    warlockStone = {
-        build = function(layout)
-            AddContentGrid(layout, "warlockStones", L["BuffPanel.WarlockStone.Hint"], {
-                { key = "spellstone", label = BR.GetSpellName(1237152) or L["Buff.Spellstone"], icon = 134131 },
-                { key = "firestone", label = BR.GetSpellName(758) or L["Buff.Firestone"], icon = 134085 },
-            }, "atMostOne", TALENT_GROUP_ROWS)
         end,
     },
 
@@ -1904,6 +1867,17 @@ for _, buff in ipairs(BR.BuffData.buffTables.raid) do
             end,
             warn = function()
                 return BR.Config.IsBuffEnabled(buff.key) and ChoiceOrderNeedsSetup(grid)
+            end,
+        }
+    end
+end
+
+for _, buff in ipairs(BR.BuffData.buffTables.self) do
+    local grid = buff.pickGrid
+    if grid then
+        SPECIAL_SECTIONS[buff.key] = {
+            build = function(layout)
+                AddPickGrid(layout, grid)
             end,
         }
     end

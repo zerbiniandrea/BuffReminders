@@ -13,17 +13,35 @@ local Define = BR.BuffCatalog.Define
 
 ---@alias ShamanImbueKey "windfury"|"flametongue"|"rockbiter"|"frostbrand"
 
--- Shaman weapon imbues per choice key of the shamanImbues grid, highest rank first.
----@type table<ShamanImbueKey, number[]>
-local SHAMAN_IMBUE_RANKS = {
-    windfury = { 16362, 10486, 8235, 8232 },
-    flametongue = { 16342, 16341, 16339, 8030, 8027, 8024 },
-    rockbiter = { 16316, 16315, 16314, 10399, 8019, 8018, 8017 },
-    frostbrand = { 16356, 16355, 10456, 8038, 8033 },
+---@class ShamanImbue: PickChoice
+---@field key ShamanImbueKey
+---@field ranks number[] Highest rank first
+---@field onlyPicked? boolean Cast only when the player picks it
+
+---@type ShamanImbue[]
+local SHAMAN_IMBUES = {
+    {
+        key = "windfury",
+        label = L["Buff.WindfuryWeapon"],
+        ranks = { 16362, 10486, 8235, 8232 },
+    },
+    {
+        key = "flametongue",
+        label = L["Buff.FlametongueWeapon"],
+        ranks = { 16342, 16341, 16339, 8030, 8027, 8024 },
+    },
+    {
+        key = "rockbiter",
+        label = L["Buff.RockbiterWeapon"],
+        ranks = { 16316, 16315, 16314, 10399, 8019, 8018, 8017 },
+    },
+    {
+        key = "frostbrand",
+        label = L["Buff.FrostbrandWeapon"],
+        ranks = { 16356, 16355, 10456, 8038, 8033 },
+        onlyPicked = true,
+    },
 }
--- Frostbrand is cast only when the player picks it.
----@type ShamanImbueKey[]
-local SHAMAN_IMBUE_FALLBACK = { "windfury", "flametongue", "rockbiter" }
 -- Each rank applies its own temporary enchant. 7566-7569 come from the rank
 -- variants 461633-461636, which the addon detects but never casts.
 local SHAMAN_IMBUE_ENCHANTS = {}
@@ -38,27 +56,39 @@ for _, enchantIDs in ipairs({
         SHAMAN_IMBUE_ENCHANTS[id] = true
     end
 end
-local SHAMAN_IMBUES = {}
-for _, key in ipairs({ "rockbiter", "flametongue", "frostbrand", "windfury" }) do
-    for _, id in ipairs(SHAMAN_IMBUE_RANKS[key]) do
-        SHAMAN_IMBUES[#SHAMAN_IMBUES + 1] = id
+local SHAMAN_IMBUE_IDS = {}
+for _, imbue in ipairs(SHAMAN_IMBUES) do
+    local firstRank = imbue.ranks[#imbue.ranks]
+    imbue.labelSpellID = firstRank
+    imbue.iconSpellID = firstRank
+    for _, id in ipairs(imbue.ranks) do
+        SHAMAN_IMBUE_IDS[#SHAMAN_IMBUE_IDS + 1] = id
     end
 end
 
----Highest known rank of the imbue that the active talent group picks, else of the first known fallback imbue.
+---@type PickGrid
+local SHAMAN_IMBUE_GRID = {
+    setting = "shamanImbues",
+    hint = L["BuffPanel.ShamanImbue.Hint"],
+    choices = SHAMAN_IMBUES,
+    rows = "talentGroup",
+    pick = "atMostOne",
+}
+
+---Highest known rank of the imbue that the active talent group picks, else of the first known imbue without onlyPicked.
 ---@return number?
 local function ShamanImbueCastID()
     local row = BR.ContentGrids.TalentGroupRow()
-    for key, ranks in pairs(SHAMAN_IMBUE_RANKS) do
-        if BR.ContentGrids.IsChoiceAllowed("shamanImbues", row, key) then
-            local id = BR.GameContext.Spells.FirstKnown(ranks)
+    for _, imbue in ipairs(SHAMAN_IMBUES) do
+        if BR.ContentGrids.IsChoiceAllowed(SHAMAN_IMBUE_GRID.setting, row, imbue.key) then
+            local id = BR.GameContext.Spells.FirstKnown(imbue.ranks)
             if id then
                 return id
             end
         end
     end
-    for _, key in ipairs(SHAMAN_IMBUE_FALLBACK) do
-        local id = BR.GameContext.Spells.FirstKnown(SHAMAN_IMBUE_RANKS[key])
+    for _, imbue in ipairs(SHAMAN_IMBUES) do
+        local id = not imbue.onlyPicked and BR.GameContext.Spells.FirstKnown(imbue.ranks)
         if id then
             return id
         end
@@ -69,7 +99,8 @@ end
 -- Vanilla shamans do not dual-wield, so any imbue on the weapon counts.
 ---@type SelfBuff
 local SHAMAN_IMBUE = {
-    spellID = SHAMAN_IMBUES,
+    spellID = SHAMAN_IMBUE_IDS,
+    pickGrid = SHAMAN_IMBUE_GRID,
     key = "shamanImbue",
     name = L["Buff.ShamanImbue"],
     class = "SHAMAN",

@@ -256,6 +256,7 @@
 ---@field clickItem? fun(): number? Item that the click uses. nil: the click casts
 ---@field weaponSlot? HandSlot Hand that the clickItem applies to
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
+---@field pickGrid? PickGrid The player picks what the click casts in each row
 ---@field buffIdOverride? number|number[]
 ---@field requireSpecId? number Show only when the spec of the player has this spec ID
 ---@field requiresSpellID? SpellID Show only when the player knows any of these spells
@@ -513,6 +514,23 @@
 ---@field setting string Key of the grid in profile.defaults
 ---@field choices StanceChoice[] In grid order. The click prefers the first allowed choice
 ---@field hint string
+
+---@class PickChoice
+---@field key string Saved-variable key in the grid rows
+---@field label string
+---@field labelSpellID? number The name of this spell replaces label
+---@field icon? number Texture file ID
+---@field iconSpellID? number Spell that gives the texture in place of icon
+
+---"atMostOne": a click on the selected choice clears the row. "exactlyOne": a click on it does nothing.
+---@alias GridPickMode "atMostOne"|"exactlyOne"
+
+---@class PickGrid
+---@field setting string Key of the grid in profile.defaults
+---@field hint string
+---@field choices PickChoice[] In grid order
+---@field rows "content"|"talentGroup"
+---@field pick GridPickMode
 
 ---@class StanceRule
 ---@field allowed fun(): table<number, boolean>? Allowed stance spells. BR.NO_STANCE: no stance. nil: no reminder
