@@ -1282,8 +1282,7 @@ local BUFF_TABLES = {
             click = { kind = "macro", text = Logic.Camp.CampClickMacroText },
             countdown = Logic.Camp.CampCountdownEnd,
             customCheck = Logic.Camp.IsCampMissing,
-            renewAuraID = Logic.Camp.CAMP_BENEFITS_ID,
-            canRenew = Logic.Camp.CanRenewCamp,
+            renew = { auraID = Logic.Camp.CAMP_BENEFITS_ID, isPossible = Logic.Camp.CanRenewCamp },
         },
         {
             key = "sleepingBag",
@@ -1299,8 +1298,10 @@ local BUFF_TABLES = {
             },
             countdown = Logic.SleepingBag.SleepingBagRestEnd,
             customCheck = Logic.SleepingBag.IsSleepingBagMissing,
-            renewAuraID = Logic.SleepingBag.SLEEPING_BAG.auraID,
-            canRenew = Logic.SleepingBag.CanPlaceSleepingBag,
+            renew = {
+                auraID = Logic.SleepingBag.SLEEPING_BAG.auraID,
+                isPossible = Logic.SleepingBag.CanPlaceSleepingBag,
+            },
             expiryLead = "sleepingBagSeconds",
         },
         -- spellID gives the click overlay a known spell. PreClick replaces it with the pick.

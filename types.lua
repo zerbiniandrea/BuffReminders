@@ -441,6 +441,10 @@
 ---@field name string
 ---@field kind LoadoutInstanceKind
 
+---@class ChoreRenewal
+---@field auraID number Aura that the chore gives
+---@field isPossible fun(isRestricted: boolean): boolean Whether the player can do the chore now. false: no warning
+
 ---A utility reminder is a chore, not an aura. It never tracks an aura and never shows
 ---the expiration glow.
 ---@class UtilityBuff
@@ -461,9 +465,7 @@
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean?
 ---@field customCheck? fun(isRestricted: boolean): boolean? true: the reminder shows
 ---@field countdown? Countdown A running countdown shows the reminder
----@field renewAuraID? number Aura that the chore gives. While customCheck is false, the reminder warns before the aura
----ends
----@field canRenew? fun(isRestricted: boolean): boolean Gates the warning on whether the player can do the chore now
+---@field renew? ChoreRenewal While customCheck is false, the reminder warns before the aura of the chore ends
 ---@field expiryLead? LeadSettingKey The setting of the warning lead
 ---@field newTagExpires? string Last day of the what's-new tag on the row, as YYYY-MM-DD
 

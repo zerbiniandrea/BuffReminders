@@ -14,7 +14,7 @@ local playerClass = BR.GameContext.PLAYER_CLASS
 ---@type CategoryHandler
 local handler = {
     list = BR.BuffData.buffTables.utility,
-    -- A chore check reads no aura, and canRenew keeps the renew read out of a restricted context.
+    -- A chore check reads no aura, and renew.isPossible keeps the renew read out of a restricted context.
     skipsTrackability = function()
         return true
     end,
@@ -33,14 +33,10 @@ local handler = {
             out.state = "missing"
         else
             out.state = "present"
-            local renewAuraID = buff.renewAuraID
-            if
-                ExpiryWanted("utility", buff)
-                and renewAuraID
-                and (not buff.canRenew or buff.canRenew(isAuraRestricted))
-            then
+            local renew = buff.renew
+            if renew and ExpiryWanted("utility", buff) and renew.isPossible(isAuraRestricted) then
                 local _, duration
-                _, out.remaining, _, duration = UnitHasBuff("player", renewAuraID)
+                _, out.remaining, _, duration = UnitHasBuff("player", renew.auraID)
                 out.lead = FixedLead(buff) or LeadOf(duration, ctx.threshold, ctx.floor, ctx.share)
             end
         end

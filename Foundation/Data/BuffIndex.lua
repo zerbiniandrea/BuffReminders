@@ -187,7 +187,7 @@ local function CanBuffExpire(category, def)
     if not CATEGORIES[category].canExpire or def.expiryWarning == "never" or def.showWhenPresent then
         return false
     end
-    return category ~= "utility" or def.renewAuraID ~= nil
+    return category ~= "utility" or def.renew ~= nil
 end
 
 ---Whether a buff is a reminder of a missing pet.
