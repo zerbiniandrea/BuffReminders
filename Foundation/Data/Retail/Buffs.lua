@@ -172,6 +172,14 @@ local DEFAULT_POISON_PREFERENCES = {
     },
 }
 
+---@type number[]
+local POISON_AURAS = {}
+for _, poisons in pairs(DEFAULT_POISON_PREFERENCES) do
+    for _, poison in ipairs(poisons) do
+        POISON_AURAS[#POISON_AURAS + 1] = poison.spellID
+    end
+end
+
 ---@type PoisonColumn[]
 local POISON_COLUMNS = {
     { key = "lethal", label = L["Options.PoisonLethal"] },
@@ -559,6 +567,7 @@ local BUFF_TABLES = {
             detect = {
                 kind = "custom",
                 isMissing = Logic.PoisonAuras.IsPoisonMissing,
+                auraIDs = POISON_AURAS,
                 expiry = Logic.PoisonAuras.GetPoisonExpirationInfo,
             },
             click = { kind = "castMacro", text = Logic.PoisonAuras.PoisonMacro },
