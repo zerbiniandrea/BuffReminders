@@ -425,25 +425,23 @@ local function ValidatePath(segments)
     return false, nil
 end
 
----@param path string Dot-separated path like "categorySettings.raid.iconSize" or "enabledBuffs.intellect"
----@param value any The new value
-function BR.Config.Set(path, value)
-    local db = BR.profile
-    if not db then
-        return
-    end
-
+---Store a value and fire SettingChanged. The caller fires the returned refresh event.
+---@param db BRProfile
+---@param path string
+---@param value any
+---@return RefreshEvent? refreshType nil when the value did not change, or the path has no refresh event
+local function WriteValue(db, path, value)
     local segments = {}
     for segment in path:gmatch("[^.]+") do
         table.insert(segments, segment)
     end
 
     if #segments == 0 then
-        return
+        return nil
     end
 
     -- Debug mode only warns; an invalid path still writes.
-    local isValid, validatedRefreshType = ValidatePath(segments)
+    local isValid, refreshType = ValidatePath(segments)
     if not isValid and BR.Config.DebugMode then
         print("|cff00ccffBuffReminders:|r Invalid config path: " .. path)
     end
@@ -465,15 +463,25 @@ function BR.Config.Set(path, value)
     local oldValue = parent[finalKey]
 
     if oldValue == value then
-        return
+        return nil
     end
 
     parent[finalKey] = value
-
     CallbackRegistry:TriggerEvent("SettingChanged", path, value, oldValue)
+    return refreshType or nil
+end
 
-    if validatedRefreshType then
-        CallbackRegistry:TriggerEvent(validatedRefreshType, path)
+---@param path string Dot-separated path like "categorySettings.raid.iconSize" or "enabledBuffs.intellect"
+---@param value any The new value
+function BR.Config.Set(path, value)
+    local db = BR.profile
+    if not db then
+        return
+    end
+
+    local refreshType = WriteValue(db, path, value)
+    if refreshType then
+        CallbackRegistry:TriggerEvent(refreshType, path)
     end
 end
 
@@ -529,42 +537,10 @@ function BR.Config.SetMulti(changes)
     end
 
     local refreshTypes = {}
-
     for path, value in pairs(changes) do
-        local segments = {}
-        for segment in path:gmatch("[^.]+") do
-            table.insert(segments, segment)
-        end
-
-        if #segments > 0 then
-            local isValid, validatedRefreshType = ValidatePath(segments)
-            if not isValid and BR.Config.DebugMode then
-                print("|cff00ccffBuffReminders:|r Invalid config path: " .. path)
-            end
-
-            -- See BR.Config.Set for why level 1 indexes the proxy.
-            local parent = db
-            for i = 1, #segments - 1 do
-                local key = segments[i]
-                local child = (i == 1) and parent[key] or rawget(parent, key)
-                if child == nil then
-                    child = {}
-                    parent[key] = child
-                end
-                parent = child
-            end
-
-            local finalKey = segments[#segments]
-            local oldValue = parent[finalKey]
-
-            if oldValue ~= value then
-                parent[finalKey] = value
-                CallbackRegistry:TriggerEvent("SettingChanged", path, value, oldValue)
-
-                if validatedRefreshType then
-                    refreshTypes[validatedRefreshType] = true
-                end
-            end
+        local refreshType = WriteValue(db, path, value)
+        if refreshType then
+            refreshTypes[refreshType] = true
         end
     end
 
