@@ -69,7 +69,6 @@ local DEMONS = BR.WarlockDemons
 local PET_SPELLS = {
     callPet = { 883 },
     demonSummons = { 688, 697, 712, 713, 691 }, -- Imp, Voidwalker, Succubus, Incubus, Felhunter
-    demonChoices = { DEMONS.imp, DEMONS.voidwalker, DEMONS.succubus, DEMONS.incubus, DEMONS.felhunter },
     -- Voidwalker first for solo play. Felhunter is learned at level 30, Imp at level 1.
     demonPreference = { DEMONS.voidwalker, DEMONS.felhunter, DEMONS.imp, DEMONS.succubus, DEMONS.incubus },
     felDomination = 18708,

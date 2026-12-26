@@ -97,6 +97,18 @@ end
 
 BR.DemonSetup = { IsSacrificeFodderOut = IsSacrificeFodderOut }
 
+---@type PickGrid
+local SACRIFICE_GRID = {
+    setting = "warlockSacrificeDemons",
+    hint = L["BuffPanel.SacrificeDemon.Hint"],
+    choices = { BR.NoSacrificeChoice },
+    rows = "talentGroup",
+    pick = "exactlyOne",
+}
+for i, demon in ipairs(BR.WarlockDemonChoices) do
+    table.insert(SACRIFICE_GRID.choices, i, demon)
+end
+
 ---Known demon of the first choice that a grid allows in a row.
 ---@param setting string Key of the grid in profile.defaults
 ---@param row string
@@ -108,7 +120,7 @@ local function GridDemonAction(setting, row, skip)
     if not actions then
         return nil
     end
-    for _, demon in ipairs(BR.BuffData.petSpells.demonChoices) do
+    for _, demon in ipairs(BR.WarlockDemonChoices) do
         if not (skip and skip[demon.spellID]) and BR.ContentGrids.IsChoiceAllowed(setting, row, demon.key) then
             for _, action in ipairs(actions) do
                 if action.spellID == demon.spellID then
@@ -168,7 +180,7 @@ local DEMON_SETUP_TEXT = {
 ---@return string
 local function DemonicSacrificeMacro(spellID)
     local sacrifice = BR.GetSpellName(spellID or DEMONIC_SACRIFICE.spellID) or ""
-    local picked, pickedDemon = GridDemonAction("warlockSacrificeDemons", BR.ContentGrids.TalentGroupRow())
+    local picked, pickedDemon = GridDemonAction(SACRIFICE_GRID.setting, BR.ContentGrids.TalentGroupRow())
     if picked and pickedDemon then
         local pets = BR.GameContext.Pets
         local familyID = pets.GetPetFamily()
@@ -212,6 +224,7 @@ end
 local DEMONIC_SACRIFICE_SETUP = {
     spellID = DEMONIC_SACRIFICE.spellID,
     buffIdOverride = SETUP.auras,
+    pickGrid = SACRIFICE_GRID,
     key = "demonicSacrifice",
     name = L["Buff.DemonicSacrificeSoulLink"],
     class = "WARLOCK",

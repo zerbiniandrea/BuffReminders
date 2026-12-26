@@ -584,7 +584,6 @@
 ---@field stableSlots? boolean Each Call Pet spell summons the pet of its stable slot
 ---@field demonFlyout? number Flyout that holds the demon summons
 ---@field demonSummons? number[] Demon summon spells, for a client without the flyout
----@field demonChoices WarlockDemon[] Demons of the warlockDemons grid, in grid order
 ---@field demonPreference WarlockDemon[] Demons in the order that the summon click prefers
 ---@field felguard? number
 ---@field unbreakableBond? number

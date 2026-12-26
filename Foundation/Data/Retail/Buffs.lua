@@ -78,7 +78,6 @@ local PET_SPELLS = {
     callPet = { 883, 83242, 83243, 83244, 83245 },
     stableSlots = true,
     demonFlyout = 10,
-    demonChoices = { DEMONS.imp, DEMONS.voidwalker, DEMONS.felhunter, DEMONS.sayaad },
     -- Felhunter first for its interrupt.
     demonPreference = { DEMONS.felhunter, DEMONS.imp, DEMONS.voidwalker, DEMONS.sayaad },
     felguard = DEMONS.felguard.spellID,

@@ -7,13 +7,12 @@ local L = BR.L
 ---@alias WarlockDemonKey "imp"|"voidwalker"|"felhunter"|"succubus"|"incubus"|"sayaad"|"felguard"
 ---@alias SacrificeDemonKey WarlockDemonKey|"none"
 
----@class WarlockDemon: PetLabel
+---@class WarlockDemon: PetLabel, PickChoice
 ---@field key WarlockDemonKey
 ---@field spellID number
 ---@field families table<number, true> UnitCreatureFamily IDs of the pet. A cosmetic reskin reports its own family.
 
--- The demons that a warlock summons, by the key that the warlockDemons rows save. Each client
--- offers its own subset of them. No row offers Felguard.
+-- The demons that a warlock summons, by the key that the grid rows save.
 ---@type table<WarlockDemonKey, WarlockDemon>
 BR.WarlockDemons = {
     imp = { spellID = 688, key = "imp", label = L["Pet.Imp"], families = { [23] = true, [100] = true } },
@@ -45,6 +44,28 @@ BR.WarlockDemons = {
     },
 }
 
+for _, demon in pairs(BR.WarlockDemons) do
+    demon.iconSpellID = demon.spellID
+end
+
+-- The demons that the grids offer, in grid order.
+---@type WarlockDemon[]
+BR.WarlockDemonChoices = BR.ByClient({
+    retail = {
+        BR.WarlockDemons.imp,
+        BR.WarlockDemons.voidwalker,
+        BR.WarlockDemons.felhunter,
+        BR.WarlockDemons.sayaad,
+    },
+    forever = {
+        BR.WarlockDemons.imp,
+        BR.WarlockDemons.voidwalker,
+        BR.WarlockDemons.succubus,
+        BR.WarlockDemons.incubus,
+        BR.WarlockDemons.felhunter,
+    },
+})
+
 -- The choice of the warlockSacrificeDemons rows that keeps the demon out. Icon: ReadyCheck-NotReady.
----@type ContentGridChoice
+---@type PickChoice
 BR.NoSacrificeChoice = { key = "none", label = L["BuffPanel.SacrificeDemon.None"], icon = 136813 }

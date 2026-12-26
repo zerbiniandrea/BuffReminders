@@ -184,7 +184,7 @@ end
 ---@param row string
 ---@return boolean
 local function RowAllowsAnyPet(row)
-    for _, demon in ipairs(PET_SPELLS.demonChoices) do
+    for _, demon in ipairs(BR.WarlockDemonChoices) do
         if BR.ContentGrids.IsChoiceAllowed("warlockDemons", row, demon.key) then
             return false
         end
@@ -464,7 +464,7 @@ local function IsAllowedWarlockFamily(familyID)
     if RowAllowsAnyPet(row) then
         return true
     end
-    for _, demon in ipairs(PET_SPELLS.demonChoices) do
+    for _, demon in ipairs(BR.WarlockDemonChoices) do
         if demon.families[familyID] and BR.ContentGrids.IsChoiceAllowed("warlockDemons", row, demon.key) then
             return true
         end

@@ -292,10 +292,9 @@ end
 ---@param setting string
 ---@param hintText? string
 ---@param choices ContentGridChoice[]
----@param pick? GridPickMode nil: a row holds any number of choices
----@param rows? GridRowInfo[] The content rows if nil. Cells wrap at the body width.
+---@param pick GridPickMode? nil: a row holds any number of choices
+---@param rows GridRowInfo[] Cells wrap at the body width.
 local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
-    rows = rows or GRID_ROWS
     if hintText then
         AddDrawerHint(layout, hintText)
     end
@@ -407,17 +406,36 @@ local function AddContentGrid(layout, setting, hintText, choices, pick, rows)
     layout:Add(holder, holder:GetHeight(), GRID_GAP + 2)
 end
 
----@return ContentGridChoice[]
-local function WarlockDemonGridChoices()
+---@param choice PickChoice
+---@return string name
+---@return number? texture
+local function ChoiceLook(choice)
+    local ranks = choice.spellIDs
+    local nameSpellID = choice.labelSpellID or (ranks and ranks[#ranks])
+    local iconSpellID = choice.iconSpellID or nameSpellID
+    local name = nameSpellID and BR.GetSpellName(nameSpellID) or choice.label or choice.key
+    return name, choice.icon or (iconSpellID and C_Spell.GetSpellTexture(iconSpellID))
+end
+
+---@param layout VerticalLayout
+---@param grid PickGrid
+local function AddPickGrid(layout, grid)
     local choices = {}
-    for i, demon in ipairs(BR.BuffData.petSpells.demonChoices) do
-        choices[i] = { key = demon.key, label = demon.label, icon = C_Spell.GetSpellTexture(demon.spellID) }
+    for i, choice in ipairs(grid.choices) do
+        local name, texture = ChoiceLook(choice)
+        choices[i] = { key = choice.key, label = name, icon = texture }
     end
-    return choices
+    local rows = grid.rows == "talentGroup" and TALENT_GROUP_ROWS or GRID_ROWS
+    AddContentGrid(layout, grid.setting, grid.hint, choices, grid.pick, rows)
 end
 
 local function AddWarlockDemonGrid(layout)
-    AddContentGrid(layout, "warlockDemons", L["BuffPanel.WarlockDemon.Hint"], WarlockDemonGridChoices())
+    AddPickGrid(layout, {
+        setting = "warlockDemons",
+        hint = L["BuffPanel.WarlockDemon.Hint"],
+        choices = BR.WarlockDemonChoices,
+        rows = "content",
+    })
 
     local felguardSpellID = BR.BuffData.petSpells.felguard
     if not felguardSpellID then
@@ -491,29 +509,6 @@ local function StanceGridNeedsSetup(grid)
         end
     end
     return true
-end
-
----@param choice PickChoice
----@return string name
----@return number? texture
-local function ChoiceLook(choice)
-    local ranks = choice.spellIDs
-    local nameSpellID = choice.labelSpellID or (ranks and ranks[#ranks])
-    local iconSpellID = choice.iconSpellID or nameSpellID
-    local name = nameSpellID and BR.GetSpellName(nameSpellID) or choice.label or choice.key
-    return name, choice.icon or (iconSpellID and C_Spell.GetSpellTexture(iconSpellID))
-end
-
----@param layout VerticalLayout
----@param grid PickGrid
-local function AddPickGrid(layout, grid)
-    local choices = {}
-    for i, choice in ipairs(grid.choices) do
-        local name, texture = ChoiceLook(choice)
-        choices[i] = { key = choice.key, label = name, icon = texture }
-    end
-    local rows = grid.rows == "talentGroup" and TALENT_GROUP_ROWS or GRID_ROWS
-    AddContentGrid(layout, grid.setting, grid.hint, choices, grid.pick, rows)
 end
 
 ---A stored list without unknown keys, repeats and empty slots.
@@ -1593,21 +1588,6 @@ local SPECIAL_SECTIONS = {
                     BR.Config.Set("defaults.delveFoodTimer", checked)
                 end,
             })
-        end,
-    },
-
-    demonicSacrifice = {
-        build = function(layout)
-            local choices = WarlockDemonGridChoices()
-            choices[#choices + 1] = BR.NoSacrificeChoice
-            AddContentGrid(
-                layout,
-                "warlockSacrificeDemons",
-                L["BuffPanel.SacrificeDemon.Hint"],
-                choices,
-                "exactlyOne",
-                TALENT_GROUP_ROWS
-            )
         end,
     },
 

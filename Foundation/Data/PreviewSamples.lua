@@ -212,7 +212,7 @@ function BR.PreviewSamples.PetActions(def)
     end
     local main, choices = SampleAction(SAMPLE_PET, 1), {} ---@type PetAction, PetAction[]
     local list = { main, main = main, pick = main, choices = choices } ---@type PetActionList
-    for _, demon in ipairs(BR.BuffData.petSpells.demonChoices) do
+    for _, demon in ipairs(BR.WarlockDemonChoices) do
         if demon ~= SAMPLE_PET then
             local action = SampleAction(demon, #list + 1)
             list[#list + 1] = action
