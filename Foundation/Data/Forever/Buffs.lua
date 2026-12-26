@@ -114,6 +114,41 @@ local function FearWardReady()
     return state == "ready", readyIn
 end
 
+local BATTLE_SHOUT = { 25289, 11551, 11550, 11549, 6192, 5242, 6673 }
+
+-- The usable check includes talents that change the rage cost.
+---@return boolean
+local function BattleShoutReady()
+    local castID = BR.GameContext.Spells.FirstKnown(BATTLE_SHOUT)
+    if castID == nil then
+        return false
+    end
+    local withoutRage = BR.profile.defaults.battleShoutWithoutRage
+    if withoutRage == "show" or (withoutRage == "combat" and BR.GameContext.IsInCombat()) then
+        return true
+    end
+    return BR.GameContext.Spells.IsUsable(castID)
+end
+
+local HEADMASTERS_CHARGE = 18264
+local HEADMASTERS_CHARGE_STAFFS = { 13937, 228022 }
+
+---@return number? itemID
+local function EquippedStaff()
+    return BR.GameContext.Items.FirstOwned(HEADMASTERS_CHARGE_STAFFS, "equipped")
+end
+
+---@alias RighteousFuryShow "tank"|"group"|"always"
+
+---@return boolean
+local function IsRighteousFuryWanted()
+    local show = BR.profile.defaults.righteousFuryShow[BR.ContentGrids.TalentGroupRow()]
+    if show == "tank" then
+        return BR.GameContext.Roster.IsPlayerTank()
+    end
+    return show == "always" or not BR.GameContext.Roster.IsAlone()
+end
+
 local NO_STANCE = BR.NO_STANCE
 
 ---@alias WarriorStanceKey "battle"|"defensive"|"berserker"
@@ -377,7 +412,19 @@ local BUFF_TABLES = {
             assumedDuration = 3600,
             chatRequestable = true,
         },
-        Take("attackPower"),
+        {
+            spellID = BATTLE_SHOUT,
+            key = "attackPower",
+            name = L["Buff.BattleShout"],
+            class = "WARRIOR",
+            reach = "raid",
+            requiresKnownSpell = true,
+            visibilityCondition = BattleShoutReady,
+            castMemory = "soleCaster",
+            assumedDuration = 120,
+            expiryWarning = "inCombat",
+            expiryLead = "battleShoutSeconds",
+        },
         {
             spellID = DIVINE_SPIRIT.auraIDs,
             castBlocked = DIVINE_SPIRIT.castBlocked,
@@ -554,7 +601,28 @@ local BUFF_TABLES = {
                 end,
             },
         },
-        Take("headmastersCharge"),
+        {
+            spellID = HEADMASTERS_CHARGE,
+            key = "headmastersCharge",
+            name = L["Buff.HeadmastersCharge"],
+            overlayText = L["Overlay.UseStaff"],
+            icons = { spells = { HEADMASTERS_CHARGE } },
+            -- The aura drops when the staff is unequipped, so the reminder needs it equipped.
+            customCheck = function()
+                local itemID = EquippedStaff()
+                if not itemID then
+                    return nil
+                end
+                if BR.Auras.Has("player", HEADMASTERS_CHARGE) then
+                    return false
+                end
+                if not BR.GameContext.Items.IsOffCooldown(itemID) then
+                    return nil
+                end
+                return true
+            end,
+            clickItem = EquippedStaff,
+        },
         {
             spellID = {
                 11735, -- Demon Armor
@@ -645,7 +713,16 @@ local BUFF_TABLES = {
             castMemory = "always",
             assumedDuration = 600,
         },
-        Take("righteousFury"),
+        {
+            spellID = 25780,
+            key = "righteousFury",
+            name = L["Buff.RighteousFury"],
+            class = "PALADIN",
+            overlayText = L["Overlay.NoRighteousFury"],
+            visibilityCondition = IsRighteousFuryWanted,
+            castMemory = "always",
+            assumedDuration = 1800,
+        },
         Take("roguePoisons"),
         -- The stance bar shows Shadowform, and it stays readable in combat.
         {

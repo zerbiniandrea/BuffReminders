@@ -68,15 +68,12 @@ Foundation\Data\Forever\Features\WarlockStones.lua
 Foundation\Data\Forever\Features\Poisons.lua
 Foundation\Data\Forever\Features\Blessings.lua
 Foundation\Data\Forever\Features\PaladinAuras.lua
-Foundation\Data\Forever\Features\RighteousFury.lua
 Foundation\Data\Forever\Features\Ammo.lua
-Foundation\Data\Forever\Features\BattleShout.lua
 Foundation\Data\Forever\Features\Scrolls.lua
 Foundation\Data\Forever\Features\SleepingBag.lua
 Foundation\Data\Forever\Features\Camp.lua
 Foundation\Data\Forever\Features\Elixirs.lua
 Foundation\Data\Forever\Features\MiscConsumables.lua
-Foundation\Data\Forever\Features\HeadmastersCharge.lua
 Foundation\Data\Forever\Features\MageArmor.lua
 Foundation\Data\Forever\Features\MageConjures.lua
 Foundation\Data\Forever\Features\MageImbueScrolls.lua
