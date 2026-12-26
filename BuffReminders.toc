@@ -53,10 +53,9 @@ Foundation\Settings\Profiles.lua
 Foundation\Settings\Migrations.lua
 Foundation\Data\GameIds.lua
 Foundation\Data\WarlockDemons.lua
-Foundation\Data\BuffCatalog.lua
+Foundation\Data\BuffLogic.lua
 Foundation\Data\Retail\Consumables.lua
-Foundation\Data\Retail\Features\Poisons.lua
-Foundation\Data\Retail\Features\Runeforges.lua
+Foundation\Data\Retail\Features\PoisonAuras.lua
 Foundation\Data\Retail\Buffs.lua
 Foundation\Data\Retail\Externals.lua
 Foundation\Data\Forever\Consumables.lua
@@ -75,10 +74,6 @@ Foundation\Data\Forever\Features\Scrolls.lua
 Foundation\Data\Forever\Features\SleepingBag.lua
 Foundation\Data\Forever\Features\Camp.lua
 Foundation\Data\Forever\Features\Elixirs.lua
-Foundation\Data\Forever\Features\MiscConsumables.lua
-Foundation\Data\Forever\Features\MageArmor.lua
-Foundation\Data\Forever\Features\MageConjures.lua
-Foundation\Data\Forever\Features\MageImbueScrolls.lua
 Foundation\Data\Forever\Features\Tracking.lua
 Foundation\Data\Forever\Buffs.lua
 Foundation\Data\Forever\Externals.lua

@@ -12,7 +12,6 @@ local L = BR.L
 local AMMO_LABEL = L["Overlay.AmmoLabel"]
 local AMMO_TEXT = L["Overlay.Ammo"]
 local AMMO_EQUIP_TEXT = L["Overlay.EquipAmmo"]
-local Define = BR.BuffCatalog.Define
 local AMMO_ICON_ARROW = 132382
 local AMMO_ICON_BULLET = 132384
 -- Arrows and bullets stack to 200 on Forever.
@@ -103,36 +102,39 @@ local function AmmoThreshold()
     return defaults.ammoThresholdShots
 end
 
----@type UtilityBuff
-local LOW_AMMO = {
-    key = "lowAmmo",
-    name = L["Buff.LowAmmo"],
-    icons = {
-        textures = { AMMO_ICON_ARROW },
-        dynamic = function()
-            return AmmoWeaponSubclass() == 3 and AMMO_ICON_BULLET or AMMO_ICON_ARROW -- 3 = Gun
-        end,
-    },
-    overlayText = AMMO_TEXT,
-    overlayTextFn = function()
-        local subclass = AmmoWeaponSubclass()
-        if not subclass then
-            return AMMO_TEXT
-        end
-        -- Enough other ammo in the bags: a swap fixes it, not a vendor.
-        local shots, total = AmmoShots(subclass)
-        if total - shots >= AmmoThreshold() or (shots == 0 and total > 0) then
-            return AMMO_EQUIP_TEXT
-        end
-        return AMMO_LABEL .. "\n" .. shots
-    end,
-    customCheck = function()
-        local subclass = AmmoWeaponSubclass()
-        if not subclass then
-            return false
-        end
-        return AmmoShots(subclass) < AmmoThreshold()
-    end,
-    combatVisibility = "hideInCombat",
+---@return number
+local function AmmoIcon()
+    return AmmoWeaponSubclass() == 3 and AMMO_ICON_BULLET or AMMO_ICON_ARROW -- 3 = Gun
+end
+
+---@return string
+local function AmmoOverlayText()
+    local subclass = AmmoWeaponSubclass()
+    if not subclass then
+        return AMMO_TEXT
+    end
+    -- Enough other ammo in the bags: a swap fixes it, not a vendor.
+    local shots, total = AmmoShots(subclass)
+    if total - shots >= AmmoThreshold() or (shots == 0 and total > 0) then
+        return AMMO_EQUIP_TEXT
+    end
+    return AMMO_LABEL .. "\n" .. shots
+end
+
+---@return boolean
+local function IsAmmoLow()
+    local subclass = AmmoWeaponSubclass()
+    if not subclass then
+        return false
+    end
+    return AmmoShots(subclass) < AmmoThreshold()
+end
+
+---@class AmmoLogic
+BR.BuffLogic.Ammo = {
+    AMMO_ICON_ARROW = AMMO_ICON_ARROW,
+    AmmoIcon = AmmoIcon,
+    AMMO_TEXT = AMMO_TEXT,
+    AmmoOverlayText = AmmoOverlayText,
+    IsAmmoLow = IsAmmoLow,
 }
-Define(LOW_AMMO)

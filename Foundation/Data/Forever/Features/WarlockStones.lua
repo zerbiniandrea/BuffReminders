@@ -12,7 +12,6 @@ end
 local L = BR.L
 local Lib = BR.ForeverLib
 local CastHighestKnownMacro = Lib.CastHighestKnownMacro
-local Define = BR.BuffCatalog.Define
 
 ---@alias WarlockStoneKey "spellstone"|"firestone"
 
@@ -108,34 +107,23 @@ local function WarlockStoneMacro()
     return CastHighestKnownMacro(stone.create)
 end
 
----@type SelfBuff
-local WARLOCK_STONE = {
-    spellID = WARLOCK_STONE_CREATE,
-    pickGrid = WARLOCK_STONE_GRID,
-    key = "warlockStone",
-    name = L["Buff.WarlockStone"],
-    class = "WARLOCK",
-    overlayText = L["Overlay.NoStone"],
-    -- The enchant set times the expiry warning. customCheck decides what is missing.
-    enchantID = WARLOCK_STONE_ENCHANTS,
-    enchantDuration = 7200, -- seconds
-    visibilityCondition = function()
-        return BR.GameContext.Equipment.HoldsWeapon(BR.HandSlot.MainHand)
-    end,
-    customCheck = function()
-        if not BR.GameContext.Spells.FirstKnown(WARLOCK_STONE_CREATE) then
-            return nil
-        end
-        local id = BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand)
-        local picked = PickedStone()
-        return not (id and (picked and picked.enchants or WARLOCK_STONE_ENCHANTS)[id])
-    end,
-    icons = {
-        textures = { WARLOCK_STONES[1].icon, WARLOCK_STONES[2].icon },
-        dynamic = function()
-            return (ClickStone()).icon
-        end,
-    },
-    clickMacro = WarlockStoneMacro,
+---@return boolean? missing nil when the player knows no stone
+local function IsStoneMissing()
+    if not BR.GameContext.Spells.FirstKnown(WARLOCK_STONE_CREATE) then
+        return nil
+    end
+    local id = BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand)
+    local picked = PickedStone()
+    return not (id and (picked and picked.enchants or WARLOCK_STONE_ENCHANTS)[id])
+end
+
+---@class WarlockStonesLogic
+BR.BuffLogic.WarlockStones = {
+    WARLOCK_STONE_CREATE = WARLOCK_STONE_CREATE,
+    WARLOCK_STONE_GRID = WARLOCK_STONE_GRID,
+    WARLOCK_STONE_ENCHANTS = WARLOCK_STONE_ENCHANTS,
+    IsStoneMissing = IsStoneMissing,
+    WARLOCK_STONES = WARLOCK_STONES,
+    ClickStone = ClickStone,
+    WarlockStoneMacro = WarlockStoneMacro,
 }
-Define(WARLOCK_STONE)

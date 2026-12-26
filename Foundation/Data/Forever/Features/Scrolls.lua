@@ -8,12 +8,10 @@ end
 
 -- Scroll reminder: the highest scroll of the first stat that the player lacks.
 
-local L = BR.L
 local Lib = BR.ForeverLib
 local ARCANE_INTELLECT = Lib.ARCANE_INTELLECT
 local POWER_WORD_FORTITUDE = Lib.POWER_WORD_FORTITUDE
 local DIVINE_SPIRIT = Lib.DIVINE_SPIRIT
-local Define = BR.BuffCatalog.Define
 ---@class ScrollBlock
 ---@field buff RankedBuff The class buff that replaces the scroll aura, and that a scroll at least as strong blocks
 ---@field points number[] Base points of the stat effect of each rank
@@ -91,28 +89,7 @@ do
     end
 end
 
----@type ConsumableBuff
-local SCROLL = {
-    key = "scroll",
-    name = L["Buff.Scroll"],
-    overlayText = L["Overlay.UseScroll"],
-    icons = {
-        textures = { 134938 },
-        dynamic = function()
-            local itemID = PickScroll()
-            return itemID and C_Item.GetItemIconByID(itemID)
-        end,
-    },
-    visibilityCondition = function(isAuraRestricted)
-        return not isAuraRestricted
-    end,
-    customCheck = function()
-        return PickScroll() ~= nil
-    end,
-    tooltipItemID = PickScroll,
-    clickMacro = function()
-        local itemID = PickScroll()
-        return itemID and ("/use item:" .. itemID) or ""
-    end,
+---@class ScrollsLogic
+BR.BuffLogic.Scrolls = {
+    PickScroll = PickScroll,
 }
-Define(SCROLL)

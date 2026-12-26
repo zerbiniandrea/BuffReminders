@@ -11,8 +11,6 @@ end
 -- Only the spells that defaults.trackingSpells allows count. While defaults.trackingPvP
 -- limits PvP, a cast there counts only there, so the choice for the world stays.
 
-local L = BR.L
-local Define = BR.BuffCatalog.Define
 local Plain = BR.Secret.Plain
 
 ---@alias TrackingKind "profession"|"racial"|"class"
@@ -171,24 +169,9 @@ local TRACKING_ROW = {
     end,
 }
 
----@type UtilityBuff
-local TRACKING = {
-    key = "tracking",
-    name = L["Buff.Tracking"],
-    spellID = TRACKING_SPELL_IDS,
-    icons = {
-        spells = { 2383, 2580, 1494 },
-        dynamic = function()
-            local spellID = Pick()
-            return spellID and BR.Icons.GetBuffTexture(spellID)
-        end,
-    },
-    overlayText = L["Overlay.NoTracking"],
-    subChoices = TRACKING_ROW,
-    clickSpell = Pick,
-    customCheck = function()
-        return Pick() ~= nil and not BR.GameContext.Spells.IsTrackingActive()
-    end,
-    combatVisibility = "hideInCombat",
+---@class TrackingLogic
+BR.BuffLogic.Tracking = {
+    TRACKING_SPELL_IDS = TRACKING_SPELL_IDS,
+    Pick = Pick,
+    TRACKING_ROW = TRACKING_ROW,
 }
-Define(TRACKING)

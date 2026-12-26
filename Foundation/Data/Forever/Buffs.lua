@@ -16,7 +16,7 @@ local SHADOW_PROTECTION = Lib.SHADOW_PROTECTION
 local SINGLE_TARGET_RANKS = Lib.SINGLE_TARGET_RANKS
 local DEMONIC_SACRIFICE = Lib.DEMONIC_SACRIFICE
 local CastHighestKnownMacro = Lib.CastHighestKnownMacro
-local Take = BR.BuffCatalog.Take
+local Logic = BR.BuffLogic
 
 local floor = math.floor
 local AuraField = BR.Secret.AuraField
@@ -72,7 +72,7 @@ local PET_SPELLS = {
     -- Voidwalker first for solo play. Felhunter is learned at level 30, Imp at level 1.
     demonPreference = { DEMONS.voidwalker, DEMONS.felhunter, DEMONS.imp, DEMONS.succubus, DEMONS.incubus },
     felDomination = 18708,
-    isSacrificeFodderOut = BR.DemonSetup.IsSacrificeFodderOut,
+    isSacrificeFodderOut = Logic.DemonSetup.IsSacrificeFodderOut,
 }
 
 -- IsSpellKnown answers true only for the highest rank, so each list holds every rank.
@@ -80,9 +80,22 @@ local CREATE_HEALTHSTONE = { 11730, 11729, 5699, 6202, 6201 }
 local CREATE_SOULSTONE = { 20757, 20756, 20755, 20752, 693 }
 local SOULSTONE_ITEMS = { 16896, 16895, 16893, 16892, 5232 } -- Major to Minor
 local CONJURE_MANA_GEM = { 10054, 10053, 3552, 759 } -- Ruby, Citrine, Jade, Agate
+local CONJURE_WATER = { 10140, 10139, 10138, 6127, 5506, 5505, 5504 }
+local CONJURE_FOOD = { 28612, 10145, 10144, 6129, 990, 597, 587 }
 local SKYBORNE_RACIALS = { 1259705, 1259686 } -- Read Leyline (High Order), Skysight (Windshaper)
 -- Water Shield, the restoration talent, comes first, so that the click and the icon prefer it.
 local SHAMAN_SHIELDS = { 408510, 10432, 10431, 8134, 945, 905, 325, 324 } -- Water Shield, Lightning Shield
+
+---@param spells number[] Conjure spells, highest rank first
+---@param beneficiaries? BeneficiaryKey The classes besides the mage that use the item. nil: every class
+---@return boolean
+local function UsesConjure(spells, beneficiaries)
+    local class = BR.GameContext.PLAYER_CLASS
+    if class == "MAGE" then
+        return BR.GameContext.Spells.FirstKnown(spells) ~= nil
+    end
+    return not beneficiaries or BR.ClassBenefits(beneficiaries, class)
+end
 
 local SKYBORNE_AURAS = { 1259691, 1270893 } -- Attuned, Charged
 
@@ -150,6 +163,103 @@ local function IsRighteousFuryWanted()
 end
 
 local NO_STANCE = BR.NO_STANCE
+
+---@alias MageArmorKey "mage"|"ice"
+
+-- Ice Armor is the higher rank line of Frost Armor, so both are one choice. Highest rank first.
+local ICE_ARMOR_IDS = { 10220, 10219, 7320, 7302, 7301, 7300, 168 }
+local MAGE_ARMOR_IDS = { 22783, 22782, 6117 }
+local ALL_MAGE_ARMOR_IDS = {}
+for _, list in ipairs({ ICE_ARMOR_IDS, MAGE_ARMOR_IDS }) do
+    for _, id in ipairs(list) do
+        ALL_MAGE_ARMOR_IDS[#ALL_MAGE_ARMOR_IDS + 1] = id
+    end
+end
+
+---@type PickGrid
+local MAGE_ARMOR_GRID = {
+    setting = "mageArmors",
+    hint = L["BuffPanel.MageArmor.Hint"],
+    choices = {
+        { key = "mage", label = L["BuffPanel.MageArmor.Mage"], iconSpellID = MAGE_ARMOR_IDS[1] },
+        { key = "ice", label = L["BuffPanel.MageArmor.Ice"], iconSpellID = ICE_ARMOR_IDS[1] },
+    },
+    rows = "content",
+    pick = "exactlyOne",
+}
+
+---Highest known rank of the armor that the content row picks, else of the other armor.
+---@return number?
+local function PreferredMageArmor()
+    local preferIce = BR.ContentGrids.IsChoiceAllowed(MAGE_ARMOR_GRID.setting, BR.ContentGrids.ContentRow(), "ice")
+    local first, second = MAGE_ARMOR_IDS, ICE_ARMOR_IDS
+    if preferIce then
+        first, second = ICE_ARMOR_IDS, MAGE_ARMOR_IDS
+    end
+    return BR.GameContext.Spells.FirstKnown(first) or BR.GameContext.Spells.FirstKnown(second)
+end
+
+local WEAPON = Enum.ItemWeaponSubclass
+
+-- Weapon subclass -> scroll items, best first.
+---@type table<number, number[]>
+local IMBUE_SCROLLS = {
+    [WEAPON.Staff] = {
+        277502, -- Precision
+        277500, -- Greater Flame
+        277501, -- Greater Frost
+        277494, -- Accuracy
+        277497, -- Flame
+        277485, -- Frost
+        277486, -- Striking
+        274947, -- Lesser Flame
+        277503, -- Spellbreak
+        277496, -- Balefrost
+        277487, -- Baleflame
+        277495, -- Quickening
+    },
+    [WEAPON.Dagger] = {
+        277498, -- Manablade
+        277488, -- Iceknife
+        275067, -- Chillknife
+    },
+    [WEAPON.Sword1H] = {
+        277489, -- Spark
+    },
+}
+
+---@return number? itemID
+local function PickImbueScroll()
+    local scrolls = IMBUE_SCROLLS[BR.GameContext.Equipment.GetWeaponSubclass(BR.HandSlot.MainHand)]
+    return scrolls and BR.GameContext.Items.FirstUsable(scrolls)
+end
+
+---@type number[]
+local MISC_AURAS = {}
+---@type table<number, ConsumableStackSlot[]>
+local MISC_STACK_SLOTS = {}
+-- Aura spell ID and the stack slot of each consumable. The item use spell is the aura.
+---@type { [1]: number, [2]: ConsumableStackSlot }[]
+local MISC_CONSUMABLES = {
+    { 24382, "zanza" }, -- Spirit of Zanza
+    { 16323, "jujuPower" }, -- Juju Power
+    { 16329, "firewater" }, -- Juju Might
+    { 17038, "firewater" }, -- Winterfall Firewater
+    { 11371, "giftOfArthas" }, -- Gift of Arthas
+    { 25804, "alcohol" }, -- Rumsey Rum Black Label
+    { 25722, "alcohol" }, -- Rumsey Rum Dark
+    { 20875, "alcohol" }, -- Rumsey Rum
+    { 22789, "alcohol" }, -- Gordok Green Grog
+    { 25037, "alcohol" }, -- Rumsey Rum Light
+}
+for _, entry in ipairs(MISC_CONSUMABLES) do
+    MISC_AURAS[#MISC_AURAS + 1] = entry[1]
+    MISC_STACK_SLOTS[entry[1]] = { entry[2] }
+end
+-- Auras that block a consumable but have no item in the list.
+MISC_STACK_SLOTS[24383] = { "zanza" } -- Swiftness of Zanza
+MISC_STACK_SLOTS[24417] = { "zanza" } -- Sheen of Zanza
+MISC_STACK_SLOTS[11405] = { "jujuPower" } -- Elixir of Greater Strength
 
 ---The icon of the first reagent of the class, else Arcane Powder.
 ---@return number
@@ -254,7 +364,28 @@ local BUFF_TABLES = {
             assumedDuration = 3600,
             chatRequestable = true,
         },
-        Take("paladinBlessing"),
+        -- A member wants the blessing of their class list, unless they have one from the player.
+        {
+            spellID = Logic.Blessings.ALL_BLESSING_IDS,
+            key = "paladinBlessing",
+            name = L["Buff.PaladinBlessing"],
+            class = "PALADIN",
+            reach = "raid",
+            icons = { spells = { 25291 } },
+            castOnMissing = true,
+            requiresKnownSpell = true,
+            classChoices = Logic.Blessings.PALADIN_BLESSING_GRID,
+            subChoices = {
+                pick = Logic.Blessings.BlessingPick,
+                others = Logic.Blessings.OtherBlessings,
+            },
+            levelRequired = 4, -- Blessing of Might rank 1
+            chatRequestable = true,
+            chatRequestSpell = Logic.Blessings.RequestedBlessing,
+            target = function()
+                return BR.profile.defaults.paladinBlessingScope == "self" and "self" or "group"
+            end,
+        },
         {
             spellID = POWER_WORD_FORTITUDE.auraIDs,
             castBlocked = POWER_WORD_FORTITUDE.castBlocked,
@@ -288,7 +419,30 @@ local BUFF_TABLES = {
     },
     ---@type PresenceBuff[]
     presence = {
-        Take("paladinAura"),
+        {
+            spellID = Logic.PaladinAuras.ALL_PALADIN_AURA_IDS,
+            key = "paladinAura",
+            name = L["Buff.PaladinAura"],
+            class = "PALADIN",
+            reach = "party",
+            icons = {
+                spells = { 10293 },
+                dynamic = function()
+                    local _, castID = Logic.PaladinAuras.WantedPaladinAura()
+                    return castID and BR.Icons.GetBuffTexture(castID)
+                end,
+            },
+            overlayText = L["Overlay.NoAura"],
+            expiryWarning = "never", -- A paladin aura has no duration.
+            casterCheck = Logic.PaladinAuras.CheckOwnPaladinAura,
+            choiceOrder = Logic.PaladinAuras.PALADIN_AURA_GRID,
+            chatRequestable = true,
+            clickMacro = function(spellID)
+                local _, castID = Logic.PaladinAuras.WantedPaladinAura()
+                return "/cast " .. (BR.GetSpellName(castID or spellID) or "")
+            end,
+            infoTooltip = { title = L["Tooltip.PaladinDuplicate"], desc = L["Tooltip.PaladinAuraDuplicate.Desc"] },
+        },
         -- The target gets the buff from a Soulstone item, so the click uses the stone in
         -- the bags, else creates one.
         {
@@ -435,7 +589,28 @@ local BUFF_TABLES = {
             castMemory = "always",
             assumedDuration = 1800,
         },
-        Take("demonicSacrifice"),
+        -- One reminder for the whole setup, because the order of the steps matters: a
+        -- sacrifice kills the linked demon. The link ends with its demon, so each summon needs a new cast.
+        {
+            spellID = DEMONIC_SACRIFICE.spellID,
+            buffIdOverride = Logic.DemonSetup.SETUP_AURAS,
+            pickGrid = Logic.DemonSetup.SACRIFICE_GRID,
+            key = "demonicSacrifice",
+            name = L["Buff.DemonicSacrificeSoulLink"],
+            class = "WARLOCK",
+            overlayText = L["Overlay.NoSacrifice"],
+            overlayTextFn = Logic.DemonSetup.DemonSetupOverlayText,
+            icons = {
+                spells = { DEMONIC_SACRIFICE.spellID, Lib.SOUL_LINK },
+                dynamic = Logic.DemonSetup.DemonSetupIcon,
+            },
+            requiresSpellID = DEMONIC_SACRIFICE.spellID,
+            customCheck = function()
+                return Logic.DemonSetup.DemonSetupStep() ~= nil
+            end,
+            clickMacro = Logic.DemonSetup.DemonSetupMacro,
+            infoTooltip = { title = L["Tooltip.DemonSetup"], desc = L["Tooltip.DemonSetup.Desc"] },
+        },
         {
             spellID = { 11743, 2970, 132 }, -- Detect Greater, normal, Lesser Invisibility
             key = "detectInvisibility",
@@ -470,8 +645,53 @@ local BUFF_TABLES = {
                 return BR.StanceRules.DruidClickMacro()
             end,
         },
-        Take("mageArmor"),
-        Take("mageImbueScroll"),
+        {
+            spellID = ALL_MAGE_ARMOR_IDS,
+            pickGrid = MAGE_ARMOR_GRID,
+            key = "mageArmor",
+            icons = {
+                spells = { 10220 },
+                dynamic = function()
+                    local castID = PreferredMageArmor()
+                    return castID and BR.Icons.GetBuffTexture(castID)
+                end,
+            },
+            name = L["Buff.MageArmor"],
+            class = "MAGE",
+            overlayText = L["Overlay.NoArmor"],
+            clickMacro = function(spellID)
+                return "/cast " .. (BR.GetSpellName(PreferredMageArmor() or spellID) or "")
+            end,
+            castMemory = "always",
+            assumedDuration = 1800,
+        },
+        {
+            key = "mageImbueScroll",
+            name = L["Buff.MageImbueScroll"],
+            class = "MAGE",
+            overlayText = L["Overlay.NoImbue"],
+            icons = {
+                textures = { 134938 },
+                dynamic = function()
+                    local itemID = PickImbueScroll()
+                    return itemID and BR.GameContext.Items.Icon(itemID)
+                end,
+            },
+            combatVisibility = "hideInCombat",
+            customCheck = function()
+                if not PickImbueScroll() then
+                    return nil
+                end
+                return BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand) == nil
+            end,
+            getExpirationInfo = function()
+                local _, remaining = BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand)
+                return remaining
+            end,
+            enchantDuration = 3600, -- seconds
+            weaponSlot = BR.HandSlot.MainHand,
+            clickItem = PickImbueScroll,
+        },
         {
             spellID = {
                 25296, -- Aspect of the Hawk
@@ -517,7 +737,34 @@ local BUFF_TABLES = {
             castMemory = "always",
             assumedDuration = 1800,
         },
-        Take("roguePoisons"),
+        {
+            icons = {
+                spells = { 8679, 2823 }, -- Instant Poison, Deadly Poison
+                dynamic = function()
+                    local hand = Logic.Poisons.PoisonTargetHand()
+                    local _, spellID = Logic.Poisons.PickPoison(hand and hand.column or "mainHand")
+                    return spellID and BR.Icons.GetBuffTexture(spellID)
+                end,
+            },
+            key = "roguePoisons",
+            name = L["Buff.RoguePoisons"],
+            class = "ROGUE",
+            overlayText = L["Overlay.ApplyPoison"],
+            requiresSpellID = Logic.Poisons.POISONS_SKILL,
+            castSpellID = Logic.Poisons.POISONS_SKILL,
+            combatVisibility = "hideInCombat",
+            customCheck = function()
+                return Logic.Poisons.HandMissingPoison() ~= nil
+            end,
+            getExpirationInfo = Logic.Poisons.PoisonRemaining,
+            enchantDuration = 1800, -- seconds
+            clickMacro = Logic.Poisons.PoisonMacro,
+            subChoices = {
+                pick = Logic.Poisons.PickPoisonType,
+                others = Logic.Poisons.OtherPoisons,
+                pickItem = Logic.Poisons.PickPoisonItem,
+            },
+        },
         -- The stance bar shows Shadowform, and it stays readable in combat.
         {
             key = "shadowform",
@@ -540,8 +787,50 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoShadowguard"],
             defaultEnabled = false,
         },
-        Take("shamanImbue"),
-        Take("warlockStone"),
+        -- Vanilla shamans do not dual-wield, so any imbue on the weapon counts.
+        {
+            spellID = Logic.ShamanImbue.SHAMAN_IMBUE_IDS,
+            pickGrid = Logic.ShamanImbue.SHAMAN_IMBUE_GRID,
+            key = "shamanImbue",
+            name = L["Buff.ShamanImbue"],
+            class = "SHAMAN",
+            overlayText = L["Overlay.NoImbue"],
+            enchantID = Logic.ShamanImbue.SHAMAN_IMBUE_ENCHANTS,
+            enchantDuration = 3600, -- seconds
+            visibilityCondition = function()
+                return BR.GameContext.Equipment.HoldsWeapon(BR.HandSlot.MainHand)
+            end,
+            icons = {
+                spells = { 16362, 16342, 16316, 16356 }, -- Windfury, Flametongue, Rockbiter, Frostbrand
+                dynamic = function()
+                    local id = Logic.ShamanImbue.ShamanImbueCastID()
+                    return id and BR.Icons.GetBuffTexture(id)
+                end,
+            },
+            clickSpell = Logic.ShamanImbue.ShamanImbueCastID,
+        },
+        {
+            spellID = Logic.WarlockStones.WARLOCK_STONE_CREATE,
+            pickGrid = Logic.WarlockStones.WARLOCK_STONE_GRID,
+            key = "warlockStone",
+            name = L["Buff.WarlockStone"],
+            class = "WARLOCK",
+            overlayText = L["Overlay.NoStone"],
+            -- The enchant set times the expiry warning. customCheck decides what is missing.
+            enchantID = Logic.WarlockStones.WARLOCK_STONE_ENCHANTS,
+            enchantDuration = 7200, -- seconds
+            visibilityCondition = function()
+                return BR.GameContext.Equipment.HoldsWeapon(BR.HandSlot.MainHand)
+            end,
+            customCheck = Logic.WarlockStones.IsStoneMissing,
+            icons = {
+                textures = { Logic.WarlockStones.WARLOCK_STONES[1].icon, Logic.WarlockStones.WARLOCK_STONES[2].icon },
+                dynamic = function()
+                    return (Logic.WarlockStones.ClickStone()).icon
+                end,
+            },
+            clickMacro = Logic.WarlockStones.WarlockStoneMacro,
+        },
         {
             spellID = { 19266, 19265, 19264, 19262, 19261, 2652 },
             key = "touchOfWeakness",
@@ -602,6 +891,21 @@ local BUFF_TABLES = {
     },
     ---@type SelfBuff[]
     pet = {
+        {
+            key = "petHappiness",
+            name = L["Buff.PetHappiness"],
+            class = "HUNTER",
+            overlayText = L["Overlay.FeedPet"],
+            icons = { textures = { 132165 } }, -- Feed Pet
+            defaultEnabled = false, -- A content pet still fights at full damage.
+            requiresSpellID = Logic.PetFeeding.FEED_PET,
+            castSpellID = Logic.PetFeeding.FEED_PET,
+            customCheck = function()
+                local happiness = BR.GameContext.Pets.GetPetHappiness()
+                return happiness ~= nil and happiness < 3 and BR.GameContext.Pets.IsAlive() or nil
+            end,
+            clickMacro = Logic.PetFeeding.FeedPetMacro,
+        },
         {
             key = "petPassive",
             name = L["Buff.PetPassive"],
@@ -665,9 +969,70 @@ local BUFF_TABLES = {
     loadout = {},
     ---@type ConsumableBuff[]
     consumable = {
-        Take("conjuredFood"),
-        Take("conjuredWater"),
-        Take("elixir"),
+        {
+            itemID = {
+                22895, -- Conjured Cinnamon Roll
+                8076, -- Conjured Sweet Roll
+                8075, -- Conjured Sourdough
+                1487, -- Conjured Pumpernickel
+                1114, -- Conjured Rye
+                1113, -- Conjured Bread
+                5349, -- Conjured Muffin
+            },
+            key = "conjuredFood",
+            name = L["Buff.ConjuredFood"],
+            overlayText = L["Overlay.NoFood"],
+            readyCheckSetting = "conjuredFoodVisibility",
+            newTagExpires = "2027-01-31",
+            defaultEnabled = false,
+            casterClass = "MAGE",
+            icons = { spells = { 28612 } },
+            freeConsumable = true,
+            chatRequestable = true,
+            visibilityCondition = function()
+                return UsesConjure(CONJURE_FOOD)
+            end,
+            clickMacro = function()
+                return CastHighestKnownMacro(CONJURE_FOOD)
+            end,
+        },
+        {
+            itemID = {
+                8079, -- Conjured Crystal Water
+                8078, -- Conjured Sparkling Water
+                8077, -- Conjured Mineral Water
+                3772, -- Conjured Spring Water
+                2136, -- Conjured Purified Water
+                2288, -- Conjured Fresh Water
+                5350, -- Conjured Water
+            },
+            key = "conjuredWater",
+            name = L["Buff.ConjuredWater"],
+            overlayText = L["Overlay.NoWater"],
+            readyCheckSetting = "conjuredWaterVisibility",
+            newTagExpires = "2027-01-31",
+            casterClass = "MAGE",
+            icons = { spells = { 10140 } },
+            freeConsumable = true,
+            chatRequestable = true,
+            visibilityCondition = function()
+                return UsesConjure(CONJURE_WATER, "spirit")
+            end,
+            clickMacro = function()
+                return CastHighestKnownMacro(CONJURE_WATER)
+            end,
+        },
+        {
+            spellID = Logic.Elixirs.auras,
+            icons = { spells = { 17539, 17538 } }, -- Greater Arcane Elixir, Elixir of the Mongoose
+            key = "elixir",
+            name = L["Buff.Elixir"],
+            overlayText = L["Overlay.NoElixir"],
+            consumableCategory = "elixir",
+            stackSlots = Logic.Elixirs.stackSlots,
+            outrankedBy = Logic.Elixirs.outrankedBy,
+            disabledInCompetitivePvP = true,
+        },
         {
             spellID = {
                 17626, -- Flask of the Titans
@@ -782,8 +1147,39 @@ local BUFF_TABLES = {
                 return CastHighestKnownMacro(CONJURE_MANA_GEM)
             end,
         },
-        Take("misc"),
-        Take("scroll"),
+        {
+            spellID = MISC_AURAS,
+            icons = { spells = { 17038, 16323 } }, -- Winterfall Firewater, Juju Power
+            key = "misc",
+            name = L["Buff.MiscConsumable"],
+            overlayText = L["Overlay.NoMiscConsumable"],
+            consumableCategory = "misc",
+            stackSlots = MISC_STACK_SLOTS,
+            disabledInCompetitivePvP = true,
+        },
+        {
+            key = "scroll",
+            name = L["Buff.Scroll"],
+            overlayText = L["Overlay.UseScroll"],
+            icons = {
+                textures = { 134938 },
+                dynamic = function()
+                    local itemID = Logic.Scrolls.PickScroll()
+                    return itemID and BR.GameContext.Items.Icon(itemID)
+                end,
+            },
+            visibilityCondition = function(isAuraRestricted)
+                return not isAuraRestricted
+            end,
+            customCheck = function()
+                return Logic.Scrolls.PickScroll() ~= nil
+            end,
+            tooltipItemID = Logic.Scrolls.PickScroll,
+            clickMacro = function()
+                local itemID = Logic.Scrolls.PickScroll()
+                return itemID and ("/use item:" .. itemID) or ""
+            end,
+        },
         -- Create Soulstone has no cooldown, so a stone can wait in the bags while the last one is on a target.
         {
             itemID = SOULSTONE_ITEMS,
@@ -832,8 +1228,40 @@ local BUFF_TABLES = {
     },
     ---@type UtilityBuff[]
     utility = {
-        Take("camp"),
-        Take("sleepingBag"),
+        {
+            key = "camp",
+            name = L["Buff.Camp"],
+            icons = {
+                spells = { Logic.Camp.CAMP_BENEFITS_ID },
+                dynamic = Logic.Camp.CampIcon,
+            },
+            overlayText = L["Overlay.CampSit"],
+            overlayTextFn = Logic.Camp.CampOverlayText,
+            subChoices = {
+                pick = Logic.Camp.PickBenefits,
+                others = Logic.Camp.CampFeatureChoices,
+            },
+            clickMacroText = Logic.Camp.CampClickMacroText,
+            countdown = Logic.Camp.CampCountdownEnd,
+            customCheck = Logic.Camp.IsCampMissing,
+            renewAuraID = Logic.Camp.CAMP_BENEFITS_ID,
+            canRenew = Logic.Camp.CanRenewCamp,
+        },
+        {
+            key = "sleepingBag",
+            name = L["Buff.SleepingBag"],
+            icons = { textures = { C_Item.GetItemIconByID(Logic.SleepingBag.SLEEPING_BAG.itemID) or 134400 } }, -- else a question mark
+            overlayText = L["Overlay.SleepingBag"],
+            infoTooltip = { title = L["Buff.SleepingBag"], desc = L["Tooltip.SleepingBag.Desc"] },
+            clickItem = function()
+                return Logic.SleepingBag.SLEEPING_BAG.itemID
+            end,
+            countdown = Logic.SleepingBag.SleepingBagRestEnd,
+            customCheck = Logic.SleepingBag.IsSleepingBagMissing,
+            renewAuraID = Logic.SleepingBag.SLEEPING_BAG.auraID,
+            canRenew = Logic.SleepingBag.CanPlaceSleepingBag,
+            expiryLead = "sleepingBagSeconds",
+        },
         -- spellID gives the click overlay a known spell. PreClick replaces it with the pick.
         {
             key = "driveByBuffs",
@@ -858,7 +1286,18 @@ local BUFF_TABLES = {
                 return BR.DriveBy.Pick() ~= nil
             end,
         },
-        Take("lowAmmo"),
+        {
+            key = "lowAmmo",
+            name = L["Buff.LowAmmo"],
+            icons = {
+                textures = { Logic.Ammo.AMMO_ICON_ARROW },
+                dynamic = Logic.Ammo.AmmoIcon,
+            },
+            overlayText = Logic.Ammo.AMMO_TEXT,
+            overlayTextFn = Logic.Ammo.AmmoOverlayText,
+            customCheck = Logic.Ammo.IsAmmoLow,
+            combatVisibility = "hideInCombat",
+        },
         {
             key = "lowReagents",
             name = L["Buff.LowReagents"],
@@ -909,17 +1348,37 @@ local BUFF_TABLES = {
             end,
             combatVisibility = BR.BuffGateSettings.RepairCombat,
         },
-        Take("tracking"),
+        {
+            key = "tracking",
+            name = L["Buff.Tracking"],
+            spellID = Logic.Tracking.TRACKING_SPELL_IDS,
+            icons = {
+                spells = { 2383, 2580, 1494 },
+                dynamic = function()
+                    local spellID = Logic.Tracking.Pick()
+                    return spellID and BR.Icons.GetBuffTexture(spellID)
+                end,
+            },
+            overlayText = L["Overlay.NoTracking"],
+            subChoices = Logic.Tracking.TRACKING_ROW,
+            clickSpell = Logic.Tracking.Pick,
+            customCheck = function()
+                return Logic.Tracking.Pick() ~= nil and not BR.GameContext.Spells.IsTrackingActive()
+            end,
+            combatVisibility = "hideInCombat",
+        },
     },
 }
 
 -- The happiness reminder exists only on a client with pet happiness.
-local PET_HAPPINESS = Take("petHappiness")
-if BR.Client.HasPetHappiness() then
-    table.insert(BUFF_TABLES.pet, 1, PET_HAPPINESS)
+if not BR.Client.HasPetHappiness() then
+    for i, buff in ipairs(BUFF_TABLES.pet) do
+        if buff.key == "petHappiness" then
+            table.remove(BUFF_TABLES.pet, i)
+            break
+        end
+    end
 end
-
-BR.BuffCatalog.AssertAllTaken()
 
 ---@type BuffData
 BR.BuffData = {

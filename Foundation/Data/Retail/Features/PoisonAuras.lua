@@ -9,11 +9,9 @@ end
 -- Rogue poison reminder: the poisons that the rogue lacks of each kind, the poison that
 -- the click applies, and the poison that expires first.
 
-local L = BR.L
 local min = math.min
 local AuraField = BR.Secret.AuraField
 local GetTime = GetTime
-local Define = BR.BuffCatalog.Define
 
 local poisonCache = {
     time = -1,
@@ -156,40 +154,34 @@ function BR.InvalidatePoisonCache()
     poisonCache.time = -1
 end
 
----@type SelfBuff
-local ROGUE_POISONS = {
-    icons = {
-        textures = { 136242 }, -- Deadly Poison (menu fallback)
-        dynamic = function()
-            local castID = GetNextPoisonCastID()
-            return castID and BR.Icons.GetBuffTexture(castID)
-        end,
-    },
-    castSpellID = 315584, -- Instant Poison, baseline, so the click-to-cast overlay exists
-    key = "roguePoisons",
-    name = L["Buff.RoguePoisons"],
-    class = "ROGUE",
-    overlayText = L["Overlay.ApplyPoison"],
-    customCheck = function()
-        RefreshPoisonCache()
-        -- A low-level rogue knows no poison yet.
-        if poisonCache.knownL == 0 and poisonCache.knownNL == 0 then
-            return nil
-        end
-        return poisonCache.activeL < poisonCache.requiredL or poisonCache.activeNL < poisonCache.requiredNL
-    end,
-    getExpirationInfo = GetPoisonExpirationInfo,
-    clickMacro = function()
-        local castID = GetNextPoisonCastID()
-        if not castID then
-            -- Nothing is missing: renew the soonest-expiring poison.
-            local _, expiringID = GetPoisonExpirationInfo()
-            castID = expiringID
-        end
-        if castID then
-            return "/cast " .. (BR.GetSpellName(castID) or "")
-        end
-        return ""
-    end,
+---@return boolean? missing nil when the rogue knows no poison
+local function IsPoisonMissing()
+    RefreshPoisonCache()
+    -- A low-level rogue knows no poison yet.
+    if poisonCache.knownL == 0 and poisonCache.knownNL == 0 then
+        return nil
+    end
+    return poisonCache.activeL < poisonCache.requiredL or poisonCache.activeNL < poisonCache.requiredNL
+end
+
+---@return string
+local function PoisonMacro()
+    local castID = GetNextPoisonCastID()
+    if not castID then
+        -- Nothing is missing: renew the soonest-expiring poison.
+        local _, expiringID = GetPoisonExpirationInfo()
+        castID = expiringID
+    end
+    if castID then
+        return "/cast " .. (BR.GetSpellName(castID) or "")
+    end
+    return ""
+end
+
+---@class PoisonAurasLogic
+BR.BuffLogic.PoisonAuras = {
+    GetNextPoisonCastID = GetNextPoisonCastID,
+    IsPoisonMissing = IsPoisonMissing,
+    GetPoisonExpirationInfo = GetPoisonExpirationInfo,
+    PoisonMacro = PoisonMacro,
 }
-Define(ROGUE_POISONS)

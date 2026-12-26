@@ -9,13 +9,14 @@ end
 -- Elixir reminder: the stack slot of each elixir and of each other aura that blocks one, and the class buff ranks
 -- that outrank a single-stat elixir.
 
-local L = BR.L
 local Lib = BR.ForeverLib
 local ARCANE_INTELLECT = Lib.ARCANE_INTELLECT
 local POWER_WORD_FORTITUDE = Lib.POWER_WORD_FORTITUDE
 local DIVINE_SPIRIT = Lib.DIVINE_SPIRIT
-local Define = BR.BuffCatalog.Define
----@type { auras: number[], stackSlots: table<number, ConsumableStackSlot[]>, outrankedBy: table<number, number[]> }
+---@class ElixirsLogic
+---@field auras number[]
+---@field stackSlots table<number, ConsumableStackSlot[]>
+---@field outrankedBy table<number, number[]>
 local ELIXIR = { auras = {}, stackSlots = {}, outrankedBy = {} }
 -- A class buff and an elixir of the same stat both stay up, and only the higher value counts. The stat slot of each
 -- class buff that a single-stat elixir shares.
@@ -120,16 +121,4 @@ for _, entry in ipairs(CLASS_BUFF_SLOTS) do
 end
 ELIXIR.stackSlots[16323] = { "jujuPower" } -- Juju Power
 
----@type ConsumableBuff
-local ELIXIR_BUFF = {
-    spellID = ELIXIR.auras,
-    icons = { spells = { 17539, 17538 } }, -- Greater Arcane Elixir, Elixir of the Mongoose
-    key = "elixir",
-    name = L["Buff.Elixir"],
-    overlayText = L["Overlay.NoElixir"],
-    consumableCategory = "elixir",
-    stackSlots = ELIXIR.stackSlots,
-    outrankedBy = ELIXIR.outrankedBy,
-    disabledInCompetitivePvP = true,
-}
-Define(ELIXIR_BUFF)
+BR.BuffLogic.Elixirs = ELIXIR

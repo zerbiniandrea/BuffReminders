@@ -15,7 +15,6 @@ local MARK_OF_THE_WILD = Lib.MARK_OF_THE_WILD
 local POWER_WORD_FORTITUDE = Lib.POWER_WORD_FORTITUDE
 local DIVINE_SPIRIT = Lib.DIVINE_SPIRIT
 local BLESSING_BY_KEY = Lib.BLESSING_BY_KEY
-local Define = BR.BuffCatalog.Define
 local CAMP = {
     benefitsID = 1229741, -- Camp Benefits
     nearbyID = 1283391, -- Campfire Nearby
@@ -228,24 +227,15 @@ local function IsCampMissing(isAuraRestricted)
     return CanRenewCamp(isAuraRestricted) and not BR.Auras.Find("player", CAMP.benefitsID)
 end
 
----@type UtilityBuff
-local CAMP_BUFF = {
-    key = "camp",
-    name = L["Buff.Camp"],
-    icons = {
-        spells = { CAMP.benefitsID },
-        dynamic = CampIcon,
-    },
-    overlayText = L["Overlay.CampSit"],
-    overlayTextFn = CampOverlayText,
-    subChoices = {
-        pick = PickBenefits,
-        others = CampFeatureChoices,
-    },
-    clickMacroText = CampClickMacroText,
-    countdown = CampCountdownEnd,
-    customCheck = IsCampMissing,
-    renewAuraID = CAMP.benefitsID,
-    canRenew = CanRenewCamp,
+---@class CampLogic
+BR.BuffLogic.Camp = {
+    CAMP_BENEFITS_ID = CAMP.benefitsID,
+    CampIcon = CampIcon,
+    CampOverlayText = CampOverlayText,
+    PickBenefits = PickBenefits,
+    CampFeatureChoices = CampFeatureChoices,
+    CampClickMacroText = CampClickMacroText,
+    CampCountdownEnd = CampCountdownEnd,
+    IsCampMissing = IsCampMissing,
+    CanRenewCamp = CanRenewCamp,
 }
-Define(CAMP_BUFF)

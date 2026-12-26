@@ -10,12 +10,10 @@ end
 -- click that casts the right rank on the right member, and the blessing that a
 -- non-paladin asks for in chat.
 
-local L = BR.L
 local Plain = BR.Secret.Plain
 local Lib = BR.ForeverLib
 local PALADIN_BLESSINGS = Lib.PALADIN_BLESSINGS
 local BLESSING_BY_KEY = Lib.BLESSING_BY_KEY
-local Define = BR.BuffCatalog.Define
 
 ---@type table<number, RankedBuff> Every aura ID of a blessing -> the blessing
 local BLESSING_BY_SPELL = {}
@@ -180,27 +178,11 @@ local PALADIN_BLESSING_GRID = {
     end,
 }
 
--- A member wants the blessing of their class list, unless they have one from the player.
----@type RaidBuff
-local PALADIN_BLESSING = {
-    spellID = ALL_BLESSING_IDS,
-    key = "paladinBlessing",
-    name = L["Buff.PaladinBlessing"],
-    class = "PALADIN",
-    reach = "raid",
-    icons = { spells = { 25291 } },
-    castOnMissing = true,
-    requiresKnownSpell = true,
-    classChoices = PALADIN_BLESSING_GRID,
-    subChoices = {
-        pick = BlessingPick,
-        others = OtherBlessings,
-    },
-    levelRequired = 4, -- Blessing of Might rank 1
-    chatRequestable = true,
-    chatRequestSpell = RequestedBlessing,
-    target = function()
-        return BR.profile.defaults.paladinBlessingScope == "self" and "self" or "group"
-    end,
+---@class BlessingsLogic
+BR.BuffLogic.Blessings = {
+    ALL_BLESSING_IDS = ALL_BLESSING_IDS,
+    PALADIN_BLESSING_GRID = PALADIN_BLESSING_GRID,
+    BlessingPick = BlessingPick,
+    OtherBlessings = OtherBlessings,
+    RequestedBlessing = RequestedBlessing,
 }
-Define(PALADIN_BLESSING)

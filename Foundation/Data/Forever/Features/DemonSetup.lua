@@ -12,7 +12,6 @@ end
 local L = BR.L
 local Lib = BR.ForeverLib
 local DEMONIC_SACRIFICE = Lib.DEMONIC_SACRIFICE
-local Define = BR.BuffCatalog.Define
 local DEMONS = BR.WarlockDemons
 local SOUL_LINK = Lib.SOUL_LINK
 local KnowsDemonicPact = Lib.KnowsDemonicPact
@@ -94,8 +93,6 @@ local function IsSacrificeFodderOut()
         and BR.GameContext.Spells.IsKnown(DEMONIC_SACRIFICE.spellID)
         and DemonSetupStep() == "sacrifice"
 end
-
-BR.DemonSetup = { IsSacrificeFodderOut = IsSacrificeFodderOut }
 
 ---@type PickGrid
 local SACRIFICE_GRID = {
@@ -218,34 +215,23 @@ local function DemonSetupOverlayText()
     return DEMON_SETUP_TEXT[DemonSetupStep() or "sacrifice"]
 end
 
--- One reminder for the whole setup, because the order of the steps matters: a
--- sacrifice kills the linked demon. The link ends with its demon, so each summon needs a new cast.
----@type SelfBuff
-local DEMONIC_SACRIFICE_SETUP = {
-    spellID = DEMONIC_SACRIFICE.spellID,
-    buffIdOverride = SETUP.auras,
-    pickGrid = SACRIFICE_GRID,
-    key = "demonicSacrifice",
-    name = L["Buff.DemonicSacrificeSoulLink"],
-    class = "WARLOCK",
-    overlayText = L["Overlay.NoSacrifice"],
-    overlayTextFn = DemonSetupOverlayText,
-    icons = {
-        spells = { DEMONIC_SACRIFICE.spellID, SOUL_LINK },
-        dynamic = function()
-            local step = DemonSetupStep()
-            if step == "summon" then
-                local demon = PactSummonAction()
-                return demon and demon.icon
-            end
-            return BR.Icons.GetBuffTexture(step == "link" and SOUL_LINK or DEMONIC_SACRIFICE.spellID)
-        end,
-    },
-    requiresSpellID = DEMONIC_SACRIFICE.spellID,
-    customCheck = function()
-        return DemonSetupStep() ~= nil
-    end,
-    clickMacro = DemonSetupMacro,
-    infoTooltip = { title = L["Tooltip.DemonSetup"], desc = L["Tooltip.DemonSetup.Desc"] },
+---@return number?
+local function DemonSetupIcon()
+    local step = DemonSetupStep()
+    if step == "summon" then
+        local demon = PactSummonAction()
+        return demon and demon.icon
+    end
+    return BR.Icons.GetBuffTexture(step == "link" and SOUL_LINK or DEMONIC_SACRIFICE.spellID)
+end
+
+---@class DemonSetupLogic
+BR.BuffLogic.DemonSetup = {
+    SETUP_AURAS = SETUP.auras,
+    SACRIFICE_GRID = SACRIFICE_GRID,
+    DemonSetupOverlayText = DemonSetupOverlayText,
+    DemonSetupIcon = DemonSetupIcon,
+    DemonSetupStep = DemonSetupStep,
+    DemonSetupMacro = DemonSetupMacro,
+    IsSacrificeFodderOut = IsSacrificeFodderOut,
 }
-Define(DEMONIC_SACRIFICE_SETUP)

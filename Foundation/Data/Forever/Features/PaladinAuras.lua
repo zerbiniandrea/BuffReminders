@@ -9,7 +9,6 @@ end
 -- Paladin aura reminder: the aura that the player runs against the wanted aura of the
 -- content row, and the auras that other paladins give the player.
 
-local Define = BR.BuffCatalog.Define
 -- A unit keeps one aura of each type, whoever casts it. A resistance aura reaches the
 -- whole raid. The other auras reach only the party.
 ---@type ChoiceOrderGrid
@@ -203,29 +202,10 @@ local function CheckOwnPaladinAura(isAuraRestricted)
     return WRONG_AURA_TEXT
 end
 
----@type PresenceBuff
-local PALADIN_AURA = {
-    spellID = ALL_PALADIN_AURA_IDS,
-    key = "paladinAura",
-    name = L["Buff.PaladinAura"],
-    class = "PALADIN",
-    reach = "party",
-    icons = {
-        spells = { 10293 },
-        dynamic = function()
-            local _, castID = WantedPaladinAura()
-            return castID and BR.Icons.GetBuffTexture(castID)
-        end,
-    },
-    overlayText = L["Overlay.NoAura"],
-    expiryWarning = "never", -- A paladin aura has no duration.
-    casterCheck = CheckOwnPaladinAura,
-    choiceOrder = PALADIN_AURA_GRID,
-    chatRequestable = true,
-    clickMacro = function(spellID)
-        local _, castID = WantedPaladinAura()
-        return "/cast " .. (BR.GetSpellName(castID or spellID) or "")
-    end,
-    infoTooltip = { title = L["Tooltip.PaladinDuplicate"], desc = L["Tooltip.PaladinAuraDuplicate.Desc"] },
+---@class PaladinAurasLogic
+BR.BuffLogic.PaladinAuras = {
+    ALL_PALADIN_AURA_IDS = ALL_PALADIN_AURA_IDS,
+    WantedPaladinAura = WantedPaladinAura,
+    CheckOwnPaladinAura = CheckOwnPaladinAura,
+    PALADIN_AURA_GRID = PALADIN_AURA_GRID,
 }
-Define(PALADIN_AURA)

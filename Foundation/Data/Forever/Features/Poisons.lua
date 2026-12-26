@@ -9,8 +9,6 @@ end
 -- Rogue poison reminder: the hand that lacks a poison, the poison that the click
 -- applies, and the poison that expires first.
 
-local L = BR.L
-local Define = BR.BuffCatalog.Define
 -- A poison sits in the imbue slot of a weapon, beside an oil in the temporary slot.
 ---@class PoisonType
 ---@field items number[] highest rank first
@@ -228,33 +226,15 @@ local function OtherPoisons(_, _, spellID)
     return poisonChoices
 end
 
----@type SelfBuff
-local ROGUE_POISONS = {
-    icons = {
-        spells = { 8679, 2823 }, -- Instant Poison, Deadly Poison
-        dynamic = function()
-            local hand = PoisonTargetHand()
-            local _, spellID = PickPoison(hand and hand.column or "mainHand")
-            return spellID and BR.Icons.GetBuffTexture(spellID)
-        end,
-    },
-    key = "roguePoisons",
-    name = L["Buff.RoguePoisons"],
-    class = "ROGUE",
-    overlayText = L["Overlay.ApplyPoison"],
-    requiresSpellID = POISONS_SKILL,
-    castSpellID = POISONS_SKILL,
-    combatVisibility = "hideInCombat",
-    customCheck = function()
-        return HandMissingPoison() ~= nil
-    end,
-    getExpirationInfo = PoisonRemaining,
-    enchantDuration = 1800, -- seconds
-    clickMacro = PoisonMacro,
-    subChoices = {
-        pick = PickPoisonType,
-        others = OtherPoisons,
-        pickItem = PickPoisonItem,
-    },
+---@class PoisonsLogic
+BR.BuffLogic.Poisons = {
+    PoisonTargetHand = PoisonTargetHand,
+    PickPoison = PickPoison,
+    POISONS_SKILL = POISONS_SKILL,
+    HandMissingPoison = HandMissingPoison,
+    PoisonRemaining = PoisonRemaining,
+    PoisonMacro = PoisonMacro,
+    PickPoisonType = PickPoisonType,
+    OtherPoisons = OtherPoisons,
+    PickPoisonItem = PickPoisonItem,
 }
-Define(ROGUE_POISONS)

@@ -9,8 +9,6 @@ end
 -- Sleeping bag reminder: where the bag can go down, and the Well-Rested countdown while
 -- the player rests in it.
 
-local L = BR.L
-local Define = BR.BuffCatalog.Define
 local SLEEPING_BAG = {
     itemID = 211527, -- Cozy Sleeping Bag
     auraID = 429959, -- Well-Rested
@@ -82,20 +80,10 @@ local function IsSleepingBagMissing(isAuraRestricted)
     return CanPlaceSleepingBag(isAuraRestricted) and not BR.Auras.Find("player", SLEEPING_BAG.auraID)
 end
 
----@type UtilityBuff
-local SLEEPING_BAG_BUFF = {
-    key = "sleepingBag",
-    name = L["Buff.SleepingBag"],
-    icons = { textures = { C_Item.GetItemIconByID(SLEEPING_BAG.itemID) or 134400 } }, -- else a question mark
-    overlayText = L["Overlay.SleepingBag"],
-    infoTooltip = { title = L["Buff.SleepingBag"], desc = L["Tooltip.SleepingBag.Desc"] },
-    clickItem = function()
-        return SLEEPING_BAG.itemID
-    end,
-    countdown = SleepingBagRestEnd,
-    customCheck = IsSleepingBagMissing,
-    renewAuraID = SLEEPING_BAG.auraID,
-    canRenew = CanPlaceSleepingBag,
-    expiryLead = "sleepingBagSeconds",
+---@class SleepingBagLogic
+BR.BuffLogic.SleepingBag = {
+    SLEEPING_BAG = SLEEPING_BAG,
+    SleepingBagRestEnd = SleepingBagRestEnd,
+    IsSleepingBagMissing = IsSleepingBagMissing,
+    CanPlaceSleepingBag = CanPlaceSleepingBag,
 }
-Define(SLEEPING_BAG_BUFF)

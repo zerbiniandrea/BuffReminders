@@ -9,7 +9,6 @@ end
 -- Shaman weapon imbue reminder: the imbue that the talent group picks, and its enchants.
 
 local L = BR.L
-local Define = BR.BuffCatalog.Define
 
 ---@alias ShamanImbueKey "windfury"|"flametongue"|"rockbiter"|"frostbrand"
 
@@ -93,27 +92,10 @@ local function ShamanImbueCastID()
     return nil
 end
 
--- Vanilla shamans do not dual-wield, so any imbue on the weapon counts.
----@type SelfBuff
-local SHAMAN_IMBUE = {
-    spellID = SHAMAN_IMBUE_IDS,
-    pickGrid = SHAMAN_IMBUE_GRID,
-    key = "shamanImbue",
-    name = L["Buff.ShamanImbue"],
-    class = "SHAMAN",
-    overlayText = L["Overlay.NoImbue"],
-    enchantID = SHAMAN_IMBUE_ENCHANTS,
-    enchantDuration = 3600, -- seconds
-    visibilityCondition = function()
-        return BR.GameContext.Equipment.HoldsWeapon(BR.HandSlot.MainHand)
-    end,
-    icons = {
-        spells = { 16362, 16342, 16316, 16356 }, -- Windfury, Flametongue, Rockbiter, Frostbrand
-        dynamic = function()
-            local id = ShamanImbueCastID()
-            return id and BR.Icons.GetBuffTexture(id)
-        end,
-    },
-    clickSpell = ShamanImbueCastID,
+---@class ShamanImbueLogic
+BR.BuffLogic.ShamanImbue = {
+    SHAMAN_IMBUE_IDS = SHAMAN_IMBUE_IDS,
+    SHAMAN_IMBUE_GRID = SHAMAN_IMBUE_GRID,
+    SHAMAN_IMBUE_ENCHANTS = SHAMAN_IMBUE_ENCHANTS,
+    ShamanImbueCastID = ShamanImbueCastID,
 }
-Define(SHAMAN_IMBUE)

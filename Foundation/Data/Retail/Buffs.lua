@@ -15,7 +15,7 @@ local floor = math.floor
 -- cannot break the icon text with a bad format specifier.
 local REPAIR_LABEL = L["Overlay.RepairLabel"]
 
-local Take = BR.BuffCatalog.Take
+local Logic = BR.BuffLogic
 
 -- ============================================================================
 -- DK RUNEFORGE DATA
@@ -191,6 +191,45 @@ local REPAIR_SOURCES = {
         49040, -- Jeeves
     },
 }
+
+---@alias RuneforgeHand "mainhand"|"dw_mainhand"|"dw_offhand"
+
+---@param hand RuneforgeHand
+---@return table<number, boolean>? accepted Enchant ID -> true, nil when the spec has no runes set
+local function AcceptedRunes(hand)
+    local specPrefs = BR.profile.dkRunePreferences[BR.GameContext.Spec.GetPlayerSpecId()]
+    return specPrefs and specPrefs[hand]
+end
+
+---@return RuneforgeHand
+local function MainRuneHand()
+    return BR.GameContext.Equipment.HasOffHandWeapon() and "dw_mainhand" or "mainhand"
+end
+
+---@param hand RuneforgeHand
+---@return number? texture The first accepted rune
+local function RuneIcon(hand)
+    local accepted = AcceptedRunes(hand)
+    if accepted then
+        for _, rune in ipairs(DK_RUNEFORGES) do
+            if accepted[rune.enchantID] then
+                return BR.Icons.GetBuffTexture(rune.spellID)
+            end
+        end
+    end
+    return nil
+end
+
+---@param hand RuneforgeHand
+---@param slot HandSlot
+---@return boolean? wrong nil when the spec accepts no rune on the hand
+local function HoldsWrongRune(hand, slot)
+    local accepted = AcceptedRunes(hand)
+    if not accepted or not next(accepted) then
+        return nil
+    end
+    return not accepted[BR.GameContext.Weapons.GetPermanentEnchantID(slot)]
+end
 
 ---@type BuffTables
 local BUFF_TABLES = {
@@ -486,9 +525,64 @@ local BUFF_TABLES = {
             end,
             groupId = "paladinRites",
         },
-        Take("roguePoisons"),
-        Take("dkRuneMH"),
-        Take("dkRuneOH"),
+        {
+            icons = {
+                textures = { 136242 }, -- Deadly Poison (menu fallback)
+                dynamic = function()
+                    local castID = Logic.PoisonAuras.GetNextPoisonCastID()
+                    return castID and BR.Icons.GetBuffTexture(castID)
+                end,
+            },
+            castSpellID = 315584, -- Instant Poison, baseline, so the click-to-cast overlay exists
+            key = "roguePoisons",
+            name = L["Buff.RoguePoisons"],
+            class = "ROGUE",
+            overlayText = L["Overlay.ApplyPoison"],
+            customCheck = Logic.PoisonAuras.IsPoisonMissing,
+            getExpirationInfo = Logic.PoisonAuras.GetPoisonExpirationInfo,
+            clickMacro = Logic.PoisonAuras.PoisonMacro,
+        },
+        {
+            icons = {
+                textures = { 237523 }, -- Runeforging icon (menu fallback)
+                dynamic = function()
+                    return RuneIcon(MainRuneHand())
+                end,
+            },
+            key = "dkRuneMH",
+            name = L["Buff.RuneforgeMH"],
+            class = "DEATHKNIGHT",
+            overlayText = L["Overlay.DKWrongRune"],
+            expiryWarning = "never",
+            groupId = "dkRunes",
+            customCheck = function(isAuraRestricted)
+                if isAuraRestricted then
+                    return nil
+                end
+                return HoldsWrongRune(MainRuneHand(), BR.HandSlot.MainHand)
+            end,
+        },
+        -- Dual-wield only.
+        {
+            icons = {
+                textures = { 237523 }, -- Runeforging icon. The options show it once for both hands.
+                dynamic = function()
+                    return RuneIcon("dw_offhand")
+                end,
+            },
+            key = "dkRuneOH",
+            name = L["Buff.RuneforgeOH"],
+            class = "DEATHKNIGHT",
+            overlayText = L["Overlay.DKWrongRuneOH"],
+            expiryWarning = "never",
+            groupId = "dkRunes",
+            customCheck = function(isAuraRestricted)
+                if isAuraRestricted or not BR.GameContext.Equipment.HasOffHandWeapon() then
+                    return nil
+                end
+                return HoldsWrongRune("dw_offhand", BR.HandSlot.OffHand)
+            end,
+        },
         -- The stance bar stays readable where aura reads are restricted. Voidform
         -- shares the stance slot of Shadowform, so the check covers both forms.
         {
@@ -955,8 +1049,6 @@ local BUFF_TABLES = {
         },
     },
 }
-
-BR.BuffCatalog.AssertAllTaken()
 
 ---@type BuffData
 BR.BuffData = {
