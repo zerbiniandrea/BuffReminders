@@ -3017,7 +3017,12 @@ local function CreateDropdownCore(parent, width, createField, options, initialVa
         end
     end
 
-    ShowLabel(Components.OptionLabel(options, currentValue) or "")
+    local function LabelOf(value)
+        local unlistedLabel = menuConfig.unlistedLabel
+        return Components.OptionLabel(options, value) or (unlistedLabel and unlistedLabel(value))
+    end
+
+    ShowLabel(LabelOf(currentValue) or "")
 
     -- ==================== MENU ====================
     -- The menu shares the dropdown parent, so it scrolls with the container.
@@ -3441,7 +3446,7 @@ local function CreateDropdownCore(parent, width, createField, options, initialVa
 
     function dropdown:SetValue(value)
         currentValue = value
-        ShowLabel(Components.OptionLabel(options, value) or currentLabel)
+        ShowLabel(LabelOf(value) or currentLabel)
         for _, item in ipairs(items) do
             item.check:SetShown(item.value == currentValue)
         end
@@ -4276,6 +4281,7 @@ end
 ---@field maxItems? number Visible items before the menu scrolls, nil for no limit
 ---@field itemInit? fun(item: MenuItem, label: FontString, opt: DropdownOption) Runs at each render of a menu item
 ---@field itemTailWidth? number Room that each menu item keeps at its right end for what itemInit adds
+---@field unlistedLabel? fun(value: any): string? The label of a value that no option has
 
 ---@class DropdownBaseConfig : ComponentConfig, DropdownMenuConfig
 ---@field options DropdownEntry[]

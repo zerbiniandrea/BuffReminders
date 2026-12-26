@@ -61,7 +61,7 @@ function Sounds.Resolve(value)
     return LSM:Fetch("sound", value, true)
 end
 
----Display name for a stored setting.
+---Display name for a stored setting. The name of a sound that cannot play says so.
 ---@param value string
 ---@return string? label nil for "no sound"
 function Sounds.Label(value)
@@ -69,10 +69,11 @@ function Sounds.Label(value)
         return nil
     end
     local key = value:match(ALERT_PATTERN)
-    if not key then
-        return value
+    local name = key and (_G[LabelGlobal(key)] or key) or value
+    if not Sounds.Resolve(value) then
+        return L["Sound.NotAvailable"]:format(name)
     end
-    return _G[LabelGlobal(key)] or key
+    return name
 end
 
 ---Dropdown options: no sound, then the shared media names, then the client's own

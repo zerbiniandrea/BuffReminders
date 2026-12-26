@@ -2198,6 +2198,7 @@ local function AddSoundRow(layout, model)
         width = DRAWER_FIELD_W,
         maxItems = 15,
         options = Sounds.BuildOptions(),
+        unlistedLabel = Sounds.Label,
         enabled = override and override.isOn or nil,
         disabledReason = override and L["DisabledReason.SoundOverride"] or nil,
         get = model.get,

@@ -548,6 +548,8 @@ english["Sidebar.LookBehavior"] = "Look & Behavior"
 english["Externals.Title"] = "External Buffs"
 english["CombatBuffs.Title"] = "Combat Buffs"
 english["CombatBuffs.Note"] = "These buffs show only in combat."
+-- %s: the name of a saved sound that the game or another addon no longer has
+english["Sound.NotAvailable"] = "%s (not available)"
 english["Externals.Sound"] = "Sound alert"
 english["Externals.Sound.Tooltip"] =
     "Plays when a tracked buff lands on you. A change during a boss fight applies when the fight ends."
@@ -556,6 +558,8 @@ english["Externals.Sound.Link"] = "Sound"
 english["Externals.Sound.Silent"] = "Silent"
 english["Externals.Sound.Plays"] = "The game plays %s when this buff lands on you."
 english["Externals.Sound.Silenced"] = "This buff plays no sound."
+english["Externals.Sound.NotAvailable"] =
+    "This buff plays no sound, because its sound is not available. Turn on the addon that adds it, or select another sound."
 english["Externals.Sound.SilentByDefault"] = "This buff lands too often for the shared sound. Override it to add one."
 english["Externals.Sound.NoAlert"] = "No sound alert is set. Click to give this buff its own sound."
 english["Externals.Sound.Override.Desc"] =
