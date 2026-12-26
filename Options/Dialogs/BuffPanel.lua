@@ -1126,7 +1126,7 @@ end
 -- `build(surface)` appends this buff's extra controls to the panel body. A
 -- section too big for the drawer names an `editor` module instead: the drawer
 -- shows a door to the focused editor, which renders that module inline.
--- `drawer(surface)` adds controls above that door.
+-- `drawer(surface)` adds controls above that door, and `build` adds them below it.
 ---@class SpecialSection
 ---@field build? fun(surface: DrawerSurface, info: BuffPanelInfo)
 ---@field drawer? fun(surface: DrawerSurface)
@@ -2168,7 +2168,8 @@ local function Show(info, anchor)
                 end)
                 editBtn:SetSize(width, 24)
                 layout:Add(editBtn, 24, COMPONENT_GAP)
-            elseif special.build then
+            end
+            if special.build then
                 special.build(surface, info)
             end
             layout:Space(4)
