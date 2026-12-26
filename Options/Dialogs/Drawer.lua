@@ -107,11 +107,17 @@ local function EnsureDrawer()
     end)
 end
 
+---@class DrawerSurface
+---@field layout VerticalLayout
+---@field body Frame
+---@field width number
+---@field relayout fun() Fits the drawer after an :AddDynamic block changes height
+
 ---Open the drawer with a body built by `fill`, under the shared header.
 ---@param title string
 ---@param icon number|string|nil
 ---@param anchor? Frame The drawer opens beside it
----@param fill fun(layout: VerticalLayout, body: Frame, width: number, relayout: fun())
+---@param fill fun(surface: DrawerSurface)
 ---@param width? number Card width, nil = WIDTH
 local function Open(title, icon, anchor, fill, width)
     EnsureDrawer()
@@ -147,10 +153,15 @@ local function Open(title, icon, anchor, fill, width)
         -- drawer skips OnShow.
         BR.ApplyPanelScale(drawer)
     end
-    fill(layout, drawerBody, bodyW, function()
-        layout:Reflow()
-        FitHeight()
-    end)
+    fill({
+        layout = layout,
+        body = drawerBody,
+        width = bodyW,
+        relayout = function()
+            layout:Reflow()
+            FitHeight()
+        end,
+    })
     FitHeight()
 
     drawer:ClearAllPoints()

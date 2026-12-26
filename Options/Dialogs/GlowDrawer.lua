@@ -406,7 +406,8 @@ local function Show(scope, anchor)
         Drawer.WIDTH,
         MARK_GUTTER + WidestField(labelWidth, wellTexts) + COLUMN_MIN_GAP + sampleWidth + Drawer.BODY_INSET * 2
     )
-    Drawer.Open(scope.name, nil, anchor, function(layout, body, bodyWidth, relayout)
+    Drawer.Open(scope.name, nil, anchor, function(surface)
+        local layout, body = surface.layout, surface.body
         layout:SetX(MARK_GUTTER)
 
         local sample = NewSample(body, scope)
@@ -423,7 +424,7 @@ local function Show(scope, anchor)
                 blockLayout:Add(holder, nil, COMPONENT_GAP)
             end
             local height = math.abs(blockLayout:GetY())
-            block:SetSize(bodyWidth - MARK_GUTTER, height)
+            block:SetSize(surface.width - MARK_GUTTER, height)
 
             local function IsCurrent()
                 return Glow.ResolveLook(scope.section.read, scope.prefix) == typeIndex
@@ -432,7 +433,7 @@ local function Show(scope, anchor)
                 local current = IsCurrent()
                 if current ~= self:IsShown() then
                     self:SetShown(current)
-                    relayout()
+                    surface.relayout()
                 end
             end
             block:SetShown(IsCurrent())

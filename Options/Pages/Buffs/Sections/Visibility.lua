@@ -154,7 +154,7 @@ local function NarrowedNote()
     local names, seen = {}, {}
     for _, entry in ipairs(BR.BuffIndex.EntriesOf("consumable")) do
         local key = entry.settingKey
-        local content = BR.Options.Dialogs.BuffPanel.GetWhere(key)
+        local content = BR.Options.ConsumableWhere.Get(key)
         if content and not seen[key] then
             seen[key] = true
             names[content] = names[content] or {}
@@ -162,7 +162,7 @@ local function NarrowedNote()
         end
     end
     local clauses = {}
-    for _, option in ipairs(BR.Options.Dialogs.BuffPanel.WHERE_OPTIONS) do
+    for _, option in ipairs(BR.Options.ConsumableWhere.OPTIONS) do
         local list = names[option.value]
         if list then
             clauses[#clauses + 1] = L["Content.WithDifficulties"]:format(option.label, table.concat(list, ", ")) .. "."

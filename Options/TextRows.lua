@@ -80,7 +80,8 @@ local function OpenOffsetDrawer(config, anchor)
             desc = L["Options.TextPositions.OffsetY.Desc"],
         },
     }
-    Drawer.Open(config.title, nil, anchor, function(layout, body)
+    Drawer.Open(config.title, nil, anchor, function(surface)
+        local layout, body = surface.layout, surface.body
         layout:SetX(Components.MARK_GUTTER)
         local labelWidth =
             Components.MeasureSharedLabelWidth({ fields[1].name, fields[2].name }, "GameFontHighlightSmall", 0)

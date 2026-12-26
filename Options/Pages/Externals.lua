@@ -636,7 +636,8 @@ end
 ---@param anchor Frame The card opens beside it
 ---@param OnPick fun(spellID: number)
 local function OpenBuffPicker(scope, anchor, OnPick)
-    Drawer.Open(L["Tracker.Custom.GrabTitle"], nil, anchor, function(layout, body, width)
+    Drawer.Open(L["Tracker.Custom.GrabTitle"], nil, anchor, function(surface)
+        local layout, body, width = surface.layout, surface.body, surface.width
         local buffs = CollectNewPlayerBuffs(scope)
 
         if not buffs[1] then
@@ -873,7 +874,8 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
         OpenEntryDrawer(scope, key, anchor, OnChanged, blank)
     end
 
-    Drawer.Open(BR.GetTrackerLabel(def), C_Spell.GetSpellTexture(def.spellIDs[1]), anchor, function(layout, body, width)
+    Drawer.Open(BR.GetTrackerLabel(def), C_Spell.GetSpellTexture(def.spellIDs[1]), anchor, function(surface)
+        local layout, body, width = surface.layout, surface.body, surface.width
         local caption = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         caption:SetText(L["Common.SpellIDs"])
         layout:AddRegion(caption, LINK_HEIGHT, ENTRY_ROW_GAP)
@@ -931,9 +933,7 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
 
         if BR.AURA_TRACKER_SCOPES[scope].sounds then
             BuffPanel.AddSoundRow(
-                layout,
-                body,
-                width,
+                surface,
                 BuildSoundModel(function()
                     return { key = key, spellIDs = def.spellIDs, name = def.name, custom = true }
                 end)

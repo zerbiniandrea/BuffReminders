@@ -190,6 +190,7 @@ Options\ListEditor.lua
 Options\DialogShell.lua
 Options\PanelHint.lua
 Options\GroupChoices.lua
+Options\ConsumableWhere.lua
 Options\WhatsNew.lua
 Options\Dialogs\Drawer.lua
 Options\Dialogs\GlowDrawer.lua

@@ -95,7 +95,8 @@ end
 ---@param anchor Frame The drawer opens beside it
 local function Show(anchor)
     local Drawer = BR.Options.Dialogs.Drawer
-    Drawer.Open(L["Groups.CustomAnchors"], nil, anchor, function(layout, body, width, relayout)
+    Drawer.Open(L["Groups.CustomAnchors"], nil, anchor, function(surface)
+        local layout, body, width = surface.layout, surface.body, surface.width
         Drawer.Track(SectionLayout.DynamicNote(layout, body, 0, width, function()
             return L["Options.CustomAnchorFrames.Desc"]
         end))
@@ -137,7 +138,7 @@ local function Show(anchor)
         end)
         layout:Add(addRow, nil, COMPONENT_GAP)
 
-        AddNameList(layout, body, width, relayout)
+        AddNameList(layout, body, width, surface.relayout)
     end, DRAWER_W)
 end
 

@@ -36,7 +36,7 @@ local SOUND_ATLAS = "chatframe-button-icon-voicechat"
 
 ---@type table<string, string>
 local WHERE_LABELS = {}
-for _, option in ipairs(BR.Options.Dialogs.BuffPanel.WHERE_OPTIONS) do
+for _, option in ipairs(BR.Options.ConsumableWhere.OPTIONS) do
     WHERE_LABELS[option.value] = option.label
 end
 
@@ -226,8 +226,7 @@ local function CreateBuffRow(parent, x, y, icons, entry, infoTooltip, readyCheck
     -- Repaints the trailing cluster from the buff's live state. Registered as a
     -- refreshable below, because the drawer edits these values and calls RefreshAll.
     local function syncTrailing()
-        local BuffPanel = BR.Options.Dialogs.BuffPanel
-        local isSpecial, warn = BuffPanel.GetSpecialState(key)
+        local isSpecial, warn = BR.Options.Dialogs.BuffPanel.GetSpecialState(key)
         local idle, hover
         if isSpecial then
             idle = warn and Tokens.warn or Tokens.extras
@@ -249,7 +248,7 @@ local function CreateBuffRow(parent, x, y, icons, entry, infoTooltip, readyCheck
         local sound = sounds and sounds[key]
         local hasSound = sound ~= nil
         soundGlyph.dynamicDesc = sound and BR.Sounds.Label(sound) or nil
-        local content, empty = BuffPanel.GetWhere(key)
+        local content, empty = BR.Options.ConsumableWhere.Get(key)
         whereGlyph.content, whereGlyph.empty = content, empty
         whereGlyph.dynamicDesc = WhereDesc(content, empty)
         whereGlyph.paint(false)
