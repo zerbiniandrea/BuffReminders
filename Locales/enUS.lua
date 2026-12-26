@@ -765,7 +765,7 @@ english["Options.FreeConsumables.Separate"] = "Separate filters for free consuma
 english["Options.FreeConsumables.Separate.Desc"] =
     "Off: they follow Show in above, also outside a ready check.\nOn: the bar on this row replaces Show in for them."
 english["Options.FreeConsumables.Items"] = "Healthstones and permanent augment runes."
-english["Options.ConsumableWhere.Note"] = "Narrowed on All Buffs. %s"
+english["Options.ConsumableWhere.Note"] = "Some consumables are limited further on the Reminders page. %s"
 
 -- ============================================================================
 -- OPTIONS: ICONS

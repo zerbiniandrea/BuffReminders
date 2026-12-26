@@ -743,7 +743,6 @@ L["Options.FreeConsumables.Separate"] = "免費消耗品的獨立過濾"
 L["Options.FreeConsumables.Separate.Desc"] =
     "關閉：它們遵循上方的顯示方式，且位於準備確認之外。\n開啟：這一列上的橫條取代了他們的顯示。"
 L["Options.FreeConsumables.Items"] = "治療石與永久增強符文。"
-L["Options.ConsumableWhere.Note"] = "已篩選所有增益效果。 %s"
 
 -- ============================================================================
 -- OPTIONS: ICONS

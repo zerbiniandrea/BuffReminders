@@ -165,7 +165,7 @@ local function NarrowedNote()
     for _, option in ipairs(BR.Options.ConsumableWhere.OPTIONS) do
         local list = names[option.value]
         if list then
-            clauses[#clauses + 1] = L["Content.WithDifficulties"]:format(option.label, table.concat(list, ", ")) .. "."
+            clauses[#clauses + 1] = L["Content.WithDifficulties"]:format(table.concat(list, ", "), option.label) .. "."
         end
     end
     if #clauses == 0 then
