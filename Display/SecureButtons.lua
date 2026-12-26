@@ -1112,7 +1112,6 @@ end
 local function CreateChoiceButton(frame)
     local btn = CreateActionButton()
     btn._br_buff_frame = frame
-    btn._br_choice = true
     btn:SetScript("PreClick", function(self, button)
         local def = frame.buffDef
         local choice = self._br_subChoice
@@ -1601,9 +1600,9 @@ local function SyncSecureButtons(entry)
                                     btn:SetSize(size, size)
                                     SubIcons.ApplyStyle(btn, blizzardArt)
                                     StyleOverlayHighlight(btn)
-                                    local strata = frame:GetFrameStrata()
-                                    btn:SetFrameStrata(btn._br_choice and SubIcons.STRATA_ABOVE[strata] or strata)
-                                    btn:SetFrameLevel(frame:GetFrameLevel() + 4)
+                                    btn:SetFrameStrata(frame:GetFrameStrata())
+                                    -- A row can cover a neighbor icon, whose overlay and labels must stay below it.
+                                    btn:SetFrameLevel(frame:GetFrameLevel() + 20)
                                     btn:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", btnX, btnY)
                                     btn._br_x = btnX
                                     btn._br_y = btnY

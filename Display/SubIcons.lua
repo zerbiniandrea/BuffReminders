@@ -24,18 +24,6 @@ local EDGE_OFFSET = -6
 local FADE_IN_DURATION = 0.12
 SubIcons.FADE_OUT_DURATION = 0.2
 
--- A choice row can lie over a neighbor icon. One strata up, no overlay takes its mouse.
-SubIcons.STRATA_ABOVE = {
-    BACKGROUND = "LOW",
-    LOW = "MEDIUM",
-    MEDIUM = "HIGH",
-    HIGH = "DIALOG",
-    DIALOG = "FULLSCREEN",
-    FULLSCREEN = "FULLSCREEN_DIALOG",
-    FULLSCREEN_DIALOG = "TOOLTIP",
-    TOOLTIP = "TOOLTIP",
-}
-
 ---The size and spacing of the sub-icons of a host, on its pixel grid.
 ---@param host BuffFrame
 ---@param iconHeight number Icon height of the host category, border included
@@ -104,7 +92,6 @@ end
 ---@field iconMask? MaskTexture
 ---@field _br_masked? boolean
 ---@field _br_visible? boolean
----@field _br_choice? boolean
 ---@field _br_showTip? fun() Draws the tooltip of a choice
 ---@field _br_subChoice? SubChoice The choice that the button casts or uses
 ---@field _br_item? BagItem The consumable item that the button uses, absent in a pet row
