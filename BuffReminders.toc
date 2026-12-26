@@ -61,6 +61,7 @@ Foundation\Data\Retail\Buffs.lua
 Foundation\Data\Retail\Externals.lua
 Foundation\Data\Forever\Consumables.lua
 Foundation\Data\Forever\Lib.lua
+Foundation\Data\Forever\StanceRules.lua
 Foundation\Data\Forever\Features\PetFeeding.lua
 Foundation\Data\Forever\Features\DemonSetup.lua
 Foundation\Data\Forever\Features\ShamanImbue.lua
