@@ -363,7 +363,7 @@ local function ResolveCastAction(req, def, category, db, castableID, pet)
     return nil
 end
 
----@alias ClickResolver fun(req: ClickRequest, def: BuffDef, category: CategoryName, db: BRProfile): BRSecureAction?, BagItem[]?
+---@alias ClickResolver fun(req: ClickRequest, def: BuffDef, category: CategoryName, db: BRProfile): BRSecureAction?
 
 ---The click resolver of a category with no entry in CLICK_RESOLVERS.
 ---@type ClickResolver
@@ -405,9 +405,9 @@ end
 local CLICK_RESOLVERS = {
     ---@param def ConsumableBuff
     consumable = function(req, def, _, db)
-        local actionItems = GetClickItems(def)
-        if actionItems then
-            return ConsumableItemAction(actionItems[1], def), actionItems
+        local items = GetClickItems(def)
+        if items then
+            return ConsumableItemAction(items[1], def)
         end
         -- Nothing in the bags. Cast the creation spell if the player knows one.
         if not def.casterClass or def.casterClass == PLAYER_CLASS then
@@ -468,7 +468,6 @@ local CLICK_RESOLVERS = {
 ---@param isPlayerBuff boolean? The player gives the buff, so a click never asks the group for it
 ---@param displayName string? Buff name for the chat request
 ---@return BRSecureAction? action nil when the icon has no click action
----@return BagItem[]? actionItems Consumable items behind the action (consumable category only)
 function ClickActions.Resolve(key, def, category, pet, isPlayerBuff, displayName)
     -- A click must not spend again the item that started the countdown.
     local entry = BR.Reminders.entries[key]

@@ -5,7 +5,7 @@ local L = BR.L
 
 -- ============================================================================
 -- SECURE BUTTONS & CLICK-TO-CAST OVERLAYS
--- Consumable action buttons, click-to-cast overlays, and the position sync for
+-- Sub-icon rows, click-to-cast overlays, and the position sync for
 -- both. Kept out of the display layer to isolate the code that combat lockdown
 -- restricts.
 -- ============================================================================
@@ -201,7 +201,7 @@ end
 -- It does not reliably fall back to the bare `type`, so a click resolves to no
 -- action unless every variant carries the type. This overwrites type2, so it
 -- clears the right-click mode and the next SetRightClickMode re-applies.
----@param button SecureActionButton Secure button (click overlay or consumable action button)
+---@param button SecureActionButton Secure button (click overlay or row button)
 ---@param kind SecureActionKind
 local function SetActionType(button, kind)
     button._br_action_type = kind
@@ -372,7 +372,7 @@ local NO_ACTION = { kind = "none", tag = "none", id = true }
 ---every display cycle, but the action rarely changes, so SameAction gates the
 ---attribute writes. The right-click write stays outside that gate, because the
 ---right-click option can change while the action does not.
----@param button SecureActionButton Secure button (click overlay or consumable action button)
+---@param button SecureActionButton Secure button (click overlay or row button)
 ---@param action BRSecureAction
 local function ApplyAction(button, action)
     button._br_has_action = true
@@ -611,10 +611,6 @@ local function OpenRow(frame)
         return
     end
     openRows[frame] = true
-    -- The fill gives the mouse back to the buttons that a fade-out took it from.
-    if frame._br_rowItems then
-        frame._br_rowDirty = true
-    end
     -- A faded button can stay on its driver until the sync parks it: undo the fade.
     -- The sync takes the mouse back.
     for _, btn in ipairs(frame.actionButtons or {}) do
@@ -926,64 +922,96 @@ local function ReapplyPetSpecIconIfHovered(frame)
 end
 
 -- ============================================================================
--- CONSUMABLE ACTION BUTTONS
+-- SUB-ICON ROWS
 -- ============================================================================
 
----@param owner SubIconButton An item row button
-local function ShowItemRowTooltip(owner)
-    local frame = owner._br_buff_frame
-    if not frame then
+---Draw the tooltip of a row button for the entry that the button holds now.
+---@param btn SubIconButton
+---@param frame BuffFrame The buff frame
+local function ShowRowTooltip(btn, frame)
+    if btn.itemID then
+        BR.SecureButtons.ShowDescriptionTooltip(btn, frame, { itemID = btn.itemID })
         return
     end
-    if owner.itemID then
-        BR.SecureButtons.ShowDescriptionTooltip(owner, frame, { itemID = owner.itemID })
-    elseif owner._br_petSpellID then
-        BR.SecureButtons.ShowDescriptionTooltip(owner, frame, { spellID = owner._br_petSpellID })
+    if btn._br_petSpellID then
+        BR.SecureButtons.ShowDescriptionTooltip(btn, frame, { spellID = btn._br_petSpellID })
+        return
+    end
+    local def = frame.buffDef
+    local choice = btn._br_subChoice
+    if InCombatLockdown() or not def or not choice then
+        return
+    end
+    local pickSpellID, pickUnit = ClickTargets.CurrentPick(def)
+    if not pickSpellID or not pickUnit then
+        return
+    end
+    local unit = ClickTargets.ChoiceUnit(def)
+    local castID = unit and ClickTargets.ChoiceCast(choice, unit)
+    if unit and castID then
+        ShowPickTooltip(btn, unit, castID)
     end
 end
 
----@return SubIconButton btn The created button
-local function CreateActionButton()
+---@param frame BuffFrame The buff frame
+---@return SubIconButton btn
+local function CreateRowButton(frame)
     local btn = SubIcons.CreateButton()
-    -- The refresh runs shortly after the click so the consumed buff disappears fast.
-    btn:SetScript("PostClick", function(self, button, down)
+    btn._br_buff_frame = frame
+    -- The unit and the rank of a spell choice can change after the sync.
+    btn:SetScript("PreClick", function(self, button)
+        local def = frame.buffDef
+        local choice = self._br_subChoice
         if
-            HandleMenuClick(self, button, down, self._br_buff_frame)
-            or not self.itemID
-            or not IsActionEvent(self, down)
+            InCombatLockdown()
+            or not def
+            or not choice
+            or choice.itemID
+            or (button == "RightButton" and self._br_rightClick == "menu")
         then
             return
         end
-        BR.ConsumableMemory.RememberChoice(self.itemID, self._br_buff_frame)
+        local unit = ClickTargets.ChoiceUnit(def) or "player"
+        WriteSpellCast(self, ClickTargets.ChoiceCast(choice, unit), unit)
+    end)
+    -- The refresh runs shortly after the click so the consumed buff disappears fast.
+    btn:SetScript("PostClick", function(self, button, down)
+        if HandleMenuClick(self, button, down, frame) or not self.itemID or not IsActionEvent(self, down) then
+            return
+        end
+        BR.ConsumableMemory.RememberChoice(self.itemID, frame)
         RefreshAfterClick(0.3)
     end)
-    btn:SetScript("OnEnter", ShowItemRowTooltip)
-    btn:SetScript("OnLeave", function(self)
-        BR.Display.EndHoverTooltip(self)
-        GameTooltip:Hide()
-        EndHoverSoon(self._br_buff_frame)
+    btn:SetScript("OnEnter", function()
+        ClickTargets.HoldPick(frame.key)
+        StartHoverTip(btn, frame, function()
+            ShowRowTooltip(btn, frame)
+        end)
     end)
-
+    btn:SetScript("OnLeave", function()
+        EndHoverTip(btn)
+        EndHoverSoon(frame)
+    end)
     return btn
 end
 
----@alias RowEntry BagItem|PetAction
----@alias RowKind "item"|"pet"
+---@alias ItemRowKind "item"|"pet"
+---@alias RowKind ItemRowKind|"choice"
+---@alias RowEntry BagItem|PetAction|SubChoice
 
 ---Set the item row of a buff frame to actionItems[startIndex..]: the bag items of a
 ---consumable or the summons of a pet. If no entry is at or after startIndex, the row
 ---clears. SyncSecureButtons builds and positions the buttons.
 ---@param frame BuffFrame The buff frame
----@param actionItems RowEntry[]|false|nil
+---@param actionItems (BagItem|PetAction)[]|false|nil
 ---@param startIndex? number First index in actionItems to show (default 1)
----@param kind? RowKind Required with actionItems
+---@param kind? ItemRowKind Required with actionItems
 local function SetItemRow(frame, actionItems, startIndex, kind)
     startIndex = startIndex or 1
     if actionItems and #actionItems >= startIndex then
         frame._br_rowItems = actionItems
         frame._br_rowKind = kind
         frame._br_rowStart = startIndex
-        frame._br_rowDirty = true
         RegisterSecureHost(frame)
         return
     end
@@ -1003,68 +1031,97 @@ local function SetItemRow(frame, actionItems, startIndex, kind)
     end
 end
 
----Fill the item row buttons from the items that SetItemRow stored. Out of combat only.
----@param frame BuffFrame The buff frame
-local function FillItemRow(frame)
-    local items, start = frame._br_rowItems, frame._br_rowStart
-    if not (items and start) then
-        return
+---@param kind RowKind
+---@param entry RowEntry
+---@param def BuffDef
+---@param unit string? Target of a choice
+---@return BRSecureAction? action The shared scratch table. nil when a click can cast nothing
+---@return (number|string)? icon
+local function RowEntryAction(kind, entry, def, unit)
+    if kind == "item" then
+        ---@cast entry BagItem
+        return ClickActions.ConsumableItemAction(entry, def), entry.icon
     end
-    local buttons = frame.actionButtons
-    if not buttons then
-        buttons = {}
-        frame.actionButtons = buttons
+    if kind == "pet" then
+        ---@cast entry PetAction
+        return ClickActions.PetSummonAction(entry), entry.icon
     end
-    local clickable = IsCategoryClickable(frame.buffCategory)
-    local showHighlight = clickable and GetCategorySetting(frame.buffCategory, "clickableHighlight")
-    local def = frame.buffDef
-    frame._br_rowDirty = nil
-    local count = 0
-    for i = start, #items do
-        count = count + 1
-        local item = items[i]
-        local btn = buttons[count]
-        if not btn then
-            btn = CreateActionButton()
-            btn._br_buff_frame = frame
-            buttons[count] = btn
-        end
-
-        btn.icon:SetTexture(item.icon or 134400)
-        if frame._br_rowKind == "pet" then
-            ---@cast item PetAction
-            ApplyAction(btn, ClickActions.PetSummonAction(item))
-            btn._br_petSpellID = item.spellID
-            btn._br_item = nil
-        elseif def then
-            ApplyAction(btn, ClickActions.ConsumableItemAction(item, def))
-            btn._br_petSpellID = nil
-            btn._br_item = item
-        end
-
-        btn:EnableMouse(clickable)
-        btn.highlight:SetShown(showHighlight)
-        btn._br_needs_sync = true
+    ---@cast entry SubChoice
+    local itemID = entry.itemID
+    if itemID then
+        return ClickActions.ItemAction(itemID, entry.slot), C_Item.GetItemIconByID(itemID)
     end
-    frame._br_rowCount = count
-    for i = count + 1, #buttons do
-        buttons[i]._br_visible = false
-        buttons[i]:Hide()
+    local castID = unit and ClickTargets.ChoiceCast(entry, unit)
+    if not castID then
+        return nil
     end
+    return ClickActions.SpellAction(castID, unit), BR.Icons.GetBuffTexture(castID)
 end
 
----Fill the item row if its items or settings changed, then show or hide it. Out of combat only.
+---Fill the row with the entries that a click can use, or hide it. SyncSecureButtons positions the
+---buttons. Out of combat only.
 ---@param frame BuffFrame The buff frame
+---@param def BuffDef
 ---@param shown boolean The row is open
-local function ShowItemRow(frame, shown)
-    if frame._br_rowDirty then
-        FillItemRow(frame)
+---@param kind RowKind
+---@param entries RowEntry[]
+---@param first number First index in entries to show
+---@param unit string? Target of a choice
+---@return number usable Entries that a click can use, also in a closed row
+local function FillRow(frame, def, shown, kind, entries, first, unit)
+    local buttons = frame.actionButtons or {}
+    frame.actionButtons = buttons
+    local clickable = IsCategoryClickable(frame.buffCategory)
+    local showHighlight = clickable and GetCategorySetting(frame.buffCategory, "clickableHighlight")
+    local usable = 0
+    for i = first, #entries do
+        local entry = entries[i]
+        local action, icon = RowEntryAction(kind, entry, def, unit)
+        if action then
+            usable = usable + 1
+            if shown then
+                local btn = buttons[usable]
+                if not btn then
+                    btn = CreateRowButton(frame)
+                    buttons[usable] = btn
+                end
+                ApplyAction(btn, action)
+                btn.icon:SetTexture(icon or 134400)
+                local item = kind == "item" and entry --[[@as BagItem]] or nil
+                if btn._br_item ~= item then
+                    btn._br_item = item
+                    btn._br_needs_sync = true
+                end
+                btn._br_petSpellID = kind == "pet" and entry.spellID or nil
+                btn._br_subChoice = kind == "choice" and entry or nil
+                btn:EnableMouse(clickable)
+                btn.highlight:SetShown(showHighlight)
+                btn._br_visible = true
+            end
+        end
     end
-    local count = shown and frame._br_rowCount or 0
-    for i, btn in ipairs(frame.actionButtons) do
-        btn._br_visible = i <= count
+    local count = shown and usable or 0
+    for i = count + 1, #buttons do
+        buttons[i]._br_visible = false
     end
     SetRowCover(frame, count > 0)
+    return usable
+end
+
+---@type RowEntry[]
+local NO_ENTRIES = {}
+
+---The other choices of a buff for the person of its main icon.
+---@param def BuffDef
+---@return SubChoice[] choices Empty when the main icon has no pick
+---@return string? unit Target of the choices
+local function CurrentChoices(def)
+    local spellID, pickUnit = ClickTargets.CurrentPick(def)
+    local unit = ClickTargets.ChoiceUnit(def)
+    if not spellID or not pickUnit or not unit then
+        return NO_ENTRIES
+    end
+    return ClickTargets.RowOf(def).others(def, pickUnit, spellID), unit
 end
 
 ---A click-through hover area over an icon whose item row has no overlay to open it.
@@ -1105,132 +1162,6 @@ local function SetHoverCatcher(frame, on)
     catcher:Show()
 end
 
----A consumable action button that casts one choice of a choice row, or uses the
----item of an item choice.
----@param frame BuffFrame The buff frame
----@return SubIconButton btn
-local function CreateChoiceButton(frame)
-    local btn = CreateActionButton()
-    btn._br_buff_frame = frame
-    btn:SetScript("PreClick", function(self, button)
-        local def = frame.buffDef
-        local choice = self._br_subChoice
-        if
-            InCombatLockdown()
-            or not def
-            or not choice
-            or choice.itemID
-            or (button == "RightButton" and self._br_rightClick == "menu")
-        then
-            return
-        end
-        local unit = ClickTargets.ChoiceUnit(def) or "player"
-        local castID = ClickTargets.ChoiceCast(choice, unit)
-        WriteSpellCast(self, castID, unit)
-    end)
-    btn:SetScript("PostClick", function(self, button, down)
-        HandleMenuClick(self, button, down, frame)
-    end)
-    local function showTip()
-        if InCombatLockdown() then
-            return
-        end
-        local itemID = btn.itemID
-        if itemID then
-            BR.SecureButtons.ShowDescriptionTooltip(btn, frame, { itemID = itemID })
-            return
-        end
-        local def = frame.buffDef
-        local choice = btn._br_subChoice
-        if not def or not choice or choice.itemID then
-            return
-        end
-        local pickSpellID, pickUnit = ClickTargets.CurrentPick(def)
-        if not pickSpellID or not pickUnit then
-            return
-        end
-        local unit = ClickTargets.ChoiceUnit(def)
-        local castID = unit and ClickTargets.ChoiceCast(choice, unit)
-        if unit and castID then
-            ShowPickTooltip(btn, unit, castID)
-        end
-    end
-    btn._br_showTip = showTip
-    btn:SetScript("OnEnter", function()
-        ClickTargets.HoldPick(frame.key)
-        StartHoverTip(btn, frame, showTip)
-    end)
-    btn:SetScript("OnLeave", function()
-        EndHoverTip(btn)
-        EndHoverSoon(frame)
-    end)
-    return btn
-end
-
----Fill the choice row of a buff frame with the other choices for the
----person of the main icon. SyncSecureButtons positions the row. Out of combat only.
----@param frame BuffFrame The buff frame
----@param active boolean The click overlay shows
----@param shown boolean The row is open
-local function UpdateChoiceRow(frame, active, shown)
-    local buttons = frame.actionButtons
-    local others, unit
-    local def = frame.buffDef
-    if active and def then
-        local spellID, pickUnit = ClickTargets.CurrentPick(def)
-        others = spellID and pickUnit and ClickTargets.RowOf(def).others(def, pickUnit, spellID)
-        unit = others and ClickTargets.ChoiceUnit(def)
-    end
-    local valid, count = 0, 0
-    if others and unit then
-        local showHighlight = GetCategorySetting(frame.buffCategory, "clickableHighlight")
-        for _, choice in ipairs(others) do
-            local itemID = choice.itemID
-            local castID = ClickTargets.ChoiceCast(choice, unit)
-            local usable = itemID ~= nil or castID ~= nil
-            if usable then
-                valid = valid + 1
-            end
-            if shown and usable then
-                if not buttons then
-                    buttons = {}
-                    frame.actionButtons = buttons
-                end
-                count = count + 1
-                local btn = buttons[count]
-                if not btn then
-                    btn = CreateChoiceButton(frame)
-                    buttons[count] = btn
-                end
-                btn._br_subChoice = choice
-                local action = btn._br_action
-                if itemID then
-                    local slot = choice.slot
-                    if not action or action.itemID ~= itemID or action.slot ~= slot then
-                        btn.icon:SetTexture(C_Item.GetItemIconByID(itemID) or 134400)
-                        ApplyAction(btn, ClickActions.ItemAction(itemID, slot))
-                    end
-                elseif castID and (not action or action.spellID ~= castID or action.unit ~= unit) then
-                    btn.icon:SetTexture(BR.Icons.GetBuffTexture(castID))
-                    ApplyAction(btn, ClickActions.SpellAction(castID, unit))
-                end
-                -- ApplyAction runs only when the choice changes, and the setting can change alone.
-                SetRightClickMode(btn)
-                btn.highlight:SetShown(showHighlight)
-                btn:EnableMouse(true)
-                btn._br_visible = true
-            end
-        end
-    end
-    frame._br_rowHasChoices = valid > 0
-    if buttons then
-        for i = count + 1, #buttons do
-            buttons[i]._br_visible = false
-        end
-    end
-    SetRowCover(frame, count > 0)
-end
-
 ---Do what a hover does, for a player with no mouse: open the row, and show the tooltip.
 ---@param frame BuffFrame
 ---@param region BuffFrame|SubIconButton The icon, or a button of its row
@@ -1243,12 +1174,7 @@ local function BeginSelect(frame, region)
         end
     else
         ---@cast region SubIconButton
-        local showTip = region._br_showTip
-        if showTip then
-            showTip()
-        else
-            ShowItemRowTooltip(region)
-        end
+        ShowRowTooltip(region, frame)
     end
 end
 
@@ -1513,26 +1439,36 @@ local function SyncSecureButtons(entry)
         elseif hostVisible then
             RecordSyncHost(entry, frame, nil, "noOverlay")
         end
-        local itemRow = frame._br_rowItems ~= nil
+        local rowItems = frame._br_rowItems
+        local def = frame.buffDef
         local overlayShown = overlay ~= nil and overlay:IsShown()
-        if itemRow or (overlay and ClickTargets.RowOf(frame.buffDef)) then
+        if def and (rowItems or (overlay and ClickTargets.RowOf(def))) then
             if not frame:IsVisible() then
                 openRows[frame] = nil
             end
             local revealed = openRows[frame] or RowRevealMode() == "always"
-            if itemRow then
-                ShowItemRow(frame, revealed)
+            if rowItems then
+                FillRow(
+                    frame,
+                    def,
+                    revealed,
+                    frame._br_rowKind,
+                    revealed and rowItems or NO_ENTRIES,
+                    frame._br_rowStart
+                )
             else
                 -- A choice only casts, so a row opens only with click-to-cast on.
-                local active = overlayShown and IsCategoryClickable(frame.buffCategory)
-                UpdateChoiceRow(frame, active, active and revealed)
+                local choices, unit = NO_ENTRIES, nil
+                if overlayShown and IsCategoryClickable(frame.buffCategory) then
+                    choices, unit = CurrentChoices(def)
+                end
+                frame._br_rowHasChoices = FillRow(frame, def, revealed, "choice", choices, 1, unit) > 0
                 if not frame._br_rowHasChoices then
                     openRows[frame] = nil
                 end
             end
         end
-        SetHoverCatcher(frame, itemRow and not overlayShown and RowRevealMode() == "hover")
-        -- Sync action buttons (consumable item row or choice row)
+        SetHoverCatcher(frame, rowItems ~= nil and not overlayShown and RowRevealMode() == "hover")
         if frame.actionButtons then
             if frame:IsVisible() then
                 local left, bottom, width, height = frame:GetRect()
@@ -1799,65 +1735,33 @@ end
 -- SUB-ELEMENT HANDLERS
 -- ============================================================================
 
----@param frame BuffFrame The buff frame
----@param actionItems BagItem[]?
----@param frameHighlight boolean Per-frame highlight
----@param db BRProfile
-local function UpdateConsumableSubElements(frame, actionItems, frameHighlight, db)
-    local displayMode = db.defaults.consumableDisplayMode
-
-    -- The sync applies the click settings to the item row.
-    if frame._br_rowItems then
-        frame._br_rowDirty = true
+---@param extra BuffFrame
+---@param def BuffDef?
+---@return BRSecureAction? action
+local function ExtraFrameAction(extra, def)
+    if extra._br_pet_action then
+        return ClickActions.PetSummonAction(extra._br_pet_action)
     end
-
-    local def = frame.buffDef
-    if displayMode == "expanded" and frame.extraFrames and actionItems and def then
-        for _, extra in ipairs(frame.extraFrames) do
-            -- Display sets _br_item: an expiring buff shows a subset of actionItems.
-            if extra:IsShown() and extra._br_item then
-                local eOverlay = extra.clickOverlay or CreateClickOverlay(extra)
-                ApplyAction(eOverlay, ClickActions.ConsumableItemAction(extra._br_item, def))
-                eOverlay:EnableMouse(true)
-                if eOverlay.highlight then
-                    eOverlay.highlight:SetShown(frameHighlight)
-                end
-            elseif extra.clickOverlay then
-                DisableOverlay(extra.clickOverlay)
-            end
-        end
-    elseif frame.extraFrames then
-        for _, extra in ipairs(frame.extraFrames) do
-            if extra.clickOverlay then
-                DisableOverlay(extra.clickOverlay)
-            end
-        end
+    if extra._br_item and def then
+        return ClickActions.ConsumableItemAction(extra._br_item, def)
     end
+    return nil
 end
 
----Each pet extra frame has its own summon spell. A frame with no extra frames is
----safe to pass: the function does nothing.
----@param frame BuffFrame The main buff frame
----@param frameHighlight boolean Whether to show the highlight texture
-local function UpdateExtraFrameOverlays(frame, frameHighlight)
-    if not frame.extraFrames then
-        return
-    end
-    for _, extra in ipairs(frame.extraFrames) do
-        local pet = extra._br_pet_action
-        if extra:IsShown() and pet then
-            local eOverlay = extra.clickOverlay or CreateClickOverlay(extra)
-            ApplyAction(eOverlay, ClickActions.PetSummonAction(pet))
-            eOverlay:EnableMouse(true)
-            if eOverlay.highlight then
-                eOverlay.highlight:SetShown(frameHighlight)
-            end
-            if pet.petSpecIcon then
-                HookPetSpecIconHover(eOverlay, extra)
-            end
-        elseif extra.clickOverlay then
-            DisableOverlay(extra.clickOverlay)
+---@param frame BuffFrame A buff frame or an extra frame
+---@param action BRSecureAction? nil turns the overlay off
+---@param highlight boolean
+local function WireOverlay(frame, action, highlight)
+    if action then
+        local overlay = frame.clickOverlay or CreateClickOverlay(frame)
+        ApplyAction(overlay, action)
+        overlay:EnableMouse(true)
+        overlay.highlight:SetShown(highlight and action.kind ~= "none")
+        if frame._br_pet_action and frame._br_pet_action.petSpecIcon then
+            HookPetSpecIconHover(overlay, frame)
         end
+    elseif frame.clickOverlay then
+        DisableOverlay(frame.clickOverlay)
     end
 end
 
@@ -1865,12 +1769,6 @@ end
 local function DisableFrameAndChildren(frame)
     if frame.clickOverlay then
         DisableOverlay(frame.clickOverlay)
-    end
-    -- An item row stays on screen with the mouse off. A choice row closes with its overlay.
-    if frame.actionButtons then
-        for _, btn in ipairs(frame.actionButtons) do
-            btn:EnableMouse(false)
-        end
     end
     if frame.extraFrames then
         for _, extra in ipairs(frame.extraFrames) do
@@ -1883,7 +1781,6 @@ end
 
 ---@param frame BuffFrame
 ---@return BRSecureAction? action
----@return BagItem[]? actionItems
 local function ResolveFrameAction(frame)
     return ClickActions.Resolve(
         frame.key,
@@ -2014,9 +1911,9 @@ local function UpdateActionButtons(category)
 
     for _, frame in pairs(frames) do
         if frame:IsShown() then
-            local action, actionItems
+            local action
             if mayOverride then
-                action, actionItems = ResolveFrameAction(frame)
+                action = ResolveFrameAction(frame)
             end
             if not action and enabled and not BR.CATEGORIES[category].ownsClicks and db.defaults.rightClickMenu then
                 -- The right-click menu needs an overlay also where the left click does nothing.
@@ -2037,24 +1934,12 @@ local function UpdateActionButtons(category)
             if not frameEnabled then
                 DisableFrameAndChildren(frame)
             else
-                if action then
-                    local overlay = frame.clickOverlay or CreateClickOverlay(frame)
-                    ApplyAction(overlay, action)
-                    overlay:EnableMouse(true)
-                    if overlay.highlight then
-                        overlay.highlight:SetShown(frameHighlight and action.kind ~= "none")
+                WireOverlay(frame, action, frameHighlight)
+                if frame.extraFrames then
+                    for _, extra in ipairs(frame.extraFrames) do
+                        local extraAction = extra:IsShown() and ExtraFrameAction(extra, frame.buffDef) or nil
+                        WireOverlay(extra, extraAction, frameHighlight)
                     end
-                    if frame._br_pet_action and frame._br_pet_action.petSpecIcon then
-                        HookPetSpecIconHover(overlay, frame)
-                    end
-                elseif frame.clickOverlay then
-                    DisableOverlay(frame.clickOverlay)
-                end
-
-                if category == "consumable" then
-                    UpdateConsumableSubElements(frame, actionItems, frameHighlight, db)
-                else
-                    UpdateExtraFrameOverlays(frame, frameHighlight)
                 end
             end
         end

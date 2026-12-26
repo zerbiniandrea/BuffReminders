@@ -72,11 +72,9 @@ local BR = ns
 ---@field iconFrameArt? Texture
 ---@field iconMask? MaskTexture
 ---@field itemCooldown? ArtCooldown
----@field _br_rowItems? table[]
+---@field _br_rowItems? (BagItem|PetAction)[]
 ---@field _br_rowStart? number
----@field _br_rowKind? RowKind
----@field _br_rowDirty? boolean
----@field _br_rowCount? number
+---@field _br_rowKind? ItemRowKind
 ---@field _br_rowHasChoices? boolean
 ---@field _br_hoverCatcher? Frame
 ---@field _br_masked? boolean
