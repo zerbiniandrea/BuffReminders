@@ -124,6 +124,7 @@ Foundation\Context\Ranks.lua
 Reminders\Rules\StanceRules.lua
 Reminders\Rules\PetSummons.lua
 Foundation\Context\Auras.lua
+Foundation\Context\SentCasts.lua
 Foundation\Context\CastMemory.lua
 Reminders\Visibility.lua
 Reminders\BuffTargets.lua

@@ -6,7 +6,6 @@ local BR = ns
 -- of the player, the death of the player and the expiry. Covers the buffs of the player's class that
 -- set castMemory.
 
-local Plain = BR.Secret.Plain
 local AuraField = BR.Secret.AuraField
 local GameContext = BR.GameContext
 local AsSpellList = GameContext.Spells.AsList
@@ -130,63 +129,48 @@ function CastMemory.Read(buff)
     return "present", remaining, record.duration
 end
 
--- UNIT_SPELLCAST_SUCCEEDED names no target, so the cast GUID links it to the target of UNIT_SPELLCAST_SENT.
----@type string?
-local sentGUID
----@type string?
-local sentTarget
-
----@param castGUID string
 ---@param spellID number
----@return CastReach
-local function SentCastReach(castGUID, spellID)
-    local guid = Plain(castGUID)
-    if not guid or guid ~= sentGUID or not sentTarget then
-        return "unknown"
-    end
-    return CastReachesPlayer(sentTarget, isGroupRank[spellID] == true)
+---@param targetName string?
+---@return string? keptName
+local function OnCastSent(spellID, targetName)
+    local record = recordBySpell[spellID]
+    return record and record.takesTarget and targetName or nil
 end
 
-local eventHandlers = {
-    UNIT_SPELLCAST_SENT = function(_, targetName, castGUID, spellID)
-        local id = Plain(spellID)
-        local record = id and recordBySpell[id]
-        if record and record.takesTarget then
-            sentGUID, sentTarget = Plain(castGUID), Plain(targetName)
-        end
-    end,
-    UNIT_SPELLCAST_SUCCEEDED = function(_, castGUID, spellID)
-        local id = Plain(spellID)
-        local record = id and recordBySpell[id]
-        if id and record then
-            local reach = record.takesTarget and SentCastReach(castGUID, id) or "reached"
-            if reach == "missed" then
-                return
-            end
-            local now = GetTime()
-            record.castAt = now
-            if reach == "reached" then
-                record.presence, record.expiresAt = "present", record.duration and now + record.duration
-            else
-                record.presence, record.expiresAt = "unknown", nil
-            end
-            BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
-        end
-    end,
-    PLAYER_DEAD = function()
+---@param spellID number
+---@param sentTarget string?
+local function OnCastSucceeded(spellID, sentTarget)
+    local record = recordBySpell[spellID]
+    if not record then
+        return
+    end
+    ---@type CastReach
+    local reach = "reached"
+    if record.takesTarget then
+        reach = sentTarget and CastReachesPlayer(sentTarget, isGroupRank[spellID] == true) or "unknown"
+    end
+    if reach == "missed" then
+        return
+    end
+    local now = GetTime()
+    record.castAt = now
+    if reach == "reached" then
+        record.presence, record.expiresAt = "present", record.duration and now + record.duration
+    else
+        record.presence, record.expiresAt = "unknown", nil
+    end
+    BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
+end
+
+if #records > 0 then
+    BR.SentCasts.Subscribe(OnCastSent, OnCastSucceeded)
+
+    local frame = CreateFrame("Frame")
+    BR.Client.RegisterEvent(frame, "PLAYER_DEAD")
+    frame:SetScript("OnEvent", function()
         for _, record in ipairs(records) do
             record.presence, record.expiresAt, record.castAt = "absent", nil, nil
         end
-    end,
-}
-
-if #records > 0 then
-    local frame = CreateFrame("Frame")
-    BR.Client.RegisterEvent(frame, "UNIT_SPELLCAST_SENT", "player")
-    BR.Client.RegisterEvent(frame, "UNIT_SPELLCAST_SUCCEEDED", "player")
-    BR.Client.RegisterEvent(frame, "PLAYER_DEAD")
-    frame:SetScript("OnEvent", function(_, event, ...)
-        eventHandlers[event](...)
     end)
 end
 

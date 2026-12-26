@@ -258,7 +258,6 @@ end
 
 -- A player gets one greeting per session.
 local greeted = {}
-local pendingCastGUID, pendingName
 
 ---Replace every literal token. A user text can hold % signs, so the search is plain.
 ---@param text string
@@ -307,26 +306,26 @@ local function SendGreeting(name, spellID)
     end
 end
 
--- UNIT_SPELLCAST_SENT names the cast target, so a cast on the player while the
--- stranger is targeted never greets the stranger.
-local function OnSpellcastSent(castTarget, castGUID, spellID)
-    pendingCastGUID = nil
+-- A cast on the player can go out while a stranger is targeted, so the cast target must match.
+---@param spellID number
+---@param castTarget string?
+---@return string? name The stranger to greet when the cast succeeds
+local function OnSpellcastSent(spellID, castTarget)
     if not Pick() or not RANK_LEVELS[spellID] then
-        return
+        return nil
     end
     local current = GetTarget()
     if current and not greeted[current.name] and (castTarget == current.shortName or castTarget == current.name) then
-        pendingCastGUID = castGUID
-        pendingName = current.name
+        return current.name
     end
+    return nil
 end
 
-local function OnSpellcastSucceeded(castGUID, spellID)
-    if pendingCastGUID ~= nil and not GameContext.IsInCombat() and castGUID == pendingCastGUID then
-        pendingCastGUID = nil
-        SendGreeting(pendingName, spellID)
+BR.SentCasts.Subscribe(OnSpellcastSent, function(spellID, name)
+    if name then
+        SendGreeting(name, spellID)
     end
-end
+end)
 
 -- ============================================================================
 -- EVENTS
@@ -343,19 +342,9 @@ BR.Client.RegisterEvent(eventFrame, "UNIT_LEVEL", "target")
 BR.Client.RegisterEvent(eventFrame, "UNIT_CONNECTION", "target")
 BR.Client.RegisterEvent(eventFrame, "UNIT_FACTION", "target", "player")
 BR.Client.RegisterEvent(eventFrame, "SPELLS_CHANGED")
-BR.Client.RegisterEvent(eventFrame, "UNIT_SPELLCAST_SENT", "player")
-BR.Client.RegisterEvent(eventFrame, "UNIT_SPELLCAST_SUCCEEDED", "player")
 
 -- The reminder hides in combat, so a combat event only clears the cache, and combat end refreshes.
-eventFrame:SetScript("OnEvent", function(_, event, _, arg2, arg3, arg4)
-    if event == "UNIT_SPELLCAST_SENT" then
-        OnSpellcastSent(arg2, arg3, arg4)
-        return
-    end
-    if event == "UNIT_SPELLCAST_SUCCEEDED" then
-        OnSpellcastSucceeded(arg2, arg3)
-        return
-    end
+eventFrame:SetScript("OnEvent", function(_, event)
     InvalidateCache()
     if event ~= "PLAYER_REGEN_ENABLED" and IsBuffEnabled(FEATURE_KEY) and not GameContext.IsInCombat() then
         BR.CallbackRegistry:TriggerEvent("RenderRequested", event == "PLAYER_TARGET_CHANGED")
