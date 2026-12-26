@@ -192,7 +192,7 @@
 ---@field pinnedTarget? "soulstonePinnedTarget" Key in the defaults settings of the name that the user pinned
 ---@field fallbackRole? RoleType With no pin and no remembered target, the click casts on the first member with this
 ---role
----@field clickItem? fun(): number? Item that the click uses on the cast target. nil: the click casts castSpellID
+---@field click? ClickSpec.Item|ClickSpec.CastMacro nil: the click casts castSpellID
 ---@field glowMode? GlowMode
 ---@field groupOnly? boolean Show only in a group
 ---@field suppressedByEntry? string Hide while the entry with this key is visible, also while it is snoozed
@@ -204,7 +204,37 @@
 ---@field casterCheck? fun(isRestricted: boolean): string?, boolean? For a player of the class, replaces the group
 ---scan. Returns the overlay text (nil: no reminder) and true when a click must cast nothing
 ---@field choiceOrder? ChoiceOrderGrid The user lists the buff choices per content row. An empty row accepts any
----@field clickMacro? fun(spellID: number?): string
+
+---@class ClickSpec.Item
+---@field kind "item"
+---@field item fun(): number? Item that the click uses on the cast target. A nil result: the click casts
+---@field slot? HandSlot Hand that the item applies to
+
+---@class ClickSpec.PlaceItem
+---@field kind "placeItem"
+---@field item fun(): number? Item that the click places at the player. A nil result: the click casts
+
+---Needs a castable spell on the buff.
+---@class ClickSpec.Spell
+---@field kind "spell"
+---@field spell fun(): number? Spell that the click casts, read at click time. A nil result casts nothing
+---@field unit? string Unit that the click casts on. nil: default targeting
+
+---@class ClickSpec.CastMacro
+---@field kind "castMacro"
+---@field text fun(spellID: number?): string Macro text, read at click time. Receives the castable spell ID
+
+---@alias TooltipSubjectKind "spell"|"item"
+
+---@class ClickSpec.Macro
+---@field kind "macro"
+---@field text fun(): string? Macro text, read at each resolve. A nil result gives no click
+---@field subject? fun(): TooltipSubjectKind?, number? Spell or item that the tooltip names, read at hover time
+---@field pausesCastNext? boolean A press pauses the buff for the cast-next key, as an item does
+
+---For a spell that CastSpellByID cannot toggle.
+---@class ClickSpec.None
+---@field kind "none"
 
 ---@class TargetedBuff
 ---@field spellID SpellID
@@ -251,10 +281,7 @@
 ---nil duration falls back to enchantDuration
 ---@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known
 ---spell
----@field clickMacro? fun(spellID: number?): string Macro text of the click. Receives the castable spell ID
----@field clickSpell? fun(): number? Spell that the click casts, read at click time. nil casts nothing
----@field clickItem? fun(): number? Item that the click uses. nil: the click casts
----@field weaponSlot? HandSlot Hand that the clickItem applies to
+---@field click? ClickSpec.Item|ClickSpec.Spell|ClickSpec.CastMacro|ClickSpec.Macro|ClickSpec.None nil: the click casts
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field pickGrid? PickGrid The player picks what the click casts in each row
 ---@field buffIdOverride? number|number[]
@@ -274,7 +301,6 @@
 ---@field overlayTextFn? fun(): string Live overlay text, wins over overlayText
 ---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
 ---@field tooltipLines? fun(tooltip: GameTooltip) Adds lines at the end of the description tooltip
----@field noClickToCast? boolean Suppress the click-to-cast overlay, for a spell that CastSpellByID cannot toggle
 ---@field expiryWarning? ExpiryWarning
 ---@field castMemory? CastMemoryTrust
 ---@field assumedDuration? number Seconds that a cast gives until a live read of the aura. nil: the buff never ends
@@ -331,7 +357,7 @@
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field customCheck? fun(): boolean Replaces the aura and item checks. true: the reminder shows
 ---@field castSpellID? number Spell that the click casts, when the bags hold no item of the category
----@field clickMacro? fun(spellID: number?): string Macro text of the click, when the bags hold no item of the category
+---@field click? ClickSpec.CastMacro Used when the bags hold no item of the category
 ---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
 
 ---@class BuffGroup
@@ -434,13 +460,8 @@
 ---@field icons? IconSpec
 ---@field infoTooltip? TooltipText
 ---@field castSpellID? number Click-to-cast spell. nil: spellID
----@field castUnit? string Unit that the click casts on. nil: default targeting
----@field clickSpell? fun(): number? Spell that the click casts, read at click time. nil casts nothing
----@field clickItem? fun(): number? Item that the click uses. nil: the click casts
----@field clickItemAt? "player" Where the click places the item. nil: default targeting
----@field clickMacroText? fun(): string? Macro that the click runs, read at each resolve. nil gives no click
+---@field click? ClickSpec.PlaceItem|ClickSpec.Spell|ClickSpec.Macro nil: the click casts
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
----@field noClickToCast? boolean Suppress the click-to-cast overlay
 ---@field entryMode? EntryMode|fun(): EntryMode?
 ---@field entryWindow? EntryWindow
 ---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?

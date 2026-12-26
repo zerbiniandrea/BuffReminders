@@ -460,7 +460,7 @@ local BUFF_TABLES = {
             class = "WARLOCK",
             overlayText = L["Overlay.BurningRush"],
             showWhenPresent = true,
-            noClickToCast = true,
+            click = { kind = "none" },
             glowMode = "whenGlowing",
         },
         -- The stance bar stays readable where aura reads are restricted.
@@ -478,13 +478,16 @@ local BUFF_TABLES = {
                     return expected and BR.Icons.GetBuffTexture(expected)
                 end,
             },
-            castSpellID = 768, -- Cat Form, known by every druid. clickMacro casts the right form.
+            castSpellID = 768, -- Cat Form, known by every druid. The click casts the right form.
             customCheck = function()
                 return BR.StanceRules.IsWrongDruidForm()
             end,
-            clickMacro = function()
-                return BR.StanceRules.DruidClickMacro()
-            end,
+            click = {
+                kind = "castMacro",
+                text = function()
+                    return BR.StanceRules.DruidClickMacro()
+                end,
+            },
         },
         {
             spellID = 108503,
@@ -506,9 +509,12 @@ local BUFF_TABLES = {
             enchantID = 7144,
             buffIdOverride = 433584, -- The buff on the player
             requiresBuffWithEnchant = true,
-            clickMacro = function(spellID)
-                return "/cast " .. (BR.GetSpellName(spellID) or "") .. "\n/use 16"
-            end,
+            click = {
+                kind = "castMacro",
+                text = function(spellID)
+                    return "/cast " .. (BR.GetSpellName(spellID) or "") .. "\n/use 16"
+                end,
+            },
             groupId = "paladinRites",
         },
         {
@@ -520,9 +526,12 @@ local BUFF_TABLES = {
             enchantID = 7143,
             buffIdOverride = 433550, -- The buff on the player
             requiresBuffWithEnchant = true,
-            clickMacro = function(spellID)
-                return "/cast " .. (BR.GetSpellName(spellID) or "") .. "\n/use 16"
-            end,
+            click = {
+                kind = "castMacro",
+                text = function(spellID)
+                    return "/cast " .. (BR.GetSpellName(spellID) or "") .. "\n/use 16"
+                end,
+            },
             groupId = "paladinRites",
         },
         {
@@ -540,7 +549,7 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.ApplyPoison"],
             customCheck = Logic.PoisonAuras.IsPoisonMissing,
             getExpirationInfo = Logic.PoisonAuras.GetPoisonExpirationInfo,
-            clickMacro = Logic.PoisonAuras.PoisonMacro,
+            click = { kind = "castMacro", text = Logic.PoisonAuras.PoisonMacro },
         },
         {
             icons = {
@@ -704,13 +713,16 @@ local BUFF_TABLES = {
                     return expected and BR.Icons.GetBuffTexture(expected)
                 end,
             },
-            castSpellID = 386208, -- Defensive Stance, known by every warrior. clickMacro casts the right stance.
+            castSpellID = 386208, -- Defensive Stance, known by every warrior. The click casts the right stance.
             customCheck = function()
                 return BR.StanceRules.IsWrongWarriorStance()
             end,
-            clickMacro = function()
-                return BR.StanceRules.WarriorClickMacro()
-            end,
+            click = {
+                kind = "castMacro",
+                text = function()
+                    return BR.StanceRules.WarriorClickMacro()
+                end,
+            },
         },
     },
     ---@type SelfBuff[]
@@ -724,6 +736,12 @@ local BUFF_TABLES = {
             customCheck = function()
                 return BR.GameContext.Pets.IsPassive() or nil
             end,
+            click = {
+                kind = "macro",
+                text = function()
+                    return "/petassist"
+                end,
+            },
             combatVisibility = BR.BuffGateSettings.PetPassiveCombat,
         },
         -- Pet reminders, in alphabetical order.
@@ -903,11 +921,14 @@ local BUFF_TABLES = {
             freeConsumable = true,
             readyCheckSetting = "healthstoneVisibility",
             chatRequestable = true,
-            clickMacro = function()
-                local spellID = (GetNumGroupMembers() > 0 and IsInInstance()) and 29893 or 6201
-                local name = BR.GetSpellName(spellID)
-                return "/cast " .. (name or "")
-            end,
+            click = {
+                kind = "castMacro",
+                text = function()
+                    local spellID = (GetNumGroupMembers() > 0 and IsInInstance()) and 29893 or 6201
+                    local name = BR.GetSpellName(spellID)
+                    return "/cast " .. (name or "")
+                end,
+            },
         },
         -- Mage food for healers: a mage can conjure it, a healer cannot. The click asks the mage in chat.
         -- The Show toggle of the drawer controls the ready-check gate, so the entry ignores the shared
@@ -1045,6 +1066,16 @@ local BUFF_TABLES = {
             customCheck = function()
                 return BR.GameContext.Equipment.GetLowestDurability() < (BR.profile.defaults.repairThreshold / 100)
             end,
+            click = {
+                kind = "macro",
+                text = function()
+                    return BR.RepairClick.MacroText()
+                end,
+                subject = function()
+                    return BR.RepairClick.Subject()
+                end,
+                pausesCastNext = true, -- A second press of a repair mount dismounts the player.
+            },
             combatVisibility = BR.BuffGateSettings.RepairCombat,
         },
     },

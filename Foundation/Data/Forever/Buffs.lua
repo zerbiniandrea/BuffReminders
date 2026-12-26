@@ -437,10 +437,13 @@ local BUFF_TABLES = {
             casterCheck = Logic.PaladinAuras.CheckOwnPaladinAura,
             choiceOrder = Logic.PaladinAuras.PALADIN_AURA_GRID,
             chatRequestable = true,
-            clickMacro = function(spellID)
-                local _, castID = Logic.PaladinAuras.WantedPaladinAura()
-                return "/cast " .. (BR.GetSpellName(castID or spellID) or "")
-            end,
+            click = {
+                kind = "castMacro",
+                text = function(spellID)
+                    local _, castID = Logic.PaladinAuras.WantedPaladinAura()
+                    return "/cast " .. (BR.GetSpellName(castID or spellID) or "")
+                end,
+            },
             infoTooltip = { title = L["Tooltip.PaladinDuplicate"], desc = L["Tooltip.PaladinAuraDuplicate.Desc"] },
         },
         -- The target gets the buff from a Soulstone item, so the click uses the stone in
@@ -471,9 +474,12 @@ local BUFF_TABLES = {
             end,
             pinnedTarget = "soulstonePinnedTarget",
             fallbackRole = "HEALER",
-            clickItem = function()
-                return BR.GameContext.Items.FirstOwned(SOULSTONE_ITEMS)
-            end,
+            click = {
+                kind = "item",
+                item = function()
+                    return BR.GameContext.Items.FirstOwned(SOULSTONE_ITEMS)
+                end,
+            },
         },
     },
     ---@type TargetedBuff[]
@@ -569,7 +575,7 @@ local BUFF_TABLES = {
                 end
                 return true
             end,
-            clickItem = EquippedStaff,
+            click = { kind = "item", item = EquippedStaff },
         },
         {
             spellID = {
@@ -608,7 +614,7 @@ local BUFF_TABLES = {
             customCheck = function()
                 return Logic.DemonSetup.DemonSetupStep() ~= nil
             end,
-            clickMacro = Logic.DemonSetup.DemonSetupMacro,
+            click = { kind = "castMacro", text = Logic.DemonSetup.DemonSetupMacro },
             infoTooltip = { title = L["Tooltip.DemonSetup"], desc = L["Tooltip.DemonSetup.Desc"] },
         },
         {
@@ -641,9 +647,12 @@ local BUFF_TABLES = {
             customCheck = function()
                 return BR.StanceRules.IsWrongDruidForm()
             end,
-            clickMacro = function()
-                return BR.StanceRules.DruidClickMacro()
-            end,
+            click = {
+                kind = "castMacro",
+                text = function()
+                    return BR.StanceRules.DruidClickMacro()
+                end,
+            },
         },
         {
             spellID = ALL_MAGE_ARMOR_IDS,
@@ -659,9 +668,12 @@ local BUFF_TABLES = {
             name = L["Buff.MageArmor"],
             class = "MAGE",
             overlayText = L["Overlay.NoArmor"],
-            clickMacro = function(spellID)
-                return "/cast " .. (BR.GetSpellName(PreferredMageArmor() or spellID) or "")
-            end,
+            click = {
+                kind = "castMacro",
+                text = function(spellID)
+                    return "/cast " .. (BR.GetSpellName(PreferredMageArmor() or spellID) or "")
+                end,
+            },
             castMemory = "always",
             assumedDuration = 1800,
         },
@@ -689,8 +701,7 @@ local BUFF_TABLES = {
                 return remaining
             end,
             enchantDuration = 3600, -- seconds
-            weaponSlot = BR.HandSlot.MainHand,
-            clickItem = PickImbueScroll,
+            click = { kind = "item", item = PickImbueScroll, slot = BR.HandSlot.MainHand },
         },
         {
             spellID = {
@@ -758,7 +769,7 @@ local BUFF_TABLES = {
             end,
             getExpirationInfo = Logic.Poisons.PoisonRemaining,
             enchantDuration = 1800, -- seconds
-            clickMacro = Logic.Poisons.PoisonMacro,
+            click = { kind = "castMacro", text = Logic.Poisons.PoisonMacro },
             subChoices = {
                 pick = Logic.Poisons.PickPoisonType,
                 others = Logic.Poisons.OtherPoisons,
@@ -807,7 +818,7 @@ local BUFF_TABLES = {
                     return id and BR.Icons.GetBuffTexture(id)
                 end,
             },
-            clickSpell = Logic.ShamanImbue.ShamanImbueCastID,
+            click = { kind = "spell", spell = Logic.ShamanImbue.ShamanImbueCastID },
         },
         {
             spellID = Logic.WarlockStones.WARLOCK_STONE_CREATE,
@@ -829,7 +840,7 @@ local BUFF_TABLES = {
                     return (Logic.WarlockStones.ClickStone()).icon
                 end,
             },
-            clickMacro = Logic.WarlockStones.WarlockStoneMacro,
+            click = { kind = "castMacro", text = Logic.WarlockStones.WarlockStoneMacro },
         },
         {
             spellID = { 19266, 19265, 19264, 19262, 19261, 2652 },
@@ -870,9 +881,12 @@ local BUFF_TABLES = {
             customCheck = function()
                 return BR.StanceRules.IsWrongWarriorStance()
             end,
-            clickMacro = function()
-                return BR.StanceRules.WarriorClickMacro()
-            end,
+            click = {
+                kind = "castMacro",
+                text = function()
+                    return BR.StanceRules.WarriorClickMacro()
+                end,
+            },
         },
         {
             spellID = SHAMAN_SHIELDS,
@@ -904,7 +918,7 @@ local BUFF_TABLES = {
                 local happiness = BR.GameContext.Pets.GetPetHappiness()
                 return happiness ~= nil and happiness < 3 and BR.GameContext.Pets.IsAlive() or nil
             end,
-            clickMacro = Logic.PetFeeding.FeedPetMacro,
+            click = { kind = "castMacro", text = Logic.PetFeeding.FeedPetMacro },
         },
         {
             key = "petPassive",
@@ -914,6 +928,12 @@ local BUFF_TABLES = {
             customCheck = function()
                 return BR.GameContext.Pets.IsPassive() or nil
             end,
+            click = {
+                kind = "macro",
+                text = function()
+                    return "/petassist"
+                end,
+            },
             combatVisibility = BR.BuffGateSettings.PetPassiveCombat,
         },
         -- A hunter tames the first pet at level 10, where Call Pet is learned.
@@ -992,9 +1012,12 @@ local BUFF_TABLES = {
             visibilityCondition = function()
                 return UsesConjure(CONJURE_FOOD)
             end,
-            clickMacro = function()
-                return CastHighestKnownMacro(CONJURE_FOOD)
-            end,
+            click = {
+                kind = "castMacro",
+                text = function()
+                    return CastHighestKnownMacro(CONJURE_FOOD)
+                end,
+            },
         },
         {
             itemID = {
@@ -1018,9 +1041,12 @@ local BUFF_TABLES = {
             visibilityCondition = function()
                 return UsesConjure(CONJURE_WATER, "spirit")
             end,
-            clickMacro = function()
-                return CastHighestKnownMacro(CONJURE_WATER)
-            end,
+            click = {
+                kind = "castMacro",
+                text = function()
+                    return CastHighestKnownMacro(CONJURE_WATER)
+                end,
+            },
         },
         {
             spellID = Logic.Elixirs.auras,
@@ -1121,9 +1147,12 @@ local BUFF_TABLES = {
             freeConsumable = true,
             readyCheckSetting = "healthstoneVisibility",
             chatRequestable = true,
-            clickMacro = function()
-                return CastHighestKnownMacro(CREATE_HEALTHSTONE)
-            end,
+            click = {
+                kind = "castMacro",
+                text = function()
+                    return CastHighestKnownMacro(CREATE_HEALTHSTONE)
+                end,
+            },
         },
         {
             itemID = {
@@ -1143,9 +1172,12 @@ local BUFF_TABLES = {
                 return BR.GameContext.PLAYER_CLASS == "MAGE"
                     and BR.GameContext.Spells.FirstKnown(CONJURE_MANA_GEM) ~= nil
             end,
-            clickMacro = function()
-                return CastHighestKnownMacro(CONJURE_MANA_GEM)
-            end,
+            click = {
+                kind = "castMacro",
+                text = function()
+                    return CastHighestKnownMacro(CONJURE_MANA_GEM)
+                end,
+            },
         },
         {
             spellID = MISC_AURAS,
@@ -1175,10 +1207,13 @@ local BUFF_TABLES = {
                 return Logic.Scrolls.PickScroll() ~= nil
             end,
             tooltipItemID = Logic.Scrolls.PickScroll,
-            clickMacro = function()
-                local itemID = Logic.Scrolls.PickScroll()
-                return itemID and ("/use item:" .. itemID) or ""
-            end,
+            click = {
+                kind = "castMacro",
+                text = function()
+                    local itemID = Logic.Scrolls.PickScroll()
+                    return itemID and ("/use item:" .. itemID) or ""
+                end,
+            },
         },
         -- Create Soulstone has no cooldown, so a stone can wait in the bags while the last one is on a target.
         {
@@ -1194,9 +1229,12 @@ local BUFF_TABLES = {
                 return BR.GameContext.PLAYER_CLASS == "WARLOCK"
                     and BR.GameContext.Spells.FirstKnown(CREATE_SOULSTONE) ~= nil
             end,
-            clickMacro = function()
-                return CastHighestKnownMacro(CREATE_SOULSTONE)
-            end,
+            click = {
+                kind = "castMacro",
+                text = function()
+                    return CastHighestKnownMacro(CREATE_SOULSTONE)
+                end,
+            },
         },
         {
             weaponSlot = BR.HandSlot.MainHand,
@@ -1241,7 +1279,7 @@ local BUFF_TABLES = {
                 pick = Logic.Camp.PickBenefits,
                 others = Logic.Camp.CampFeatureChoices,
             },
-            clickMacroText = Logic.Camp.CampClickMacroText,
+            click = { kind = "macro", text = Logic.Camp.CampClickMacroText },
             countdown = Logic.Camp.CampCountdownEnd,
             customCheck = Logic.Camp.IsCampMissing,
             renewAuraID = Logic.Camp.CAMP_BENEFITS_ID,
@@ -1253,10 +1291,12 @@ local BUFF_TABLES = {
             icons = { textures = { C_Item.GetItemIconByID(Logic.SleepingBag.SLEEPING_BAG.itemID) or 134400 } }, -- else a question mark
             overlayText = L["Overlay.SleepingBag"],
             infoTooltip = { title = L["Buff.SleepingBag"], desc = L["Tooltip.SleepingBag.Desc"] },
-            clickItem = function()
-                return Logic.SleepingBag.SLEEPING_BAG.itemID
-            end,
-            clickItemAt = "player",
+            click = {
+                kind = "placeItem",
+                item = function()
+                    return Logic.SleepingBag.SLEEPING_BAG.itemID
+                end,
+            },
             countdown = Logic.SleepingBag.SleepingBagRestEnd,
             customCheck = Logic.SleepingBag.IsSleepingBagMissing,
             renewAuraID = Logic.SleepingBag.SLEEPING_BAG.auraID,
@@ -1278,11 +1318,14 @@ local BUFF_TABLES = {
             },
             overlayText = L["Overlay.DriveBy"],
             infoTooltip = { title = L["Buff.DriveByBuffs"], desc = L["Tooltip.DriveBy.Desc"] },
-            castUnit = "target",
             subChoices = DRIVE_BY_ROW,
-            clickSpell = function()
-                return BR.DriveBy.Pick()
-            end,
+            click = {
+                kind = "spell",
+                spell = function()
+                    return BR.DriveBy.Pick()
+                end,
+                unit = "target",
+            },
             customCheck = function()
                 return BR.DriveBy.Pick() ~= nil
             end,
@@ -1347,6 +1390,16 @@ local BUFF_TABLES = {
             customCheck = function()
                 return BR.GameContext.Equipment.GetLowestDurability() < (BR.profile.defaults.repairThreshold / 100)
             end,
+            click = {
+                kind = "macro",
+                text = function()
+                    return BR.RepairClick.MacroText()
+                end,
+                subject = function()
+                    return BR.RepairClick.Subject()
+                end,
+                pausesCastNext = true, -- A second press of a repair mount dismounts the player.
+            },
             combatVisibility = BR.BuffGateSettings.RepairCombat,
         },
         {
@@ -1362,7 +1415,7 @@ local BUFF_TABLES = {
             },
             overlayText = L["Overlay.NoTracking"],
             subChoices = Logic.Tracking.TRACKING_ROW,
-            clickSpell = Logic.Tracking.Pick,
+            click = { kind = "spell", spell = Logic.Tracking.Pick },
             customCheck = function()
                 return Logic.Tracking.Pick() ~= nil and not BR.GameContext.Spells.IsTrackingActive()
             end,

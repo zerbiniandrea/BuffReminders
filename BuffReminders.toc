@@ -118,6 +118,7 @@ Foundation\Context\GameContext\Loadouts.lua
 Foundation\Context\Ranks.lua
 Reminders\Rules\StanceRules.lua
 Reminders\Rules\PetSummons.lua
+Reminders\Rules\RepairClick.lua
 Foundation\Context\Auras.lua
 Foundation\Context\SentCasts.lua
 Foundation\Context\CastMemory.lua

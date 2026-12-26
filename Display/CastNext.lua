@@ -173,8 +173,7 @@ end
 ---@param key string
 ---@param action BRSecureAction
 local function CountPress(key, action)
-    -- A second press of a repair mount dismounts the player.
-    if action.itemID or action.tag == "repair" then
+    if action.itemID or action.pausesCastNext then
         Pause(key, ITEM_PAUSE)
         return
     end

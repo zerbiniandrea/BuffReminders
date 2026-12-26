@@ -14,7 +14,6 @@ local PLAYER_CLASS = BR.GameContext.PLAYER_CLASS
 local CustomItemMode = BR.CustomCategory.ItemMode
 local GetClickItems = BR.ConsumableCategory.GetClickItems
 local IsKnown = BR.GameContext.Spells.IsKnown
-local RepairUsesItem = BR.GameContext.Equipment.RepairUsesItem
 local ClickTargets = BR.ClickTargets
 local GetCastableSpell = ClickTargets.GetCastableSpell
 local GetTarget = ClickTargets.GetTarget
@@ -132,8 +131,8 @@ end
 ---@field chatMsg string? Request text without the channel prefix
 ---@field pickDef RaidBuff? PreClick picks the spell and the unit for this buff
 ---@field spellFn (fun(): number?)? PreClick writes the spell that this function returns
----@field tipSpellID number? Spell that the hover tooltip names, for a macro
----@field tipItemID number? Item that the hover tooltip names, for a macro. With tipSpellID: the repair item
+---@field pausesCastNext boolean? A press pauses the buff for the cast-next key, as an item does
+---@field subjectFn (fun(): TooltipSubjectKind?, number?)? Gives what the hover tooltip names, for a macro
 
 -- Every action constructor fills this one table, and a caller copies what it keeps
 -- before the next fill. A resolve runs for every shown frame on every display cycle, so
@@ -329,17 +328,18 @@ end
 ---@param pet PetAction? Pet to summon, in place of castableID
 ---@return BRSecureAction? action nil when the icon has no click action
 local function ResolveCastAction(req, def, category, db, castableID, pet)
-    if (castableID or pet) and not def.noClickToCast then
+    local click = def.click
+    if (castableID or pet) and not (click and click.kind == "none") then
         if pet then
             return PetSummonAction(pet)
         end
         if castableID then
-            if def.clickMacro then
-                return ClickMacroAction(def.clickMacro, castableID)
+            if click and click.kind == "castMacro" then
+                return ClickMacroAction(click.text, castableID)
             end
-            if def.clickSpell then
-                local action = SpellAction(castableID, def.castUnit)
-                action.spellFn = def.clickSpell
+            if click and click.kind == "spell" then
+                local action = SpellAction(castableID, click.unit)
+                action.spellFn = click.spell
                 return action
             end
             -- A pin blocks only a cast that takes a target, so Create Soulstone still casts.
@@ -363,71 +363,34 @@ local function ResolveCastAction(req, def, category, db, castableID, pet)
     return nil
 end
 
----The macro that summons the vendor mount where it can be summoned, and uses the
----repair item everywhere else. The conditions exclude each other, so one click never
----spends both.
----@return BRSecureAction? action nil when the player owns neither
-local function RepairAction()
-    local sources = BR.GameContext.Equipment.GetRepairSources()
-    local mountName = sources.mountSpellID and BR.GetSpellName(sources.mountSpellID)
-    local itemID = sources.itemID
-    local macro, tipSpellID, tipItemID
-    if mountName and itemID then
-        -- Where the mount is blocked, the item takes the whole macro: an area
-        -- can block mounts and still read as outdoors, and the conditional
-        -- would send the click to a cast that fails.
-        tipItemID = itemID
-        if BR.GameContext.Equipment.IsRepairMountUsable() then
-            macro = "/use [indoors] item:" .. itemID .. "\n/cast [outdoors] " .. mountName
-            tipSpellID = sources.mountSpellID
-        else
-            macro = "/use item:" .. itemID
-        end
-    elseif mountName then
-        macro = "/cast " .. mountName
-        tipSpellID = sources.mountSpellID
-    elseif itemID then
-        macro = "/use item:" .. itemID
-        tipItemID = itemID
-    else
-        return nil
-    end
-    local action = MacroAction("repair", macro)
-    action.tipSpellID = tipSpellID
-    action.tipItemID = tipItemID
-    return action
-end
-
 ---@alias ClickResolver fun(req: ClickRequest, def: BuffDef, category: CategoryName, db: BRProfile): BRSecureAction?, BagItem[]?
 
 ---The click resolver of a category with no entry in CLICK_RESOLVERS.
 ---@type ClickResolver
 local function ResolveBuffAction(req, def, category, db)
-    if req.key == "petPassive" then
-        return MacroAction("petassist", "/petassist")
+    local click = def.click
+    if click and click.kind == "macro" then
+        local macrotext = click.text()
+        if not macrotext then
+            return nil
+        end
+        local action = MacroAction("clickmacrotext", macrotext)
+        action.subjectFn = click.subject
+        action.pausesCastNext = click.pausesCastNext
+        return action
     end
 
-    if req.key == "repairGear" then
-        return RepairAction()
-    end
-
-    if def.clickMacroText then
-        local macrotext = def.clickMacroText()
-        return macrotext and MacroAction("clickmacrotext", macrotext) or nil
-    end
-
-    local clickItem = def.clickItem
-    if clickItem then
-        local itemID = clickItem()
+    if click and (click.kind == "item" or click.kind == "placeItem") then
+        local itemID = click.item()
         if itemID then
-            if def.clickItemAt == "player" then
+            if click.kind == "placeItem" then
                 return PlacedItemAction(itemID)
             end
             local unit, blocked = GetTarget(def, category)
             if blocked then
                 return NewAction("none", "pinblocked", true)
             end
-            return ItemAction(itemID, def.weaponSlot, nil, unit)
+            return ItemAction(itemID, click.slot, nil, unit)
         end
     end
 
@@ -448,8 +411,9 @@ local CLICK_RESOLVERS = {
         end
         -- Nothing in the bags. Cast the creation spell if the player knows one.
         if not def.casterClass or def.casterClass == PLAYER_CLASS then
-            if def.clickMacro then
-                return ClickMacroAction(def.clickMacro, def.castSpellID)
+            local click = def.click
+            if click then
+                return ClickMacroAction(click.text, def.castSpellID)
             end
             if def.castSpellID then
                 return SpellAction(def.castSpellID)
@@ -553,8 +517,6 @@ function ClickActions.CanRunNow(key, action)
     return true
 end
 
----@alias TooltipSubjectKind "spell"|"item"
-
 ---The spell or item that a resolved click action uses.
 ---@param action BRSecureAction
 ---@return TooltipSubjectKind? kind nil for a chat request, which asks for the buff itself
@@ -563,12 +525,11 @@ local function ActionSubject(action)
     if action.chatKey then
         return nil
     end
-    if action.tipSpellID and not (action.tipItemID and RepairUsesItem()) then
-        return "spell", action.tipSpellID
+    if action.subjectFn then
+        return action.subjectFn()
     end
-    local itemID = action.tipItemID or action.itemID
-    if itemID then
-        return "item", itemID
+    if action.itemID then
+        return "item", action.itemID
     end
     local spellID = action.macroSpellID or action.spellID
     if action.pickDef then
