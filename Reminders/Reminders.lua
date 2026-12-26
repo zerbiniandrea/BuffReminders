@@ -128,9 +128,6 @@ function BuffGates.PassesReadyCheck(buff, db)
     if mode == "readyCheckSolo" and IsAlone() then
         return true
     end
-    if BuffGates.Resolve(buff.entryMode) == "also" and GameContext.IsInEntryWindow(buff.entryWindow) then
-        return true
-    end
     -- A free consumable takes its mode only from its own setting, never from the per-buff override.
     if buff.freeConsumable then
         return false
@@ -185,7 +182,8 @@ function BuffGates.PassesGate(buff, handler, ctx)
     if not BuffGates.PassesCombat(buff) or not BuffGates.PassesReadyCheck(buff, ctx.db) then
         return false
     end
-    if BuffGates.Resolve(buff.entryMode) == "only" and not GameContext.IsInEntryWindow(buff.entryWindow) then
+    local entryWindow = BuffGates.Resolve(buff.entryWindow)
+    if entryWindow and not GameContext.IsInEntryWindow(entryWindow) then
         return false
     end
     -- The roster always holds the player.

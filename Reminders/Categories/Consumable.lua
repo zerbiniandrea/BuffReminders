@@ -500,7 +500,7 @@ local handler = {
             return false
         end
         return (not buff.casterClass or HasCasterForBuff(buff.casterClass))
-            and not (refresh.delveFoodOnly and buff.key ~= "delveFood")
+            and not (refresh.delveFoodOnly and buff.ownContentGate ~= "delve")
     end,
     ---@param buff ConsumableBuff
     detect = function(buff, ctx, out)

@@ -76,8 +76,6 @@
 ---@alias BuffCopies "any"|"own"
 -- Whose spellbook holds the spell. nil: the spellbook of the player.
 ---@alias SpellCaster "pet"
--- A buff field of type CombatVisibility or EntryMode can hold a function that reads a user
--- setting. nil: the gate does not apply.
 -- When a ready-check reminder shows. readyCheckSolo: also while solo. casterOnly: also for a player of the caster
 -- class. casterInstance: also for a player of the caster class, and for others in dungeons and raids.
 ---@alias ReadyCheckMode "readyCheck"|"readyCheckSolo"|"casterOnly"|"casterInstance"|"always"
@@ -107,8 +105,7 @@
 ---@alias CastMemoryTrust "always"|"soleCaster"
 -- Action bar glow fallback while auras are restricted. nil: no fallback.
 ---@alias GlowMode "whenGlowing"|"whenNotGlowing"
--- also: the entry window also lifts the ready-check gate. only: the reminder shows only in the entry window.
----@alias EntryMode "also"|"only"
+-- The short time after the player enters the content. The reminder shows only in it.
 ---@alias EntryWindow "dungeon"|"delve"
 ---@alias BeneficiaryKey "intellect"|"attackPower"|"spirit"
 ---@alias BuffBeneficiaries table<BeneficiaryKey, table<ClassName, boolean?>?>
@@ -185,8 +182,6 @@
 ---@field expiryWarning? ExpiryWarning
 ---@field readyCheckMode? ReadyCheckMode
 ---@field readyCheckSetting? ReadyCheckSettingKey The setting in defaults that gives the mode, in place of readyCheckMode
----@field entryMode? EntryMode|fun(): EntryMode?
----@field entryWindow? EntryWindow
 ---@field target? BuffTarget Default "anyone"
 ---@field copies? BuffCopies Default "any"
 ---@field pinnedTarget? "soulstonePinnedTarget" Key in the defaults settings of the name that the user pinned
@@ -347,8 +342,7 @@
 ---@field ownContentGate? OwnContentGate nil: the Where choice of the drawer can narrow the content
 ---@field suppressedByEntry? string Hide while the entry with this key is visible, also while it is snoozed
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
----@field entryMode? EntryMode|fun(): EntryMode?
----@field entryWindow? EntryWindow
+---@field entryWindow? EntryWindow|fun(): EntryWindow?
 ---@field disabledInCompetitivePvP? boolean Hide in arenas and rated battlegrounds, where the item is unusable
 ---@field ignoresReadyCheckFilter? boolean Ignore the ready-check-only filter of the consumable category. The content
 ---gates still apply
@@ -462,8 +456,7 @@
 ---@field castSpellID? number Click-to-cast spell. nil: spellID
 ---@field click? ClickSpec.PlaceItem|ClickSpec.Spell|ClickSpec.Macro nil: the click casts
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
----@field entryMode? EntryMode|fun(): EntryMode?
----@field entryWindow? EntryWindow
+---@field entryWindow? EntryWindow|fun(): EntryWindow?
 ---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean?
 ---@field customCheck? fun(isRestricted: boolean): boolean? true: the reminder shows

@@ -847,10 +847,9 @@ local BUFF_TABLES = {
             name = L["Buff.DelveFood"],
             overlayText = L["Overlay.NoFood"],
             groupId = "delveFood",
-            entryMode = function()
-                return BR.profile.defaults.delveFoodTimer and "only" or nil
+            entryWindow = function()
+                return BR.profile.defaults.delveFoodTimer and "delve" or nil
             end,
-            entryWindow = "delve",
             ownContentGate = "delve",
             expiryWarning = "never", -- The 10-minute buff is too short for the expiration thresholds.
             visibilityCondition = function()
@@ -1012,7 +1011,6 @@ local BUFF_TABLES = {
             name = L["Buff.CreateSoulwell"],
             class = "WARLOCK",
             overlayText = L["Overlay.DropWell"],
-            entryMode = "only",
             entryWindow = "dungeon",
             infoTooltip = {
                 title = L["Tooltip.InstanceEntryReminder"],
@@ -1031,7 +1029,6 @@ local BUFF_TABLES = {
             name = L["Buff.RefreshmentTable"],
             class = "MAGE",
             overlayText = L["Overlay.DropTable"],
-            entryMode = "only",
             entryWindow = "dungeon",
             infoTooltip = {
                 title = L["Tooltip.InstanceEntryReminder"],
