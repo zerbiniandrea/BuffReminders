@@ -2262,7 +2262,6 @@ do
 
             if not InCombatLockdown() then
                 BR.SecureButtons.UpdateAllActionButtons()
-                BR.SecureButtons.RefreshHoverTip()
             end
         end
     end

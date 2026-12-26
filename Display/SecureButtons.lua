@@ -156,10 +156,14 @@ local function EndHoverTip(owner)
     HideHoverTip(owner)
 end
 
+---@type BuffFrame? The icon whose row select mode keeps open
+local selectedFrame
+
 ---Draw the tooltip of the current hover again. Safe to call in combat.
 local function RefreshHoverTip()
     local tip = hoverTip
-    if not tip or InCombatLockdown() then
+    -- Select mode draws its own tooltip and holds its own pick.
+    if not tip or selectedFrame or InCombatLockdown() then
         return
     end
     local owner = tip.owner
@@ -571,9 +575,6 @@ local function EndRow(frame)
 end
 
 local HOVER_GRACE = 0.3
-
----@type BuffFrame? The icon whose row select mode keeps open
-local selectedFrame
 
 ---Release the pick and close the row when the cursor leaves both the icon and its
 ---row. The delay covers the gap between them.
@@ -1667,6 +1668,8 @@ local function RunSecureSync()
     wipe(pendingReasons)
     -- Unlike Lua 5.1, the xpcall of WoW passes the extra arguments to the function.
     local ok, complete = xpcall(SyncSecureButtons, OnSyncError, entry)
+    -- The sync can put another entry on the button under the cursor.
+    RefreshHoverTip()
     return not ok or complete
 end
 
@@ -2043,5 +2046,4 @@ BR.SecureButtons = {
     GetSyncLog = GetSyncLog,
     GetSyncLatch = GetSyncLatch,
     ReapplyPetSpecIconIfHovered = ReapplyPetSpecIconIfHovered,
-    RefreshHoverTip = RefreshHoverTip,
 }
