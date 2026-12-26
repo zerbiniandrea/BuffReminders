@@ -419,10 +419,9 @@ local function ObservePet(class)
     if not OBSERVED_CLASSES[class] or not BR.PetMemory.WantsPet() or not Pets.IsAlive() then
         return
     end
-    -- The Demonic Sacrifice setup exists only on WoW Forever. Its step reads the sacrifice
-    -- buff, so the memory waits until auras read.
-    local demonSetup = BR.DemonSetup
-    if demonSetup and BR.Restrictions.AurasRestricted() then
+    -- The fodder check reads the sacrifice buff, so the memory waits until auras read.
+    local IsFodderOut = PET_SPELLS.isSacrificeFodderOut
+    if IsFodderOut and BR.Restrictions.AurasRestricted() then
         return
     end
     local actions = GetPetActions(class)
@@ -434,7 +433,7 @@ local function ObservePet(class)
         return
     end
     -- A demon out for the sacrifice is not the demon that the player keeps.
-    if demonSetup and demonSetup.IsSacrificeFodderOut() then
+    if IsFodderOut and IsFodderOut() then
         spellID = nil
     end
     BR.PetMemory.SeePet(spellID)

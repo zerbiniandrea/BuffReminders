@@ -587,6 +587,7 @@
 ---@field demonPreference WarlockDemon[] Demons in the order that the summon click prefers
 ---@field felguard? number
 ---@field unbreakableBond? number
+---@field isSacrificeFodderOut? fun(): boolean Whether the current demon is out to be sacrificed. Reads auras
 ---@field felDomination number
 
 ---@class PoisonPreference
