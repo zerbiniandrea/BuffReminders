@@ -405,8 +405,7 @@ end
 -- Buff frames that own a secure child. Most frames never get one, so the sync
 -- and hide-all paths iterate this set instead of every frame.
 -- Weak keys are only a backstop: an overlay's script closures pin its frame, so
--- removal paths call UnregisterSecureHost. A custom buff deleted in combat stays
--- registered on purpose, so the next sync hides its orphaned overlay.
+-- removal paths call ReleaseSecureHost.
 ---@type table<BuffFrame, true>
 local secureHostFrames = setmetatable({}, { __mode = "k" })
 
@@ -435,11 +434,6 @@ end
 local function RegisterSecureHost(frame)
     secureHostFrames[frame.isExtraFrame and frame.mainFrame or frame] = true
     SyncOnVisibilityChange(frame)
-end
-
----@param frame BuffFrame
-local function UnregisterSecureHost(frame)
-    secureHostFrames[frame] = nil
 end
 
 ---@param fn fun(frame: BuffFrame)
@@ -1312,33 +1306,41 @@ end
 -- SECURE FRAME SYNC
 -- ============================================================================
 
+---Hide the secure children of a frame and close its row. Out of combat only.
+---@param frame BuffFrame
+local function HideSecureChildren(frame)
+    openRows[frame] = nil
+    if frame._br_hoverCatcher then
+        frame._br_hoverCatcher:Hide()
+    end
+    if frame.actionButtons then
+        for _, btn in ipairs(frame.actionButtons) do
+            SubIcons.Park(btn)
+        end
+    end
+    SetRowCover(frame, false)
+    if frame.clickOverlay then
+        ParkOverlay(frame.clickOverlay)
+    end
+    if frame.extraFrames then
+        for _, extra in ipairs(frame.extraFrames) do
+            if extra.clickOverlay then
+                ParkOverlay(extra.clickOverlay)
+            end
+        end
+    end
+end
+
 -- A mover drag calls this. Without it, sub-icons stay at the old position.
 ---@param groupId string
 local function HideSecureFramesForGroup(groupId)
-    if InCombatLockdown() then
+    -- In test mode, the plain sub-icons own the row cover, and every secure frame is hidden.
+    if InCombatLockdown() or BR.TestMode.IsOn() then
         return
     end
     for frame in pairs(secureHostFrames) do
         if GroupOfFrame(frame) == groupId then
-            openRows[frame] = nil
-            if frame._br_hoverCatcher then
-                frame._br_hoverCatcher:Hide()
-            end
-            if frame.actionButtons then
-                for _, btn in ipairs(frame.actionButtons) do
-                    SubIcons.Park(btn)
-                end
-            end
-            if frame.clickOverlay then
-                ParkOverlay(frame.clickOverlay)
-            end
-            if frame.extraFrames then
-                for _, extra in ipairs(frame.extraFrames) do
-                    if extra.clickOverlay then
-                        ParkOverlay(extra.clickOverlay)
-                    end
-                end
-            end
+            HideSecureChildren(frame)
         end
     end
 end
@@ -1350,27 +1352,19 @@ local function HideAllSecureFrames()
     end
     BR.CastNext.Clear()
     for frame in pairs(secureHostFrames) do
-        if frame.clickOverlay then
-            ParkOverlay(frame.clickOverlay)
-        end
-        openRows[frame] = nil
-        if frame._br_hoverCatcher then
-            frame._br_hoverCatcher:Hide()
-        end
-        if frame.actionButtons then
-            for _, btn in ipairs(frame.actionButtons) do
-                SubIcons.Park(btn)
-            end
-        end
-        SetRowCover(frame, false)
-        if frame.extraFrames then
-            for _, extra in ipairs(frame.extraFrames) do
-                if extra.clickOverlay then
-                    ParkOverlay(extra.clickOverlay)
-                end
-            end
-        end
+        HideSecureChildren(frame)
     end
+end
+
+---Drop a removed frame from the sync, with its secure children hidden. In combat it does nothing, so
+---the frame stays a host, and the next sync hides its overlay.
+---@param frame BuffFrame
+local function ReleaseSecureHost(frame)
+    if InCombatLockdown() then
+        return
+    end
+    HideSecureChildren(frame)
+    secureHostFrames[frame] = nil
 end
 
 ---@alias OverlaySyncResult
@@ -2145,7 +2139,7 @@ BR.Scheduler.AddEventListener({
 
 BR.SecureButtons = {
     ShowDescriptionTooltip = ShowDescriptionTooltip,
-    UnregisterSecureHost = UnregisterSecureHost,
+    ReleaseSecureHost = ReleaseSecureHost,
     EachHostFrame = EachHostFrame,
     UpdateAllActionButtons = UpdateAllActionButtons,
     SetItemRow = SetItemRow,

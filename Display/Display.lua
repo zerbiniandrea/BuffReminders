@@ -2374,9 +2374,10 @@ ReparentBuffFrames = function()
     end
 end
 
----Masque and the glow pool hold a frame and its extras until this call.
+---Masque, the glow pool and the secure sync hold a frame until this call.
 ---@param frame BuffFrame
 local function ReleaseBuffFrame(frame)
+    BR.SecureButtons.ReleaseSecureHost(frame)
     ApplyCountdown(frame, nil)
     ClearAlerts(frame)
     if masqueGroup then
@@ -2387,47 +2388,15 @@ local function ReleaseBuffFrame(frame)
     end
 end
 
----Remove the frame of a custom buff that the user deletes at runtime.
+---Remove the frame of a custom buff or a loadout rule at runtime.
 ---@param key string
-local function RemoveCustomBuffFrame(key)
+local function RemoveUserBuffFrame(key)
     local frame = buffFrames[key]
     if frame then
         ReleaseBuffFrame(frame)
-        -- Unregister the state driver before the hide.
-        if frame.clickOverlay and not InCombatLockdown() then
-            UnregisterStateDriver(frame.clickOverlay, "visibility")
-            frame.clickOverlay:EnableMouse(false)
-            frame.clickOverlay:Hide()
-            frame.clickOverlay = nil
-        end
-        if frame.actionButtons and not InCombatLockdown() then
-            for _, btn in ipairs(frame.actionButtons) do
-                UnregisterStateDriver(btn, "visibility")
-                btn:Hide()
-            end
-            frame.actionButtons = nil
-        end
-        -- The extra frames carry secure overlays too, so they must go with the frame.
-        if frame.extraFrames and not InCombatLockdown() then
-            for _, extra in ipairs(frame.extraFrames) do
-                if extra.clickOverlay then
-                    UnregisterStateDriver(extra.clickOverlay, "visibility")
-                    extra.clickOverlay:EnableMouse(false)
-                    extra.clickOverlay:Hide()
-                    extra.clickOverlay = nil
-                end
-                extra:Hide()
-            end
-            frame.extraFrames = nil
-        end
         frame:Hide()
         frame:SetParent(nil)
         UnregisterBuffFrame(key)
-        -- Drop the frame from the secure-host set only when its secure children are gone. An
-        -- in-combat deletion leaves a live overlay that the next SyncSecureButtons must hide.
-        if not InCombatLockdown() then
-            BR.SecureButtons.UnregisterSecureHost(frame)
-        end
     end
     -- The next render then reclaims the slot.
     ResetLayoutSignatures()
@@ -2449,7 +2418,7 @@ local function SyncCustomBuff(key)
     local customBuff = BR.profile.customBuffs[key]
     local frame = buffFrames[key]
     if not customBuff then
-        RemoveCustomBuffFrame(key)
+        RemoveUserBuffFrame(key)
     elseif frame then
         UpdateCustomBuffFrame(frame, customBuff)
     else
@@ -2469,23 +2438,11 @@ local function CreateLoadoutRuleFrameRuntime(rule)
     ResetLayoutSignatures()
 end
 
----@param key string
-local function RemoveLoadoutRuleFrame(key)
-    local frame = buffFrames[key]
-    if frame then
-        ReleaseBuffFrame(frame)
-        frame:Hide()
-        frame:SetParent(nil)
-        UnregisterBuffFrame(key)
-    end
-    ResetLayoutSignatures()
-end
-
 ---Rebuild the frame of a loadout rule from its saved entry, or remove it. A new definition
 ---and icon take effect only on a new frame.
 ---@param key string
 local function SyncLoadoutRule(key)
-    RemoveLoadoutRuleFrame(key)
+    RemoveUserBuffFrame(key)
     local rule = BR.profile.loadoutReminders[key]
     if rule then
         CreateLoadoutRuleFrameRuntime(rule)
