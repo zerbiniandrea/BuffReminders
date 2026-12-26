@@ -1256,6 +1256,7 @@ local BUFF_TABLES = {
             clickItem = function()
                 return Logic.SleepingBag.SLEEPING_BAG.itemID
             end,
+            clickItemAt = "player",
             countdown = Logic.SleepingBag.SleepingBagRestEnd,
             customCheck = Logic.SleepingBag.IsSleepingBagMissing,
             renewAuraID = Logic.SleepingBag.SLEEPING_BAG.auraID,

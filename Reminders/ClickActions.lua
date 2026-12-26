@@ -224,20 +224,29 @@ local function MacroAction(tag, macrotext, id)
     return action
 end
 
+---Place an item at the player location, because a ground target needs a second click.
+---@param itemID number
+---@param before string? Macro lines that run before the item use
+---@param after string? Macro lines that run after the item use
+---@return BRSecureAction
+local function PlacedItemAction(itemID, before, after)
+    local action = NewAction("macro", "placeditem", itemID)
+    action.itemID = itemID
+    action.atPlayer = true
+    action.before = before
+    action.after = after
+    return action
+end
+
 ---A bag item from the consumable scan. A feast or cauldron drops at the player location when
----the placeAtPlayer setting is on, because a ground target needs a second click.
+---the placeAtPlayer setting is on.
 ---@param item BagItem
 ---@param def BuffDef
 ---@return BRSecureAction
 local function ConsumableItemAction(item, def)
     local before, after = GetItemMacroLines(def.key)
     if item.placed and BR.profile.defaults.placeAtPlayer then
-        local action = NewAction("macro", "placeditem", item.itemID)
-        action.itemID = item.itemID
-        action.atPlayer = true
-        action.before = before
-        action.after = after
-        return action
+        return PlacedItemAction(item.itemID, before, after)
     end
     return ItemAction(item.itemID, def.weaponSlot, nil, nil, before, after)
 end
@@ -411,6 +420,9 @@ local function ResolveBuffAction(req, def, category, db)
     if clickItem then
         local itemID = clickItem()
         if itemID then
+            if def.clickItemAt == "player" then
+                return PlacedItemAction(itemID)
+            end
             local unit, blocked = GetTarget(def, category)
             if blocked then
                 return NewAction("none", "pinblocked", true)
