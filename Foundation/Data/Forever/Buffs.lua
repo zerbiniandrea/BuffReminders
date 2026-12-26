@@ -1131,18 +1131,23 @@ local BUFF_TABLES = {
                 1249521, -- Well Fed (Fishing)
                 1249523, -- Well Fed (Critical Strike)
                 1319310, -- Well Fed (Armor)
+                1225778, -- Well Fed (Strength and Stamina)
                 1225779, -- Well Fed (Agility and Stamina)
+                1225780, -- Well Fed (Spell Damage, Healing Power and Stamina)
                 1248688, -- Well Fed (movement speed in Westfall)
                 1294007, -- Well Fed (movement speed in Hyjal)
                 1249907, -- Well Fed (Herbalism, Goldthorn Tea)
                 1249926, -- Well Fed (Spirit, smoothies)
                 1249927, -- Well Fed (Healing Power, teas)
                 19705, -- Well Fed (Stamina and Spirit)
+                24870, -- Well Fed (Stamina and Spirit, holiday food)
                 19706,
                 19708,
                 19709,
                 19710,
                 19711,
+                470361, -- Increased Spell Damage (Darkclaw Bisque)
+                470367, -- Increased Healing Power (Smoked Redgill)
                 25661, -- Increased Stamina (Dirge's Kickin' Chimaerok Chops)
                 18191, -- Increased Stamina (Windblossom Berries)
                 18125, -- Blessed Sunfruit

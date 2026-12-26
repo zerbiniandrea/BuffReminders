@@ -93,11 +93,17 @@ local ITEMS = {
         [18254] = { label = L["Label.Intellect"] }, -- Runn Tum Tuber Surprise
         [20074] = { label = L["Label.Agility"] }, -- Heavy Crocolisk Stew
         [20452] = { label = L["Label.Strength"] }, -- Smoked Desert Dumplings
+        [20516] = { label = L["Label.StaminaSpirit"] }, -- Bobbing Apple
         [21023] = { label = L["Label.Stamina"] }, -- Dirge's Kickin' Chimaerok Chops
         [21072] = { label = L["Label.SpellPower"] }, -- Smoked Sagefish
         [21217] = { label = L["Label.SpellPower"] }, -- Sagefish Delight
+        [21254] = { label = L["Label.StaminaSpirit"] }, -- Winter Veil Cookie
         [206177] = { label = L["Label.StaminaSpirit"] }, -- Pine Nut Butter
+        [232436] = { label = L["Label.SpellPower"] }, -- Darkclaw Bisque
+        [232438] = { label = L["Label.Healing"] }, -- Smoked Redgill
+        [238637] = { label = L["Label.StaminaStr"] }, -- Prowler Steak
         [238638] = { label = L["Label.StaminaAgi"] }, -- Filet o' Flank
+        [238639] = { label = L["Label.SpellPower"] }, -- Sunrise Omelette
         [249865] = { label = L["Label.Healing"] }, -- Peace Tea
         [249866] = { label = L["Label.Healing"] }, -- Royal Tea
         [249867] = { label = L["Label.Healing"] }, -- Root Tea
