@@ -17,6 +17,7 @@ local GetCurrentDifficultyKey = GameContext.GetDifficultyKey
 
 -- Maps content type to the DB key holding its difficulty sub-filter. A content type
 -- without a sub-row on this client ignores a saved filter, because no control can clear it.
+---@type table<ContentType, DifficultyTableKey>
 local CONTENT_DIFF_DB_KEYS = {}
 for contentType, diffDbKey in pairs({
     scenario = "scenarioDifficulty",
@@ -29,6 +30,31 @@ for contentType, diffDbKey in pairs({
     end
 end
 
+---@return ContentType contentType
+---@return DifficultyTableKey? diffDbKey Key of the difficulty filter. nil when no filter applies
+---@return string? diffKey
+local function CurrentContent()
+    local contentType = GetCurrentContentType()
+    local diffKey = GetCurrentDifficultyKey()
+    local diffDbKey = diffKey and CONTENT_DIFF_DB_KEYS[contentType]
+    if not diffDbKey then
+        return contentType
+    end
+    return contentType, diffDbKey, diffKey
+end
+
+---Whether a content filter allows the current content. An absent key allows.
+---@param filter ContentVisibility|LoadConditions
+---@return boolean
+local function FilterAllows(filter)
+    local contentType, diffDbKey, diffKey = CurrentContent()
+    if filter[contentType] == false then
+        return false
+    end
+    local diffTable = diffDbKey and filter[diffDbKey]
+    return not (diffTable and diffTable[diffKey] == false)
+end
+
 ---Whether a category is visible for the current content type
 ---@param category CategoryName
 ---@param skipReadyCheck? boolean True for a caller with its own ready check gate
@@ -37,13 +63,11 @@ local function IsCategoryVisibleForContent(category, skipReadyCheck)
     if GameContext.IsInVehicle() and not CATEGORIES[category].showsInVehicle then
         return false
     end
-    local contentType = GetCurrentContentType()
+    local contentType, diffDbKey, diffKey = CurrentContent()
     if not GetCategoryVisibility(category, contentType) then
         return false
     end
-    local diffKey = GetCurrentDifficultyKey()
-    local diffDbKey = CONTENT_DIFF_DB_KEYS[contentType]
-    if diffKey and diffDbKey and not GetCategoryVisibility(category, diffDbKey, diffKey) then
+    if diffDbKey and not GetCategoryVisibility(category, diffDbKey, diffKey) then
         return false
     end
     if
@@ -68,18 +92,8 @@ local function IsCustomBuffVisibleForContent(buff)
         return true
     end
 
-    local contentType = GetCurrentContentType()
-    if lc[contentType] == false then
+    if not FilterAllows(lc) then
         return false
-    end
-
-    local diffKey = GetCurrentDifficultyKey()
-    if diffKey then
-        local diffDbKey = CONTENT_DIFF_DB_KEYS[contentType]
-        local diffTable = diffDbKey and lc[diffDbKey]
-        if diffTable and diffTable[diffKey] == false then
-            return false
-        end
     end
 
     if lc.readyCheckOnly and not GameContext.IsInReadyCheck() then
@@ -162,20 +176,7 @@ local function IsFreeConsumableVisible(db)
     if GameContext.IsInVehicle() then
         return false
     end
-    local vis = db.defaults.freeConsumableVisibility
-    local contentType = GetCurrentContentType()
-    if vis[contentType] == false then
-        return false
-    end
-    local diffKey = GetCurrentDifficultyKey()
-    if diffKey then
-        local diffDbKey = CONTENT_DIFF_DB_KEYS[contentType]
-        local diffTable = diffDbKey and vis[diffDbKey]
-        if diffTable and diffTable[diffKey] == false then
-            return false
-        end
-    end
-    return true
+    return FilterAllows(db.defaults.freeConsumableVisibility)
 end
 
 ---@alias HideAllReason "dead"|"decorDuel"|"solo"|"resting"|"combat"|"vehicle"|"taxi"|"mounted"|"legacyInstance"|"leveling"
