@@ -252,6 +252,7 @@
 ---@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known
 ---spell
 ---@field clickMacro? fun(spellID: number?): string Macro text of the click. Receives the castable spell ID
+---@field clickSpell? fun(): number? Spell that the click casts, read at click time. nil casts nothing
 ---@field clickItem? fun(): number? Item that the click uses. nil: the click casts
 ---@field weaponSlot? HandSlot Hand that the clickItem applies to
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder

@@ -86,9 +86,6 @@ local SHAMAN_IMBUE = {
             return id and BR.Icons.GetBuffTexture(id)
         end,
     },
-    clickMacro = function()
-        local id = ShamanImbueCastID()
-        return id and ("/cast " .. (BR.GetSpellName(id) or "")) or ""
-    end,
+    clickSpell = ShamanImbueCastID,
 }
 Define(SHAMAN_IMBUE)
