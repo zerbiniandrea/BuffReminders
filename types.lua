@@ -260,6 +260,33 @@
 ---@field castReady? fun(isRestricted: boolean): boolean?, number? For the caster. false hides the missing
 ---reminder. The number is the seconds until ready
 
+---Remaining seconds, the spell that ends first, and the full duration, which sets the warning lead.
+---@alias ExpiryReader fun(): number?, number?, number?
+
+---@class SelfDetect.Aura
+---@field kind "aura"
+---@field auraIDs SpellID Auras of the buff, when different from spellID
+---@field expiry? ExpiryReader nil: the auras time the warning
+
+---@class SelfDetect.Enchant
+---@field kind "enchant"
+---@field enchantID number|table<number, true> One enchant ID, or a set of accepted IDs
+---@field duration? number Full duration in seconds. It sets the warning lead
+
+---The buff needs both. The enchant times the warning.
+---@class SelfDetect.EnchantAndAura
+---@field kind "enchantAndAura"
+---@field enchantID number
+---@field auraID number
+
+---@class SelfDetect.Custom
+---@field kind "custom"
+---@field isMissing fun(isRestricted: boolean): boolean? nil: the check does not apply
+---@field auraIDs? SpellID Auras that must be readable for isMissing to run. nil: it always runs
+---@field expiry? ExpiryReader nil: the auras time the warning
+
+---@alias SelfDetect SelfDetect.Aura|SelfDetect.Enchant|SelfDetect.EnchantAndAura|SelfDetect.Custom
+
 ---@class SelfBuff
 ---@field spellID? SpellID
 ---@field key string
@@ -268,25 +295,18 @@
 ---@field overlayText string
 ---@field groupId? string
 ---@field defaultEnabled? boolean false: the buff ships disabled, and the user opts in
----@field enchantID? number|table<number, true> One enchant ID, or a set of accepted IDs
----@field enchantDuration? number Full enchant duration in seconds. It sets the warning lead
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
----@field requiresBuffWithEnchant? boolean Require both the enchant and the buff
----@field getExpirationInfo? fun(): number?, number?, number? Remaining seconds, expiring spell ID, full duration. A
----nil duration falls back to enchantDuration
 ---@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known
 ---spell
 ---@field click? ClickSpec.Item|ClickSpec.Spell|ClickSpec.CastMacro|ClickSpec.Macro|ClickSpec.None nil: the click casts
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field pickGrid? PickGrid The player picks what the click casts in each row
----@field buffIdOverride? number|number[]
 ---@field requireSpecId? number Show only when the spec of the player has this spec ID
 ---@field requiresSpellID? SpellID Show only when the player knows any of these spells
 ---@field excludeSpellIDs? SpellID Hide when the player knows any of these spells
 ---@field icons? IconSpec
 ---@field infoTooltip? TooltipText
----@field customCheck? fun(isRestricted: boolean): boolean? Replaces the aura check. true: the reminder shows. false:
----the buff is satisfied. nil: the check does not apply
+---@field detect? SelfDetect nil: the auras of spellID
 ---@field getPetActions? fun(): PetActionList? Replaces the pet actions of the click
 ---@field petSacrifice? PetSacrifice The player can sacrifice the pet for a buff
 ---@field suppressedByEntry? string Hide while the entry with this key is visible, also while it is snoozed

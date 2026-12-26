@@ -231,6 +231,8 @@ local function HoldsWrongRune(hand, slot)
     return not accepted[BR.GameContext.Weapons.GetPermanentEnchantID(slot)]
 end
 
+local TIDECALLERS_GUARD_ENCHANT = 7528
+
 ---@type BuffTables
 local BUFF_TABLES = {
     ---@type RaidBuff[]
@@ -435,7 +437,7 @@ local BUFF_TABLES = {
     self = {
         {
             spellID = 205022,
-            buffIdOverride = 210126,
+            detect = { kind = "aura", auraIDs = 210126 },
             castSpellID = 1459,
             key = "arcaneFamiliar",
             name = L["Buff.ArcaneFamiliar"],
@@ -479,9 +481,12 @@ local BUFF_TABLES = {
                 end,
             },
             castSpellID = 768, -- Cat Form, known by every druid. The click casts the right form.
-            customCheck = function()
-                return BR.StanceRules.IsWrongDruidForm()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.StanceRules.IsWrongDruidForm()
+                end,
+            },
             click = {
                 kind = "castMacro",
                 text = function()
@@ -491,7 +496,7 @@ local BUFF_TABLES = {
         },
         {
             spellID = 108503,
-            buffIdOverride = 196099,
+            detect = { kind = "aura", auraIDs = 196099 },
             key = "grimoireOfSacrifice",
             name = L["Buff.GrimoireOfSacrifice"],
             class = "WARLOCK",
@@ -499,16 +504,18 @@ local BUFF_TABLES = {
         },
         -- Paladin weapon rites, in alphabetical order.
         -- A Blizzard bug drops the buff but keeps the enchant when the player changes talents.
-        -- The effect does not work without the buff, so requiresBuffWithEnchant checks both.
+        -- The effect does not work without the buff, so the check needs both.
         {
             spellID = 433583,
             key = "riteOfAdjuration",
             name = L["Buff.RiteOfAdjuration"],
             class = "PALADIN",
             overlayText = L["Overlay.NoRite"],
-            enchantID = 7144,
-            buffIdOverride = 433584, -- The buff on the player
-            requiresBuffWithEnchant = true,
+            detect = {
+                kind = "enchantAndAura",
+                enchantID = 7144,
+                auraID = 433584, -- The buff on the player
+            },
             click = {
                 kind = "castMacro",
                 text = function(spellID)
@@ -523,9 +530,11 @@ local BUFF_TABLES = {
             name = L["Buff.RiteOfSanctification"],
             class = "PALADIN",
             overlayText = L["Overlay.NoRite"],
-            enchantID = 7143,
-            buffIdOverride = 433550, -- The buff on the player
-            requiresBuffWithEnchant = true,
+            detect = {
+                kind = "enchantAndAura",
+                enchantID = 7143,
+                auraID = 433550, -- The buff on the player
+            },
             click = {
                 kind = "castMacro",
                 text = function(spellID)
@@ -547,8 +556,11 @@ local BUFF_TABLES = {
             name = L["Buff.RoguePoisons"],
             class = "ROGUE",
             overlayText = L["Overlay.ApplyPoison"],
-            customCheck = Logic.PoisonAuras.IsPoisonMissing,
-            getExpirationInfo = Logic.PoisonAuras.GetPoisonExpirationInfo,
+            detect = {
+                kind = "custom",
+                isMissing = Logic.PoisonAuras.IsPoisonMissing,
+                expiry = Logic.PoisonAuras.GetPoisonExpirationInfo,
+            },
             click = { kind = "castMacro", text = Logic.PoisonAuras.PoisonMacro },
         },
         {
@@ -564,12 +576,15 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.DKWrongRune"],
             expiryWarning = "never",
             groupId = "dkRunes",
-            customCheck = function(isAuraRestricted)
-                if isAuraRestricted then
-                    return nil
-                end
-                return HoldsWrongRune(MainRuneHand(), BR.HandSlot.MainHand)
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function(isAuraRestricted)
+                    if isAuraRestricted then
+                        return nil
+                    end
+                    return HoldsWrongRune(MainRuneHand(), BR.HandSlot.MainHand)
+                end,
+            },
         },
         -- Dual-wield only.
         {
@@ -585,12 +600,15 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.DKWrongRuneOH"],
             expiryWarning = "never",
             groupId = "dkRunes",
-            customCheck = function(isAuraRestricted)
-                if isAuraRestricted or not BR.GameContext.Equipment.HasOffHandWeapon() then
-                    return nil
-                end
-                return HoldsWrongRune("dw_offhand", BR.HandSlot.OffHand)
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function(isAuraRestricted)
+                    if isAuraRestricted or not BR.GameContext.Equipment.HasOffHandWeapon() then
+                        return nil
+                    end
+                    return HoldsWrongRune("dw_offhand", BR.HandSlot.OffHand)
+                end,
+            },
         },
         -- The stance bar stays readable where aura reads are restricted. Voidform
         -- shares the stance slot of Shadowform, so the check covers both forms.
@@ -603,9 +621,12 @@ local BUFF_TABLES = {
             requiresSpellID = BR.SHADOWFORM_SPELL_ID,
             castSpellID = BR.SHADOWFORM_SPELL_ID,
             expiryWarning = "never", -- The short Voidform replaces Shadowform.
-            customCheck = function()
-                return not BR.GameContext.Stances.IsShadowFormActive()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return not BR.GameContext.Stances.IsShadowFormActive()
+                end,
+            },
         },
         -- Shaman weapon imbues, in alphabetical order.
         {
@@ -614,7 +635,7 @@ local BUFF_TABLES = {
             name = L["Buff.EarthlivingWeapon"],
             class = "SHAMAN",
             overlayText = L["Overlay.NoEL"],
-            enchantID = 6498,
+            detect = { kind = "enchant", enchantID = 6498 },
             groupId = "shamanImbues",
         },
         {
@@ -623,7 +644,7 @@ local BUFF_TABLES = {
             name = L["Buff.FlametongueWeapon"],
             class = "SHAMAN",
             overlayText = L["Overlay.NoFT"],
-            enchantID = 5400,
+            detect = { kind = "enchant", enchantID = 5400 },
             groupId = "shamanImbues",
         },
         {
@@ -632,18 +653,23 @@ local BUFF_TABLES = {
             name = L["Buff.TidecallersGuard"],
             class = "SHAMAN",
             overlayText = L["Overlay.NoTG"],
-            enchantID = 7528,
             requireSpecId = Spec.ShamanRestoration,
             groupId = "shamanImbues",
-            customCheck = function()
-                if not BR.GameContext.Spells.IsKnown(457481) then
-                    return nil
-                end
-                if not BR.GameContext.Equipment.HasShield() then
-                    return nil
-                end
-                return BR.GameContext.Weapons.GetOffHandEnchantID() ~= 7528
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    if not BR.GameContext.Spells.IsKnown(457481) then
+                        return nil
+                    end
+                    if not BR.GameContext.Equipment.HasShield() then
+                        return nil
+                    end
+                    return BR.GameContext.Weapons.GetOffHandEnchantID() ~= TIDECALLERS_GUARD_ENCHANT
+                end,
+                expiry = function()
+                    return BR.GameContext.Weapons.GetEnchantRemaining(TIDECALLERS_GUARD_ENCHANT)
+                end,
+            },
         },
         {
             spellID = 33757,
@@ -651,14 +677,17 @@ local BUFF_TABLES = {
             name = L["Buff.WindfuryWeapon"],
             class = "SHAMAN",
             overlayText = L["Overlay.NoWF"],
-            enchantID = 5401,
+            detect = { kind = "enchant", enchantID = 5401 },
             groupId = "shamanImbues",
         },
         -- Shaman shields, in alphabetical order.
         -- With Elemental Orbit: Earth Shield, as a passive self buff
         {
             spellID = 974, -- Earth Shield
-            buffIdOverride = 383648, -- The passive buff
+            detect = {
+                kind = "aura",
+                auraIDs = 383648, -- The passive buff
+            },
             key = "earthShieldSelfEO",
             name = L["Buff.EarthShieldSelf"],
             class = "SHAMAN",
@@ -714,9 +743,12 @@ local BUFF_TABLES = {
                 end,
             },
             castSpellID = 386208, -- Defensive Stance, known by every warrior. The click casts the right stance.
-            customCheck = function()
-                return BR.StanceRules.IsWrongWarriorStance()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.StanceRules.IsWrongWarriorStance()
+                end,
+            },
             click = {
                 kind = "castMacro",
                 text = function()
@@ -733,9 +765,12 @@ local BUFF_TABLES = {
             -- No class: any class with a pet
             overlayText = L["Overlay.PassivePet"],
             icons = { textures = { 132311 } },
-            customCheck = function()
-                return BR.GameContext.Pets.IsPassive() or nil
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.GameContext.Pets.IsPassive()
+                end,
+            },
             click = {
                 kind = "macro",
                 text = function()
@@ -752,12 +787,15 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoPet"],
             icons = { textures = { 132161 } },
             groupId = "pets",
-            customCheck = function()
-                if BR.PetSummons.IsPetlessHunter() then
-                    return nil
-                end
-                return not BR.GameContext.Pets.IsAlive() or nil
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    if BR.PetSummons.IsPetlessHunter() then
+                        return nil
+                    end
+                    return not BR.GameContext.Pets.IsAlive()
+                end,
+            },
         },
         {
             icons = { textures = { 1100170 } }, -- Raise Dead
@@ -767,9 +805,12 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoPet"],
             requireSpecId = Spec.DeathKnightUnholy,
             groupId = "pets",
-            customCheck = function()
-                return not BR.GameContext.Pets.Exists()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return not BR.GameContext.Pets.Exists()
+                end,
+            },
         },
         {
             key = "warlockPet",
@@ -779,9 +820,12 @@ local BUFF_TABLES = {
             icons = { textures = { 136082 } }, -- Summon Demon flyout icon
             excludeSpellIDs = 108503, -- Grimoire of Sacrifice consumes the pet
             groupId = "pets",
-            customCheck = function()
-                return not BR.GameContext.Pets.Exists()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return not BR.GameContext.Pets.Exists()
+                end,
+            },
         },
         {
             icons = { textures = { 135862 } }, -- Summon Water Elemental
@@ -792,9 +836,12 @@ local BUFF_TABLES = {
             requireSpecId = Spec.MageFrost,
             requiresSpellID = 31687,
             groupId = "pets",
-            customCheck = function()
-                return not BR.GameContext.Pets.Exists()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return not BR.GameContext.Pets.Exists()
+                end,
+            },
         },
         {
             key = "warlockWrongPet",
@@ -804,12 +851,15 @@ local BUFF_TABLES = {
             icons = { textures = { 136216 } }, -- Felguard icon
             excludeSpellIDs = 108503, -- Grimoire of Sacrifice consumes the pet
             groupId = "pets",
-            customCheck = function()
-                if not BR.profile.defaults.warlockWrongDemon then
-                    return false
-                end
-                return BR.PetSummons.IsWrongDemonPet()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    if not BR.profile.defaults.warlockWrongDemon then
+                        return false
+                    end
+                    return BR.PetSummons.IsWrongDemonPet()
+                end,
+            },
             getPetActions = function()
                 return BR.PetSummons.GetDesiredWarlockDemonList()
             end,

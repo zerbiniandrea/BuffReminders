@@ -350,13 +350,19 @@ local function QueryIDs(buff)
     if buff.itemID and not buff.spellID and not buff.buffIconID then
         return nil
     end
-    if buff.enchantID and not buff.requiresBuffWithEnchant then
-        return nil
+    local detect = buff.detect
+    if detect then
+        if detect.kind == "enchant" then
+            return nil
+        elseif detect.kind == "enchantAndAura" then
+            return detect.auraID
+        end
+        return detect.auraIDs
     end
     if buff.buffIconID then
         return false
     end
-    return buff.casterBuffId or buff.buffIdOverride or buff.spellID
+    return buff.casterBuffId or buff.spellID
 end
 
 ---Whether the detection of a buff works in aura-restricted contexts.

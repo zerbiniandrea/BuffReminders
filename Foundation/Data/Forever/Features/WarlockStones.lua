@@ -117,11 +117,18 @@ local function IsStoneMissing()
     return not (id and (picked and picked.enchants or WARLOCK_STONE_ENCHANTS)[id])
 end
 
+---@return number? remaining Seconds on the stone enchant
+---@return nil
+---@return number duration Full duration in seconds
+local function StoneExpiry()
+    return BR.GameContext.Weapons.GetEnchantRemaining(WARLOCK_STONE_ENCHANTS), nil, 7200
+end
+
 ---@class WarlockStonesLogic
 BR.BuffLogic.WarlockStones = {
     WARLOCK_STONE_CREATE = WARLOCK_STONE_CREATE,
     WARLOCK_STONE_GRID = WARLOCK_STONE_GRID,
-    WARLOCK_STONE_ENCHANTS = WARLOCK_STONE_ENCHANTS,
+    StoneExpiry = StoneExpiry,
     IsStoneMissing = IsStoneMissing,
     WARLOCK_STONES = WARLOCK_STONES,
     ClickStone = ClickStone,

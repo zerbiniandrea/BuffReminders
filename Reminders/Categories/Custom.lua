@@ -75,9 +75,9 @@ local handler = {
         return true
     end,
     ---@param buff CustomBuff
-    detect = function(buff, _, out)
+    detect = function(buff, ctx, out)
         -- Custom buffs track buffs the player receives, not casts.
-        local shouldShow = ShouldShowSelfBuff(buff, true)
+        local shouldShow = ShouldShowSelfBuff(buff, ctx.restricted)
         if shouldShow then
             out.state = "missing"
         elseif shouldShow == false then

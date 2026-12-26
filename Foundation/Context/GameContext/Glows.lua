@@ -59,15 +59,8 @@ function Glows.Prune()
 end
 
 ---@param buff BuffDef
----@return boolean
-local function IsGlowTracked(buff)
-    return not (buff.enchantID or buff.customCheck or not buff.glowMode)
-end
-
----Add the spell IDs of the buff to the glow registry, if the buff qualifies.
----@param buff BuffDef
 local function RegisterGlowBuff(buff)
-    if not IsGlowTracked(buff) then
+    if not buff.glowMode then
         return
     end
     for _, id in ipairs(GameContext.Spells.AsList(buff.spellID)) do

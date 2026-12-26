@@ -541,8 +541,7 @@ local BUFF_TABLES = {
         -- spellID holds the racials for the known-spell gate. Each Skyborne race knows one of them.
         {
             spellID = SKYBORNE_RACIALS,
-            buffIdOverride = SKYBORNE_AURAS,
-            getExpirationInfo = SkyborneAuraExpiration,
+            detect = { kind = "aura", auraIDs = SKYBORNE_AURAS, expiry = SkyborneAuraExpiration },
             key = "skyborneAttunement",
             defaultEnabled = false,
             name = L["Buff.SkyborneAttunement"],
@@ -562,19 +561,23 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.UseStaff"],
             icons = { spells = { HEADMASTERS_CHARGE } },
             -- The aura drops when the staff is unequipped, so the reminder needs it equipped.
-            customCheck = function()
-                local itemID = EquippedStaff()
-                if not itemID then
-                    return nil
-                end
-                if BR.Auras.Has("player", HEADMASTERS_CHARGE) then
-                    return false
-                end
-                if not BR.GameContext.Items.IsOffCooldown(itemID) then
-                    return nil
-                end
-                return true
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    local itemID = EquippedStaff()
+                    if not itemID then
+                        return nil
+                    end
+                    if BR.Auras.Has("player", HEADMASTERS_CHARGE) then
+                        return false
+                    end
+                    if not BR.GameContext.Items.IsOffCooldown(itemID) then
+                        return nil
+                    end
+                    return true
+                end,
+                auraIDs = HEADMASTERS_CHARGE,
+            },
             click = { kind = "item", item = EquippedStaff },
         },
         {
@@ -599,7 +602,6 @@ local BUFF_TABLES = {
         -- sacrifice kills the linked demon. The link ends with its demon, so each summon needs a new cast.
         {
             spellID = DEMONIC_SACRIFICE.spellID,
-            buffIdOverride = Logic.DemonSetup.SETUP_AURAS,
             pickGrid = Logic.DemonSetup.SACRIFICE_GRID,
             key = "demonicSacrifice",
             name = L["Buff.DemonicSacrificeSoulLink"],
@@ -611,9 +613,13 @@ local BUFF_TABLES = {
                 dynamic = Logic.DemonSetup.DemonSetupIcon,
             },
             requiresSpellID = DEMONIC_SACRIFICE.spellID,
-            customCheck = function()
-                return Logic.DemonSetup.DemonSetupStep() ~= nil
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return Logic.DemonSetup.DemonSetupStep() ~= nil
+                end,
+                auraIDs = Logic.DemonSetup.SETUP_AURAS,
+            },
             click = { kind = "castMacro", text = Logic.DemonSetup.DemonSetupMacro },
             infoTooltip = { title = L["Tooltip.DemonSetup"], desc = L["Tooltip.DemonSetup.Desc"] },
         },
@@ -644,9 +650,12 @@ local BUFF_TABLES = {
             },
             -- Any known form enables the click. The caster choice cancels a form.
             castSpellID = { 9634, 5487, 768, 24858 },
-            customCheck = function()
-                return BR.StanceRules.IsWrongDruidForm()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.StanceRules.IsWrongDruidForm()
+                end,
+            },
             click = {
                 kind = "castMacro",
                 text = function()
@@ -690,17 +699,19 @@ local BUFF_TABLES = {
                 end,
             },
             combatVisibility = "hideInCombat",
-            customCheck = function()
-                if not PickImbueScroll() then
-                    return nil
-                end
-                return BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand) == nil
-            end,
-            getExpirationInfo = function()
-                local _, remaining = BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand)
-                return remaining
-            end,
-            enchantDuration = 3600, -- seconds
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    if not PickImbueScroll() then
+                        return nil
+                    end
+                    return BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand) == nil
+                end,
+                expiry = function()
+                    local _, remaining = BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand)
+                    return remaining, nil, 3600
+                end,
+            },
             click = { kind = "item", item = PickImbueScroll, slot = BR.HandSlot.MainHand },
         },
         {
@@ -764,11 +775,13 @@ local BUFF_TABLES = {
             requiresSpellID = Logic.Poisons.POISONS_SKILL,
             castSpellID = Logic.Poisons.POISONS_SKILL,
             combatVisibility = "hideInCombat",
-            customCheck = function()
-                return Logic.Poisons.HandMissingPoison() ~= nil
-            end,
-            getExpirationInfo = Logic.Poisons.PoisonRemaining,
-            enchantDuration = 1800, -- seconds
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return Logic.Poisons.HandMissingPoison() ~= nil
+                end,
+                expiry = Logic.Poisons.PoisonExpiry,
+            },
             click = { kind = "castMacro", text = Logic.Poisons.PoisonMacro },
             subChoices = {
                 pick = Logic.Poisons.PickPoisonType,
@@ -786,9 +799,12 @@ local BUFF_TABLES = {
             requiresSpellID = BR.SHADOWFORM_SPELL_ID,
             castSpellID = BR.SHADOWFORM_SPELL_ID,
             expiryWarning = "never",
-            customCheck = function()
-                return not BR.GameContext.Stances.IsShadowFormActive()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return not BR.GameContext.Stances.IsShadowFormActive()
+                end,
+            },
         },
         {
             spellID = { 19312, 19311, 19310, 19309, 19308, 18137 },
@@ -806,8 +822,11 @@ local BUFF_TABLES = {
             name = L["Buff.ShamanImbue"],
             class = "SHAMAN",
             overlayText = L["Overlay.NoImbue"],
-            enchantID = Logic.ShamanImbue.SHAMAN_IMBUE_ENCHANTS,
-            enchantDuration = 3600, -- seconds
+            detect = {
+                kind = "enchant",
+                enchantID = Logic.ShamanImbue.SHAMAN_IMBUE_ENCHANTS,
+                duration = 3600, -- seconds
+            },
             visibilityCondition = function()
                 return BR.GameContext.Equipment.HoldsWeapon(BR.HandSlot.MainHand)
             end,
@@ -827,13 +846,14 @@ local BUFF_TABLES = {
             name = L["Buff.WarlockStone"],
             class = "WARLOCK",
             overlayText = L["Overlay.NoStone"],
-            -- The enchant set times the expiry warning. customCheck decides what is missing.
-            enchantID = Logic.WarlockStones.WARLOCK_STONE_ENCHANTS,
-            enchantDuration = 7200, -- seconds
             visibilityCondition = function()
                 return BR.GameContext.Equipment.HoldsWeapon(BR.HandSlot.MainHand)
             end,
-            customCheck = Logic.WarlockStones.IsStoneMissing,
+            detect = {
+                kind = "custom",
+                isMissing = Logic.WarlockStones.IsStoneMissing,
+                expiry = Logic.WarlockStones.StoneExpiry,
+            },
             icons = {
                 textures = { Logic.WarlockStones.WARLOCK_STONES[1].icon, Logic.WarlockStones.WARLOCK_STONES[2].icon },
                 dynamic = function()
@@ -878,9 +898,12 @@ local BUFF_TABLES = {
                 end,
             },
             castSpellID = 2457, -- Battle Stance: known from level 1
-            customCheck = function()
-                return BR.StanceRules.IsWrongWarriorStance()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.StanceRules.IsWrongWarriorStance()
+                end,
+            },
             click = {
                 kind = "castMacro",
                 text = function()
@@ -914,10 +937,13 @@ local BUFF_TABLES = {
             defaultEnabled = false, -- A content pet still fights at full damage.
             requiresSpellID = Logic.PetFeeding.FEED_PET,
             castSpellID = Logic.PetFeeding.FEED_PET,
-            customCheck = function()
-                local happiness = BR.GameContext.Pets.GetPetHappiness()
-                return happiness ~= nil and happiness < 3 and BR.GameContext.Pets.IsAlive() or nil
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    local happiness = BR.GameContext.Pets.GetPetHappiness()
+                    return happiness ~= nil and happiness < 3 and BR.GameContext.Pets.IsAlive()
+                end,
+            },
             click = { kind = "castMacro", text = Logic.PetFeeding.FeedPetMacro },
         },
         {
@@ -925,9 +951,12 @@ local BUFF_TABLES = {
             name = L["Buff.PetPassive"],
             overlayText = L["Overlay.PassivePet"],
             icons = { textures = { 132311 } },
-            customCheck = function()
-                return BR.GameContext.Pets.IsPassive() or nil
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.GameContext.Pets.IsPassive()
+                end,
+            },
             click = {
                 kind = "macro",
                 text = function()
@@ -946,9 +975,12 @@ local BUFF_TABLES = {
             requiresSpellID = 883,
             excludeSpellIDs = 415370, -- Lone Wolf lowers damage while a pet is out
             groupId = "pets",
-            customCheck = function()
-                return not BR.GameContext.Pets.IsAlive() or nil
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return not BR.GameContext.Pets.IsAlive()
+                end,
+            },
         },
         {
             key = "warlockPet",
@@ -960,9 +992,12 @@ local BUFF_TABLES = {
             petSacrifice = DEMONIC_SACRIFICE,
             suppressedByEntry = "demonicSacrifice",
             groupId = "pets",
-            customCheck = function()
-                return not BR.GameContext.Pets.Exists()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return not BR.GameContext.Pets.Exists()
+                end,
+            },
         },
         {
             key = "warlockWrongPet",
@@ -974,12 +1009,15 @@ local BUFF_TABLES = {
             -- The setup reminder picks the demons, and a summon can cancel the sacrifice.
             petSacrifice = DEMONIC_SACRIFICE,
             suppressedByEntry = "demonicSacrifice",
-            customCheck = function()
-                if not BR.profile.defaults.warlockWrongDemon then
-                    return false
-                end
-                return BR.PetSummons.IsWrongDemonPet()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    if not BR.profile.defaults.warlockWrongDemon then
+                        return false
+                    end
+                    return BR.PetSummons.IsWrongDemonPet()
+                end,
+            },
             getPetActions = function()
                 return BR.PetSummons.GetDesiredWarlockDemonList()
             end,

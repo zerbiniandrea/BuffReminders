@@ -134,8 +134,10 @@ local function HandMissingPoison()
     return nil
 end
 
----@return number? remaining seconds on the poison that expires first
-local function PoisonRemaining()
+---@return number? remaining Seconds on the poison that expires first
+---@return nil
+---@return number duration Full duration in seconds
+local function PoisonExpiry()
     local soonest
     for _, hand in ipairs(POISON_HANDS) do
         if BR.GameContext.Equipment.HoldsWeapon(hand.slot) then
@@ -145,7 +147,7 @@ local function PoisonRemaining()
             end
         end
     end
-    return soonest
+    return soonest, nil, 1800
 end
 
 ---The hand that the click poisons: a hand with no poison first, else the soonest to expire.
@@ -232,7 +234,7 @@ BR.BuffLogic.Poisons = {
     PickPoison = PickPoison,
     POISONS_SKILL = POISONS_SKILL,
     HandMissingPoison = HandMissingPoison,
-    PoisonRemaining = PoisonRemaining,
+    PoisonExpiry = PoisonExpiry,
     PoisonMacro = PoisonMacro,
     PickPoisonType = PickPoisonType,
     OtherPoisons = OtherPoisons,

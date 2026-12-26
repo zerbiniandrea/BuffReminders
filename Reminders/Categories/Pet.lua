@@ -52,7 +52,7 @@ local handler = {
     end,
     ---@param buff SelfBuff
     detect = function(buff, ctx, out)
-        if ShouldShowSelfBuff(buff, false, ctx.restricted) then
+        if ShouldShowSelfBuff(buff, ctx.restricted) then
             out.state = "missing"
         end
     end,
