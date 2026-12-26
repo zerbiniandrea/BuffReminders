@@ -3,7 +3,7 @@ local _, ns = ...
 local BR = ns
 
 -- Owns the main event frame and decides when the state is computed.
--- Each event runs GameContext.HandleEvent, then the listener handler, then the handler of this module.
+-- Each event runs GameContext.HandleEvent, then the listener handlers, then the handler of this module.
 -- Events set the dirty flag, and a throttled OnUpdate computes it. An urgent request computes now.
 -- No compute runs before the first PLAYER_ENTERING_WORLD. In test mode, TestMode.Compute
 -- publishes the sample state in place of Reminders.Compute.
@@ -23,8 +23,8 @@ local MIN_UPDATE_INTERVAL = 0.5 -- Seconds
 local updateTicker
 local worldEntered = false
 
----@type table<string, fun(...)>?
-local listener
+---@type table<string, fun(...)>[]
+local listeners = {}
 
 local function SetDirty()
     dirty = true
@@ -191,6 +191,26 @@ local function OnPlayerUrgentEvent(unit)
     end
 end
 
+local spellsChangedPending = false
+local function ComputeChangedSpells()
+    spellsChangedPending = false
+    -- After a reload in combat, no update loop runs until combat ends, so a render would freeze.
+    if GameContext.IsInCombat() then
+        SetDirty()
+    else
+        ComputeNow()
+    end
+end
+
+-- A stored click action keeps its spell ID, so a talent or a newly learned rank needs a prompt
+-- render. The events come in bursts, so one compute covers the burst.
+local function OnSpellsChanged()
+    if not spellsChangedPending then
+        spellsChangedPending = true
+        C_Timer.After(0.2, ComputeChangedSpells)
+    end
+end
+
 ---@type table<string, fun(...)>
 local handlers = {
     PLAYER_ENTERING_WORLD = function()
@@ -249,8 +269,8 @@ local handlers = {
     SPELL_ACTIVATION_OVERLAY_GLOW_HIDE = SetDirty,
     ACTIVE_TALENT_GROUP_CHANGED = SetDirty,
     PLAYER_SPECIALIZATION_CHANGED = OnPlayerUrgentEvent,
-    TRAIT_CONFIG_UPDATED = SetDirty,
-    SPELLS_CHANGED = SetDirty,
+    TRAIT_CONFIG_UPDATED = OnSpellsChanged,
+    SPELLS_CHANGED = OnSpellsChanged,
     PLAYER_EQUIPMENT_CHANGED = SetDirty,
     UPDATE_INVENTORY_DURABILITY = SetDirty,
     -- The loadout cache clear requests no render.
@@ -262,10 +282,12 @@ local handlers = {
 
 eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     HandleEvent(event, arg1, arg2, arg3)
-    local listenerHandler = listener and listener[event]
-    if listenerHandler then
-        -- Unlike Lua 5.1, the xpcall of WoW passes the extra arguments to the function.
-        xpcall(listenerHandler, geterrorhandler(), arg1, arg2, arg3)
+    for i = 1, #listeners do
+        local listenerHandler = listeners[i][event]
+        if listenerHandler then
+            -- Unlike Lua 5.1, the xpcall of WoW passes the extra arguments to the function.
+            xpcall(listenerHandler, geterrorhandler(), arg1, arg2, arg3)
+        end
     end
     local handler = handlers[event]
     if handler then
@@ -303,11 +325,10 @@ end)
 
 local Scheduler = {}
 
----Set the display handlers. Call it once.
+---Add the handlers of a display module. The modules run in the order that they add them.
 ---@param eventHandlers table<string, fun(...)>
-function Scheduler.SetEventListener(eventHandlers)
-    assert(not listener, "Scheduler: the event listener is already set")
-    listener = eventHandlers
+function Scheduler.AddEventListener(eventHandlers)
+    listeners[#listeners + 1] = eventHandlers
     for event in pairs(eventHandlers) do
         RegisterIfValid(event)
     end

@@ -278,7 +278,7 @@ local function LoadCategoryLead(cat)
 end
 
 -- Seconds until the earliest display change that no event announces, for example a
--- crossing of the warning lead. Each refresh accumulates it, and Display arms one timer for it.
+-- crossing of the warning lead. Each refresh accumulates it, and the Scheduler arms one timer for it.
 local nextTimedChangeIn = nil
 
 ---@param seconds number

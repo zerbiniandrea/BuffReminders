@@ -431,8 +431,9 @@ events:SetScript("OnEvent", function(_, event)
     SecureButtons.ScheduleSecureSync("castNext")
 end)
 
+BR.Scheduler.AddEventListener({ PLAYER_REGEN_DISABLED = Stop })
+
 BR.CastNext = {
     Update = Update,
     Clear = Clear,
-    Stop = Stop,
 }

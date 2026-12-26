@@ -2679,20 +2679,6 @@ BR.Display.ContainerAnchor = ContainerAnchor
 BR.Display.GroupOfFrame = GroupOfFrame
 BR.Display.IconDimensions = IconDimensions
 
--- The repair macro branches on whether the repair mount can be summoned here, and
--- that answer follows the subzone. Subzone crossings are frequent, so the secure
--- rebuild waits for a changed verdict. A verdict that changes in combat still
--- lands: the render at combat end wires every shown icon.
-local lastRepairMountUsable
-local function RefreshRepairAction()
-    local usable = GameContext.Equipment.IsRepairMountUsable()
-    if usable == lastRepairMountUsable then
-        return
-    end
-    lastRepairMountUsable = usable
-    BR.SecureButtons.UpdateActionButtons("utility")
-end
-
 local eventHandlers = {}
 
 eventHandlers.PLAYER_ENTERING_WORLD = function()
@@ -2712,76 +2698,7 @@ eventHandlers.PLAYER_ENTERING_WORLD = function()
     end
     -- A bag event can scan the bags before this event, while the item data still loads.
     GameContext.Invalidate("consumables")
-    -- IsIndoors() still answers for the old zone while the loading screen runs, so
-    -- the repair macro waits for the zone to settle.
-    lastRepairMountUsable = nil
-    C_Timer.After(1, RefreshRepairAction)
-    -- The client can still move frames and load spells and items after the loading screen.
-    C_Timer.After(1, BR.SecureButtons.UpdateAllActionButtons)
     C_Timer.After(1.5, BR.Icons.PreFillIconCaches)
-end
-
-CallbackRegistry:RegisterCallback("RenderRequested", function(_, _, reason)
-    if reason == "zoneSettled" then
-        RefreshRepairAction()
-    end
-end)
-
--- A subzone can block mounts on its own, so the repair macro tracks both events.
-eventHandlers.ZONE_CHANGED = RefreshRepairAction
-eventHandlers.ZONE_CHANGED_INDOORS = RefreshRepairAction
-
--- The chat-request prefix follows the party, raid and instance transitions. A rebuild in
--- PreClick comes too late: the secure dispatcher can read the old macrotext and send to
--- the wrong channel.
-eventHandlers.GROUP_ROSTER_UPDATE = function()
-    BR.SecureButtons.RefreshChatRequestMacros()
-end
-eventHandlers.GROUP_FORMED = eventHandlers.GROUP_ROSTER_UPDATE
-
-eventHandlers.PLAYER_REGEN_DISABLED = function()
-    BR.SecureButtons.CloseAllRows()
-    BR.CastNext.Stop()
-end
-
--- A ghost cannot mount, so a corpse run resolves the repair macro to the item.
-eventHandlers.PLAYER_UNGHOST = function()
-    RefreshRepairAction()
-end
-
-eventHandlers.PLAYER_SPECIALIZATION_CHANGED = function(arg1)
-    if arg1 ~= "player" then
-        return
-    end
-    -- Spells can become available shortly after a spec swap.
-    C_Timer.After(0.5, BR.SecureButtons.UpdateAllActionButtons)
-end
-
-eventHandlers.TRAIT_CONFIG_UPDATED = function()
-    BR.SecureButtons.UpdateAllActionButtons()
-end
-
-do
-    local overlayRefreshPending = false
-
-    local function UpdateAllActionButtonsSoon()
-        overlayRefreshPending = false
-        BR.SecureButtons.UpdateAllActionButtons()
-    end
-
-    -- A stored click action keeps its spell ID, so a newly learned rank needs a resolve.
-    -- The event comes in bursts, so one resolve covers the burst.
-    eventHandlers.SPELLS_CHANGED = function()
-        if not overlayRefreshPending then
-            overlayRefreshPending = true
-            C_Timer.After(0.2, UpdateAllActionButtonsSoon)
-        end
-    end
-end
-
--- A newly collected repair mount changes the repair reminder's click action.
-eventHandlers.NEW_MOUNT_ADDED = function()
-    BR.SecureButtons.UpdateActionButtons("utility")
 end
 
 -- Icon sizes, borders and gaps snap to the screen pixel grid, which moves with the scale and
@@ -2808,12 +2725,7 @@ eventHandlers.UI_SCALE_CHANGED = OnPixelGridChanged
 eventHandlers.DISPLAY_SIZE_CHANGED = OnPixelGridChanged
 hooksecurefunc(UIParent, "SetScale", OnPixelGridChanged)
 
--- Click overlays sit at screen coordinates, so they do not follow an anchor frame that Edit Mode moves.
-eventHandlers.EDIT_MODE_LAYOUTS_UPDATED = function()
-    BR.SecureButtons.ScheduleSecureSync("editMode")
-end
-
-BR.Scheduler.SetEventListener(eventHandlers)
+BR.Scheduler.AddEventListener(eventHandlers)
 
 ---The Display internals that other Display files read.
 BR.Display.Internals = {

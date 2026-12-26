@@ -2069,9 +2069,9 @@ local function UpdateActionButtons(category)
     ScheduleSecureSync("actions")
 end
 
--- ChatAction puts the channel prefix inside the macrotext, and PreClick cannot
--- rewrite it in time. Only a new resolve makes the prefix current after the
--- player changes group or profile.
+-- ChatAction puts the channel prefix inside the macrotext, and it follows the party, raid
+-- and instance transitions. A rebuild in PreClick comes too late: the secure dispatcher can
+-- read the old macrotext and send to the wrong channel.
 local function RefreshChatRequestMacros()
     for _, cat in ipairs(ChatRequest.Categories()) do
         UpdateActionButtons(cat)
@@ -2096,16 +2096,60 @@ BR.CallbackRegistry:RegisterCallback("SettingChanged", function(_, path)
     end
 end)
 
+-- The repair macro branches on whether the repair mount can be summoned here, and
+-- that answer follows the subzone. Subzone crossings are frequent, so the secure
+-- rebuild waits for a changed verdict. A verdict that changes in combat still
+-- lands: the render at combat end wires every shown icon.
+local lastRepairMountUsable
+local function RefreshRepairAction()
+    local usable = BR.GameContext.Equipment.IsRepairMountUsable()
+    if usable == lastRepairMountUsable then
+        return
+    end
+    lastRepairMountUsable = usable
+    UpdateActionButtons("utility")
+end
+
+BR.CallbackRegistry:RegisterCallback("RenderRequested", function(_, _, reason)
+    if reason == "zoneSettled" then
+        RefreshRepairAction()
+    end
+end)
+
+BR.Scheduler.AddEventListener({
+    PLAYER_ENTERING_WORLD = function()
+        -- IsIndoors() still answers for the old zone while the loading screen runs, so
+        -- the repair macro waits for the zone to settle.
+        lastRepairMountUsable = nil
+        C_Timer.After(1, RefreshRepairAction)
+        -- The client can still move frames and load spells and items after the loading screen.
+        C_Timer.After(1, UpdateAllActionButtons)
+    end,
+    -- A subzone can block mounts on its own, so the repair macro tracks both events.
+    ZONE_CHANGED = RefreshRepairAction,
+    ZONE_CHANGED_INDOORS = RefreshRepairAction,
+    -- A ghost cannot mount, so a corpse run resolves the repair macro to the item.
+    PLAYER_UNGHOST = RefreshRepairAction,
+    -- A newly collected repair mount changes the repair reminder's click action.
+    NEW_MOUNT_ADDED = function()
+        UpdateActionButtons("utility")
+    end,
+    GROUP_ROSTER_UPDATE = RefreshChatRequestMacros,
+    GROUP_FORMED = RefreshChatRequestMacros,
+    PLAYER_REGEN_DISABLED = CloseAllRows,
+    -- Click overlays sit at screen coordinates, so they do not follow an anchor frame that Edit Mode moves.
+    EDIT_MODE_LAYOUTS_UPDATED = function()
+        ScheduleSecureSync("editMode")
+    end,
+})
+
 BR.SecureButtons = {
-    UpdateActionButtons = UpdateActionButtons,
     ShowDescriptionTooltip = ShowDescriptionTooltip,
     UnregisterSecureHost = UnregisterSecureHost,
     EachHostFrame = EachHostFrame,
     UpdateAllActionButtons = UpdateAllActionButtons,
-    RefreshChatRequestMacros = RefreshChatRequestMacros,
     SetItemRow = SetItemRow,
     HideAllSecureFrames = HideAllSecureFrames,
-    CloseAllRows = CloseAllRows,
     LiveAction = LiveAction,
     HasRowChoice = HasRowChoice,
     OpenChoices = OpenChoices,
