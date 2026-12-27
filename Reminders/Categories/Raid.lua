@@ -177,7 +177,7 @@ end
 ---@param choice RankedChoice
 ---@return ChoiceCopy
 local function AbsentChoiceCopy(unit, choice)
-    return (choice.castBlocked and choice.castBlocked(unit)) and ClassChoices.Copy.Blocked or ClassChoices.Copy.None
+    return choice.castBlocked(unit) and ClassChoices.Copy.Blocked or ClassChoices.Copy.None
 end
 
 ---A ChoiceRead with a source read. The same choice from two casters does not stack,
@@ -293,7 +293,7 @@ end
 ---@return boolean added
 local function AddRenewTarget(coverage, unit, remaining)
     local ranked = coverage.buff.rankedSpell
-    if ranked and ranked.renewBlocked and ranked.renewBlocked(unit) then
+    if ranked and ranked.renewBlocked(unit) then
         return false
     end
     ListRenewal(coverage, ListedUnit(unit), remaining)
@@ -309,7 +309,7 @@ end
 local function ReadMember(buff, unit, class)
     local hasBuff, remaining, _, duration = UnitHasBuff(unit, UnitSpellIDs(buff, class))
     local ranked = buff.rankedSpell
-    if not hasBuff and ranked and ranked.castBlocked and ranked.castBlocked(unit) then
+    if not hasBuff and ranked and ranked.castBlocked(unit) then
         return true
     end
     return hasBuff, remaining, duration
@@ -522,9 +522,7 @@ local handler = {
         BR.GroupSpells.AddBuffSpells(list, add)
         for _, buff in ipairs(list) do
             for _, ranked in ipairs(BR.RankedSpellsOf(buff)) do
-                if ranked.blockerAuras then
-                    ranked.blockerAuras(add)
-                end
+                ranked.blockerAuras(add)
             end
         end
     end,

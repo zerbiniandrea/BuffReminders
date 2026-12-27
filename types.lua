@@ -164,11 +164,11 @@
 ---@field spellIDs number[] Single-target ranks, highest first
 ---@field auraIDs number[] Every rank, single-target or group. Each counts as the buff
 ---@field groupCast? GroupCastRank[] Group ranks that use a reagent, highest first
----@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail. That unit counts
+---@field castBlocked fun(unit: string): boolean True when an aura on the unit makes the cast fail. That unit counts
 ---as buffed
----@field renewBlocked? fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy
+---@field renewBlocked fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy
 ---then gives the caster no warning
----@field blockerAuras? fun(add: SpellSink) Passes add each aura ID that castBlocked and renewBlocked read
+---@field blockerAuras fun(add: SpellSink) Passes add each aura ID that castBlocked and renewBlocked read
 
 ---@class GroupCastRank
 ---@field spellID number

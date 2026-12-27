@@ -121,12 +121,9 @@ local function TargetHasAura(auraIDs)
 end
 
 ---True when an aura on the target makes the cast fail.
----@param castBlocked? fun(unit: string): boolean
+---@param castBlocked fun(unit: string): boolean
 ---@return boolean
 local function TargetBlocked(castBlocked)
-    if not castBlocked then
-        return false
-    end
     local blocked = targetCastBlocked[castBlocked]
     if blocked == nil then
         blocked = castBlocked("target")

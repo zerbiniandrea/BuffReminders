@@ -84,14 +84,14 @@ function CastMemory.Seed()
             end
             local expiresAt = AuraField(aura, "expirationTime")
             -- A present record warns before its end, and the player cannot renew a stronger copy.
-            local blocked = ranked and ranked.renewBlocked and ranked.renewBlocked("player")
+            local blocked = ranked and ranked.renewBlocked("player")
             record.presence = expiresAt and not blocked and "present" or "unknown"
             if expiresAt and expiresAt > 0 then
                 record.expiresAt = expiresAt
             end
         elseif not record.castAt or GetTime() - record.castAt > AURA_LAND_SECONDS then
             -- The end of the blocking aura is unseen while auras are secret.
-            local blocked = ranked and ranked.castBlocked and ranked.castBlocked("player")
+            local blocked = ranked and ranked.castBlocked("player")
             record.presence, record.expiresAt = blocked and "unknown" or "absent", nil
         end
     end

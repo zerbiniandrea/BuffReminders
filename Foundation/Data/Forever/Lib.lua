@@ -59,8 +59,6 @@ local SYMBOL_OF_KINGS = 21177
 
 ---@class RankedBuff : RankedChoice, RankSpec
 ---@field blockers number[][] Auras of the same stat from other features: aura ID, base points of the stat effect
----@field renewBlocked fun(unit: string): boolean
----@field blockerAuras fun(add: SpellSink)
 
 -- A rank lands only on a target whose level is at least the rank level minus this span.
 local RANK_LEVEL_SPAN = 10
