@@ -1426,17 +1426,30 @@ local SPECIAL_SECTIONS = {
                         { label = L["BuffPanel.RighteousFuryShow.Tank"], value = "tank" },
                         { label = L["BuffPanel.RighteousFuryShow.Group"], value = "group" },
                         { label = L["BuffPanel.RighteousFuryShow.Always"], value = "always" },
+                        { label = L["Common.Never"], value = "never" },
                     },
                     get = function()
                         return BR.profile.defaults.righteousFuryShow[row.key]
                     end,
                     onChange = function(val)
                         BR.Config.Set("defaults.righteousFuryShow." .. row.key, val)
+                        Components.RefreshAll()
                     end,
                 })
                 Drawer.Track(drop)
                 surface.layout:Add(drop, 26, COMPONENT_GAP)
             end
+        end,
+        warn = function()
+            if not BR.Config.IsBuffEnabled("righteousFury") then
+                return false
+            end
+            for _, row in ipairs(TALENT_GROUP_ROWS) do
+                if BR.profile.defaults.righteousFuryShow[row.key] ~= "never" then
+                    return false
+                end
+            end
+            return true
         end,
     },
 

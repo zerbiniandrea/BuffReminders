@@ -151,11 +151,14 @@ local function EquippedStaff()
     return BR.GameContext.Items.FirstOwned(HEADMASTERS_CHARGE_STAFFS, "equipped")
 end
 
----@alias RighteousFuryShow "tank"|"group"|"always"
+---@alias RighteousFuryShow "tank"|"group"|"always"|"never"
 
 ---@return boolean
 local function IsRighteousFuryWanted()
     local show = BR.profile.defaults.righteousFuryShow[BR.ContentGrids.TalentGroupRow()]
+    if show == "never" then
+        return false
+    end
     if show == "tank" then
         return BR.GameContext.Roster.IsPlayerTank()
     end
