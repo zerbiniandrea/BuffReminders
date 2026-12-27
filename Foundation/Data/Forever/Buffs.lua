@@ -1021,14 +1021,17 @@ local BUFF_TABLES = {
     ---@type ConsumableBuff[]
     consumable = {
         {
-            itemID = {
-                22895, -- Conjured Cinnamon Roll
-                8076, -- Conjured Sweet Roll
-                8075, -- Conjured Sourdough
-                1487, -- Conjured Pumpernickel
-                1114, -- Conjured Rye
-                1113, -- Conjured Bread
-                5349, -- Conjured Muffin
+            detect = {
+                kind = "item",
+                itemIDs = {
+                    22895, -- Conjured Cinnamon Roll
+                    8076, -- Conjured Sweet Roll
+                    8075, -- Conjured Sourdough
+                    1487, -- Conjured Pumpernickel
+                    1114, -- Conjured Rye
+                    1113, -- Conjured Bread
+                    5349, -- Conjured Muffin
+                },
             },
             key = "conjuredFood",
             name = L["Buff.ConjuredFood"],
@@ -1051,14 +1054,17 @@ local BUFF_TABLES = {
             },
         },
         {
-            itemID = {
-                8079, -- Conjured Crystal Water
-                8078, -- Conjured Sparkling Water
-                8077, -- Conjured Mineral Water
-                3772, -- Conjured Spring Water
-                2136, -- Conjured Purified Water
-                2288, -- Conjured Fresh Water
-                5350, -- Conjured Water
+            detect = {
+                kind = "item",
+                itemIDs = {
+                    8079, -- Conjured Crystal Water
+                    8078, -- Conjured Sparkling Water
+                    8077, -- Conjured Mineral Water
+                    3772, -- Conjured Spring Water
+                    2136, -- Conjured Purified Water
+                    2288, -- Conjured Fresh Water
+                    5350, -- Conjured Water
+                },
             },
             key = "conjuredWater",
             name = L["Buff.ConjuredWater"],
@@ -1146,7 +1152,7 @@ local BUFF_TABLES = {
                 18125, -- Blessed Sunfruit
                 18141, -- Blessed Sunfruit Juice
             },
-            buffIconID = 136000,
+            detect = { kind = "icon", iconID = 136000 },
             icons = { textures = { 133943 } },
             key = "food",
             name = L["Buff.Food"],
@@ -1157,22 +1163,25 @@ local BUFF_TABLES = {
         },
         -- A healthstone is unique and has one use. No Soulwell exists.
         {
-            itemID = {
-                9421, -- Major Healthstone
-                19012,
-                19013,
-                5510, -- Greater Healthstone
-                19010,
-                19011,
-                5509, -- Healthstone
-                19008,
-                19009,
-                5511, -- Lesser Healthstone
-                19006,
-                19007,
-                5512, -- Minor Healthstone
-                19004,
-                19005,
+            detect = {
+                kind = "item",
+                itemIDs = {
+                    9421, -- Major Healthstone
+                    19012,
+                    19013,
+                    5510, -- Greater Healthstone
+                    19010,
+                    19011,
+                    5509, -- Healthstone
+                    19008,
+                    19009,
+                    5511, -- Lesser Healthstone
+                    19006,
+                    19007,
+                    5512, -- Minor Healthstone
+                    19004,
+                    19005,
+                },
             },
             key = "healthstone",
             name = L["Buff.Healthstone"],
@@ -1191,11 +1200,14 @@ local BUFF_TABLES = {
             },
         },
         {
-            itemID = {
-                8008, -- Mana Ruby
-                8007, -- Mana Citrine
-                5513, -- Mana Jade
-                5514, -- Mana Agate
+            detect = {
+                kind = "item",
+                itemIDs = {
+                    8008, -- Mana Ruby
+                    8007, -- Mana Citrine
+                    5513, -- Mana Jade
+                    5514, -- Mana Agate
+                },
             },
             key = "manaGem",
             name = L["Buff.ManaGem"],
@@ -1239,9 +1251,12 @@ local BUFF_TABLES = {
             visibilityCondition = function(isAuraRestricted)
                 return not isAuraRestricted
             end,
-            customCheck = function()
-                return Logic.Scrolls.PickScroll() ~= nil
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return Logic.Scrolls.PickScroll() ~= nil
+                end,
+            },
             tooltipItemID = Logic.Scrolls.PickScroll,
             click = {
                 kind = "castMacro",
@@ -1253,7 +1268,7 @@ local BUFF_TABLES = {
         },
         -- Create Soulstone has no cooldown, so a stone can wait in the bags while the last one is on a target.
         {
-            itemID = SOULSTONE_ITEMS,
+            detect = { kind = "item", itemIDs = SOULSTONE_ITEMS },
             key = "soulstoneItem",
             name = L["Buff.SoulstoneItem"],
             casterClass = "WARLOCK",
@@ -1273,8 +1288,7 @@ local BUFF_TABLES = {
             },
         },
         {
-            weaponSlot = BR.HandSlot.MainHand,
-            enchantDuration = 1800, -- seconds
+            detect = { kind = "weaponSlot", slot = BR.HandSlot.MainHand, duration = 1800 },
             key = "weaponBuff",
             name = L["Buff.Weapon"],
             overlayText = L["Overlay.NoWeaponBuff"],
@@ -1285,8 +1299,7 @@ local BUFF_TABLES = {
             disabledInCompetitivePvP = true,
         },
         {
-            weaponSlot = BR.HandSlot.OffHand,
-            enchantDuration = 1800, -- seconds
+            detect = { kind = "weaponSlot", slot = BR.HandSlot.OffHand, duration = 1800 },
             key = "weaponBuffOH",
             name = L["Buff.WeaponOH"],
             overlayText = L["Overlay.NoWeaponBuff"],

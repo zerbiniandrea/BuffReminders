@@ -336,20 +336,43 @@
 -- Returns the end of a countdown that replaces the label, the sweep length, the progress text and an icon.
 ---@alias Countdown fun(): number?, number?, string?, number?
 
+---Any aura with the icon counts as the buff, beside the auras of spellID. Detection only: the displayed icon still
+---needs icons.textures.
+---@class ConsumableDetect.Icon
+---@field kind "icon"
+---@field iconID number
+
+---Any temporary enchant on the hand: an oil, a stone or an imbue.
+---@class ConsumableDetect.WeaponSlot
+---@field kind "weaponSlot"
+---@field slot HandSlot
+---@field duration? number Full duration in seconds. It sets the warning lead
+
+---The player must carry one of the items. The reminder shows while the bags hold none.
+---@class ConsumableDetect.Item
+---@field kind "item"
+---@field itemIDs number[]
+---@field hasCharges? boolean Count charges live: charges change with no bag event to invalidate a cache
+
+---@class ConsumableDetect.Custom
+---@field kind "custom"
+---@field isMissing fun(): boolean
+
+---@alias ConsumableDetect
+---| ConsumableDetect.Icon
+---| ConsumableDetect.WeaponSlot
+---| ConsumableDetect.Item
+---| ConsumableDetect.Custom
+
 ---@class ConsumableBuff
 ---@field spellID? SpellID
 ---@field key string
 ---@field name string
 ---@field overlayText string
 ---@field groupId? string
----@field weaponSlot? HandSlot The reminder tracks a temporary enchant on this hand: an oil, a stone or an imbue
----@field enchantDuration? number Full weapon enchant duration in seconds. It sets the warning lead
+---@field detect? ConsumableDetect nil: the auras of spellID
 ---@field excludeSpellIDs? SpellID Hide when the player knows any of these spells
----@field buffIconID? number Any aura with this icon counts as the buff. Detection only: the displayed icon still needs
----icons.textures
 ---@field icons? IconSpec
----@field itemID? number|number[] Item that the player must carry. The reminder shows while the bags hold none
----@field itemHasCharges? boolean Count charges live: charges change with no bag event to invalidate a cache
 ---@field itemMaxCharges? number Charges on a full item, for the low-stock count text
 ---@field readyCheckMode? ReadyCheckMode
 ---@field readyCheckSetting? ReadyCheckSettingKey The setting in defaults that gives the mode, in place of readyCheckMode
@@ -375,7 +398,6 @@
 ---@field expiryWarning? ExpiryWarning
 ---@field newTagExpires? string Last day of the what's-new tag on the row, as YYYY-MM-DD
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
----@field customCheck? fun(): boolean Replaces the aura and item checks. true: the reminder shows
 ---@field castSpellID? number Spell that the click casts, when the bags hold no item of the category
 ---@field click? ClickSpec.CastMacro Used when the bags hold no item of the category
 ---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time

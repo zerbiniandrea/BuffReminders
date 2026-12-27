@@ -311,6 +311,17 @@ local function FilterStackBlocked(buffKey, stackSlots, items)
     return list
 end
 
+---The hand that the items of the buff apply to.
+---@param buff BuffDef
+---@return HandSlot? slot nil for a buff that enchants no weapon
+local function WeaponSlotOf(buff)
+    local detect = buff.detect
+    if detect and detect.kind == "weaponSlot" then
+        return detect.slot
+    end
+    return nil
+end
+
 ---The bag items that a click on the consumable buff uses, in click order.
 ---@param buff BuffDef?
 ---@return BagItem[]? items nil when the bags hold none
@@ -327,7 +338,7 @@ local function GetClickItems(buff)
         BuildClickOrder(buckets)
     end
     local items = clickOrder[category]
-    local slot = buff.weaponSlot
+    local slot = WeaponSlotOf(buff)
     if items and slot then
         items = FilterForWeapon(items, slot)
     end
@@ -338,99 +349,104 @@ local function GetClickItems(buff)
     return items and #items > 0 and items or nil
 end
 
----Check if player is missing a consumable buff, weapon enchant, or inventory item (returns true if missing)
 ---@param buff ConsumableBuff
----@return boolean shouldShow
----@return number? remainingTime seconds remaining if buff is present and has a duration
----@return number? activeSpellID the specific spell ID that matched (for multi-spell consumables)
----@return number? itemCount total count of items in inventory (for item-based consumables)
----@return number? duration Full duration of the matched aura. A weapon enchant reports nil
-local function ShouldShowConsumableBuff(buff)
-    if buff.customCheck then
-        return buff.customCheck()
+---@return boolean missing
+---@return number? remaining
+---@return number? duration Full duration of the matched aura
+---@return number? activeSpellID The matched aura
+local function CheckAuras(buff)
+    local category = buff.consumableCategory
+    local stackSlots = buff.stackSlots
+    if stackSlots then
+        UpdateStackBlocks(buff, stackSlots)
+    end
+    for _, id in ipairs(AsSpellList(buff.spellID)) do
+        local hasBuff, remaining, _, duration = UnitHasBuff("player", id)
+        if hasBuff then
+            -- A count-tracked category remembers the item use spell, which can
+            -- differ from the aura (a food applies Well Fed).
+            if category and not IsCountTracked(category) and not IsUnrememberedSpell(id) then
+                RememberConsumable(category, id, true)
+            end
+            if category then
+                SetActiveConsumableSpell(category, id)
+            end
+            if stackSlots then
+                local _, hasUnblocked = StackableItems(buff, stackSlots)
+                if hasUnblocked then
+                    return true
+                end
+            end
+            return false, remaining, duration, id
+        end
+    end
+    if category then
+        SetActiveConsumableSpell(category, nil)
+    end
+    -- A drink that the game refuses would leave the reminder up for good.
+    if stackSlots then
+        local hasAny, hasUnblocked = StackableItems(buff, stackSlots)
+        if hasAny and not hasUnblocked then
+            return false
+        end
+    end
+    return true
+end
+
+---@param iconID number
+---@return boolean missing
+---@return number? remaining
+---@return number? duration
+local function CheckAuraIcon(iconID)
+    local auraData = PlayerAuraByIcon(iconID)
+    if not auraData then
+        return true
+    end
+    local remaining = nil
+    local exp = AuraField(auraData, "expirationTime")
+    if exp and exp > 0 then
+        remaining = exp - GetTime()
+    end
+    return false, remaining, AuraField(auraData, "duration")
+end
+
+---@param detect ConsumableDetect.Item
+---@return number
+local function CountItems(detect)
+    local total = 0
+    for _, id in ipairs(detect.itemIDs) do
+        total = total + GetItemCountCached(id, detect.hasCharges)
+    end
+    return total
+end
+
+---@param buff ConsumableBuff
+---@return boolean missing
+---@return number? remaining
+---@return number? duration Full duration, for the warning lead
+---@return number? activeSpellID The matched aura of spellID
+---@return number? itemCount Items or charges in the bags. nil unless the buff is an item
+local function CheckConsumable(buff)
+    local detect = buff.detect
+    if not detect then
+        return CheckAuras(buff)
+    end
+    if detect.kind == "custom" then
+        return detect.isMissing()
+    elseif detect.kind == "weaponSlot" then
+        local tempID, remaining = GetTempWeaponEnchant(detect.slot)
+        return not tempID, tempID and remaining, detect.duration
+    elseif detect.kind == "item" then
+        local itemCount = CountItems(detect)
+        return itemCount == 0, nil, nil, nil, itemCount
     end
     if buff.spellID then
-        local category = buff.consumableCategory
-        local stackSlots = buff.stackSlots
-        if stackSlots then
-            UpdateStackBlocks(buff, stackSlots)
-        end
-        for _, id in ipairs(AsSpellList(buff.spellID)) do
-            local hasBuff, remaining, _, duration = UnitHasBuff("player", id)
-            if hasBuff then
-                -- A count-tracked category remembers the item use spell, which can
-                -- differ from the aura (a food applies Well Fed).
-                if category and not IsCountTracked(category) and not IsUnrememberedSpell(id) then
-                    RememberConsumable(category, id, true)
-                end
-                if category then
-                    SetActiveConsumableSpell(category, id)
-                end
-                if stackSlots then
-                    local _, hasUnblocked = StackableItems(buff, stackSlots)
-                    if hasUnblocked then
-                        return true
-                    end
-                end
-                return false, remaining, id, nil, duration
-            end
-        end
-        if category then
-            SetActiveConsumableSpell(category, nil)
-        end
-        -- A drink that the game refuses would leave the reminder up for good.
-        if stackSlots then
-            local hasAny, hasUnblocked = StackableItems(buff, stackSlots)
-            if hasAny and not hasUnblocked then
-                return false
-            end
+        local missing, remaining, duration, activeSpellID = CheckAuras(buff)
+        if not missing then
+            return false, remaining, duration, activeSpellID
         end
     end
-
-    -- Match by icon, for example icon 136000 of every food buff
-    if buff.buffIconID then
-        local auraData = PlayerAuraByIcon(buff.buffIconID)
-        if auraData then
-            local remaining = nil
-            local exp = AuraField(auraData, "expirationTime")
-            if exp and exp > 0 then
-                remaining = exp - GetTime()
-            end
-            return false, remaining, nil, nil, AuraField(auraData, "duration")
-        end
-    end
-
-    local weaponSlot = buff.weaponSlot
-    if weaponSlot then
-        local tempID, remaining = GetTempWeaponEnchant(weaponSlot)
-        if tempID then
-            return false, remaining
-        end
-    end
-
-    local itemID = buff.itemID
-    if itemID then
-        local live = buff.itemHasCharges
-        local totalCount
-        if type(itemID) == "table" then
-            totalCount = 0
-            for _, id in ipairs(itemID) do
-                totalCount = totalCount + GetItemCountCached(id, live)
-            end
-        else
-            totalCount = GetItemCountCached(itemID, live)
-        end
-        if totalCount > 0 then
-            return false, nil, nil, totalCount
-        end
-    end
-
-    -- Nothing to check: report not missing.
-    if not buff.spellID and not buff.buffIconID and not weaponSlot and not buff.itemID then
-        return false, nil
-    end
-
-    return true, nil
+    return CheckAuraIcon(detect.iconID)
 end
 
 ---@class ConsumableRefresh
@@ -505,11 +521,11 @@ local handler = {
     ---@param buff ConsumableBuff
     detect = function(buff, ctx, out)
         local db = ctx.db
-        local shouldShow, remainingTime, activeSpellID, itemCount, auraDuration = ShouldShowConsumableBuff(buff)
+        local missing, remaining, duration, activeSpellID, itemCount = CheckConsumable(buff)
         if buff.consumableCategory == "food" then
             out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = EatingCountdown()
         end
-        if shouldShow then
+        if missing then
             if out.countdownEnd or not HiddenWithoutItems(buff, db) then
                 out.state = "missing"
             end
@@ -518,9 +534,9 @@ local handler = {
                 out.state, out.text = "lowStock", ChargeCountText(itemCount, buff.itemMaxCharges)
             end
         else
-            out.state, out.remaining = "present", remainingTime
+            out.state, out.remaining = "present", remaining
             if ExpiryWanted("consumable", buff) then
-                out.lead = LeadOf(auraDuration or buff.enchantDuration, ctx.leadRule)
+                out.lead = LeadOf(duration, ctx.leadRule)
                 if type(buff.spellID) == "table" and activeSpellID then
                     out.icon = BR.Icons.GetBuffTexture(activeSpellID)
                 end
@@ -533,4 +549,5 @@ Reminders.RegisterCategory("consumable", handler)
 
 BR.ConsumableCategory = {
     GetClickItems = GetClickItems,
+    WeaponSlotOf = WeaponSlotOf,
 }

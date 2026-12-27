@@ -13,6 +13,7 @@ local IsCountdownEntry = BR.Reminders.IsCountdownEntry
 local PLAYER_CLASS = BR.GameContext.PLAYER_CLASS
 local CustomItemMode = BR.CustomCategory.ItemMode
 local GetClickItems = BR.ConsumableCategory.GetClickItems
+local WeaponSlotOf = BR.ConsumableCategory.WeaponSlotOf
 local IsKnown = BR.GameContext.Spells.IsKnown
 local ClickTargets = BR.ClickTargets
 local GetCastableSpell = ClickTargets.GetCastableSpell
@@ -248,7 +249,7 @@ local function ConsumableItemAction(item, def)
     if item.placed and BR.profile.defaults.placeAtPlayer then
         return PlacedItemAction(item.itemID, before, after)
     end
-    return ItemAction(item.itemID, def.weaponSlot, nil, nil, before, after)
+    return ItemAction(item.itemID, WeaponSlotOf(def), nil, nil, before, after)
 end
 ClickActions.ConsumableItemAction = ConsumableItemAction
 

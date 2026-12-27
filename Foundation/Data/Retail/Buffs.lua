@@ -952,7 +952,7 @@ local BUFF_TABLES = {
         },
         -- Food of every expansion
         {
-            buffIconID = 136000,
+            detect = { kind = "icon", iconID = 136000 },
             icons = { textures = { 136000 } },
             key = "food",
             name = L["Buff.Food"],
@@ -964,10 +964,13 @@ local BUFF_TABLES = {
         },
         -- Healthstone, a free consumable from a warlock
         {
-            itemID = { 5512, 224464 }, -- Healthstone, Demonic Healthstone
+            detect = {
+                kind = "item",
+                itemIDs = { 5512, 224464 }, -- Healthstone, Demonic Healthstone
+                hasCharges = true,
+            },
             -- Both stones hold 3 charges and are unique: a new cast refills the
             -- stone in place, so the tracked number is charges, not stones.
-            itemHasCharges = true,
             itemMaxCharges = 3,
             castSpellID = 29893, -- Create Soulwell
             key = "healthstone",
@@ -992,7 +995,7 @@ local BUFF_TABLES = {
         -- The Show toggle of the drawer controls the ready-check gate, so the entry ignores the shared
         -- ready-check filter of the consumables.
         {
-            itemID = { 113509 }, -- Conjured Mana Bun
+            detect = { kind = "item", itemIDs = { 113509 } }, -- Conjured Mana Bun
             key = "mageFood",
             defaultEnabled = false,
             name = L["Buff.MageFood"],
@@ -1016,7 +1019,7 @@ local BUFF_TABLES = {
         },
         -- Oils and stones, not for a class with imbues
         {
-            weaponSlot = BR.HandSlot.MainHand,
+            detect = { kind = "weaponSlot", slot = BR.HandSlot.MainHand },
             key = "weaponBuff",
             name = L["Buff.Weapon"],
             overlayText = L["Overlay.NoWeaponBuff"],
@@ -1039,7 +1042,7 @@ local BUFF_TABLES = {
         },
         -- Off-hand oils and stones, only with an off-hand weapon
         {
-            weaponSlot = BR.HandSlot.OffHand,
+            detect = { kind = "weaponSlot", slot = BR.HandSlot.OffHand },
             key = "weaponBuffOH",
             name = L["Buff.WeaponOH"],
             overlayText = L["Overlay.NoWeaponBuff"],
