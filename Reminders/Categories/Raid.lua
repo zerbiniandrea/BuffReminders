@@ -640,7 +640,7 @@ local handler = {
             BuffTargets.Resolve(buff, "raid"),
             HasCasterForBuff(buff.class, buff.levelRequired, buff.reach)
         )
-        local requester = buff.chatRequestSpell ~= nil and playerClass ~= buff.class
+        local requester = buff.chatRequestChoices ~= nil and playerClass ~= buff.class
         scratch.scope, scratch.requester = scope, requester
         return scope.show
             and (not requester or (refresh.readSources and ctx.db.requestBuffInChat == true))
@@ -655,24 +655,10 @@ local handler = {
         local playerOnly = requester or scratch.scope.playerOnly
         local missing, total, choice
         if requester then
-            -- Any copy of the buff covers the player, so only a missing buff shows.
-            local spellID = buff.chatRequestSpell()
-            missing, total = 0, 0
-            if spellID then
-                missing, total = CountMissingBuff(
-                    buff,
-                    true,
-                    buff.playersOnly,
-                    false,
-                    ctx.threshold,
-                    ctx.floor,
-                    ctx.share,
-                    missingUnits,
-                    buff.castBlocked
-                )
-            end
-            if missing > 0 then
-                out.icon = BR.Icons.GetBuffTexture(spellID)
+            local wanted = buff.chatRequestChoices.pending()[1]
+            missing, total = wanted and 1 or 0, 1
+            if wanted then
+                out.icon = BR.Icons.GetBuffTexture(wanted.spellIDs[1])
             end
         elseif buff.classChoices then
             missing, total, out.remaining, choice, out.lead, out.nextSlack = CountMissingClassChoice(

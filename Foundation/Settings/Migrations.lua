@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 102
+BR.Migrations.DB_VERSION = 103
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -2041,6 +2041,11 @@ function BR.Migrations.RunProfile(profile, isImport)
                     sounds[key] = "__none"
                 end
             end
+        end,
+
+        -- [103] Each paladin blessing gets its own chat request message, so no code reads the shared one.
+        [103] = function()
+            ClearKeys(profile.chatRequestMessages, "paladinBlessing")
         end,
     }
 

@@ -24,6 +24,7 @@ local Roster = {}
 ---@field name string?
 ---@field isPhased boolean True when the unit is in another phase or out of broadcast range
 ---@field inPlayerParty boolean True when the unit is in the player's raid subgroup, or not in a raid
+---@field casterLevel integer? nil for a member who cannot cast here: an NPC, a phased member, or an unknown class
 
 -- Valid group members of the current refresh. A phased ally stays in the list with
 -- `isPhased`, so a buff on it still counts as covered. A counting path skips a phased
@@ -263,11 +264,13 @@ function Roster.Snapshot()
                 local isPlayer = UnitIsPlayer(unit)
                 local isPhased = IsUnitPhased(unit)
                 local inPlayerParty = not playerSubgroup or (subgroups and subgroups[unit]) == playerSubgroup
-                currentValidUnits[#currentValidUnits + 1] =
-                    AcquireUnitEntry(unit, class, isPlayer, name, isPhased, inPlayerParty)
+                local entry = AcquireUnitEntry(unit, class, isPlayer, name, isPhased, inPlayerParty)
+                entry.casterLevel = nil
+                currentValidUnits[#currentValidUnits + 1] = entry
                 -- A phased ally does not count as a caster, for example a priest outside the dungeon.
                 if isPlayer and class and not isPhased then
                     local level = UnitLevel(unit)
+                    entry.casterLevel = level
                     if not classMaxLevels[class] or level > classMaxLevels[class] then
                         classMaxLevels[class] = level
                     end

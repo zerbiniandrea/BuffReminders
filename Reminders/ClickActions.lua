@@ -127,7 +127,8 @@ end
 ---@field macroFn function? Builds the macro text, also re-run by PreClick
 ---@field macroSpellID number? Argument for macroFn
 ---@field prefix string? Chat channel command in front of chatMsg
----@field chatKey string? Buff key when the action is a chat request
+---@field chatKey string? Message key when the action is a chat request
+---@field chatSpellID number? Spell of the choice that a chat request asks for
 ---@field chatMsg string? Request text without the channel prefix
 ---@field pickDef RaidBuff? PreClick picks the spell and the unit for this buff
 ---@field spellFn (fun(): number?)? PreClick writes the spell that this function returns
@@ -304,9 +305,20 @@ local request = { key = "" }
 
 ---Ask the group for a buff the player cannot cast.
 ---@param req ClickRequest
+---@param def BuffDef
 ---@return BRSecureAction? action nil when the buff resolves no request text
-local function ChatAction(req)
-    local msg = ChatRequest.ResolveMessage(req.key, req.displayName)
+local function ChatAction(req, def)
+    local key, name, spellID = req.key, req.displayName, nil
+    local choices = def.chatRequestChoices
+    if choices then
+        local choice = choices.pending()[1]
+        if not choice then
+            return nil
+        end
+        local entry = ChatRequest.ChoiceEntry(def, choice)
+        key, name, spellID = entry.key, entry.name, entry.spellID
+    end
+    local msg = ChatRequest.ResolveMessage(key, name)
     if not msg then
         return nil
     end
@@ -314,7 +326,8 @@ local function ChatAction(req)
     -- rewrite the macro, and the concat belongs on the write path.
     local action = NewAction("macro", "chat", msg)
     action.prefix = ChatRequest.GetPrefix()
-    action.chatKey = req.key
+    action.chatKey = key
+    action.chatSpellID = spellID
     action.chatMsg = msg
     return action
 end
@@ -358,7 +371,7 @@ local function ResolveCastAction(req, def, category, db, castableID, pet)
     end
 
     if db.requestBuffInChat and def.chatRequestable and not req.isPlayerBuff then
-        return ChatAction(req)
+        return ChatAction(req, def)
     end
     return nil
 end
@@ -422,7 +435,7 @@ local CLICK_RESOLVERS = {
         -- The player cannot create the consumable and carries none. Ask the
         -- provider class in chat, as raid and presence buffs do.
         if def.chatRequestable and db.requestBuffInChat then
-            return ChatAction(req)
+            return ChatAction(req, def)
         end
         return nil
     end,
@@ -518,11 +531,11 @@ end
 
 ---The spell or item that a resolved click action uses.
 ---@param action BRSecureAction
----@return TooltipSubjectKind? kind nil for a chat request, which asks for the buff itself
+---@return TooltipSubjectKind? kind nil for a chat request that asks for the buff itself
 ---@return number? id
 local function ActionSubject(action)
-    if action.chatKey then
-        return nil
+    if action.chatSpellID then
+        return "spell", action.chatSpellID
     end
     if action.subjectFn then
         return action.subjectFn()

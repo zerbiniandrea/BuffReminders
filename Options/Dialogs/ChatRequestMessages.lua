@@ -5,7 +5,7 @@ local BR = ns
 -- ============================================================================
 -- CHAT REQUEST MESSAGES DIALOG
 -- ============================================================================
--- One message per requestable buff. A message field shows the localized default
+-- One message per requestable buff or choice. A message field shows the localized default
 -- until the player saves a custom message.
 
 local L = BR.L
@@ -55,8 +55,8 @@ local function Show()
 
     local names = {}
     for _, cat in ipairs(ChatRequest.Categories()) do
-        for _, def in ipairs(ChatRequest.BuffsIn(cat)) do
-            names[#names + 1] = def.name
+        for _, entry in ipairs(ChatRequest.EntriesIn(cat)) do
+            names[#names + 1] = entry.name
         end
     end
     local nameWidth = Components.MeasureSharedLabelWidth(names, "GameFontHighlightSmall", MIN_NAME_W)
@@ -87,23 +87,22 @@ local function Show()
             layout:Space(BEFORE_HEADER_GAP - SECTION_GAP)
         end
         SectionLayout.SubsectionHeader(layout, body, BR.CATEGORIES[cat].title)
-        for _, def in ipairs(ChatRequest.BuffsIn(cat)) do
-            local row = { key = def.key, name = def.name, default = ChatRequest.DefaultMessage(def.key, def.name) }
+        for _, entry in ipairs(ChatRequest.EntriesIn(cat)) do
+            local row =
+                { key = entry.key, name = entry.name, default = ChatRequest.DefaultMessage(entry.key, entry.name) }
             local frame = CreateFrame("Frame", nil, body)
             frame:SetSize(rowsWidth, ROW_H)
 
-            local icon = BR.CreateBuffIcon(frame, ICON_SIZE, BR.Icons.GetBuffIcons(def)[1])
+            local texture = entry.spellID and BR.Icons.GetBuffTexture(entry.spellID)
+                or BR.Icons.GetBuffIcons(entry.def)[1]
+            local icon = BR.CreateBuffIcon(frame, ICON_SIZE, texture)
             icon:SetPoint("LEFT", 0, 0)
 
             row.input = Dialog:Track(Components.TextInput(frame, {
-                label = def.name,
+                label = entry.name,
                 labelWidth = nameWidth,
                 width = fieldWidth,
                 get = function()
-                    -- The default text and the icon can name a spell that a setting picks.
-                    row.default = ChatRequest.DefaultMessage(def.key, def.name)
-                    local requested = def.chatRequestSpell and def.chatRequestSpell()
-                    icon:SetTexture(requested and BR.Icons.GetBuffTexture(requested) or BR.Icons.GetBuffIcons(def)[1])
                     return ChatRequest.CustomMessage(row.key, row.name) or row.default
                 end,
                 onChange = function(text)

@@ -44,14 +44,47 @@ local function build()
     end
 end
 
---- Ordered list of the buff defs of a category flagged `chatRequestable`.
+---@class ChatRequestEntry
+---@field key string Key of the message in the profile
+---@field name string
+---@field def BuffDef
+---@field spellID? number The choice of a buff with chatRequestChoices
+
+local CHOICE_SEPARATOR = ":"
+
+---The message of one choice of a buff.
+---@param def BuffDef
+---@param choice StanceChoice
+---@return ChatRequestEntry
+function ChatRequest.ChoiceEntry(def, choice)
+    local spellID = choice.spellIDs[1]
+    return {
+        key = def.key .. CHOICE_SEPARATOR .. choice.key,
+        name = BR.GetSpellName(spellID) or def.name,
+        def = def,
+        spellID = spellID,
+    }
+end
+
+---The messages of a category in display order. A buff with chatRequestChoices has one for each choice.
 ---@param category string
----@return table[] defs
-function ChatRequest.BuffsIn(category)
+---@return ChatRequestEntry[]
+function ChatRequest.EntriesIn(category)
     if not buffsByCategory then
         build()
     end
-    return buffsByCategory[category] or {}
+    local entries = {}
+    for _, def in ipairs(buffsByCategory[category] or {}) do
+        local request = def.chatRequestChoices
+        if request then
+            for _, choice in ipairs(request.choices) do
+                entries[#entries + 1] = ChatRequest.ChoiceEntry(def, choice)
+            end
+        else
+            entries[#entries + 1] = { key = def.key, name = def.name, def = def }
+        end
+    end
+    return entries
 end
 
 --- Ordered list of categories that host at least one requestable buff.
@@ -92,20 +125,14 @@ function ChatRequest.GetPrefix()
     return "/say "
 end
 
---- The message of a buff key when the profile has no custom message.
---- A buff with chatRequestSpell puts the spell name into the %s of the localized text.
+---The message of a key when the profile has no custom message. The choices of a buff share
+---one localized text, and its %s takes the name of the choice.
 ---@param key string
----@param fallbackName string? used only when no locale entry exists
+---@param name string? The whole message when no locale entry exists
 ---@return string?
-function ChatRequest.DefaultMessage(key, fallbackName)
-    local text = L["ChatRequest." .. key]
-    local entry = BR.BuffIndex.ByKey(key)
-    local def = entry and entry.def
-    if text and def and def.chatRequestable and def.chatRequestSpell then
-        local spellID = def.chatRequestSpell()
-        return string.format(text, spellID and BR.GetSpellName(spellID) or def.name)
-    end
-    return text or fallbackName
+function ChatRequest.DefaultMessage(key, name)
+    local text = L["ChatRequest." .. strsplit(CHOICE_SEPARATOR, key)]
+    return text and text:format(name or "") or name
 end
 
 -- The chat server rejects a message with an escape sequence.
@@ -123,10 +150,10 @@ end
 
 ---The saved message of a buff, or nil while the buff sends its default.
 ---@param key string
----@param fallbackName string? used only when no locale entry exists
+---@param name string? Buff or choice name for the default message
 ---@return string?
-function ChatRequest.CustomMessage(key, fallbackName)
-    return ChatRequest.CleanMessage(BR.profile.chatRequestMessages[key], ChatRequest.DefaultMessage(key, fallbackName))
+function ChatRequest.CustomMessage(key, name)
+    return ChatRequest.CleanMessage(BR.profile.chatRequestMessages[key], ChatRequest.DefaultMessage(key, name))
 end
 
 ---The names of the buffs with a custom message, or nil if none has one.
@@ -134,21 +161,21 @@ end
 function ChatRequest.CustomizedNames()
     local names
     for _, cat in ipairs(ChatRequest.Categories()) do
-        for _, def in ipairs(ChatRequest.BuffsIn(cat)) do
-            if ChatRequest.CustomMessage(def.key, def.name) then
+        for _, entry in ipairs(ChatRequest.EntriesIn(cat)) do
+            if ChatRequest.CustomMessage(entry.key, entry.name) then
                 names = names or {}
-                names[#names + 1] = def.name
+                names[#names + 1] = entry.name
             end
         end
     end
     return names
 end
 
----@param key string buff key (matches BR.profile.chatRequestMessages keys)
----@param fallbackName string? used only when no custom message and no locale entry exist
+---@param key string
+---@param name string? Buff or choice name for the default message
 ---@return string?
-function ChatRequest.ResolveMessage(key, fallbackName)
-    return ChatRequest.CustomMessage(key, fallbackName) or ChatRequest.DefaultMessage(key, fallbackName)
+function ChatRequest.ResolveMessage(key, name)
+    return ChatRequest.CustomMessage(key, name) or ChatRequest.DefaultMessage(key, name)
 end
 
 BR.ChatRequest = ChatRequest

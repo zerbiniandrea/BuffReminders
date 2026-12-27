@@ -384,7 +384,8 @@ local BUFF_TABLES = {
             },
             levelRequired = 4, -- Blessing of Might rank 1
             chatRequestable = true,
-            chatRequestSpell = Logic.Blessings.RequestedBlessing,
+            chatRequestChoices = Logic.Blessings.REQUEST,
+            tooltipLines = Logic.Blessings.AddPendingLine,
             target = function()
                 return BR.profile.defaults.paladinBlessingScope == "self" and "self" or "group"
             end,

@@ -148,10 +148,10 @@
 ---then gives the caster no warning
 ---@field blockerAuras? fun(add: SpellSink) Passes add each aura ID that castBlocked and renewBlocked read
 ---@field groupCast? GroupCastRank[] Group ranks that use a reagent, highest first
----@field requiresKnownSpell? boolean Only a player who knows one of the spells sees it, except a chatRequestSpell
+---@field requiresKnownSpell? boolean Only a player who knows one of the spells sees it, except a chatRequestChoices
 ---requester. The talents of other members are unreadable
----@field chatRequestSpell? fun(): number? The spell that a player of another class asks for. That player checks only
----their own aura, out of combat. The chat request names the spell
+---@field chatRequestChoices? ChatRequestChoices A player of another class asks for these choices, one at a time. That
+---player checks only their own auras, out of combat
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
 ---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
 ---@field castMemory? CastMemoryTrust
@@ -163,6 +163,7 @@
 ---@field target? BuffTarget|fun(): BuffTarget A function reads a user setting. Default "group"
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field infoTooltip? TooltipText
+---@field tooltipLines? fun(tooltip: GameTooltip) Adds lines at the end of the description tooltip
 
 ---@class GroupCastRank
 ---@field spellID number
@@ -535,6 +536,10 @@
 ---@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail
 ---@field blockerAuras? fun(add: SpellSink) Passes add each aura ID that the blocked checks of the choice read
 ---@field resistance? boolean A paladin resistance aura: it reaches the whole raid and suits one boss
+
+---@class ChatRequestChoices
+---@field choices StanceChoice[] Every choice that has a chat message
+---@field pending fun(): StanceChoice[] What the player lacks, the next request first. The list is reused
 
 ---@class ChoiceOrderGrid
 ---@field setting string Key in profile.defaults: row key -> choice keys in priority order, false in an unused slot
