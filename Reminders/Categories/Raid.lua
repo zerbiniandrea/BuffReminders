@@ -51,14 +51,11 @@ local RaidCategory = {}
 ---@field remaining table<string, number> Remaining time of the copy of each unit
 
 ---@class ClassChoiceState
----@field missingCount number Members who lack their choice, also when the member lists stay empty
----@field lists table<string, StanceChoice[]> Known choices of each class list, read once per refresh
----@field known StanceChoice[] Known choices of the grid, read once per refresh
 ---@field wanted table<string, StanceChoice> The choice that each listed member lacks or needs renewed
 ---@field classes table<string, string> The class of each listed member
 ---@field classWant table<string, StanceChoice|false> The choice that every counted member of a class wants. false when
 ---they differ
----@field selfWanted StanceChoice? The choice that the player lacks
+---@field selfWanted StanceChoice? The choice that the player lacks, also when the member lists stay empty
 ---@field foreign table<string, table<string, table|false>> Foreign copies found by a scan, by unit, then choice key.
 ---Survives refreshes
 
@@ -85,9 +82,6 @@ for _, buff in ipairs(BR.BuffData.buffTables.raid) do
         reachMissing = {},
         reachRenew = {},
         choices = buff.classChoices and {
-            missingCount = 0,
-            lists = {},
-            known = {},
             wanted = {},
             classes = {},
             classWant = {},
@@ -149,9 +143,7 @@ end
 
 ---@param state ClassChoiceState
 local function ClearChoices(state)
-    state.missingCount, state.selfWanted = 0, nil
-    wipe(state.lists)
-    wipe(state.known)
+    state.selfWanted = nil
     wipe(state.wanted)
     wipe(state.classes)
     wipe(state.classWant)
@@ -308,6 +300,35 @@ local function AddRenewTarget(coverage, unit, remaining)
     return true
 end
 
+---@param buff RaidBuff
+---@param unit string
+---@param class string?
+---@return boolean covered The unit has the buff, or cannot take it
+---@return number? remaining
+---@return number? duration
+local function ReadMember(buff, unit, class)
+    local hasBuff, remaining, _, duration = UnitHasBuff(unit, UnitSpellIDs(buff, class))
+    if not hasBuff and buff.castBlocked and buff.castBlocked(unit) then
+        return true
+    end
+    return hasBuff, remaining, duration
+end
+
+---The warning lead of the copy on a unit. Lists the copy as a renewal inside its warning window.
+---@param coverage RaidCoverage
+---@param unit string
+---@param remaining number
+---@param duration number?
+---@param leadRule LeadRule
+---@return number? lead nil when the copy gives no warning
+local function LeadOfCopy(coverage, unit, remaining, duration, leadRule)
+    local lead = FixedLead(coverage.buff) or LeadOf(duration, leadRule)
+    if coverage.listsMembers and lead and remaining < lead and not AddRenewTarget(coverage, unit, remaining) then
+        return nil
+    end
+    return lead
+end
+
 ---Count the group members who lack the buff, and fill the member lists of the coverage. A member in
 ---coverage.unreachable counts only with the buff, and gives no lead.
 ---@param coverage RaidCoverage
@@ -319,7 +340,6 @@ end
 local function CountMissingBuff(coverage, playerOnly, leadRule, out)
     local buff, listsMembers = coverage.buff, coverage.listsMembers
     local missingUnits, unreachable = coverage.missing, coverage.unreachable
-    local castBlocked, fixedLead = buff.castBlocked, FixedLead(buff)
     local missing = 0
     local total = 0
     local minRemaining, minLead, nextSlack = nil, nil, nil
@@ -331,20 +351,14 @@ local function CountMissingBuff(coverage, playerOnly, leadRule, out)
             return 0, 0
         end
         total = 1
-        local hasBuff, remaining, _, duration = UnitHasBuff("player", UnitSpellIDs(buff, playerClass))
-        if not hasBuff and castBlocked and castBlocked("player") then
-            hasBuff = true
-        end
-        if not hasBuff then
+        local covered, remaining, duration = ReadMember(buff, "player", playerClass)
+        if not covered then
             missing = 1
             if listsMembers then
                 missingUnits[1] = "player"
             end
         elseif remaining then
-            local lead = fixedLead or LeadOf(duration, leadRule)
-            if listsMembers and lead and remaining < lead and not AddRenewTarget(coverage, "player", remaining) then
-                lead = nil
-            end
+            local lead = LeadOfCopy(coverage, "player", remaining, duration, leadRule)
             out.remaining, out.lead = lead and remaining, lead
         end
         return missing, total
@@ -357,29 +371,18 @@ local function CountMissingBuff(coverage, playerOnly, leadRule, out)
         -- secret, so UnitHasBuff reads nil.
         if (data.isPlayer or countNPCs) and (data.inPlayerParty or not partyOnly) then
             if UnitBenefitsFromBuff(specBeneficiaries, beneficiaries, allySpecCache[data.name], data.class) then
-                local hasBuff, remaining, _, duration = UnitHasBuff(data.unit, UnitSpellIDs(buff, data.class))
-                if not hasBuff and castBlocked and castBlocked(data.unit) then
-                    hasBuff = true
-                end
+                local covered, remaining, duration = ReadMember(buff, data.unit, data.class)
                 -- A phased ally counts only when it has the buff, because nobody can cast on it.
                 local outOfReach = unreachable[data.unit] == true
-                if not ((data.isPhased or outOfReach) and not hasBuff) then
+                if not ((data.isPhased or outOfReach) and not covered) then
                     total = total + 1
-                    if not hasBuff then
+                    if not covered then
                         missing = missing + 1
                         if listsMembers then
                             missingUnits[missing] = ListedUnit(data.unit)
                         end
                     elseif remaining and not outOfReach and not (listsMembers and data.isPhased) then
-                        local lead = fixedLead or LeadOf(duration, leadRule)
-                        if
-                            listsMembers
-                            and lead
-                            and remaining < lead
-                            and not AddRenewTarget(coverage, data.unit, remaining)
-                        then
-                            lead = nil
-                        end
+                        local lead = LeadOfCopy(coverage, data.unit, remaining, duration, leadRule)
                         if lead then
                             minRemaining, minLead, nextSlack =
                                 PickWarningCopy(remaining, lead, minRemaining, minLead, nextSlack)
@@ -393,6 +396,13 @@ local function CountMissingBuff(coverage, playerOnly, leadRule, out)
     out.remaining, out.lead, out.nextSlack = minRemaining, minLead, nextSlack
     return missing, total
 end
+
+-- Known choices of each class list, read once per count.
+---@type table<string, StanceChoice[]>
+local choicesByClass = {}
+-- Known choices of the grid, read once per count.
+---@type StanceChoice[]
+local knownChoices = {}
 
 ---Count the group members who lack the choice that they want from the player.
 ---A member of a class with an empty list does not count.
@@ -410,7 +420,8 @@ local function CountMissingClassChoice(coverage, state, grid, playerOnly, leadRu
     local buff, listsMembers = coverage.buff, coverage.listsMembers
     local missingUnits = coverage.missing
     local forClass = grid.forClass
-    local lists = state.lists
+    wipe(choicesByClass)
+    wipe(knownChoices)
     local selfOnly = playerOnly or #currentValidUnits <= 1
     local partyOnly = buff.reach == "party"
     local countNPCs = IncludesNPCs() and not GameContext.IsInCombat() and not buff.playersOnly
@@ -418,10 +429,9 @@ local function CountMissingClassChoice(coverage, state, grid, playerOnly, leadRu
     -- The roster includes the player, so a second member of the class is another caster.
     local memo = readSources and CountClass(buff.class) > 1 and state.foreign or nil
     local read = readSources and ReadChoiceCopy or ReadChoicePresence
-    local all = state.known
     for _, choice in ipairs(grid.choices) do
         if grid.castID(choice) then
-            all[#all + 1] = choice
+            knownChoices[#knownChoices + 1] = choice
         end
     end
     for _, data in ipairs(currentValidUnits) do
@@ -433,13 +443,14 @@ local function CountMissingClassChoice(coverage, state, grid, playerOnly, leadRu
             and (data.isPlayer or countNPCs)
             and (data.inPlayerParty or not partyOnly)
         then
-            local choices = lists[class]
+            local choices = choicesByClass[class]
             if not choices then
                 choices = forClass(class)
-                lists[class] = choices
+                choicesByClass[class] = choices
             end
             if #choices > 0 then
-                local choice, has, remaining, duration = ClassChoices.Wanted(data.unit, choices, all, read, memo)
+                local choice, has, remaining, duration =
+                    ClassChoices.Wanted(data.unit, choices, knownChoices, read, memo)
                 -- A phased member cannot receive a cast, so a gap on them does not count.
                 if not (data.isPhased and choice and not has) then
                     total = total + 1
@@ -484,7 +495,6 @@ local function CountMissingClassChoice(coverage, state, grid, playerOnly, leadRu
             end
         end
     end
-    state.missingCount = missing
     out.remaining, out.lead, out.nextSlack = minRemaining, minLead, nextSlack
     return missing, total, firstWanted or minChoice
 end

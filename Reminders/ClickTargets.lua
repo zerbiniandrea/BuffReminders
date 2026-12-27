@@ -39,15 +39,14 @@ local function ValidUnitOfRole(role)
     return nil
 end
 
----The unit in range whose renewal ends first, else the seed, which is not range-checked.
+---The unit in range whose renewal ends first.
 ---@param renew RenewTargets
----@param seed string?
 ---@param spellID number?
 ---@return string? soonest
 ---@return string? unmeasured The unit with an unmeasured range whose renewal ends first
-local function SoonestInRange(renew, seed, spellID)
+local function SoonestInRange(renew, spellID)
     local units, remaining = renew.units, renew.remaining
-    local soonest, unmeasured = seed, nil
+    local soonest, unmeasured = nil, nil
     for i = 1, #units do
         local unit = units[i]
         local reach = CastRange(unit, spellID)
@@ -91,7 +90,7 @@ local function MissingUnit(buff)
             unmeasured = units[i]
         end
     end
-    local soonest, unmeasuredRenew = SoonestInRange(renew, nil, spellID)
+    local soonest, unmeasuredRenew = SoonestInRange(renew, spellID)
     return soonest or unmeasured or unmeasuredRenew
 end
 
@@ -179,6 +178,11 @@ local inRange = {}
 -- The missing members, then the members who need a renewal, reused on each pick.
 ---@type string[]
 local listedUnits = {}
+-- The set of each candidate: the members of one class who want one choice.
+---@type table<string, string>
+local setOfUnit = {}
+---@type table<string, number>
+local setCounts = {}
 
 ---A member of the largest set of listed members who share a class and want the same
 ---choice. Members in range come first.
@@ -213,28 +217,25 @@ local function PickChoiceTarget(coverage, state, withRenewals)
         inRange[unit] = unitInRange
         anyInRange = anyInRange or unitInRange
     end
-    local bestUnit, bestChoice, bestCount = nil, nil, 0
+    wipe(setOfUnit)
+    wipe(setCounts)
     for i = 1, total do
         local unit = listedUnits[i]
         if inRange[unit] or not anyInRange then
-            local choice = wanted[unit]
-            local count = 0
-            for j = 1, total do
-                local other = listedUnits[j]
-                if
-                    (inRange[other] or not anyInRange)
-                    and wanted[other] == choice
-                    and classes[other] == classes[unit]
-                then
-                    count = count + 1
-                end
-            end
-            if count > bestCount then
-                bestUnit, bestChoice, bestCount = unit, choice, count
-            end
+            local set = classes[unit] .. ":" .. wanted[unit].key
+            setOfUnit[unit] = set
+            setCounts[set] = (setCounts[set] or 0) + 1
         end
     end
-    return bestUnit, bestChoice, bestCount
+    local bestUnit, bestCount = nil, 0
+    for i = 1, total do
+        local unit = listedUnits[i]
+        local count = setCounts[setOfUnit[unit]] or 0
+        if count > bestCount then
+            bestUnit, bestCount = unit, count
+        end
+    end
+    return bestUnit, bestUnit and wanted[bestUnit], bestCount
 end
 
 ---Single-target cast of a click on a classChoices buff: the picked choice and its
@@ -254,13 +255,10 @@ function ClickTargets.GetChoiceCast(buff)
     if unit and choice then
         return buff.classChoices.castID(choice), unit
     end
-    if state.missingCount > 0 then
-        if not state.selfWanted then
-            return nil
-        end
+    if state.selfWanted then
         return buff.classChoices.castID(state.selfWanted), "player"
     end
-    local soonest, unmeasured = SoonestInRange(coverage.renew, unit)
+    local soonest, unmeasured = SoonestInRange(coverage.renew)
     unit = soonest or unmeasured
     if not unit then
         return nil
