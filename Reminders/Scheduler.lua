@@ -248,6 +248,7 @@ local handlers = {
     UNIT_FLAGS = OnUnitFlags,
     UNIT_CONNECTION = OnUnitFlags,
     UNIT_PHASE = OnUnitFlags,
+    UNIT_LEVEL = OnUnitFlags,
     UNIT_PET = OnPlayerUnitEvent,
     PET_BAR_UPDATE = SetDirty,
     UPDATE_SHAPESHIFT_FORM = SetDirty,

@@ -9,6 +9,10 @@ end
 -- Ranked spells: the ranks of the class buffs and blessings, the auras that block them, and
 -- the cast macro of a ranked spell.
 
+local Plain = BR.Secret.Plain
+local UnitLevel = UnitLevel
+local ipairs = ipairs
+
 -- The macro names the highest spell that the player knows.
 ---@param spellIDs number[] Highest rank first
 ---@return string
@@ -42,7 +46,8 @@ local SINGLE_TARGET_RANKS = {}
 ---The blocked checks of a ranked buff. The cast rank is the one that the unit level
 ---accepts, else the highest rank.
 ---castBlocked: a cast that is not stronger than an aura of the same stat on the target
----fails, "A more powerful spell is already active".
+---fails, "A more powerful spell is already active". Every rank fails on a target below the
+---level of the lowest rank minus the span, "Target is too low level".
 ---renewBlocked: a copy of the buff, single-target or group rank, blocks a renewal by a
 ---weaker cast. A cast of equal points renews it.
 ---The spell ID of an aura gives its points, not a read of the aura.
@@ -50,17 +55,22 @@ local SINGLE_TARGET_RANKS = {}
 ---@return fun(unit: string): boolean castBlocked
 ---@return fun(unit: string): boolean renewBlocked
 local function RankBlockers(buff)
-    ---@param unit string
+    ---@param level number -1 when unknown
     ---@return number
-    local function CastPoints(unit)
-        local castID = BR.Ranks.Fit(buff.spellIDs, BR.Secret.Plain(UnitLevel(unit)) or -1)
+    local function CastPoints(level)
+        local castID = BR.Ranks.Fit(buff.spellIDs, level)
         return RANK_POINTS[castID or buff.spellIDs[1]] or 0
     end
+    local minLevel = RANK_LEVELS[buff.spellIDs[#buff.spellIDs]] - RANK_LEVEL_SPAN
     return function(unit)
+        local level = Plain(UnitLevel(unit)) or -1
+        if level >= 0 and level < minLevel then
+            return true
+        end
         local castPoints
         for _, blocker in ipairs(buff.blockers) do
             if BR.Auras.Has(unit, blocker[1]) then
-                castPoints = castPoints or CastPoints(unit)
+                castPoints = castPoints or CastPoints(level)
                 if blocker[2] >= castPoints then
                     return true
                 end
@@ -70,7 +80,7 @@ local function RankBlockers(buff)
     end, function(unit)
         for _, id in ipairs(buff.auraIDs) do
             if BR.Auras.Has(unit, id) then
-                return (RANK_POINTS[id] or 0) > CastPoints(unit)
+                return (RANK_POINTS[id] or 0) > CastPoints(Plain(UnitLevel(unit)) or -1)
             end
         end
         return false

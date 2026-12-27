@@ -154,8 +154,7 @@
 ---@field expiryLead? LeadSettingKey The setting of the warning lead
 ---@field expiryWarning? ExpiryWarning
 ---@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of
----the largest class set. Needs subChoices, whose pick
----casts the choice
+---the largest class set. Needs subChoices, whose pick casts the choice
 ---@field target? BuffTarget|fun(): BuffTarget A function reads a user setting. Default "group"
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field infoTooltip? TooltipText
@@ -165,8 +164,8 @@
 ---@field spellIDs number[] Single-target ranks, highest first
 ---@field auraIDs number[] Every rank, single-target or group. Each counts as the buff
 ---@field groupCast? GroupCastRank[] Group ranks that use a reagent, highest first
----@field castBlocked fun(unit: string): boolean True when an aura on the unit makes the cast fail. That unit counts
----as buffed
+---@field castBlocked fun(unit: string): boolean True when an aura or the level of the unit makes every cast fail.
+---That unit counts as buffed
 ---@field renewBlocked fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy
 ---then gives the caster no warning
 ---@field blockerAuras fun(add: SpellSink) Passes add each aura ID that castBlocked and renewBlocked read

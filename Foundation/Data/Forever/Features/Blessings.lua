@@ -133,15 +133,6 @@ local pendingBlessings = {}
 ---@type RosterUnit[] The paladins who gave the player no listed blessing
 local freePaladins = {}
 
----Whether some rank of the blessing lands on the player. The player knows no rank of it, so
----BR.Ranks.Fit cannot answer.
----@param choice RankedChoice
----@param level number
----@return boolean
-local function CanReceive(choice, level)
-    return level >= FirstRankLevel(choice) - BR.SPELL_RANKS.levelSpan and not choice.castBlocked("player")
-end
-
 ---@param sourceUnit string? nil for a caster outside the group
 local function RemoveGiver(sourceUnit)
     if not sourceUnit then
@@ -186,12 +177,11 @@ local function PendingBlessings()
             freePaladins[#freePaladins + 1] = data
         end
     end
-    local level = BR.GameContext.GetPlayerLevel()
     for _, choice in ipairs(listedBlessings) do
         local has, _, sourceUnit = BR.Auras.Has("player", choice.auraIDs)
         if has then
             RemoveGiver(sourceUnit)
-        elseif CanReceive(choice, level) then
+        elseif not choice.castBlocked("player") then
             pendingBlessings[#pendingBlessings + 1] = choice
         end
     end
