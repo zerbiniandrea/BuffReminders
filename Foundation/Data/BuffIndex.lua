@@ -217,6 +217,17 @@ local function ChargeCountText(charges, maxCharges)
     return charges .. "/" .. maxCharges
 end
 
+---The ranked spells that a raid buff casts: each choice of a classChoices buff, else its own.
+---@param buff RaidBuff
+---@return RankedSpell[] spells Empty for a buff without ranks
+local function RankedSpellsOf(buff)
+    if buff.classChoices then
+        return buff.classChoices.choices
+    end
+    return { buff.rankedSpell }
+end
+
+BR.RankedSpellsOf = RankedSpellsOf
 BR.BuffGroups = BuffGroups
 BR.BuffIndex = BuffIndex
 BR.GroupCountText = GroupCountText

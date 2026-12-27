@@ -51,11 +51,11 @@ local RaidCategory = {}
 ---@field remaining table<string, number> Remaining time of the copy of each unit
 
 ---@class ClassChoiceState
----@field wanted table<string, StanceChoice> The choice that each listed member lacks or needs renewed
+---@field wanted table<string, RankedChoice> The choice that each listed member lacks or needs renewed
 ---@field classes table<string, string> The class of each listed member
----@field classWant table<string, StanceChoice|false> The choice that every counted member of a class wants. false when
+---@field classWant table<string, RankedChoice|false> The choice that every counted member of a class wants. false when
 ---they differ
----@field selfWanted StanceChoice? The choice that the player lacks, also when the member lists stay empty
+---@field selfWanted RankedChoice? The choice that the player lacks, also when the member lists stay empty
 ---@field foreign table<string, table<string, table|false>> Foreign copies found by a scan, by unit, then choice key.
 ---Survives refreshes
 
@@ -174,7 +174,7 @@ local function ListedUnit(unit)
 end
 
 ---@param unit string
----@param choice StanceChoice
+---@param choice RankedChoice
 ---@return ChoiceCopy
 local function AbsentChoiceCopy(unit, choice)
     return (choice.castBlocked and choice.castBlocked(unit)) and ClassChoices.Copy.Blocked or ClassChoices.Copy.None
@@ -183,14 +183,14 @@ end
 ---A ChoiceRead with a source read. The same choice from two casters does not stack,
 ---so a foreign instance covers the unit, also when the player's own instance is present.
 ---@param unit string
----@param choice StanceChoice
+---@param choice RankedChoice
 ---@param memo? table<string, table<string, AuraData|false>> Scan results by unit, then choice key. nil = no scan,
 ---because no other caster is in the group
 ---@return ChoiceCopy
 ---@return number? remaining
 ---@return number? duration
 local function ReadChoiceCopy(unit, choice, memo)
-    local auraIDs = choice.auraIDs or choice.spellIDs
+    local auraIDs = choice.auraIDs
     local has, remaining, sourceUnit, duration = UnitHasBuff(unit, auraIDs)
     if not has then
         return AbsentChoiceCopy(unit, choice)
@@ -229,12 +229,12 @@ end
 
 ---A ChoiceRead without a source read: a choice on the unit counts as cast by the player.
 ---@param unit string
----@param choice StanceChoice
+---@param choice RankedChoice
 ---@return ChoiceCopy
 ---@return number? remaining
 ---@return number? duration
 local function ReadChoicePresence(unit, choice)
-    local has, remaining, _, duration = UnitHasBuff(unit, choice.auraIDs or choice.spellIDs)
+    local has, remaining, _, duration = UnitHasBuff(unit, choice.auraIDs)
     if has then
         return ClassChoices.Copy.Own, remaining, duration
     end
@@ -292,8 +292,8 @@ end
 ---@param remaining number
 ---@return boolean added
 local function AddRenewTarget(coverage, unit, remaining)
-    local renewBlocked = coverage.buff.renewBlocked
-    if renewBlocked and renewBlocked(unit) then
+    local ranked = coverage.buff.rankedSpell
+    if ranked and ranked.renewBlocked and ranked.renewBlocked(unit) then
         return false
     end
     ListRenewal(coverage, ListedUnit(unit), remaining)
@@ -308,7 +308,8 @@ end
 ---@return number? duration
 local function ReadMember(buff, unit, class)
     local hasBuff, remaining, _, duration = UnitHasBuff(unit, UnitSpellIDs(buff, class))
-    if not hasBuff and buff.castBlocked and buff.castBlocked(unit) then
+    local ranked = buff.rankedSpell
+    if not hasBuff and ranked and ranked.castBlocked and ranked.castBlocked(unit) then
         return true
     end
     return hasBuff, remaining, duration
@@ -398,10 +399,10 @@ local function CountMissingBuff(coverage, playerOnly, leadRule, out)
 end
 
 -- Known choices of each class list, read once per count.
----@type table<string, StanceChoice[]>
+---@type table<string, RankedChoice[]>
 local choicesByClass = {}
 -- Known choices of the grid, read once per count.
----@type StanceChoice[]
+---@type RankedChoice[]
 local knownChoices = {}
 
 ---Count the group members who lack the choice that they want from the player.
@@ -415,7 +416,7 @@ local knownChoices = {}
 ---@param out EmitRecord Gets the copy that WarningCopy.Pick chose
 ---@return number missing
 ---@return number total
----@return StanceChoice? choice Wanted by the first missing member, else the choice closest to its warning
+---@return RankedChoice? choice Wanted by the first missing member, else the choice closest to its warning
 local function CountMissingClassChoice(coverage, state, grid, playerOnly, leadRule, readSources, out)
     local buff, listsMembers = coverage.buff, coverage.listsMembers
     local missingUnits = coverage.missing
@@ -517,20 +518,12 @@ local scratch = { scope = SCOPE_HIDDEN, requester = false }
 local handler = {
     list = BR.BuffData.buffTables.raid,
     groupSpells = function(add)
-        local AddSpellIDs = BR.GroupSpells.AddSpellIDs
         local list = BR.BuffData.buffTables.raid
         BR.GroupSpells.AddBuffSpells(list, add)
         for _, buff in ipairs(list) do
-            if buff.blockerAuras then
-                buff.blockerAuras(add)
-            end
-            local grid = buff.classChoices
-            if grid then
-                for _, choice in ipairs(grid.choices) do
-                    AddSpellIDs(choice.auraIDs or choice.spellIDs, add)
-                    if choice.blockerAuras then
-                        choice.blockerAuras(add)
-                    end
+            for _, ranked in ipairs(BR.RankedSpellsOf(buff)) do
+                if ranked.blockerAuras then
+                    ranked.blockerAuras(add)
                 end
             end
         end

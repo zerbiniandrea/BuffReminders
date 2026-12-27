@@ -54,7 +54,7 @@ local CHOICE_SEPARATOR = ":"
 
 ---The message of one choice of a buff.
 ---@param def BuffDef
----@param choice StanceChoice
+---@param choice RankedChoice
 ---@return ChatRequestEntry
 function ChatRequest.ChoiceEntry(def, choice)
     local spellID = choice.spellIDs[1]

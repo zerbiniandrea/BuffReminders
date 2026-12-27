@@ -190,7 +190,7 @@ local setCounts = {}
 ---@param state ClassChoiceState
 ---@param withRenewals boolean The members who need a renewal are listed too
 ---@return string? unit
----@return StanceChoice? choice
+---@return RankedChoice? choice
 ---@return number count Members in the set
 local function PickChoiceTarget(coverage, state, withRenewals)
     local units = coverage.missing
@@ -298,7 +298,8 @@ function ClickTargets.GetGroupCast(buff)
         end
         return spellID, unit
     end
-    local spellID, minCount = GroupCastRank(buff.groupCast)
+    local ranked = buff.rankedSpell
+    local spellID, minCount = GroupCastRank(ranked and ranked.groupCast)
     if not spellID or not minCount then
         return nil
     end
@@ -364,62 +365,36 @@ function ClickTargets.GetCastableSpell(buff)
     return castIDs and FirstKnown(AsSpellList(castIDs)) or nil
 end
 
--- The single-target ranks of each group-cast buff, highest first. The buff data is static.
----@type table<string, number[]>
-local singleRanksByKey = {}
 local variantChoices = {}
--- One reused table per list of group ranks, so a sync pass does not allocate.
----@type table<GroupCastRank[], SubChoiceSpell>
-local groupChoiceByRanks = {}
-
----@param def RaidBuff
----@return number[]
-local function SingleRanks(def)
-    local ranks = singleRanksByKey[def.key]
-    if ranks then
-        return ranks
-    end
-    local isGroup = {}
-    for _, rank in ipairs(def.groupCast) do
-        isGroup[rank.spellID] = true
-    end
-    ranks = {}
-    local ids = def.spellID
-    if type(ids) ~= "table" then
-        ids = { ids }
-    end
-    ---@cast ids number[]
-    for _, id in ipairs(ids) do
-        if not isGroup[id] then
-            ranks[#ranks + 1] = id
-        end
-    end
-    singleRanksByKey[def.key] = ranks
-    return ranks
-end
+-- One reused table per ranked spell, so a sync pass does not allocate.
+---@type table<RankedSpell, SubChoiceSpell>
+local groupChoiceBySpell = {}
 
 ---The version of a buff that the main click does not cast: the single ranks after a group rank, else the
 ---group rank that the player can cast.
----@param groupRanks GroupCastRank[]
----@param singleRanks number[] Highest rank first
+---@param ranked RankedSpell
 ---@param spellID number The cast of the main click
 ---@return SubChoice?
-function ClickTargets.OtherVersion(groupRanks, singleRanks, spellID)
+function ClickTargets.OtherVersion(ranked, spellID)
+    local groupRanks = ranked.groupCast
+    if not groupRanks then
+        return nil
+    end
     for _, rank in ipairs(groupRanks) do
         if rank.spellID == spellID then
-            return singleRanks
+            return ranked.spellIDs
         end
     end
     local groupID = Reach.GroupRank(groupRanks)
     if not groupID then
         return nil
     end
-    local choice = groupChoiceByRanks[groupRanks]
+    local choice = groupChoiceBySpell[ranked]
     if choice then
         choice.spellID = groupID
     else
         choice = { spellID = groupID }
-        groupChoiceByRanks[groupRanks] = choice
+        groupChoiceBySpell[ranked] = choice
     end
     return choice
 end
@@ -441,7 +416,7 @@ local GROUP_VARIANT_ROW = {
     end,
     others = function(def, _, spellID)
         wipe(variantChoices)
-        variantChoices[1] = ClickTargets.OtherVersion(def.groupCast, SingleRanks(def), spellID)
+        variantChoices[1] = ClickTargets.OtherVersion(def.rankedSpell, spellID)
         return variantChoices
     end,
 }

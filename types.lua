@@ -142,12 +142,7 @@
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field castOnMissing? boolean The cast takes one target: the click casts on a member who lacks the buff
 ---@field rangeCheck? BuffRangeCheck
----@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail. That unit counts
----as buffed
----@field renewBlocked? fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy
----then gives the caster no warning
----@field blockerAuras? fun(add: SpellSink) Passes add each aura ID that castBlocked and renewBlocked read
----@field groupCast? GroupCastRank[] Group ranks that use a reagent, highest first
+---@field rankedSpell? RankedSpell nil for a buff with classChoices, whose choices are the ranked spells
 ---@field requiresKnownSpell? boolean Only a player who knows one of the spells sees it, except a chatRequestChoices
 ---requester. The talents of other members are unreadable
 ---@field chatRequestChoices? ChatRequestChoices A player of another class asks for these choices, one at a time. That
@@ -164,6 +159,16 @@
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field infoTooltip? TooltipText
 ---@field tooltipLines? fun(tooltip: GameTooltip) Adds lines at the end of the description tooltip
+
+---@class RankedSpell
+---@field spellIDs number[] Single-target ranks, highest first
+---@field auraIDs number[] Every rank, single-target or group. Each counts as the buff
+---@field groupCast? GroupCastRank[] Group ranks that use a reagent, highest first
+---@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail. That unit counts
+---as buffed
+---@field renewBlocked? fun(unit: string): boolean True when the copy on the unit is stronger than the cast. The copy
+---then gives the caster no warning
+---@field blockerAuras? fun(add: SpellSink) Passes add each aura ID that castBlocked and renewBlocked read
 
 ---@class GroupCastRank
 ---@field spellID number
@@ -531,15 +536,11 @@
 
 ---@class StanceChoice : PickChoice
 ---@field spellIDs number[] Empty for the caster choice (no form)
----@field groupCast? GroupCastRank[] Group ranks of a buff choice, highest first
----@field auraIDs? number[] Every aura ID that counts as the buff choice
----@field castBlocked? fun(unit: string): boolean True when an aura on the unit makes the cast fail
----@field blockerAuras? fun(add: SpellSink) Passes add each aura ID that the blocked checks of the choice read
 ---@field resistance? boolean A paladin resistance aura: it reaches the whole raid and suits one boss
 
 ---@class ChatRequestChoices
----@field choices StanceChoice[] Every choice that has a chat message
----@field pending fun(): StanceChoice[] What the player lacks, the next request first. The list is reused
+---@field choices RankedChoice[] Every choice that has a chat message
+---@field pending fun(): RankedChoice[] What the player lacks, the next request first. The list is reused
 
 ---@class ChoiceOrderGrid
 ---@field setting string Key in profile.defaults: row key -> choice keys in priority order, false in an unused slot
@@ -549,8 +550,11 @@
 ---@field castID fun(choice: StanceChoice): number? Highest known single-target rank of the choice
 ---@field clusterEnds? table<string, boolean> Rows that end a cluster. A gap follows each one
 
+---@class RankedChoice : StanceChoice, RankedSpell
+
 ---@class ClassChoiceGrid : ChoiceOrderGrid
----@field forClass fun(class: string): StanceChoice[] Known choices of the class list in priority order. The list is
+---@field choices RankedChoice[] The choices that a slot can hold
+---@field forClass fun(class: string): RankedChoice[] Known choices of the class list in priority order. The list is
 ---reused
 
 ---@class SubChoiceRow

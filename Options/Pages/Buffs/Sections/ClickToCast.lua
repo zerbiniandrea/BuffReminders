@@ -24,11 +24,8 @@ local GROUP_CAST_OPTIONS = {
 ---@return boolean
 local function HasGroupRanks()
     for _, buff in ipairs(BR.BuffData.buffTables.raid) do
-        if buff.groupCast then
-            return true
-        end
-        for _, choice in ipairs(buff.classChoices and buff.classChoices.choices or {}) do
-            if choice.groupCast then
+        for _, ranked in ipairs(BR.RankedSpellsOf(buff)) do
+            if ranked.groupCast then
                 return true
             end
         end

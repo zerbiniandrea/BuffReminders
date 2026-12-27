@@ -55,7 +55,7 @@ local function SpellLabel(spellID)
     return (BR.GetSpellName(spellID) or "?") .. " " .. spellID
 end
 
----Single-target and group spells of the raid buffs, read at call time because features add ranks at load.
+---Single-target and group spells of the raid buffs.
 ---@return table<number, CastDebugBuff> single
 ---@return table<number, CastDebugBuff> group
 local function BuffSpells()
@@ -75,29 +75,23 @@ local function BuffSpells()
         end
     end
     for _, buff in ipairs(BR.BuffData.buffTables.raid) do
-        local grid = buff.classChoices
-        if grid then
-            for _, choice in ipairs(grid.choices) do
-                local entry = {
-                    auraIDs = choice.auraIDs or choice.spellIDs,
-                    castBlocked = choice.castBlocked,
-                    classWide = true,
-                }
-                AddSingle(choice.spellIDs, entry)
-                AddGroup(choice.groupCast, entry)
-            end
-        else
-            local spellIDs = buff.spellID
+        local rankedSpells = BR.RankedSpellsOf(buff)
+        for _, ranked in ipairs(rankedSpells) do
             local entry = {
-                auraIDs = type(spellIDs) == "table" and spellIDs or { spellIDs },
-                castBlocked = buff.castBlocked,
-                classWide = false,
+                auraIDs = ranked.auraIDs,
+                castBlocked = ranked.castBlocked,
+                classWide = buff.classChoices ~= nil,
             }
+            AddSingle(ranked.spellIDs, entry)
+            AddGroup(ranked.groupCast, entry)
+        end
+        if #rankedSpells == 0 then
+            local spellIDs = buff.spellID
+            local entry = { auraIDs = type(spellIDs) == "table" and spellIDs or { spellIDs }, classWide = false }
             AddSingle(spellIDs, entry)
             if buff.castSpellID then
                 AddSingle(buff.castSpellID, entry)
             end
-            AddGroup(buff.groupCast, entry)
         end
     end
     return single, group

@@ -156,7 +156,8 @@ do
         wipe(out)
         local missingCount = #missing
         local total = missingCount + #renewUnits
-        local groupID, minCount = Reach.GroupCastRank(buff.groupCast)
+        local ranked = buff.rankedSpell
+        local groupID, minCount = Reach.GroupCastRank(ranked and ranked.groupCast)
         local playerGroup
         if groupID then
             playerGroup = GroupRankSubgroup("player")

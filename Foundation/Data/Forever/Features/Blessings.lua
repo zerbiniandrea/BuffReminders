@@ -30,12 +30,12 @@ end
 
 local otherBlessings = {}
 
----@type table<string, StanceChoice[]>
+---@type table<string, RankedChoice[]>
 local knownBlessingsByClass = {}
 
 ---Append each blessing of the class list once, in priority order.
 ---@param class string
----@param list StanceChoice[]
+---@param list RankedChoice[]
 ---@param accepts? fun(choice: RankedBuff): boolean false leaves the blessing out
 local function AppendListed(class, list, accepts)
     local order = BR.profile.defaults.paladinBlessingsByClass[class]
@@ -59,7 +59,7 @@ end
 ---The blessings of the class list that the player knows, in priority order.
 ---The list is reused, so a caller must read it before the next call for the class.
 ---@param class string
----@return StanceChoice[]
+---@return RankedChoice[]
 local function KnownBlessingsForClass(class)
     local list = knownBlessingsByClass[class]
     if list then
@@ -104,7 +104,7 @@ end
 ---the absent blessings, so a copy from any paladin reads as Other. A blessing with
 ---no rank for the level reads as Blocked.
 ---@param unit string
----@param choice StanceChoice
+---@param choice RankedChoice
 ---@param level number
 ---@return ChoiceCopy
 local function ReadMemberBlessing(unit, choice, level)
@@ -120,22 +120,22 @@ end
 
 local CASTER_CLASS = "PALADIN"
 
----@param choice StanceChoice
+---@param choice RankedChoice
 ---@return number
 local function FirstRankLevel(choice)
     return BR.SPELL_RANKS.levels[choice.spellIDs[#choice.spellIDs]]
 end
 
----@type StanceChoice[]
+---@type RankedChoice[]
 local listedBlessings = {}
----@type StanceChoice[]
+---@type RankedChoice[]
 local pendingBlessings = {}
 ---@type RosterUnit[] The paladins who gave the player no listed blessing
 local freePaladins = {}
 
 ---Whether some rank of the blessing lands on the player. The player knows no rank of it, so
 ---BR.Ranks.Fit cannot answer.
----@param choice StanceChoice
+---@param choice RankedChoice
 ---@param level number
 ---@return boolean
 local function CanReceive(choice, level)
@@ -175,7 +175,7 @@ end
 ---The blessings to ask for, in the order of the class list. A paladin gives one blessing,
 ---so each pending blessing has a paladin of its own who can cast it.
 ---The list is reused, so a caller must read it before the next call.
----@return StanceChoice[]
+---@return RankedChoice[]
 local function PendingBlessings()
     wipe(listedBlessings)
     wipe(pendingBlessings)
@@ -231,9 +231,7 @@ end
 local function OtherBlessings(_, unit, spellID)
     wipe(otherBlessings)
     local choice = BLESSING_BY_SPELL[spellID]
-    local version = choice
-        and choice.groupCast
-        and BR.ClickTargets.OtherVersion(choice.groupCast, choice.spellIDs, spellID)
+    local version = choice and BR.ClickTargets.OtherVersion(choice, spellID)
     if version then
         otherBlessings[1] = version
     end

@@ -35,7 +35,11 @@ local L = BR.L
 ---@param def BuffDef
 ---@return boolean
 local function HasChoiceRow(def)
-    return def.subChoices ~= nil or (def.groupCast ~= nil and def.castOnMissing == true)
+    if def.subChoices then
+        return true
+    end
+    local ranked = def.rankedSpell
+    return ranked ~= nil and ranked.groupCast ~= nil and def.castOnMissing == true
 end
 
 ---@class CategoryTraits

@@ -297,16 +297,14 @@ local DRIVE_BY_ROW = {
 -- first ID in spellID that the player knows, so each list starts with the highest rank.
 -- A raid buff lists its single-target ranks before its reagent group version.
 -- A single-target raid buff sets castOnMissing, so that the click casts on a member
--- who lacks the buff. groupCast lists its group ranks, highest first.
+-- who lacks the buff.
 ---@type BuffTables
 local BUFF_TABLES = {
     ---@type RaidBuff[]
     raid = {
         {
             spellID = ARCANE_INTELLECT.auraIDs,
-            castBlocked = ARCANE_INTELLECT.castBlocked,
-            renewBlocked = ARCANE_INTELLECT.renewBlocked,
-            blockerAuras = ARCANE_INTELLECT.blockerAuras,
+            rankedSpell = ARCANE_INTELLECT,
             key = "intellect",
             name = L["Buff.ArcaneIntellect"],
             class = "MAGE",
@@ -314,7 +312,6 @@ local BUFF_TABLES = {
             icons = { spells = { 10157 } },
             castOnMissing = true,
             rangeCheck = "spell",
-            groupCast = ARCANE_INTELLECT.groupCast,
             castMemory = "soleCaster",
             assumedDuration = 3600,
             chatRequestable = true,
@@ -334,9 +331,7 @@ local BUFF_TABLES = {
         },
         {
             spellID = DIVINE_SPIRIT.auraIDs,
-            castBlocked = DIVINE_SPIRIT.castBlocked,
-            renewBlocked = DIVINE_SPIRIT.renewBlocked,
-            blockerAuras = DIVINE_SPIRIT.blockerAuras,
+            rankedSpell = DIVINE_SPIRIT,
             key = "spirit",
             name = L["Buff.DivineSpirit"],
             class = "PRIEST",
@@ -344,7 +339,6 @@ local BUFF_TABLES = {
             icons = { spells = { 27841 } },
             castOnMissing = true,
             rangeCheck = "spell",
-            groupCast = DIVINE_SPIRIT.groupCast,
             castMemory = "soleCaster",
             assumedDuration = 3600,
             -- A talent: only a priest who knows it sees the reminder.
@@ -352,9 +346,7 @@ local BUFF_TABLES = {
         },
         {
             spellID = MARK_OF_THE_WILD.auraIDs,
-            castBlocked = MARK_OF_THE_WILD.castBlocked,
-            renewBlocked = MARK_OF_THE_WILD.renewBlocked,
-            blockerAuras = MARK_OF_THE_WILD.blockerAuras,
+            rankedSpell = MARK_OF_THE_WILD,
             key = "versatility",
             name = L["Buff.MarkOfTheWild"],
             class = "DRUID",
@@ -362,7 +354,6 @@ local BUFF_TABLES = {
             icons = { spells = { 9885 } },
             castOnMissing = true,
             rangeCheck = "spell",
-            groupCast = MARK_OF_THE_WILD.groupCast,
             castMemory = "soleCaster",
             assumedDuration = 3600,
             chatRequestable = true,
@@ -392,9 +383,7 @@ local BUFF_TABLES = {
         },
         {
             spellID = POWER_WORD_FORTITUDE.auraIDs,
-            castBlocked = POWER_WORD_FORTITUDE.castBlocked,
-            renewBlocked = POWER_WORD_FORTITUDE.renewBlocked,
-            blockerAuras = POWER_WORD_FORTITUDE.blockerAuras,
+            rankedSpell = POWER_WORD_FORTITUDE,
             key = "stamina",
             name = L["Buff.PowerWordFortitude"],
             class = "PRIEST",
@@ -402,13 +391,13 @@ local BUFF_TABLES = {
             icons = { spells = { 10938 } },
             castOnMissing = true,
             rangeCheck = "spell",
-            groupCast = POWER_WORD_FORTITUDE.groupCast,
             castMemory = "soleCaster",
             assumedDuration = 3600,
             chatRequestable = true,
         },
         {
-            spellID = SHADOW_PROTECTION,
+            spellID = SHADOW_PROTECTION.auraIDs,
+            rankedSpell = SHADOW_PROTECTION,
             key = "shadowProtection",
             name = L["Buff.ShadowProtection"],
             class = "PRIEST",
@@ -416,7 +405,6 @@ local BUFF_TABLES = {
             icons = { spells = { 10958 } },
             castOnMissing = true,
             rangeCheck = "spell",
-            groupCast = { { spellID = 27683, reagent = 17029 } },
             defaultEnabled = false, -- Only fights with shadow damage need it.
             chatRequestable = true,
         },

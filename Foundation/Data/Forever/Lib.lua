@@ -57,7 +57,7 @@ local SYMBOL_OF_KINGS = 21177
 ---@field ranks number[][] Single-target ranks, highest first: spell ID, SpellLevel, base points of the first effect
 ---@field groupCast? RankedGroupCast[] Highest rank first
 
----@class RankedBuff : StanceChoice, RankSpec
+---@class RankedBuff : RankedChoice, RankSpec
 ---@field blockers number[][] Auras of the same stat from other features: aura ID, base points of the stat effect
 ---@field renewBlocked fun(unit: string): boolean
 ---@field blockerAuras fun(add: SpellSink)
@@ -203,7 +203,12 @@ local POWER_WORD_FORTITUDE = Ranked({
         { spellID = 21562, reagent = 17028, points = 56 },
     },
 })
-local SHADOW_PROTECTION = { 10958, 10957, 976, 27683 }
+---@type RankedSpell
+local SHADOW_PROTECTION = {
+    spellIDs = { 10958, 10957, 976 },
+    auraIDs = { 10958, 10957, 976, 27683 },
+    groupCast = { { spellID = 27683, reagent = 17029 } },
+}
 local DIVINE_SPIRIT = Ranked({
     key = "spirit",
     ranks = { { 27841, 60, 40 }, { 14819, 50, 33 }, { 14818, 40, 23 }, { 14752, 30, 17 } },

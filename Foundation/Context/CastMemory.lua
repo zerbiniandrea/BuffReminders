@@ -25,8 +25,7 @@ local AURA_LAND_SECONDS = 1
 ---@field spellID SpellID
 ---@field trust CastMemoryTrust
 ---@field takesTarget boolean The cast can land on another member
----@field castBlocked? fun(unit: string): boolean
----@field renewBlocked? fun(unit: string): boolean
+---@field rankedSpell? RankedSpell
 ---@field presence RecordedPresence
 ---@field expiresAt? number GetTime()-based end of a present buff. nil: the buff never ends
 ---@field duration? number Duration that a cast gives. nil: the buff never ends
@@ -44,15 +43,14 @@ local isGroupRank = {}
 ---@param list (RaidBuff|SelfBuff)[]
 local function AddRecords(list)
     for _, buff in ipairs(list) do
-        local trust, spellID = buff.castMemory, buff.spellID
+        local trust, spellID, ranked = buff.castMemory, buff.spellID, buff.rankedSpell
         if trust and spellID and buff.class == playerClass then
             ---@type CastMemoryRecord
             local record = {
                 spellID = spellID,
                 trust = trust,
                 takesTarget = buff.castOnMissing == true,
-                castBlocked = buff.castBlocked,
-                renewBlocked = buff.renewBlocked,
+                rankedSpell = ranked,
                 presence = "unknown",
                 duration = buff.assumedDuration,
             }
@@ -61,7 +59,7 @@ local function AddRecords(list)
             for _, id in ipairs(AsSpellList(spellID)) do
                 recordBySpell[id] = record
             end
-            for _, rank in ipairs(buff.groupCast or {}) do
+            for _, rank in ipairs(ranked and ranked.groupCast or {}) do
                 isGroupRank[rank.spellID] = true
             end
         end
@@ -76,6 +74,7 @@ local CastMemory = {}
 ---Record the live auras of the player. Call it only while auras are readable.
 function CastMemory.Seed()
     for _, record in ipairs(records) do
+        local ranked = record.rankedSpell
         local aura = FindPlayer(record.spellID)
         if aura then
             record.expiresAt = nil
@@ -85,14 +84,14 @@ function CastMemory.Seed()
             end
             local expiresAt = AuraField(aura, "expirationTime")
             -- A present record warns before its end, and the player cannot renew a stronger copy.
-            local blocked = record.renewBlocked and record.renewBlocked("player")
+            local blocked = ranked and ranked.renewBlocked and ranked.renewBlocked("player")
             record.presence = expiresAt and not blocked and "present" or "unknown"
             if expiresAt and expiresAt > 0 then
                 record.expiresAt = expiresAt
             end
         elseif not record.castAt or GetTime() - record.castAt > AURA_LAND_SECONDS then
             -- The end of the blocking aura is unseen while auras are secret.
-            local blocked = record.castBlocked and record.castBlocked("player")
+            local blocked = ranked and ranked.castBlocked and ranked.castBlocked("player")
             record.presence, record.expiresAt = blocked and "unknown" or "absent", nil
         end
     end
