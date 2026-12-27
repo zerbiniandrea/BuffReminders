@@ -31,11 +31,7 @@ local DEMONIC_SACRIFICE = {
         if IsKnown(SOUL_LINK) and not IsKnown(DEMONIC_PACT) then
             return true
         end
-        return BR.ContentGrids.IsChoiceAllowed(
-            "warlockSacrificeDemons",
-            BR.ContentGrids.TalentGroupRow(),
-            BR.NoSacrificeChoice.key
-        )
+        return BR.profile.defaults.warlockSacrificeDemons[BR.ContentGrids.TalentGroupRow()].none == true
     end,
 }
 

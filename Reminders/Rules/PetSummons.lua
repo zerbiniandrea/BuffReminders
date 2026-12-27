@@ -181,22 +181,23 @@ local function ActionOfSpell(actions, spellID)
 end
 
 ---Whether the content row selects no demon, which allows every pet.
----@param row string
+---@param row ContentGridRow
 ---@return boolean
 local function RowAllowsAnyPet(row)
+    local allowed = BR.profile.defaults.warlockDemons[row]
     for _, demon in ipairs(BR.WarlockDemonChoices) do
-        if BR.ContentGrids.IsChoiceAllowed("warlockDemons", row, demon.key) then
+        if allowed[demon.key] then
             return false
         end
     end
     return true
 end
 
----@param row string
+---@param row ContentGridRow
 ---@param key WarlockDemonKey
 ---@return boolean
 local function RowAllowsDemon(row, key)
-    return BR.ContentGrids.IsChoiceAllowed("warlockDemons", row, key) or RowAllowsAnyPet(row)
+    return BR.profile.defaults.warlockDemons[row][key] or RowAllowsAnyPet(row)
 end
 
 ---Summon spell ID for the current content row: the remembered demon if the row allows
@@ -463,8 +464,9 @@ local function IsAllowedWarlockFamily(familyID)
     if RowAllowsAnyPet(row) then
         return true
     end
+    local allowed = BR.profile.defaults.warlockDemons[row]
     for _, demon in ipairs(BR.WarlockDemonChoices) do
-        if demon.families[familyID] and BR.ContentGrids.IsChoiceAllowed("warlockDemons", row, demon.key) then
+        if demon.families[familyID] and allowed[demon.key] then
             return true
         end
     end

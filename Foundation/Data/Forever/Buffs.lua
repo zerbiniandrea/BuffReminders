@@ -194,7 +194,7 @@ local MAGE_ARMOR_GRID = {
 ---Highest known rank of the armor that the content row picks, else of the other armor.
 ---@return number?
 local function PreferredMageArmor()
-    local preferIce = BR.ContentGrids.IsChoiceAllowed(MAGE_ARMOR_GRID.setting, BR.ContentGrids.ContentRow(), "ice")
+    local preferIce = BR.profile.defaults.mageArmors[BR.ContentGrids.ContentRow()].ice
     local first, second = MAGE_ARMOR_IDS, ICE_ARMOR_IDS
     if preferIce then
         first, second = ICE_ARMOR_IDS, MAGE_ARMOR_IDS

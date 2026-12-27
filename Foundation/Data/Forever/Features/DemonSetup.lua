@@ -106,19 +106,18 @@ for i, demon in ipairs(BR.WarlockDemonChoices) do
     table.insert(SACRIFICE_GRID.choices, i, demon)
 end
 
----Known demon of the first choice that a grid allows in a row.
----@param setting string Key of the grid in profile.defaults
----@param row string
+---Known demon of the first choice that a grid row allows.
+---@param allowed table<SacrificeDemonKey, boolean>
 ---@param skip table<number, true>? Summon spells to pass over
 ---@return PetAction?
 ---@return WarlockDemon?
-local function GridDemonAction(setting, row, skip)
+local function GridDemonAction(allowed, skip)
     local actions = BR.PetSummons.GetPetActions("WARLOCK")
     if not actions then
         return nil
     end
     for _, demon in ipairs(BR.WarlockDemonChoices) do
-        if not (skip and skip[demon.spellID]) and BR.ContentGrids.IsChoiceAllowed(setting, row, demon.key) then
+        if not (skip and skip[demon.spellID]) and allowed[demon.key] then
             for _, action in ipairs(actions) do
                 if action.spellID == demon.spellID then
                     return action, demon
@@ -149,7 +148,7 @@ local function PactSummonAction()
     if desired and not (sacrificed and sacrificed[desired.spellID]) then
         return desired
     end
-    return GridDemonAction("warlockDemons", BR.ContentGrids.ContentRow(), sacrificed)
+    return GridDemonAction(BR.profile.defaults.warlockDemons[BR.ContentGrids.ContentRow()], sacrificed)
         or OtherDemonAction(sacrificed or {})
 end
 
@@ -177,7 +176,8 @@ local DEMON_SETUP_TEXT = {
 ---@return string
 local function DemonicSacrificeMacro(spellID)
     local sacrifice = BR.GetSpellName(spellID or DEMONIC_SACRIFICE.spellID) or ""
-    local picked, pickedDemon = GridDemonAction(SACRIFICE_GRID.setting, BR.ContentGrids.TalentGroupRow())
+    local picked, pickedDemon =
+        GridDemonAction(BR.profile.defaults.warlockSacrificeDemons[BR.ContentGrids.TalentGroupRow()])
     if picked and pickedDemon then
         local pets = BR.GameContext.Pets
         local familyID = pets.GetPetFamily()

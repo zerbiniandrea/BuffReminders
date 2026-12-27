@@ -155,7 +155,7 @@ end
 ---@param ranked RankedChoice
 ---@return boolean
 local function IsOffered(ranked)
-    return BR.ContentGrids.IsChoiceAllowed("driveByOffers", playerClass, ranked.key)
+    return BR.profile.defaults.driveByOffers[playerClass][ranked.key] == true
 end
 
 ---@type RankedChoice[]

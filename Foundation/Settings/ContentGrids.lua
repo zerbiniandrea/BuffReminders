@@ -7,7 +7,6 @@ local BR = ns
 
 ---@alias ContentGridRow "world"|"dungeon"|"raid"|"pvp"
 ---@alias TalentGroupRow "spec1"|"spec2"
----@alias GridRow ContentGridRow|TalentGroupRow|TrackingKind|ClassName
 
 -- Content type -> row of a per-content grid setting. Other content uses the world row.
 ---@type table<ContentType, ContentGridRow>
@@ -32,9 +31,9 @@ local function TalentGroupRow()
     return "spec" .. BR.GameContext.Spec.GetPlayerSpecGroup()
 end
 
----Whether a grid allows a choice. An unchecked choice is stored as false.
+---Whether a grid allows a choice, for code that takes any grid. An unchecked choice is stored as false.
 ---@param setting string Key of the grid in profile.defaults
----@param row GridRow
+---@param row string
 ---@param key string
 ---@return boolean
 local function IsChoiceAllowed(setting, row, key)

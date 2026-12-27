@@ -168,7 +168,7 @@ local function AddSpecialCheckbox(surface, opts)
 end
 
 ---@class GridRowInfo
----@field key GridRow
+---@field key string
 ---@field label string
 ---@field desc? string
 ---@field choices? ContentGridChoice[] The row ignores the shared choices of the grid
@@ -231,7 +231,7 @@ end
 ---@class ChoiceCell : Button, BackdropTemplate
 ---@field icon Texture
 ---@field check Texture
----@field row GridRow
+---@field row string
 ---@field choiceKey string
 
 -- One row of choice toggles per row of the grid in profile.defaults[setting].

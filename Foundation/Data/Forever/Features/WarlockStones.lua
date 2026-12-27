@@ -66,9 +66,9 @@ end
 ---The known stone that the active talent group picks, or nil when either stone counts.
 ---@return WarlockStone?
 local function PickedStone()
-    local row = BR.ContentGrids.TalentGroupRow()
+    local picked = BR.profile.defaults.warlockStones[BR.ContentGrids.TalentGroupRow()]
     for _, stone in ipairs(WARLOCK_STONES) do
-        if BR.ContentGrids.IsChoiceAllowed(WARLOCK_STONE_GRID.setting, row, stone.key) then
+        if picked[stone.key] then
             return BR.GameContext.Spells.FirstKnown(stone.create) and stone or nil
         end
     end

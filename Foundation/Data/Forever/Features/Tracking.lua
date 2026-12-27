@@ -76,7 +76,7 @@ end
 ---@return boolean
 local function InScope(spell, mode)
     return (mode == "always" or (mode == "class" and spell.kind == "class"))
-        and BR.ContentGrids.IsChoiceAllowed("trackingSpells", spell.kind, spell.key)
+        and BR.profile.defaults.trackingSpells[spell.kind][spell.key] == true
 end
 
 ---@param spell TrackingSpell

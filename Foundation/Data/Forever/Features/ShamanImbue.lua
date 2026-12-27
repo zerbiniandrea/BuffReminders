@@ -74,9 +74,9 @@ local SHAMAN_IMBUE_GRID = {
 ---Highest known rank of the imbue that the active talent group picks, else of the first known imbue without onlyPicked.
 ---@return number?
 local function ShamanImbueCastID()
-    local row = BR.ContentGrids.TalentGroupRow()
+    local picked = BR.profile.defaults.shamanImbues[BR.ContentGrids.TalentGroupRow()]
     for _, imbue in ipairs(SHAMAN_IMBUES) do
-        if BR.ContentGrids.IsChoiceAllowed(SHAMAN_IMBUE_GRID.setting, row, imbue.key) then
+        if picked[imbue.key] then
             local id = BR.GameContext.Spells.FirstKnown(imbue.spellIDs)
             if id then
                 return id
