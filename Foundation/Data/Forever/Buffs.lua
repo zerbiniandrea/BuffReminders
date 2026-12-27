@@ -293,8 +293,8 @@ local DRIVE_BY_ROW = {
     end,
 }
 
--- Spells have ranks, and every rank ID counts as the buff. Click-to-cast casts the
--- first ID in spellID that the player knows, so each list starts with the highest rank.
+-- Spells have ranks, and every rank ID counts as the buff. The first ID in spellID that
+-- the player knows is the default cast, so each list starts with the highest rank.
 -- A raid buff lists its single-target ranks before its reagent group version.
 -- A single-target raid buff sets castOnMissing, so that the click casts on a member
 -- who lacks the buff.

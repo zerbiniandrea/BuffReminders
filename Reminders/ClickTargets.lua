@@ -407,12 +407,8 @@ local GROUP_VARIANT_ROW = {
         return ClickTargets.GetCastUnit(def, "raid") or "player"
     end,
     pick = function(def)
-        local groupID, groupUnit = ClickTargets.GetGroupCast(def)
-        if groupID then
-            return groupID, groupUnit or "player"
-        end
-        local spellID = ClickTargets.GetCastableSpell(def)
-        return spellID, spellID and ClickTargets.GetCastUnit(def, "raid")
+        local spellID, unit = ClickTargets.RaidPickCast(def)
+        return spellID, unit
     end,
     others = function(def, _, spellID)
         wipe(variantChoices)
@@ -526,9 +522,8 @@ function ClickTargets.ChoiceUnit(def)
     return unit
 end
 
----The cast of a click on a castOnMissing buff, read at click time. The stored action
----of a classChoices buff holds any known spell: the member that the click picks names
----the spell.
+---The cast of a click on a castOnMissing buff, read at click time. The picked member names
+---the spell, so it can differ from the stored action.
 ---@param pickDef RaidBuff
 ---@param spellID number? The spell of the stored action
 ---@return number? spellID nil casts nothing
@@ -546,6 +541,10 @@ function ClickTargets.PickDefCast(pickDef, spellID)
     local unit, blocked = ClickTargets.GetCastUnit(pickDef, "raid")
     if blocked then
         return nil, nil, true
+    end
+    local ranked = pickDef.rankedSpell
+    if ranked and spellID and unit then
+        return FitRank(ranked.spellIDs, unit), unit
     end
     return spellID, unit
 end
