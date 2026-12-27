@@ -9,10 +9,10 @@ end
 -- Elixir reminder: the stack slot of each elixir and of each other aura that blocks one, and the class buff ranks
 -- that outrank a single-stat elixir.
 
-local Lib = BR.ForeverLib
-local ARCANE_INTELLECT = Lib.ARCANE_INTELLECT
-local POWER_WORD_FORTITUDE = Lib.POWER_WORD_FORTITUDE
-local DIVINE_SPIRIT = Lib.DIVINE_SPIRIT
+local RankedSpells = BR.RankedSpells
+local ARCANE_INTELLECT = RankedSpells.ARCANE_INTELLECT
+local POWER_WORD_FORTITUDE = RankedSpells.POWER_WORD_FORTITUDE
+local DIVINE_SPIRIT = RankedSpells.DIVINE_SPIRIT
 ---@class ElixirsLogic
 ---@field auras number[]
 ---@field stackSlots table<number, ConsumableStackSlot[]>
@@ -105,8 +105,8 @@ do
         ELIXIR.stackSlots[elixir[1]] = elixir[2]
         if elixir[3] then
             local classBuff = CLASS_BUFF_OF_SLOT[elixir[2][1]]
-            Lib.AddBlocker(classBuff, elixir[1], elixir[3])
-            ELIXIR.outrankedBy[elixir[1]] = Lib.RanksAtLeast(classBuff, elixir[3])
+            RankedSpells.AddBlocker(classBuff, elixir[1], elixir[3])
+            ELIXIR.outrankedBy[elixir[1]] = RankedSpells.RanksAtLeast(classBuff, elixir[3])
         end
     end
 end

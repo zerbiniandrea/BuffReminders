@@ -9,12 +9,12 @@ end
 -- Camp reminder: the next camp stage toward Camp Benefits, and the camp features to place.
 
 local L = BR.L
-local Lib = BR.ForeverLib
-local ARCANE_INTELLECT = Lib.ARCANE_INTELLECT
-local MARK_OF_THE_WILD = Lib.MARK_OF_THE_WILD
-local POWER_WORD_FORTITUDE = Lib.POWER_WORD_FORTITUDE
-local DIVINE_SPIRIT = Lib.DIVINE_SPIRIT
-local BLESSING_BY_KEY = Lib.BLESSING_BY_KEY
+local RankedSpells = BR.RankedSpells
+local ARCANE_INTELLECT = RankedSpells.ARCANE_INTELLECT
+local MARK_OF_THE_WILD = RankedSpells.MARK_OF_THE_WILD
+local POWER_WORD_FORTITUDE = RankedSpells.POWER_WORD_FORTITUDE
+local DIVINE_SPIRIT = RankedSpells.DIVINE_SPIRIT
+local BLESSING_BY_KEY = RankedSpells.BLESSING_BY_KEY
 local CAMP = {
     benefitsID = 1229741, -- Camp Benefits
     nearbyID = 1283391, -- Campfire Nearby
@@ -60,7 +60,7 @@ local CAMP_FEATURES = {
 for _, feature in ipairs(CAMP_FEATURES) do
     local blocks = feature.blocks
     if blocks then
-        Lib.AddBlocker(blocks.buff, blocks.auraID, blocks.points)
+        RankedSpells.AddBlocker(blocks.buff, blocks.auraID, blocks.points)
     end
 end
 

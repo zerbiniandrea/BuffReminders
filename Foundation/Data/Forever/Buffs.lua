@@ -7,16 +7,16 @@ if BR.CLIENT ~= BR.ClientType.Forever then
 end
 
 local L = BR.L
-local Lib = BR.ForeverLib
-local ARCANE_INTELLECT = Lib.ARCANE_INTELLECT
-local MARK_OF_THE_WILD = Lib.MARK_OF_THE_WILD
-local POWER_WORD_FORTITUDE = Lib.POWER_WORD_FORTITUDE
-local DIVINE_SPIRIT = Lib.DIVINE_SPIRIT
-local SHADOW_PROTECTION = Lib.SHADOW_PROTECTION
-local SINGLE_TARGET_RANKS = Lib.SINGLE_TARGET_RANKS
-local DEMONIC_SACRIFICE = Lib.DEMONIC_SACRIFICE
-local CastHighestKnownMacro = Lib.CastHighestKnownMacro
+local RankedSpells = BR.RankedSpells
+local ARCANE_INTELLECT = RankedSpells.ARCANE_INTELLECT
+local MARK_OF_THE_WILD = RankedSpells.MARK_OF_THE_WILD
+local POWER_WORD_FORTITUDE = RankedSpells.POWER_WORD_FORTITUDE
+local DIVINE_SPIRIT = RankedSpells.DIVINE_SPIRIT
+local SHADOW_PROTECTION = RankedSpells.SHADOW_PROTECTION
+local SINGLE_TARGET_RANKS = RankedSpells.SINGLE_TARGET_RANKS
+local CastHighestKnownMacro = RankedSpells.CastHighestKnownMacro
 local Logic = BR.BuffLogic
+local DEMONIC_SACRIFICE = Logic.DemonSetup.DEMONIC_SACRIFICE
 
 local floor = math.floor
 local AuraField = BR.Secret.AuraField
@@ -601,7 +601,7 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoSacrifice"],
             overlayTextFn = Logic.DemonSetup.DemonSetupOverlayText,
             icons = {
-                spells = { DEMONIC_SACRIFICE.spellID, Lib.SOUL_LINK },
+                spells = { DEMONIC_SACRIFICE.spellID, Logic.DemonSetup.SOUL_LINK },
                 dynamic = Logic.DemonSetup.DemonSetupIcon,
             },
             requiresSpellID = DEMONIC_SACRIFICE.spellID,

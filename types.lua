@@ -154,7 +154,8 @@
 ---@field expiryLead? LeadSettingKey The setting of the warning lead
 ---@field expiryWarning? ExpiryWarning
 ---@field classChoices? ClassChoiceGrid Each member wants a choice of their class list. The click casts the choice of
----the largest class set
+---the largest class set. Needs subChoices, whose pick
+---casts the choice
 ---@field target? BuffTarget|fun(): BuffTarget A function reads a user setting. Default "group"
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field infoTooltip? TooltipText

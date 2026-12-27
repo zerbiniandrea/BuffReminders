@@ -11,9 +11,9 @@ end
 -- non-paladin asks for in chat.
 
 local Plain = BR.Secret.Plain
-local Lib = BR.ForeverLib
-local PALADIN_BLESSINGS = Lib.PALADIN_BLESSINGS
-local BLESSING_BY_KEY = Lib.BLESSING_BY_KEY
+local RankedSpells = BR.RankedSpells
+local PALADIN_BLESSINGS = RankedSpells.PALADIN_BLESSINGS
+local BLESSING_BY_KEY = RankedSpells.BLESSING_BY_KEY
 local UnitIsUnit = UnitIsUnit
 local ipairs = ipairs
 local tContains = tContains

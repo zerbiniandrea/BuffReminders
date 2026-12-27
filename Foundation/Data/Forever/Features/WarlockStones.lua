@@ -10,8 +10,8 @@ end
 -- uses the stone in the bags or creates one.
 
 local L = BR.L
-local Lib = BR.ForeverLib
-local CastHighestKnownMacro = Lib.CastHighestKnownMacro
+local RankedSpells = BR.RankedSpells
+local CastHighestKnownMacro = RankedSpells.CastHighestKnownMacro
 
 ---@alias WarlockStoneKey "spellstone"|"firestone"
 

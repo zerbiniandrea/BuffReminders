@@ -10,11 +10,32 @@ end
 -- setup, and the click that performs it.
 
 local L = BR.L
-local Lib = BR.ForeverLib
-local DEMONIC_SACRIFICE = Lib.DEMONIC_SACRIFICE
 local DEMONS = BR.WarlockDemons
-local SOUL_LINK = Lib.SOUL_LINK
-local KnowsDemonicPact = Lib.KnowsDemonicPact
+local SOUL_LINK = 19028
+-- Demonic Pact keeps the sacrifice buff through the summon of a different demon.
+local DEMONIC_PACT = 425464
+
+---@return boolean
+local function KnowsDemonicPact()
+    local IsKnown = BR.GameContext.Spells.IsKnown
+    return IsKnown(SOUL_LINK) and IsKnown(DEMONIC_PACT)
+end
+
+-- Demonic Sacrifice and its buffs: Burning Shadow, Fel Stamina, Touch of Fire, Fel Energy.
+---@type PetSacrifice
+local DEMONIC_SACRIFICE = {
+    spellID = 18788,
+    auraIDs = { 18789, 18790, 18791, 18792 },
+    keepsPet = function()
+        -- Soul Link needs a live demon, so without Demonic Pact it excludes the sacrifice.
+        local IsKnown = BR.GameContext.Spells.IsKnown
+        if IsKnown(SOUL_LINK) and not IsKnown(DEMONIC_PACT) then
+            return true
+        end
+        return BR.profile.defaults.warlockSacrificeDemons[BR.ContentGrids.TalentGroupRow()].none == true
+    end,
+}
+
 local SOUL_LINK_AURA = 25228
 local SETUP = {
     -- Sacrifice buff -> summon spells of the demons that give it.
@@ -229,6 +250,8 @@ end
 BR.BuffLogic.DemonSetup = {
     SETUP_AURAS = SETUP.auras,
     SACRIFICE_GRID = SACRIFICE_GRID,
+    DEMONIC_SACRIFICE = DEMONIC_SACRIFICE,
+    SOUL_LINK = SOUL_LINK,
     DemonSetupOverlayText = DemonSetupOverlayText,
     DemonSetupIcon = DemonSetupIcon,
     DemonSetupStep = DemonSetupStep,

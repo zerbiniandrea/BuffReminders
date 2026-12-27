@@ -543,9 +543,6 @@ function ClickTargets.PickDefCast(pickDef, spellID)
     if groupSpellID then
         return groupSpellID, groupUnit, nil, group
     end
-    if pickDef.classChoices then
-        return ClickTargets.GetChoiceCast(pickDef)
-    end
     local unit, blocked = ClickTargets.GetCastUnit(pickDef, "raid")
     if blocked then
         return nil, nil, true

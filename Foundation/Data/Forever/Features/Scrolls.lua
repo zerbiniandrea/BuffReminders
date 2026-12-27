@@ -8,10 +8,10 @@ end
 
 -- Scroll reminder: the highest scroll of the first stat that the player lacks.
 
-local Lib = BR.ForeverLib
-local ARCANE_INTELLECT = Lib.ARCANE_INTELLECT
-local POWER_WORD_FORTITUDE = Lib.POWER_WORD_FORTITUDE
-local DIVINE_SPIRIT = Lib.DIVINE_SPIRIT
+local RankedSpells = BR.RankedSpells
+local ARCANE_INTELLECT = RankedSpells.ARCANE_INTELLECT
+local POWER_WORD_FORTITUDE = RankedSpells.POWER_WORD_FORTITUDE
+local DIVINE_SPIRIT = RankedSpells.DIVINE_SPIRIT
 ---@class ScrollBlock
 ---@field buff RankedBuff The class buff that replaces the scroll aura, and that a scroll at least as strong blocks
 ---@field points number[] Base points of the stat effect of each rank
@@ -62,7 +62,7 @@ do
         local blocks = stat.blocks
         if blocks then
             for i, auraID in ipairs(stat.auras) do
-                Lib.AddBlocker(blocks.buff, auraID, blocks.points[i])
+                RankedSpells.AddBlocker(blocks.buff, auraID, blocks.points[i])
             end
         end
     end

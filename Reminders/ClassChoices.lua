@@ -6,6 +6,7 @@ local BR = ns
 -- and which other choices the player can give it. A unit keeps one choice from each
 -- caster. Each caller reads the auras of its unit through a ChoiceRead callback.
 
+local tContains = tContains
 local wipe = wipe
 
 ---What a unit has of one choice.
@@ -51,18 +52,6 @@ local function Wanted(unit, list, all, read, ctx)
     return nil, false
 end
 
----@param ids number[]
----@param spellID number
----@return boolean
-local function Contains(ids, spellID)
-    for i = 1, #ids do
-        if ids[i] == spellID then
-            return true
-        end
-    end
-    return false
-end
-
 ---Append the rank list of each choice that the unit lacks and can take, except the
 ---choice of mainSpellID. The class lists do not apply, so a click can override them.
 ---@param unit string
@@ -74,7 +63,7 @@ end
 local function Others(unit, all, mainSpellID, read, ctx, out)
     for i = 1, #all do
         local choice = all[i]
-        if not Contains(choice.auraIDs, mainSpellID) and read(unit, choice, ctx) == Copy.None then
+        if not tContains(choice.auraIDs, mainSpellID) and read(unit, choice, ctx) == Copy.None then
             out[#out + 1] = choice.spellIDs
         end
     end
