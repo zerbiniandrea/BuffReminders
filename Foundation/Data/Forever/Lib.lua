@@ -203,12 +203,11 @@ local POWER_WORD_FORTITUDE = Ranked({
         { spellID = 21562, reagent = 17028, points = 56 },
     },
 })
----@type RankedSpell
-local SHADOW_PROTECTION = {
-    spellIDs = { 10958, 10957, 976 },
-    auraIDs = { 10958, 10957, 976, 27683 },
-    groupCast = { { spellID = 27683, reagent = 17029 } },
-}
+local SHADOW_PROTECTION = Ranked({
+    key = "shadowProtection",
+    ranks = { { 10958, 56, 60 }, { 10957, 42, 45 }, { 976, 30, 30 } },
+    groupCast = { { spellID = 27683, reagent = 17029, points = 60 } },
+})
 local DIVINE_SPIRIT = Ranked({
     key = "spirit",
     ranks = { { 27841, 60, 40 }, { 14819, 50, 33 }, { 14818, 40, 23 }, { 14752, 30, 17 } },

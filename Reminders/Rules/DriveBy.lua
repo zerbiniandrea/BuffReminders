@@ -27,17 +27,6 @@ local FEATURE_KEY = "driveByBuffs"
 
 local playerClass = GameContext.PLAYER_CLASS
 
----@param buff RaidBuff
----@return boolean
-local function HasRankLevels(buff)
-    for _, ranked in ipairs(BR.RankedSpellsOf(buff)) do
-        if RANK_LEVELS[ranked.spellIDs[1]] then
-            return true
-        end
-    end
-    return false
-end
-
 -- The reminder offers the first missing candidate. The buff tables sort by name, so
 -- OFFER_PRIORITY sets the order. An unlisted candidate follows in table order.
 local OFFER_PRIORITY = { stamina = 1, spirit = 2 }
@@ -45,7 +34,7 @@ local OFFER_PRIORITY = { stamina = 1, spirit = 2 }
 local candidates = {}
 local scanIndex = {}
 for _, buff in ipairs(BR.BuffData.buffTables.raid) do
-    if buff.class == playerClass and HasRankLevels(buff) then
+    if buff.class == playerClass and BR.RankedSpellsOf(buff)[1] then
         candidates[#candidates + 1] = buff
         scanIndex[buff] = #candidates
     end
