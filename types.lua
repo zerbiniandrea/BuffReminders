@@ -285,9 +285,11 @@
 ---@field enchantID number
 ---@field auraID number
 
----@class SelfDetect.Custom
+---@class CustomDetect
 ---@field kind "custom"
 ---@field isMissing fun(isRestricted: boolean): boolean? nil: the check does not apply
+
+---@class SelfDetect.Custom : CustomDetect
 ---@field auraIDs? SpellID Auras that must be readable for isMissing to run. nil: it always runs
 ---@field expiry? ExpiryReader nil: the auras time the warning
 ---@field duration? number Full duration in seconds, for an expiry that reads none. It sets the warning lead
@@ -355,15 +357,11 @@
 ---@field itemIDs number[]
 ---@field hasCharges? boolean Count charges live: charges change with no bag event to invalidate a cache
 
----@class ConsumableDetect.Custom
----@field kind "custom"
----@field isMissing fun(): boolean
-
 ---@alias ConsumableDetect
 ---| ConsumableDetect.Icon
 ---| ConsumableDetect.WeaponSlot
 ---| ConsumableDetect.Item
----| ConsumableDetect.Custom
+---| CustomDetect
 
 ---@class ConsumableBuff
 ---@field spellID? SpellID
@@ -512,9 +510,9 @@
 ---@field entryWindow? EntryWindow|fun(): EntryWindow?
 ---@field combatVisibility? CombatVisibility|fun(): CombatVisibility?
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean?
----@field customCheck? fun(isRestricted: boolean): boolean? true: the reminder shows
+---@field detect CustomDetect
 ---@field countdown? Countdown A running countdown shows the reminder
----@field renew? ChoreRenewal While customCheck is false, the reminder warns before the aura of the chore ends
+---@field renew? ChoreRenewal While the chore is done, the reminder warns before the aura of the chore ends
 ---@field expiryLead? LeadSettingKey The setting of the warning lead
 ---@field newTagExpires? string Last day of the what's-new tag on the row, as YYYY-MM-DD
 

@@ -1079,9 +1079,12 @@ local BUFF_TABLES = {
                 desc = L["Tooltip.InstanceEntryReminder.Desc"],
                 atlas = "auctionhouse-icon-clock", -- clock reads "timed reminder", not the generic "!" info icon
             },
-            customCheck = function()
-                return BR.GameContext.Spells.CooldownState(29893) == "ready"
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.GameContext.Spells.CooldownState(29893) == "ready"
+                end,
+            },
         },
         -- Conjure Refreshment drops a table in a group and conjures a personal stack when solo.
         {
@@ -1097,19 +1100,22 @@ local BUFF_TABLES = {
                 desc = L["Tooltip.InstanceEntryReminder.Desc"],
                 atlas = "auctionhouse-icon-clock", -- clock reads "timed reminder", not the generic "!" info icon
             },
-            customCheck = function(isRestricted)
-                -- Role reads stay plain only outside aura-restricted contexts, so
-                -- this gate must come before HasHealerInGroup.
-                if isRestricted then
-                    return false
-                end
-                -- Only mana users drink from the table, so the reminder needs a healer
-                -- in the party.
-                if not BR.GameContext.Roster.HasHealerInGroup() then
-                    return false
-                end
-                return BR.GameContext.Spells.CooldownState(190336) == "ready"
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function(isRestricted)
+                    -- Role reads stay plain only outside aura-restricted contexts, so
+                    -- this gate must come before HasHealerInGroup.
+                    if isRestricted then
+                        return false
+                    end
+                    -- Only mana users drink from the table, so the reminder needs a healer
+                    -- in the party.
+                    if not BR.GameContext.Roster.HasHealerInGroup() then
+                        return false
+                    end
+                    return BR.GameContext.Spells.CooldownState(190336) == "ready"
+                end,
+            },
         },
         -- Durability is never secret, so the repair reminder needs no restriction gate.
         {
@@ -1122,9 +1128,12 @@ local BUFF_TABLES = {
             overlayTextFn = function()
                 return REPAIR_LABEL .. "\n" .. floor(BR.GameContext.Equipment.GetLowestDurability() * 100) .. "%"
             end,
-            customCheck = function()
-                return BR.GameContext.Equipment.GetLowestDurability() < (BR.profile.defaults.repairThreshold / 100)
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.GameContext.Equipment.GetLowestDurability() < (BR.profile.defaults.repairThreshold / 100)
+                end,
+            },
             click = {
                 kind = "macro",
                 text = function()

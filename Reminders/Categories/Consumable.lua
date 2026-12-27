@@ -421,18 +421,19 @@ local function CountItems(detect)
 end
 
 ---@param buff ConsumableBuff
+---@param isRestricted boolean
 ---@return boolean missing
 ---@return number? remaining
 ---@return number? duration Full duration, for the warning lead
 ---@return number? activeSpellID The matched aura of spellID
 ---@return number? itemCount Items or charges in the bags. nil unless the buff is an item
-local function CheckConsumable(buff)
+local function CheckConsumable(buff, isRestricted)
     local detect = buff.detect
     if not detect then
         return CheckAuras(buff)
     end
     if detect.kind == "custom" then
-        return detect.isMissing()
+        return detect.isMissing(isRestricted) == true
     elseif detect.kind == "weaponSlot" then
         local tempID, remaining = GetTempWeaponEnchant(detect.slot)
         return not tempID, tempID and remaining, detect.duration
@@ -521,7 +522,7 @@ local handler = {
     ---@param buff ConsumableBuff
     detect = function(buff, ctx, out)
         local db = ctx.db
-        local missing, remaining, duration, activeSpellID, itemCount = CheckConsumable(buff)
+        local missing, remaining, duration, activeSpellID, itemCount = CheckConsumable(buff, ctx.restricted)
         if buff.consumableCategory == "food" then
             out.countdownEnd, out.countdownDuration, out.progressText, out.countdownIcon = EatingCountdown()
         end

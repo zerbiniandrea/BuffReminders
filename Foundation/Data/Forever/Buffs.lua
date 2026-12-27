@@ -1329,7 +1329,7 @@ local BUFF_TABLES = {
             },
             click = { kind = "macro", text = Logic.Camp.CampClickMacroText },
             countdown = Logic.Camp.CampCountdownEnd,
-            customCheck = Logic.Camp.IsCampMissing,
+            detect = { kind = "custom", isMissing = Logic.Camp.IsCampMissing },
             renew = { auraID = Logic.Camp.CAMP_BENEFITS_ID, isPossible = Logic.Camp.CanRenewCamp },
         },
         {
@@ -1345,7 +1345,7 @@ local BUFF_TABLES = {
                 end,
             },
             countdown = Logic.SleepingBag.SleepingBagRestEnd,
-            customCheck = Logic.SleepingBag.IsSleepingBagMissing,
+            detect = { kind = "custom", isMissing = Logic.SleepingBag.IsSleepingBagMissing },
             renew = {
                 auraID = Logic.SleepingBag.SLEEPING_BAG.auraID,
                 isPossible = Logic.SleepingBag.CanPlaceSleepingBag,
@@ -1375,9 +1375,12 @@ local BUFF_TABLES = {
                 end,
                 unit = "target",
             },
-            customCheck = function()
-                return BR.DriveBy.Pick() ~= nil
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.DriveBy.Pick() ~= nil
+                end,
+            },
         },
         {
             key = "lowAmmo",
@@ -1388,7 +1391,7 @@ local BUFF_TABLES = {
             },
             overlayText = Logic.Ammo.AMMO_TEXT,
             overlayTextFn = Logic.Ammo.AmmoOverlayText,
-            customCheck = Logic.Ammo.IsAmmoLow,
+            detect = { kind = "custom", isMissing = Logic.Ammo.IsAmmoLow },
             combatVisibility = "hideInCombat",
         },
         {
@@ -1413,17 +1416,20 @@ local BUFF_TABLES = {
             tooltipLines = function(tooltip)
                 BR.Reagents.AddTooltipLines(tooltip)
             end,
-            customCheck = function()
-                local defaults = BR.profile.defaults
-                if
-                    defaults.reagentRestedOnly
-                    and not BR.GameContext.IsResting()
-                    and not (defaults.reagentDropWarning and BR.Reagents.IsWindowOpen())
-                then
-                    return false
-                end
-                return BR.Reagents.Low() ~= nil
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    local defaults = BR.profile.defaults
+                    if
+                        defaults.reagentRestedOnly
+                        and not BR.GameContext.IsResting()
+                        and not (defaults.reagentDropWarning and BR.Reagents.IsWindowOpen())
+                    then
+                        return false
+                    end
+                    return BR.Reagents.Low() ~= nil
+                end,
+            },
             combatVisibility = "hideInCombat",
         },
         {
@@ -1436,9 +1442,12 @@ local BUFF_TABLES = {
             overlayTextFn = function()
                 return REPAIR_LABEL .. "\n" .. floor(BR.GameContext.Equipment.GetLowestDurability() * 100) .. "%"
             end,
-            customCheck = function()
-                return BR.GameContext.Equipment.GetLowestDurability() < (BR.profile.defaults.repairThreshold / 100)
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.GameContext.Equipment.GetLowestDurability() < (BR.profile.defaults.repairThreshold / 100)
+                end,
+            },
             click = {
                 kind = "macro",
                 text = function()
@@ -1465,9 +1474,12 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoTracking"],
             subChoices = Logic.Tracking.TRACKING_ROW,
             click = { kind = "spell", spell = Logic.Tracking.Pick },
-            customCheck = function()
-                return Logic.Tracking.Pick() ~= nil and not BR.GameContext.Spells.IsTrackingActive()
-            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return Logic.Tracking.Pick() ~= nil and not BR.GameContext.Spells.IsTrackingActive()
+                end,
+            },
             combatVisibility = "hideInCombat",
         },
     },
