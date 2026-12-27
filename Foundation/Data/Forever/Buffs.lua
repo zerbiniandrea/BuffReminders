@@ -702,8 +702,9 @@ local BUFF_TABLES = {
                 end,
                 expiry = function()
                     local _, remaining = BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand)
-                    return remaining, nil, 3600
+                    return remaining
                 end,
+                duration = 3600, -- seconds
             },
             click = { kind = "item", item = PickImbueScroll, slot = BR.HandSlot.MainHand },
         },
@@ -770,6 +771,7 @@ local BUFF_TABLES = {
                     return Logic.Poisons.HandMissingPoison() ~= nil
                 end,
                 expiry = Logic.Poisons.PoisonExpiry,
+                duration = 1800, -- seconds
             },
             click = { kind = "castMacro", text = Logic.Poisons.PoisonMacro },
             subChoices = {
@@ -842,6 +844,7 @@ local BUFF_TABLES = {
                 kind = "custom",
                 isMissing = Logic.WarlockStones.IsStoneMissing,
                 expiry = Logic.WarlockStones.StoneExpiry,
+                duration = 7200, -- seconds
             },
             icons = {
                 textures = { Logic.WarlockStones.WARLOCK_STONES[1].icon, Logic.WarlockStones.WARLOCK_STONES[2].icon },

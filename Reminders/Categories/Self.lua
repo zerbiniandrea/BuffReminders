@@ -24,7 +24,8 @@ local function ReadExpiry(buff)
         elseif detect.kind == "enchantAndAura" then
             return GetWeaponEnchantRemaining(detect.enchantID)
         elseif detect.expiry then
-            return detect.expiry()
+            local remaining, expiringID, duration = detect.expiry()
+            return remaining, expiringID, duration or detect.duration
         end
         auraIDs = detect.auraIDs
     end

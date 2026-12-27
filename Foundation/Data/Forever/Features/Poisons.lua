@@ -151,11 +151,9 @@ local function SoonestHand()
 end
 
 ---@return number? remaining Seconds on the poison that expires first
----@return nil
----@return number duration Full duration in seconds
 local function PoisonExpiry()
     local _, remaining = SoonestHand()
-    return remaining, nil, 1800
+    return remaining
 end
 
 ---The poison that the click applies, and the hand that gets it.

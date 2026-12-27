@@ -290,6 +290,7 @@
 ---@field isMissing fun(isRestricted: boolean): boolean? nil: the check does not apply
 ---@field auraIDs? SpellID Auras that must be readable for isMissing to run. nil: it always runs
 ---@field expiry? ExpiryReader nil: the auras time the warning
+---@field duration? number Full duration in seconds, for an expiry that reads none. It sets the warning lead
 
 ---@alias SelfDetect SelfDetect.Aura|SelfDetect.Enchant|SelfDetect.EnchantAndAura|SelfDetect.Custom
 

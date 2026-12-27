@@ -118,10 +118,8 @@ local function IsStoneMissing()
 end
 
 ---@return number? remaining Seconds on the stone enchant
----@return nil
----@return number duration Full duration in seconds
 local function StoneExpiry()
-    return BR.GameContext.Weapons.GetEnchantRemaining(WARLOCK_STONE_ENCHANTS), nil, 7200
+    return BR.GameContext.Weapons.GetEnchantRemaining(WARLOCK_STONE_ENCHANTS)
 end
 
 ---@class WarlockStonesLogic
