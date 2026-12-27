@@ -755,11 +755,7 @@ local BUFF_TABLES = {
         {
             icons = {
                 spells = { 8679, 2823 }, -- Instant Poison, Deadly Poison
-                dynamic = function()
-                    local hand = Logic.Poisons.PoisonTargetHand()
-                    local _, spellID = Logic.Poisons.PickPoison(hand and hand.column or "mainHand")
-                    return spellID and BR.Icons.GetBuffTexture(spellID)
-                end,
+                dynamic = Logic.Poisons.PoisonIcon,
             },
             key = "roguePoisons",
             name = L["Buff.RoguePoisons"],
@@ -779,7 +775,7 @@ local BUFF_TABLES = {
             subChoices = {
                 pick = Logic.Poisons.PickPoisonType,
                 others = Logic.Poisons.OtherPoisons,
-                pickItem = Logic.Poisons.PickPoisonItem,
+                pickItem = Logic.Poisons.NextPoison,
             },
         },
         -- The stance bar shows Shadowform, and it stays readable in combat.

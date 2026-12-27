@@ -134,52 +134,57 @@ local function HandMissingPoison()
     return nil
 end
 
+---The hand whose poison expires first.
+---@return PoisonHand?
+---@return number? remaining Seconds
+local function SoonestHand()
+    local soonest, soonestRemaining
+    for _, hand in ipairs(POISON_HANDS) do
+        if BR.GameContext.Equipment.HoldsWeapon(hand.slot) then
+            local id, remaining = BR.GameContext.Weapons.GetImbue(hand.slot)
+            if id and remaining and (not soonestRemaining or remaining < soonestRemaining) then
+                soonest, soonestRemaining = hand, remaining
+            end
+        end
+    end
+    return soonest, soonestRemaining
+end
+
 ---@return number? remaining Seconds on the poison that expires first
 ---@return nil
 ---@return number duration Full duration in seconds
 local function PoisonExpiry()
-    local soonest
-    for _, hand in ipairs(POISON_HANDS) do
-        if BR.GameContext.Equipment.HoldsWeapon(hand.slot) then
-            local id, remaining = BR.GameContext.Weapons.GetImbue(hand.slot)
-            if id and remaining and (not soonest or remaining < soonest) then
-                soonest = remaining
-            end
-        end
-    end
-    return soonest, nil, 1800
+    local _, remaining = SoonestHand()
+    return remaining, nil, 1800
 end
 
----The hand that the click poisons: a hand with no poison first, else the soonest to expire.
----@return PoisonHand?
-local function PoisonTargetHand()
-    local hand = HandMissingPoison()
-    if hand then
-        return hand
+---The poison that the click applies, and the hand that gets it.
+---@return number? itemID nil when the click applies nothing
+---@return number? spellID rank 1 spell of the poison type
+---@return PoisonHand? hand
+---@return number? position Position of the poison in the priority list of the hand
+local function NextPoison()
+    local hand = HandMissingPoison() or (SoonestHand())
+    if not hand then
+        return nil
     end
-    local soonest
-    for _, h in ipairs(POISON_HANDS) do
-        local id, remaining = BR.GameContext.Weapons.GetImbue(h.slot)
-        if
-            BR.GameContext.Equipment.HoldsWeapon(h.slot)
-            and id
-            and remaining
-            and (not soonest or remaining < soonest)
-        then
-            hand, soonest = h, remaining
-        end
-    end
-    return hand
+    local itemID, spellID, position = PickPoison(hand.column)
+    return itemID, spellID, hand, position
 end
 
 ---@return string
 local function PoisonMacro()
-    local hand = PoisonTargetHand()
+    local itemID, _, hand = NextPoison()
+    return itemID and hand and ("/use item:" .. itemID .. "\n/use " .. hand.slot) or ""
+end
+
+---@return number?
+local function PoisonIcon()
+    local _, spellID, hand = NextPoison()
     if not hand then
-        return ""
+        _, spellID = PickPoison("mainHand")
     end
-    local itemID = PickPoison(hand.column)
-    return itemID and ("/use item:" .. itemID .. "\n/use " .. hand.slot) or ""
+    return spellID and BR.Icons.GetBuffTexture(spellID)
 end
 
 ---The poison type that the click applies, while the choice row is on.
@@ -189,21 +194,11 @@ local function PickPoisonType()
     if not BR.profile.defaults.poisonChoiceRow then
         return nil
     end
-    local hand = PoisonTargetHand()
-    if not hand then
-        return nil
-    end
-    local _, spellID = PickPoison(hand.column)
+    local _, spellID = NextPoison()
     if not spellID then
         return nil
     end
     return spellID, "player"
-end
-
----@return number? itemID The poison item that the click uses
-local function PickPoisonItem()
-    local hand = PoisonTargetHand()
-    return hand and (PickPoison(hand.column)) or nil
 end
 
 local poisonChoices = {}
@@ -213,15 +208,10 @@ local poisonChoices = {}
 ---@return SubChoiceItem[]
 local function OtherPoisons(_, _, spellID)
     wipe(poisonChoices)
-    local hand = PoisonTargetHand()
-    if not hand then
-        return poisonChoices
-    end
-    local choices = POISON_CHOICES[hand.slot]
-    local itemID, typeID, position = PickPoison(hand.column)
-    while itemID do
+    local itemID, typeID, hand, position = NextPoison()
+    while itemID and hand do
         if typeID ~= spellID then
-            tinsert(poisonChoices, choices[itemID])
+            tinsert(poisonChoices, POISON_CHOICES[hand.slot][itemID])
         end
         itemID, typeID, position = PickPoison(hand.column, position + 1)
     end
@@ -230,13 +220,12 @@ end
 
 ---@class PoisonsLogic
 BR.BuffLogic.Poisons = {
-    PoisonTargetHand = PoisonTargetHand,
-    PickPoison = PickPoison,
     POISONS_SKILL = POISONS_SKILL,
     HandMissingPoison = HandMissingPoison,
+    NextPoison = NextPoison,
     PoisonExpiry = PoisonExpiry,
+    PoisonIcon = PoisonIcon,
     PoisonMacro = PoisonMacro,
     PickPoisonType = PickPoisonType,
     OtherPoisons = OtherPoisons,
-    PickPoisonItem = PickPoisonItem,
 }
