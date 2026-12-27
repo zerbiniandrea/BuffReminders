@@ -5,10 +5,7 @@ local BR = ns
 -- Whom a click casts on and with which spell, and the pick that the click keeps while the buff is held.
 
 local AsSpellList = BR.GameContext.Spells.AsList
-local RaidCategory = BR.RaidCategory
-local GetMissingUnits = RaidCategory.GetMissingUnits
-local GetRenewTargets = RaidCategory.GetRenewTargets
-local GetChoiceState = RaidCategory.GetChoiceState
+local GetCoverage = BR.RaidCategory.GetCoverage
 local BuffTargets = BR.BuffTargets
 local TargetMemory = BR.TargetMemory
 local Roster = BR.GameContext.Roster
@@ -43,13 +40,13 @@ local function ValidUnitOfRole(role)
 end
 
 ---The unit in range whose renewal ends first, else the seed, which is not range-checked.
----@param units string[]
----@param remaining table<string, number>
+---@param renew RenewTargets
 ---@param seed string?
 ---@param spellID number?
 ---@return string? soonest
 ---@return string? unmeasured The unit with an unmeasured range whose renewal ends first
-local function SoonestInRange(units, remaining, seed, spellID)
+local function SoonestInRange(renew, seed, spellID)
+    local units, remaining = renew.units, renew.remaining
     local soonest, unmeasured = seed, nil
     for i = 1, #units do
         local unit = units[i]
@@ -71,10 +68,12 @@ end
 ---@param buff GroupBuff
 ---@return string? unit nil: no member who lacks the buff or needs a renewal is in range
 local function MissingUnit(buff)
-    local units = GetMissingUnits(buff.key)
-    local renew = GetRenewTargets(buff.key)
-    local renewUnits = renew and renew.units
-    if not units or not (units[1] or (renewUnits and renewUnits[1])) then
+    local coverage = GetCoverage(buff.key)
+    if not coverage then
+        return "player"
+    end
+    local units, renew = coverage.missing, coverage.renew
+    if not units[1] and not renew.units[1] then
         return "player"
     end
     for i = 1, #units do
@@ -92,10 +91,7 @@ local function MissingUnit(buff)
             unmeasured = units[i]
         end
     end
-    if not (renew and renewUnits) then
-        return unmeasured
-    end
-    local soonest, unmeasuredRenew = SoonestInRange(renewUnits, renew.remaining, nil, spellID)
+    local soonest, unmeasuredRenew = SoonestInRange(renew, nil, spellID)
     return soonest or unmeasured or unmeasuredRenew
 end
 
@@ -186,23 +182,20 @@ local listedUnits = {}
 
 ---A member of the largest set of listed members who share a class and want the same
 ---choice. Members in range come first.
----@param key string
+---@param coverage RaidCoverage
+---@param state ClassChoiceState
 ---@param withRenewals boolean The members who need a renewal are listed too
 ---@return string? unit
 ---@return StanceChoice? choice
 ---@return number count Members in the set
-local function PickChoiceTarget(key, withRenewals)
-    local units = GetMissingUnits(key)
-    local state = GetChoiceState(key)
-    if not units or not state then
-        return nil, nil, 0
-    end
+local function PickChoiceTarget(coverage, state, withRenewals)
+    local units = coverage.missing
     wipe(listedUnits)
     for i = 1, #units do
         listedUnits[i] = units[i]
     end
     if withRenewals then
-        local renewUnits = state.renewUnits
+        local renewUnits = coverage.renew.units
         for i = 1, #renewUnits do
             listedUnits[#listedUnits + 1] = renewUnits[i]
         end
@@ -211,7 +204,7 @@ local function PickChoiceTarget(key, withRenewals)
     if total == 0 then
         return nil, nil, 0
     end
-    local wanted, renewChoices, classes = state.wanted, state.renewChoices, state.classes
+    local wanted, classes = state.wanted, state.classes
     wipe(inRange)
     local anyInRange = false
     for i = 1, total do
@@ -224,13 +217,13 @@ local function PickChoiceTarget(key, withRenewals)
     for i = 1, total do
         local unit = listedUnits[i]
         if inRange[unit] or not anyInRange then
-            local choice = wanted[unit] or renewChoices[unit]
+            local choice = wanted[unit]
             local count = 0
             for j = 1, total do
                 local other = listedUnits[j]
                 if
                     (inRange[other] or not anyInRange)
-                    and (wanted[other] or renewChoices[other]) == choice
+                    and wanted[other] == choice
                     and classes[other] == classes[unit]
                 then
                     count = count + 1
@@ -252,26 +245,27 @@ end
 ---@return number? spellID
 ---@return string? unit
 function ClickTargets.GetChoiceCast(buff)
-    local state = GetChoiceState(buff.key)
-    if not state then
+    local coverage = GetCoverage(buff.key)
+    local state = coverage and coverage.choices
+    if not coverage or not state then
         return nil
     end
-    local unit, choice = PickChoiceTarget(buff.key, false)
+    local unit, choice = PickChoiceTarget(coverage, state, false)
     if unit and choice then
         return buff.classChoices.castID(choice), unit
     end
-    if state.missing > 0 then
+    if state.missingCount > 0 then
         if not state.selfWanted then
             return nil
         end
         return buff.classChoices.castID(state.selfWanted), "player"
     end
-    local soonest, unmeasured = SoonestInRange(state.renewUnits, state.renewRemaining, unit)
+    local soonest, unmeasured = SoonestInRange(coverage.renew, unit)
     unit = soonest or unmeasured
     if not unit then
         return nil
     end
-    return buff.classChoices.castID(state.renewChoices[unit]), unit
+    return buff.classChoices.castID(state.wanted[unit]), unit
 end
 
 ---Highest group rank of the buff that the player knows and can cast, and
@@ -285,17 +279,18 @@ end
 ---@return string? unit
 ---@return number? group The raid subgroup that the rank reaches. nil outside a raid and for a classChoices buff
 function ClickTargets.GetGroupCast(buff)
-    local missingUnits = GetMissingUnits(buff.key)
-    if not missingUnits then
+    local coverage = GetCoverage(buff.key)
+    if not coverage then
         return nil
     end
-    if buff.classChoices then
+    local missing, renewUnits = coverage.missing, coverage.renew.units
+    local state = coverage.choices
+    if state then
         local minCount = GroupCastMin()
-        local state = GetChoiceState(buff.key)
-        if not minCount or not state or #missingUnits + #state.renewUnits < minCount then
+        if not minCount or #missing + #renewUnits < minCount then
             return nil
         end
-        local unit, choice, count = PickChoiceTarget(buff.key, true)
+        local unit, choice, count = PickChoiceTarget(coverage, state, true)
         if not unit or not choice or count < minCount or state.classWant[state.classes[unit]] ~= choice then
             return nil
         end
@@ -309,24 +304,20 @@ function ClickTargets.GetGroupCast(buff)
     if not spellID or not minCount then
         return nil
     end
-    local renew = GetRenewTargets(buff.key)
-    if #missingUnits + (renew and #renew.units or 0) < minCount then
+    if #missing + #renewUnits < minCount then
         return nil
     end
-    local unit, group = PickGroupTarget(missingUnits, renew, spellID, minCount)
+    local unit, group = PickGroupTarget(missing, renewUnits, spellID, minCount)
     if not unit then
         return nil
     end
     return spellID, unit, group
 end
 
----@param units string[]?
+---@param units string[]
 ---@param unit string
 ---@return boolean
 local function IsListed(units, unit)
-    if not units then
-        return false
-    end
     for i = 1, #units do
         if units[i] == unit then
             return true
@@ -335,14 +326,13 @@ local function IsListed(units, unit)
     return false
 end
 
----Whether the unit lacked the buff at the last refresh, or its classChoices choice from the player is in
----its warning window.
+---Whether the unit lacked the buff at the last refresh, or a click can renew its copy.
 ---@param key string
 ---@param unit string
 ---@return boolean
 local function NeedsBuff(key, unit)
-    local state = GetChoiceState(key)
-    return IsListed(GetMissingUnits(key), unit) or IsListed(state and state.renewUnits, unit)
+    local coverage = GetCoverage(key)
+    return coverage ~= nil and (IsListed(coverage.missing, unit) or IsListed(coverage.renew.units, unit))
 end
 
 ---The spell that a click on the buff casts.

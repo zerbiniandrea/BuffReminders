@@ -37,7 +37,7 @@ local handler = {
             if renew and ExpiryWanted("utility", buff) and renew.isPossible(isAuraRestricted) then
                 local _, duration
                 _, out.remaining, _, duration = UnitHasBuff("player", renew.auraID)
-                out.lead = FixedLead(buff) or LeadOf(duration, ctx.threshold, ctx.floor, ctx.share)
+                out.lead = FixedLead(buff) or LeadOf(duration, ctx.leadRule)
             end
         end
     end,

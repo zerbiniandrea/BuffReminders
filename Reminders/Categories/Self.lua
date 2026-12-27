@@ -52,7 +52,7 @@ local handler = {
             out.state = "present"
             if ExpiryWanted("self", buff) then
                 local remaining, expiringID, duration = ReadExpiry(buff)
-                out.remaining, out.lead = remaining, LeadOf(duration, ctx.threshold, ctx.floor, ctx.share)
+                out.remaining, out.lead = remaining, LeadOf(duration, ctx.leadRule)
                 out.icon = expiringID and BR.Icons.GetBuffTexture(expiringID) or nil
             end
         end

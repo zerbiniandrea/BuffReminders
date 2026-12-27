@@ -38,15 +38,13 @@ local ipairs = ipairs
 ---@param playerOnly? boolean Only check the player, not the group
 ---@param playerCastOnly? boolean Count only auras cast by the player (copies = "own" for the caster class)
 ---@param partyOnly? boolean In a raid, look only in the player's subgroup
----@param threshold number Input of WarningLead.Of
----@param floor number Input of WarningLead.Of
----@param share number Input of WarningLead.Of
+---@param leadRule LeadRule
 ---@return boolean hasBuff
 ---@return number? minRemaining
 ---@return RosterUnit? targetEntry
 ---@return number? minLead
 ---@return number? nextSlack
-local function HasPresenceBuff(spellIDs, playerOnly, playerCastOnly, partyOnly, threshold, floor, share)
+local function HasPresenceBuff(spellIDs, playerOnly, playerCastOnly, partyOnly, leadRule)
     if playerOnly or #currentValidUnits <= 1 then
         local hasBuff, remaining, duration, _
         if playerCastOnly then
@@ -54,11 +52,11 @@ local function HasPresenceBuff(spellIDs, playerOnly, playerCastOnly, partyOnly, 
         else
             hasBuff, remaining, _, duration = UnitHasBuff("player", spellIDs)
         end
-        local lead = remaining and LeadOf(duration, threshold, floor, share)
+        local lead = remaining and LeadOf(duration, leadRule)
         return hasBuff, lead and remaining, nil, lead
     end
 
-    BeginScan(threshold, floor, share)
+    BeginScan(leadRule)
     local countNPCs = IncludesNPCs()
 
     for _, data in ipairs(currentValidUnits) do
@@ -127,7 +125,7 @@ local handler = {
         then
             -- The buff lives on the target, so a player-only scan never finds it.
             local hasBuff, remaining, targetEntry, lead, nextSlack =
-                HasPresenceBuff(buff.spellID, false, true, false, ctx.threshold, ctx.floor, ctx.share)
+                HasPresenceBuff(buff.spellID, false, true, false, ctx.leadRule)
             scratch.scanned = true
             scratch.scanHasBuff, scratch.scanRemaining, scratch.scanLead, scratch.scanSlack =
                 hasBuff, remaining, lead, nextSlack
@@ -164,9 +162,7 @@ local handler = {
                 scratch.scope.playerOnly,
                 scratch.isOwnCaster,
                 buff.reach == "party",
-                ctx.threshold,
-                ctx.floor,
-                ctx.share
+                ctx.leadRule
             )
         end
         if hasBuff then

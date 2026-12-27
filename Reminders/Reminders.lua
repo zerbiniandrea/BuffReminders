@@ -148,9 +148,7 @@ end
 ---@field hideExpiring boolean
 ---@field trackingMode BuffTrackingMode
 ---@field visible boolean Content visibility of the category. true when the category checks it per buff
----@field threshold number Input of WarningLead.Of
----@field floor number Input of WarningLead.Of
----@field share number Input of WarningLead.Of
+---@field leadRule LeadRule The rule of the category in refresh
 
 ---@type RefreshContext
 local refreshCtx = {
@@ -160,9 +158,7 @@ local refreshCtx = {
     hideExpiring = false,
     trackingMode = "all",
     visible = false,
-    threshold = 0,
-    floor = 0,
-    share = 0,
+    leadRule = { threshold = 0, floor = 0, share = 0 },
 }
 
 ---The checks that every buff of every category passes. The caller adds the checks of its category.
@@ -261,18 +257,19 @@ local function SetEntryText(entry, overlayText)
     entry.overlayText = overlayText
 end
 
----Load the warning lead inputs of a category into refreshCtx.
+---Load the warning lead rule of a category into refreshCtx.
 ---@param cat CategoryName
 local function LoadCategoryLead(cat)
     local defs = BR.profile.defaults
-    refreshCtx.threshold = BR.Config.GetCategorySetting(cat, "expirationThreshold")
-    refreshCtx.share = defs.expirationShare
+    local rule = refreshCtx.leadRule
+    rule.threshold = BR.Config.GetCategorySetting(cat, "expirationThreshold")
+    rule.share = defs.expirationShare
     -- In an M0 dungeon (before a keystone goes in), the pre-key threshold forces a refresh.
     local floor = 0
     if GetCurrentContentType() == "dungeon" and GetCurrentDifficultyKey() == "mythic" then
         floor = defs.preKeyThreshold
     end
-    refreshCtx.floor = floor
+    rule.floor = floor
 end
 
 -- Seconds until the earliest display change that no event announces, for example a
@@ -469,7 +466,7 @@ local function DetectRecorded(buff, ctx, out)
     if remaining then
         NoteChangeIn(remaining)
         out.remaining = remaining
-        out.lead = FixedLead(buff) or LeadOf(duration, ctx.threshold, ctx.floor, ctx.share)
+        out.lead = FixedLead(buff) or LeadOf(duration, ctx.leadRule)
     end
 end
 

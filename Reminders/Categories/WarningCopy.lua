@@ -45,9 +45,7 @@ local function Pick(remaining, lead, bestRemaining, bestLead, nextSlack)
 end
 
 ---@class WarningScan
----@field threshold number
----@field floor number
----@field share number
+---@field leadRule LeadRule
 ---@field found boolean
 ---@field endless boolean A copy never expires, so the scan has its answer
 ---@field targetEntry? RosterUnit
@@ -57,14 +55,12 @@ end
 
 -- Scans do not nest, so one state serves every scan.
 ---@type WarningScan
-local scan = { threshold = 0, floor = 0, share = 0, found = false, endless = false }
+local scan = { leadRule = { threshold = 0, floor = 0, share = 0 }, found = false, endless = false }
 
 ---Start a scan of member copies.
----@param threshold number Input of WarningLead.Of
----@param floor number Input of WarningLead.Of
----@param share number Input of WarningLead.Of
-local function BeginScan(threshold, floor, share)
-    scan.threshold, scan.floor, scan.share = threshold, floor, share
+---@param leadRule LeadRule
+local function BeginScan(leadRule)
+    scan.leadRule = leadRule
     scan.found, scan.endless, scan.targetEntry = false, false, nil
     scan.bestRemaining, scan.bestLead, scan.nextSlack = nil, nil, nil
 end
@@ -83,7 +79,7 @@ local function AddCopy(data, remaining, duration)
         scan.endless = true
         return true
     end
-    local lead = LeadOf(duration, scan.threshold, scan.floor, scan.share)
+    local lead = LeadOf(duration, scan.leadRule)
     if lead then
         scan.bestRemaining, scan.bestLead, scan.nextSlack =
             Pick(remaining, lead, scan.bestRemaining, scan.bestLead, scan.nextSlack)

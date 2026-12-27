@@ -520,7 +520,7 @@ local handler = {
         else
             out.state, out.remaining = "present", remainingTime
             if ExpiryWanted("consumable", buff) then
-                out.lead = LeadOf(auraDuration or buff.enchantDuration, ctx.threshold, ctx.floor, ctx.share)
+                out.lead = LeadOf(auraDuration or buff.enchantDuration, ctx.leadRule)
                 if type(buff.spellID) == "table" and activeSpellID then
                     out.icon = BR.Icons.GetBuffTexture(activeSpellID)
                 end

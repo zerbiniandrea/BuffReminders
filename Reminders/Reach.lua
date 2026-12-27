@@ -88,12 +88,11 @@ do
 
     ---Count the members who lack the buff or need a renewal in each subgroup that the group rank reaches.
     ---@param missing string[]
-    ---@param renew RenewTargets?
+    ---@param renewUnits string[] Members who need a renewal
     ---@param targets table<number, string> Roster.GroupRankTargets of the rank
-    local function CountBySubgroup(missing, renew, targets)
-        local renewUnits = renew and renew.units or missing
+    local function CountBySubgroup(missing, renewUnits, targets)
         local missingCount = #missing
-        local total = missingCount + (renew and #renewUnits or 0)
+        local total = missingCount + #renewUnits
         wipe(counts)
         for i = 1, total do
             local group = GroupRankSubgroup(i <= missingCount and missing[i] or renewUnits[i - missingCount])
@@ -115,15 +114,15 @@ do
     ---The target of a group rank that reaches the subgroup with the most members who lack
     ---the buff or need a renewal. The player's subgroup wins a tie, then the lowest subgroup.
     ---@param missing string[]
-    ---@param renew RenewTargets?
+    ---@param renewUnits string[] Members who need a renewal
     ---@param spellID number The group rank
     ---@param minCount number
     ---@return string? unit nil when no reached subgroup has minCount such members
     ---@return number? group nil outside a raid
-    function Reach.PickGroupTarget(missing, renew, spellID, minCount)
+    function Reach.PickGroupTarget(missing, renewUnits, spellID, minCount)
         local playerGroup = GroupRankSubgroup("player")
         local targets = GroupRankTargets(spellID)
-        CountBySubgroup(missing, renew, targets)
+        CountBySubgroup(missing, renewUnits, targets)
         local best
         for group, count in pairs(counts) do
             local bestCount = best and counts[best]
@@ -150,19 +149,18 @@ do
     ---units in out keeps every member of a reached subgroup, so the result holds for it.
     ---@param buff RaidBuff
     ---@param missing string[]
-    ---@param renew RenewTargets?
+    ---@param renewUnits string[] Members who need a renewal
     ---@param out table<string, true> Wiped, then filled by unit
     ---@return boolean any Whether out holds a unit
-    function Reach.Unreachable(buff, missing, renew, out)
+    function Reach.Unreachable(buff, missing, renewUnits, out)
         wipe(out)
-        local renewUnits = renew and renew.units or missing
         local missingCount = #missing
-        local total = missingCount + (renew and #renewUnits or 0)
+        local total = missingCount + #renewUnits
         local groupID, minCount = Reach.GroupCastRank(buff.groupCast)
         local playerGroup
         if groupID then
             playerGroup = GroupRankSubgroup("player")
-            CountBySubgroup(missing, renew, GroupRankTargets(groupID))
+            CountBySubgroup(missing, renewUnits, GroupRankTargets(groupID))
         end
         local any = false
         for i = 1, total do

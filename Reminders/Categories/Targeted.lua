@@ -84,16 +84,14 @@ end
 ---Check if player's buff is active on anyone in the group
 ---@param spellID number
 ---@param role? RoleType Only check units with this role
----@param threshold number Input of WarningLead.Of
----@param floor number Input of WarningLead.Of
----@param share number Input of WarningLead.Of
+---@param leadRule LeadRule
 ---@return boolean
 ---@return number? minRemaining
 ---@return RosterUnit? targetEntry
 ---@return number? minLead
 ---@return number? nextSlack
-local function IsPlayerBuffActive(spellID, role, threshold, floor, share)
-    BeginScan(threshold, floor, share)
+local function IsPlayerBuffActive(spellID, role, leadRule)
+    BeginScan(leadRule)
     local hasBeneficiary = not role
     local countNPCs = IncludesNPCs()
     for _, data in ipairs(currentValidUnits) do
@@ -116,14 +114,12 @@ end
 
 ---Reminder state of an "ally" or "allyOrSelf" buff: one copy of the player's cast on any member.
 ---@param buff TargetedBuff
----@param threshold number Input of WarningLead.Of
----@param floor number Input of WarningLead.Of
----@param share number Input of WarningLead.Of
+---@param leadRule LeadRule
 ---@return boolean? shouldShow nil when the player cannot provide this buff
 ---@return number? remainingTime
 ---@return number? lead Lead of the copy that remainingTime reads
 ---@return number? nextSlack Seconds until the next copy enters its window
-local function AllyTargetState(buff, threshold, floor, share)
+local function AllyTargetState(buff, leadRule)
     local spellIDs, buffKey, casterBuffId = buff.spellID, buff.key, buff.casterBuffId
     if playerClass ~= buff.class then
         return nil
@@ -149,12 +145,12 @@ local function AllyTargetState(buff, threshold, floor, share)
                 end
             end
         end
-        local lead = remaining and LeadOf(duration, threshold, floor, share)
+        local lead = remaining and LeadOf(duration, leadRule)
         return not hasBuff, lead and remaining, lead
     end
 
     local isActive, remaining, targetEntry, lead, nextSlack =
-        IsPlayerBuffActive(spellID, buff.beneficiaryRole, threshold, floor, share)
+        IsPlayerBuffActive(spellID, buff.beneficiaryRole, leadRule)
 
     -- Records in combat too, because the caller runs this path only for a trackable aura.
     Observe(buffKey, isActive, targetEntry and targetEntry.name, targetEntry and targetEntry.class)
@@ -172,14 +168,12 @@ local farTanksByKey = {}
 ---themselves, if a caster who can cast the buff is in the group.
 ---@param buff TargetedBuff
 ---@param playerOnly boolean
----@param threshold number Input of WarningLead.Of
----@param floor number Input of WarningLead.Of
----@param share number Input of WarningLead.Of
+---@param leadRule LeadRule
 ---@return boolean? shouldShow nil when the player can neither cast nor request the buff
 ---@return number? remainingTime
 ---@return number? lead Lead of the copy that remainingTime reads
 ---@return number? nextSlack Seconds until the next tank copy enters its window
-local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
+local function TankOrSelfState(buff, playerOnly, leadRule)
     if playerClass ~= buff.class then
         if
             not buff.chatRequestable
@@ -221,9 +215,7 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
                             farTanks[#farTanks + 1] = data.unit
                         end
                         -- The copy of another caster can be stronger than the recast, which then fails.
-                        local lead = remaining
-                            and IsCasterSource(buff, sourceUnit)
-                            and LeadOf(duration, threshold, floor, share)
+                        local lead = remaining and IsCasterSource(buff, sourceUnit) and LeadOf(duration, leadRule)
                         if remaining and lead then
                             minRemaining, minLead, nextSlack =
                                 PickWarningCopy(remaining, lead, minRemaining, minLead, nextSlack)
@@ -249,7 +241,7 @@ local function TankOrSelfState(buff, playerOnly, threshold, floor, share)
     if not (remaining and (playerClass ~= buff.class or IsCasterSource(buff, sourceUnit))) then
         return not hasBuff
     end
-    local lead = LeadOf(duration, threshold, floor, share)
+    local lead = LeadOf(duration, leadRule)
     return not hasBuff, lead and remaining, lead
 end
 
@@ -347,10 +339,9 @@ local handler = {
         local picksTank = ResolveTarget(buff, "targeted") == "tankOrSelf"
         if picksTank then
             shouldShow, out.remaining, out.lead, out.nextSlack =
-                TankOrSelfState(buff, scratch.scope.playerOnly, ctx.threshold, ctx.floor, ctx.share)
+                TankOrSelfState(buff, scratch.scope.playerOnly, ctx.leadRule)
         else
-            shouldShow, out.remaining, out.lead, out.nextSlack =
-                AllyTargetState(buff, ctx.threshold, ctx.floor, ctx.share)
+            shouldShow, out.remaining, out.lead, out.nextSlack = AllyTargetState(buff, ctx.leadRule)
         end
         if shouldShow then
             local reachOnly = scratch.scope.reachOnly

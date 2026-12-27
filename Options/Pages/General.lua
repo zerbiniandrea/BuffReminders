@@ -63,8 +63,9 @@ local function DescribeShare(threshold, share)
     if threshold == 0 then
         return L["Options.ExpirationShare.Off"]
     end
+    local rule = { threshold = threshold, floor = 0, share = share }
     local function Example(minutes)
-        local lead = LeadOf(minutes * 60, threshold, 0, share) / 60
+        local lead = LeadOf(minutes * 60, rule) / 60
         return string.format(
             L["Options.ExpirationShare.Example"],
             minutes .. " " .. L["Options.Min"],
