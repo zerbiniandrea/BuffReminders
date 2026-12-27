@@ -36,24 +36,22 @@ local knownBlessingsByClass = {}
 ---Append each blessing of the class list once, in priority order.
 ---@param class string
 ---@param list RankedChoice[]
----@param accepts? fun(choice: RankedBuff): boolean false leaves the blessing out
-local function AppendListed(class, list, accepts)
+---@param onlyKnown boolean Leave out the blessings that the player does not know
+local function AppendListed(class, list, onlyKnown)
     local order = BR.profile.defaults.paladinBlessingsByClass[class]
     if type(order) ~= "table" then
         return
     end
     for i = 1, #PALADIN_BLESSINGS do
         local choice = BLESSING_BY_KEY[order[i]]
-        if choice and not tContains(list, choice) and (not accepts or accepts(choice)) then
+        if
+            choice
+            and not tContains(list, choice)
+            and (not onlyKnown or BR.GameContext.Spells.KnowsAny(choice.spellIDs))
+        then
             list[#list + 1] = choice
         end
     end
-end
-
----@param choice RankedBuff
----@return boolean
-local function IsKnown(choice)
-    return BR.GameContext.Spells.FirstKnown(choice.spellIDs) ~= nil
 end
 
 ---The blessings of the class list that the player knows, in priority order.
@@ -68,7 +66,7 @@ local function KnownBlessingsForClass(class)
         list = {}
         knownBlessingsByClass[class] = list
     end
-    AppendListed(class, list, IsKnown)
+    AppendListed(class, list, true)
     return list
 end
 
@@ -100,19 +98,17 @@ local function BlessingPick(def)
     return FitBlessingRank(spellID, unit), unit
 end
 
----A ChoiceRead of a group member, with the unit level as ctx. The row needs only
----the absent blessings, so a copy from any paladin reads as Other. A blessing with
----no rank for the level reads as Blocked.
+---A ChoiceRead of a group member. The row needs only the absent blessings, so a copy
+---from any paladin reads as Other.
 ---@param unit string
 ---@param choice RankedChoice
----@param level number
 ---@return ChoiceCopy
-local function ReadMemberBlessing(unit, choice, level)
+local function ReadMemberBlessing(unit, choice)
     local Copy = BR.ClassChoices.Copy
     if BR.Auras.Has(unit, choice.auraIDs) then
         return Copy.Other
     end
-    if choice.castBlocked(unit) or not BR.Ranks.Fit(choice.spellIDs, level) then
+    if choice.castBlocked(unit) or not BR.GameContext.Spells.KnowsAny(choice.spellIDs) then
         return Copy.Blocked
     end
     return Copy.None
@@ -171,7 +167,7 @@ local function PendingBlessings()
     wipe(listedBlessings)
     wipe(pendingBlessings)
     wipe(freePaladins)
-    AppendListed(BR.GameContext.PLAYER_CLASS, listedBlessings)
+    AppendListed(BR.GameContext.PLAYER_CLASS, listedBlessings, false)
     for _, data in ipairs(BR.GameContext.Roster.GetValidUnits()) do
         if data.class == CASTER_CLASS and data.casterLevel then
             freePaladins[#freePaladins + 1] = data
@@ -225,8 +221,7 @@ local function OtherBlessings(_, unit, spellID)
     if version then
         otherBlessings[1] = version
     end
-    local level = Plain(UnitLevel(unit)) or -1
-    BR.ClassChoices.Others(unit, PALADIN_BLESSINGS, spellID, ReadMemberBlessing, level, otherBlessings)
+    BR.ClassChoices.Others(unit, PALADIN_BLESSINGS, spellID, ReadMemberBlessing, otherBlessings)
     return otherBlessings
 end
 

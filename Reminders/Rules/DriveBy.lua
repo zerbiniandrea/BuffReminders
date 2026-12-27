@@ -23,6 +23,7 @@ local IsPlayerSource = BR.Auras.IsPlayerSource
 
 local RANK_LEVELS = BR.SPELL_RANKS.levels
 local FitRank = BR.Ranks.Fit
+local KnowsAny = GameContext.Spells.KnowsAny
 local FEATURE_KEY = "driveByBuffs"
 
 local playerClass = GameContext.PLAYER_CLASS
@@ -138,7 +139,7 @@ local function TargetCanTake(ranked)
     return not TargetHasAura(ranked.auraIDs) and not TargetBlocked(ranked.castBlocked)
 end
 
----A ChoiceRead of the target. A choice with no rank for the target level reads as blocked.
+---A ChoiceRead of the target.
 ---@param choice RankedChoice
 ---@return ChoiceCopy
 local function ReadTargetCopy(_, choice)
@@ -146,7 +147,7 @@ local function ReadTargetCopy(_, choice)
     if has then
         return own and ChoiceCopy.Own or ChoiceCopy.Other
     end
-    if TargetBlocked(choice.castBlocked) or not FitRank(choice.spellIDs, target.level) then
+    if TargetBlocked(choice.castBlocked) or not KnowsAny(choice.spellIDs) then
         return ChoiceCopy.Blocked
     end
     return ChoiceCopy.None
@@ -210,9 +211,9 @@ end
 local others = {}
 
 ---The rank lists of the other buffs that the player can give the target of the
----pick. A buff that the target has from any caster, or that has no rank for the
----target level, is left out. The offers, class lists and beneficiaries do not apply,
----so the row can override them. The list is reused.
+---pick. A buff that the target has from any caster or cannot take is left out. The
+---offers, class lists and beneficiaries do not apply, so the row can override them.
+---The list is reused.
 ---@param mainSpellID number The spell of the pick
 ---@return number[][]
 local function Others(mainSpellID)
@@ -224,10 +225,10 @@ local function Others(mainSpellID)
     for _, buff in ipairs(candidates) do
         local grid, ranked = buff.classChoices, buff.rankedSpell
         if grid then
-            ClassChoices.Others("target", grid.choices, mainSpellID, ReadTargetCopy, nil, others)
+            ClassChoices.Others("target", grid.choices, mainSpellID, ReadTargetCopy, others)
         elseif ranked then
             local ranks = ranked.spellIDs
-            if not tContains(ranks, mainSpellID) and TargetCanTake(ranked) and FitRank(ranks, current.level) then
+            if not tContains(ranks, mainSpellID) and TargetCanTake(ranked) and KnowsAny(ranks) then
                 others[#others + 1] = ranks
             end
         end

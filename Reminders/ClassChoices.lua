@@ -13,7 +13,7 @@ local wipe = wipe
 ---@enum ChoiceCopy
 local Copy = {
     None = "none",
-    Blocked = "blocked", -- Absent, and the unit cannot take it
+    Blocked = "blocked", -- Absent, and the unit cannot take it or the player does not know it
     Other = "other", -- Another caster gives it
     Own = "own", -- The player gives it
 }
@@ -58,12 +58,11 @@ end
 ---@param all RankedChoice[] Every choice of the grid
 ---@param mainSpellID number
 ---@param read ChoiceRead
----@param ctx any Passed to read
 ---@param out number[][]
-local function Others(unit, all, mainSpellID, read, ctx, out)
+local function Others(unit, all, mainSpellID, read, out)
     for i = 1, #all do
         local choice = all[i]
-        if not tContains(choice.auraIDs, mainSpellID) and read(unit, choice, ctx) == Copy.None then
+        if not tContains(choice.auraIDs, mainSpellID) and read(unit, choice) == Copy.None then
             out[#out + 1] = choice.spellIDs
         end
     end
