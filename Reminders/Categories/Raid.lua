@@ -50,11 +50,13 @@ local RaidCategory = {}
 ---@field units string[] The player, if listed, is "player", also in a raid
 ---@field remaining table<string, number> Remaining time of the copy of each unit
 
+---What the counts of one refresh found. It keeps the members that the reach check left out, because the
+---reach watch reads them.
 ---@class ClassChoiceState
 ---@field wanted table<string, RankedChoice> The choice that each listed member lacks or needs renewed
 ---@field classes table<string, string> The class of each listed member
----@field classWant table<string, RankedChoice|false> The choice that every counted member of a class wants. false when
----they differ
+---@field classWant table<string, RankedChoice|false> The choice that every member of a class wants. false when they
+---differ
 ---@field selfWanted RankedChoice? The choice that the player lacks, also when the member lists stay empty
 ---@field foreign table<string, table<string, table|false>> Foreign copies found by a scan, by unit, then choice key.
 ---Survives refreshes
@@ -406,7 +408,7 @@ local choicesByClass = {}
 local knownChoices = {}
 
 ---Count the group members who lack the choice that they want from the player.
----A member of a class with an empty list does not count.
+---A member of a class with an empty list does not count. coverage.unreachable applies as in CountMissingBuff.
 ---@param coverage RaidCoverage
 ---@param state ClassChoiceState The choices of the coverage
 ---@param grid ClassChoiceGrid
@@ -419,7 +421,7 @@ local knownChoices = {}
 ---@return RankedChoice? choice Wanted by the first missing member, else the choice closest to its warning
 local function CountMissingClassChoice(coverage, state, grid, playerOnly, leadRule, readSources, out)
     local buff, listsMembers = coverage.buff, coverage.listsMembers
-    local missingUnits = coverage.missing
+    local missingUnits, unreachable = coverage.missing, coverage.unreachable
     local forClass = grid.forClass
     wipe(choicesByClass)
     wipe(knownChoices)
@@ -453,7 +455,8 @@ local function CountMissingClassChoice(coverage, state, grid, playerOnly, leadRu
                 local choice, has, remaining, duration =
                     ClassChoices.Wanted(data.unit, choices, knownChoices, read, memo)
                 -- A phased member cannot receive a cast, so a gap on them does not count.
-                if not (data.isPhased and choice and not has) then
+                local outOfReach = unreachable[data.unit] == true
+                if not ((data.isPhased or outOfReach) and choice and not has) then
                     total = total + 1
                     if choice then
                         local want = state.classWant[class]
@@ -475,7 +478,7 @@ local function CountMissingClassChoice(coverage, state, grid, playerOnly, leadRu
                             state.wanted[listed] = choice
                             state.classes[listed] = class
                         end
-                    elseif has and remaining and not data.isPhased then
+                    elseif has and remaining and not data.isPhased and not outOfReach then
                         local lead = LeadOf(duration, leadRule)
                         if lead then
                             minRemaining, minLead, nextSlack =
@@ -498,6 +501,23 @@ local function CountMissingClassChoice(coverage, state, grid, playerOnly, leadRu
     end
     out.remaining, out.lead, out.nextSlack = minRemaining, minLead, nextSlack
     return missing, total, firstWanted or minChoice
+end
+
+---Count the members who lack the buff, or the choice that they want.
+---@param coverage RaidCoverage
+---@param playerOnly boolean Only check the player, not the group
+---@param leadRule LeadRule
+---@param readSources boolean Tell the choices of the player from the choices of other casters
+---@param out EmitRecord Gets the copy that WarningCopy.Pick chose
+---@return number missing
+---@return number total
+---@return RankedChoice? choice The choice that the icon shows. nil without classChoices
+local function CountMissing(coverage, playerOnly, leadRule, readSources, out)
+    local state, grid = coverage.choices, coverage.buff.classChoices
+    if state and grid then
+        return CountMissingClassChoice(coverage, state, grid, playerOnly, leadRule, readSources, out)
+    end
+    return CountMissingBuff(coverage, playerOnly, leadRule, out)
 end
 
 ---@class RaidRefresh
@@ -533,7 +553,7 @@ local handler = {
     reachChanged = function()
         for key, coverage in pairs(coverageByKey) do
             if IsWatched(key) then
-                Unreachable(coverage.buff, coverage.reachMissing, coverage.reachRenew, reachScratch)
+                Unreachable(coverage.buff, coverage.choices, coverage.reachMissing, coverage.reachRenew, reachScratch)
                 if not SameUnits(reachScratch, coverage.unreachable) then
                     return true
                 end
@@ -576,30 +596,30 @@ local handler = {
     ---@param buff RaidBuff
     detect = function(buff, ctx, out)
         local coverage = coverageByKey[buff.key]
-        local requester, state, grid = scratch.requester, coverage.choices, buff.classChoices
+        local requester = scratch.requester
         local playerOnly = requester or scratch.scope.playerOnly
-        local missing, total, choice
+        local missing, total
         if requester then
             local wanted = buff.chatRequestChoices.pending()[1]
             missing, total = wanted and 1 or 0, 1
             if wanted then
                 out.icon = BR.Icons.GetBuffTexture(wanted.spellIDs[1])
             end
-        elseif state and grid then
-            missing, total, choice =
-                CountMissingClassChoice(coverage, state, grid, playerOnly, ctx.leadRule, refresh.readSources, out)
-            if choice then
-                local castID = grid.castID(choice)
-                out.icon = castID and BR.Icons.GetBuffTexture(castID) or nil
-            end
         else
-            missing, total = CountMissingBuff(coverage, playerOnly, ctx.leadRule, out)
+            local choice
+            missing, total, choice = CountMissing(coverage, playerOnly, ctx.leadRule, refresh.readSources, out)
             if scratch.scope.reachOnly and buff.rangeCheck == "spell" and not playerOnly and coverage.listsMembers then
                 RecordReach(coverage)
-                if Unreachable(buff, coverage.missing, coverage.renew.units, coverage.unreachable) then
+                if
+                    Unreachable(buff, coverage.choices, coverage.missing, coverage.renew.units, coverage.unreachable)
+                then
                     ClearMembers(coverage)
-                    missing, total = CountMissingBuff(coverage, playerOnly, ctx.leadRule, out)
+                    missing, total, choice = CountMissing(coverage, playerOnly, ctx.leadRule, refresh.readSources, out)
                 end
+            end
+            local castID = choice and buff.classChoices.castID(choice)
+            if castID then
+                out.icon = BR.Icons.GetBuffTexture(castID)
             end
         end
 

@@ -367,6 +367,7 @@ local BUFF_TABLES = {
             reach = "raid",
             icons = { spells = { 25291 } },
             castOnMissing = true,
+            rangeCheck = "spell",
             requiresKnownSpell = true,
             classChoices = Logic.Blessings.PALADIN_BLESSING_GRID,
             subChoices = {

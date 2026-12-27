@@ -82,32 +82,69 @@ function Reach.GroupCastRank(ranks)
     return spellID, minCount
 end
 
+---The Greater rank that a click can cast on the class of a listed member. nil when the members of the
+---class want different choices, because the rank replaces the choice that the player gives each of them.
+---@param choices ClassChoiceState
+---@param unit string A key of choices.classes
+---@return number? spellID
+function Reach.ClassGroupRank(choices, unit)
+    local choice = choices.classWant[choices.classes[unit]]
+    if not choice then
+        return nil
+    end
+    local spellID = Reach.GroupCastRank(choice.groupCast)
+    return spellID
+end
+
 do
-    -- Members by raid subgroup, reused on each call.
+    -- Members by raid subgroup, or by class for a classChoices buff, reused on each call.
     local counts = {}
+
+    ---The unit at an index of the two lists in a row.
+    ---@param missing string[]
+    ---@param renewUnits string[]
+    ---@param index number 1 to #missing + #renewUnits
+    ---@return string
+    local function ListedAt(missing, renewUnits, index)
+        return missing[index] or renewUnits[index - #missing]
+    end
 
     ---Count the members who lack the buff or need a renewal in each subgroup that the group rank reaches.
     ---@param missing string[]
     ---@param renewUnits string[] Members who need a renewal
     ---@param targets table<number, string> Roster.GroupRankTargets of the rank
     local function CountBySubgroup(missing, renewUnits, targets)
-        local missingCount = #missing
-        local total = missingCount + #renewUnits
         wipe(counts)
-        for i = 1, total do
-            local group = GroupRankSubgroup(i <= missingCount and missing[i] or renewUnits[i - missingCount])
+        for i = 1, #missing + #renewUnits do
+            local group = GroupRankSubgroup(ListedAt(missing, renewUnits, i))
             if group and targets[group] then
                 counts[group] = (counts[group] or 0) + 1
             end
         end
     end
 
-    ---Whether the click casts the group rank on the subgroup, after CountBySubgroup.
-    ---@param group number
+    ---Count the members in range of the Greater rank in each class that a click can cast it on.
+    ---@param missing string[]
+    ---@param renewUnits string[] Members who need a renewal
+    ---@param choices ClassChoiceState
+    local function CountByClass(missing, renewUnits, choices)
+        wipe(counts)
+        for i = 1, #missing + #renewUnits do
+            local unit = ListedAt(missing, renewUnits, i)
+            local spellID = Reach.ClassGroupRank(choices, unit)
+            if spellID and CastRange(unit, spellID) == true then
+                local class = choices.classes[unit]
+                counts[class] = (counts[class] or 0) + 1
+            end
+        end
+    end
+
+    ---Whether the click casts the group rank on the subgroup or the class, after the count.
+    ---@param set number|string
     ---@param minCount number
     ---@return boolean
-    local function CastsOnSubgroup(group, minCount)
-        local count = counts[group]
+    local function CastsOnSet(set, minCount)
+        local count = counts[set]
         return count ~= nil and count >= minCount
     end
 
@@ -127,7 +164,7 @@ do
         for group, count in pairs(counts) do
             local bestCount = best and counts[best]
             if
-                CastsOnSubgroup(group, minCount)
+                CastsOnSet(group, minCount)
                 and (
                     not bestCount
                     or count > bestCount
@@ -145,30 +182,38 @@ do
 
     ---Fill out with each member that a click cannot reach. A group rank reaches a subgroup
     ---only when the subgroup holds minCount members, because the click casts it only then.
+    ---A Greater rank reaches a class under the same condition.
     ---An unmeasured range or an unknown subgroup counts as reached. A count without the
-    ---units in out keeps every member of a reached subgroup, so the result holds for it.
+    ---units in out keeps every member of a reached subgroup or class, so the result holds for it.
     ---@param buff RaidBuff
+    ---@param choices ClassChoiceState? nil without classChoices
     ---@param missing string[]
     ---@param renewUnits string[] Members who need a renewal
     ---@param out table<string, true> Wiped, then filled by unit
     ---@return boolean any Whether out holds a unit
-    function Reach.Unreachable(buff, missing, renewUnits, out)
+    function Reach.Unreachable(buff, choices, missing, renewUnits, out)
         wipe(out)
-        local missingCount = #missing
-        local total = missingCount + #renewUnits
         local ranked = buff.rankedSpell
         local groupID, minCount = Reach.GroupCastRank(ranked and ranked.groupCast)
         local playerGroup
-        if groupID then
+        if choices then
+            minCount = Reach.GroupCastMin()
+            CountByClass(missing, renewUnits, choices)
+        elseif groupID then
             playerGroup = GroupRankSubgroup("player")
             CountBySubgroup(missing, renewUnits, GroupRankTargets(groupID))
         end
         local any = false
-        for i = 1, total do
-            local unit = i <= missingCount and missing[i] or renewUnits[i - missingCount]
+        for i = 1, #missing + #renewUnits do
+            local unit = ListedAt(missing, renewUnits, i)
             if Reach.OutOfRange(buff, unit) then
-                local group = minCount and GroupRankSubgroup(unit)
-                local reached = minCount and (not group or not playerGroup or CastsOnSubgroup(group, minCount))
+                local reached = false
+                if minCount and choices then
+                    reached = CastsOnSet(choices.classes[unit], minCount)
+                elseif minCount then
+                    local group = GroupRankSubgroup(unit)
+                    reached = not group or not playerGroup or CastsOnSet(group, minCount)
+                end
                 if not reached then
                     out[unit] = true
                     any = true
