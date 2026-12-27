@@ -181,6 +181,8 @@ local Spec = BR.Spec
 ---@field driveByEmote string Emote token for DoEmote, or "CUSTOM" for driveByEmoteText
 ---@field driveByEmoteText? string Custom greeting emote. nil = the localized default
 ---@field driveByAllowPvP boolean Drive-by buffs also offer PvP-flagged targets
+---@field driveByOffers? table<ClassName, table<RankedBuffKey, boolean>> Class -> keys of the buffs that the icon offers
+---(WoW Forever)
 
 ---@class ClassSettings
 ---@field shamanImbues? table<TalentGroupRow, table<ShamanImbueKey, boolean>> Talent group row -> the imbue that the
@@ -631,6 +633,15 @@ BR.defaults = {
         -- driveByWhisper and driveByEmoteText are absent: nil means the localized default text.
         driveByEmote = "WAVE",
         driveByAllowPvP = false,
+        driveByOffers = BR.ByClient({
+            retail = BR.NONE,
+            forever = {
+                DRUID = { versatility = true },
+                MAGE = { intellect = true },
+                PALADIN = { might = true, wisdom = true, kings = true },
+                PRIEST = { stamina = true, spirit = true, shadowProtection = false },
+            },
+        }),
         soulstoneVisibility = BR.ByClient({ retail = "readyCheck", forever = "readyCheckSolo" }),
         soulstoneHideCooldown = BR.ByClient({ retail = false, forever = true }),
         -- soulstonePinnedTarget is absent: nil means no pin.

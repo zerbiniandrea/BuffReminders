@@ -152,6 +152,29 @@ local function ReadTargetCopy(_, choice)
     return ChoiceCopy.None
 end
 
+---@param ranked RankedChoice
+---@return boolean
+local function IsOffered(ranked)
+    return BR.ContentGrids.IsChoiceAllowed("driveByOffers", playerClass, ranked.key)
+end
+
+---@type RankedChoice[]
+local offeredChoices = {}
+
+---The choices of the class list that the icon offers. The list is reused.
+---@param grid ClassChoiceGrid
+---@param class string
+---@return RankedChoice[]
+local function OfferedChoices(grid, class)
+    wipe(offeredChoices)
+    for _, choice in ipairs(grid.forClass(class)) do
+        if IsOffered(choice) then
+            offeredChoices[#offeredChoices + 1] = choice
+        end
+    end
+    return offeredChoices
+end
+
 ---The rank to cast on the target, or nil when no reminder shows. Safe to call every render.
 ---@return number? spellID
 local function Pick()
@@ -170,11 +193,11 @@ local function Pick()
         local grid, ranked = buff.classChoices, buff.rankedSpell
         if grid then
             local choice, has =
-                ClassChoices.Wanted("target", grid.forClass(current.class), grid.choices, ReadTargetCopy)
+                ClassChoices.Wanted("target", OfferedChoices(grid, current.class), grid.choices, ReadTargetCopy)
             if choice and not has then
                 spellID = FitRank(choice.spellIDs, current.level)
             end
-        elseif ranked and ClassBenefits(buff.key, current.class) and TargetCanTake(ranked) then
+        elseif ranked and IsOffered(ranked) and ClassBenefits(buff.key, current.class) and TargetCanTake(ranked) then
             spellID = FitRank(ranked.spellIDs, current.level)
         end
         if spellID then
@@ -188,8 +211,8 @@ local others = {}
 
 ---The rank lists of the other buffs that the player can give the target of the
 ---pick. A buff that the target has from any caster, or that has no rank for the
----target level, is left out. The class lists and beneficiaries do not apply, so the
----row can override them. The list is reused.
+---target level, is left out. The offers, class lists and beneficiaries do not apply,
+---so the row can override them. The list is reused.
 ---@param mainSpellID number The spell of the pick
 ---@return number[][]
 local function Others(mainSpellID)

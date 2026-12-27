@@ -219,7 +219,7 @@ end
 
 ---The ranked spells that a raid buff casts: each choice of a classChoices buff, else its own.
 ---@param buff RaidBuff
----@return RankedSpell[] spells Empty for a buff without ranks
+---@return RankedChoice[] spells Empty for a buff without ranks
 local function RankedSpellsOf(buff)
     if buff.classChoices then
         return buff.classChoices.choices

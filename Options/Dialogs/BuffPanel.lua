@@ -364,16 +364,43 @@ local function ChoiceLook(choice)
     return name, choice.icon or (iconSpellID and C_Spell.GetSpellTexture(iconSpellID))
 end
 
+---@param choice PickChoice
+---@return ContentGridChoice
+local function GridChoice(choice)
+    local name, texture = ChoiceLook(choice)
+    return { key = choice.key, label = name, icon = texture }
+end
+
 ---@param surface DrawerSurface
 ---@param grid PickGrid
 local function AddPickGrid(surface, grid)
     local choices = {}
     for i, choice in ipairs(grid.choices) do
-        local name, texture = ChoiceLook(choice)
-        choices[i] = { key = choice.key, label = name, icon = texture }
+        choices[i] = GridChoice(choice)
     end
     local rows = grid.rows == "talentGroup" and TALENT_GROUP_ROWS or GRID_ROWS
     AddContentGrid(surface, grid.setting, grid.hint, choices, grid.pick, rows)
+end
+
+---One row for each class with ranked buffs.
+---@param surface DrawerSurface
+local function AddDriveByGrid(surface)
+    ---@type GridRowInfo[]
+    local rows = {}
+    ---@type table<ClassName, ContentGridChoice[]>
+    local choicesByClass = {}
+    for _, buff in ipairs(BR.BuffData.buffTables.raid) do
+        for _, ranked in ipairs(BR.RankedSpellsOf(buff)) do
+            local choices = choicesByClass[buff.class]
+            if not choices then
+                choices = {}
+                choicesByClass[buff.class] = choices
+                rows[#rows + 1] = { key = buff.class, label = Classes.Name(buff.class), choices = choices }
+            end
+            choices[#choices + 1] = GridChoice(ranked)
+        end
+    end
+    AddContentGrid(surface, "driveByOffers", L["BuffPanel.DriveBy.Offers.Hint"], {}, nil, rows)
 end
 
 local function AddWarlockDemonGrid(surface)
@@ -435,13 +462,18 @@ local DRUID_FORM_GRID = BR.BuffData.stanceRules.DRUID.grid
 -- Minimap tracking spells. nil on a client without the tracking reminder.
 local TRACKING_SPELLS = BR.TRACKING_SPELLS
 
----True when no row of the stance grid allows a choice, so no reminder can fire.
----@param grid StanceGrid
+---True when no row of the grid allows a choice, so no reminder can fire.
+---@param setting string Key of the grid in profile.defaults
 ---@return boolean
-local function StanceGridNeedsSetup(grid)
-    for _, row in ipairs(TALENT_GROUP_ROWS) do
-        for _, choice in ipairs(grid.choices) do
-            if BR.ContentGrids.IsChoiceAllowed(grid.setting, row.key, choice.key) then
+local function GridNeedsSetup(setting)
+    local grid = BR.profile.defaults[setting]
+    -- The stance grids have no default, so they are nil until the first selection.
+    if not grid then
+        return true
+    end
+    for _, row in pairs(grid) do
+        for _, allowed in pairs(row) do
+            if allowed then
                 return false
             end
         end
@@ -1361,7 +1393,7 @@ local SPECIAL_SECTIONS = {
             })
         end,
         warn = DRUID_FORM_GRID and function()
-            return BR.Config.IsBuffEnabled("druidWrongForm") and StanceGridNeedsSetup(DRUID_FORM_GRID)
+            return BR.Config.IsBuffEnabled("druidWrongForm") and GridNeedsSetup(DRUID_FORM_GRID.setting)
         end,
     },
 
@@ -1477,7 +1509,7 @@ local SPECIAL_SECTIONS = {
             AddPickGrid(surface, WARRIOR_STANCE_GRID)
         end,
         warn = function()
-            return BR.Config.IsBuffEnabled("warriorWrongStance") and StanceGridNeedsSetup(WARRIOR_STANCE_GRID)
+            return BR.Config.IsBuffEnabled("warriorWrongStance") and GridNeedsSetup(WARRIOR_STANCE_GRID.setting)
         end,
     },
 
@@ -1559,6 +1591,7 @@ local SPECIAL_SECTIONS = {
                 end
                 return text
             end
+            AddDriveByGrid(surface)
             local tokenLegend = { title = L["BuffPanel.DriveBy.Whisper"], desc = L["BuffPanel.DriveBy.Tokens"] }
             AddSpecialCheckbox(surface, {
                 label = L["BuffPanel.DriveBy.AllowPvP"],
@@ -1672,6 +1705,9 @@ local SPECIAL_SECTIONS = {
             Drawer.Track(slot)
             surface.layout:AddDynamic(slot, SlotHeight)
         end,
+        warn = function()
+            return BR.Config.IsBuffEnabled("driveByBuffs") and GridNeedsSetup("driveByOffers")
+        end,
     },
 
     tracking = TRACKING_SPELLS and {
@@ -1718,15 +1754,7 @@ local SPECIAL_SECTIONS = {
             AddContentGrid(surface, "trackingSpells", nil, {}, nil, rows)
         end,
         warn = function()
-            if not BR.Config.IsBuffEnabled("tracking") then
-                return false
-            end
-            for _, spell in ipairs(TRACKING_SPELLS) do
-                if BR.ContentGrids.IsChoiceAllowed("trackingSpells", spell.kind, spell.key) then
-                    return false
-                end
-            end
-            return true
+            return BR.Config.IsBuffEnabled("tracking") and GridNeedsSetup("trackingSpells")
         end,
     },
 

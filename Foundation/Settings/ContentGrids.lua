@@ -2,12 +2,12 @@ local _, ns = ...
 ---@class BR
 local BR = ns
 
--- Choice grids: settings that store one row of choices for each content row, talent group or
--- tracking kind. Also the grid rows that a narrowed consumable covers.
+-- Choice grids: settings that store one row of choices for each content row, talent group,
+-- tracking kind or class. Also the grid rows that a narrowed consumable covers.
 
 ---@alias ContentGridRow "world"|"dungeon"|"raid"|"pvp"
 ---@alias TalentGroupRow "spec1"|"spec2"
----@alias GridRow ContentGridRow|TalentGroupRow|TrackingKind
+---@alias GridRow ContentGridRow|TalentGroupRow|TrackingKind|ClassName
 
 -- Content type -> row of a per-content grid setting. Other content uses the world row.
 ---@type table<ContentType, ContentGridRow>

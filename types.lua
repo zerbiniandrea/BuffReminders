@@ -142,7 +142,7 @@
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field castOnMissing? boolean The cast takes one target: the click casts on a member who lacks the buff
 ---@field rangeCheck? BuffRangeCheck
----@field rankedSpell? RankedSpell nil for a buff with classChoices, whose choices are the ranked spells
+---@field rankedSpell? RankedChoice nil for a buff with classChoices, whose choices are the ranked spells
 ---@field requiresKnownSpell? boolean Only a player who knows one of the spells sees it, except a chatRequestChoices
 ---requester. The talents of other members are unreadable
 ---@field chatRequestChoices? ChatRequestChoices A player of another class asks for these choices, one at a time. That
@@ -550,7 +550,10 @@
 ---@field castID fun(choice: StanceChoice): number? Highest known single-target rank of the choice
 ---@field clusterEnds? table<string, boolean> Rows that end a cluster. A gap follows each one
 
+---@alias RankedBuffKey "versatility"|"intellect"|"might"|"wisdom"|"kings"|"stamina"|"spirit"|"shadowProtection"
+
 ---@class RankedChoice : StanceChoice, RankedSpell
+---@field key RankedBuffKey
 
 ---@class ClassChoiceGrid : ChoiceOrderGrid
 ---@field choices RankedChoice[] The choices that a slot can hold

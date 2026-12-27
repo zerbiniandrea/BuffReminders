@@ -305,6 +305,7 @@ local ContentGridKeys = {
     druidForms = true,
     shamanImbues = true,
     trackingSpells = true,
+    driveByOffers = true,
 }
 
 -- Group settings (path = groups.{groupId}.{key}). A path of a whole group adds or removes it.

@@ -371,7 +371,7 @@ english["Tooltip.PaladinDuplicate"] = "Duplicate Check"
 english["Tooltip.PaladinAuraDuplicate.Desc"] =
     "Warns when another paladin already gives you the same aura type. If the content row has a backup aura, the reminder asks for it."
 english["Tooltip.DriveBy.Desc"] =
-    "Out of combat, shows when your target is a friendly player outside your group who lacks one of your buffs. Click to cast the best rank for them."
+    "Out of combat, shows when your target is a friendly player outside your group who lacks one of the buffs you selected. Click to cast the best rank for them."
 english["Tooltip.SleepingBag.Desc"] = "Shows only below max level. Hidden in combat, in cities and in inns. Warns before Well-Rested ends. While you rest in the bag, the icon counts down to the next stack of Well-Rested. At 3 stacks, it counts down to the next refresh."
 english["Tooltip.InstanceEntryReminder"] = "Instance Entry Reminder"
 english["Tooltip.InstanceEntryReminder.Desc"] =
@@ -1085,6 +1085,7 @@ english["BuffPanel.Where.Empty"] = "Never shows: Show in of Consumables hides th
 english["BuffPanel.ShamanImbue.Hint"] =
     "A click casts the selected imbue. An empty row casts the first known imbue."
 english["BuffPanel.WarlockStone.Hint"] = "An empty row accepts either stone."
+english["BuffPanel.DriveBy.Offers.Hint"] = "The icon offers the selected buffs. The alternatives show the others too."
 english["BuffPanel.DriveBy.AllowPvP"] = "Allow PvP-flagged targets"
 english["BuffPanel.DriveBy.AllowPvP.Desc"] =
     "Buffing a PvP-flagged player flags you too. When off, flagged players are ignored unless you are flagged."
