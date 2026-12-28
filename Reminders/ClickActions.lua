@@ -18,7 +18,7 @@ local IsKnown = BR.GameContext.Spells.IsKnown
 local ClickTargets = BR.ClickTargets
 local GetCastableSpell = ClickTargets.GetCastableSpell
 local GetTarget = ClickTargets.GetTarget
-local MeetsRequirements = ClickTargets.MeetsRequirements
+local MeetsRequirements = BR.Reminders.MeetsRequirements
 local PickDefCast = ClickTargets.PickDefCast
 local wipe = wipe
 

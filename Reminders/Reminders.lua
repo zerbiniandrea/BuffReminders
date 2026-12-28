@@ -161,6 +161,19 @@ local refreshCtx = {
     leadRule = { threshold = 0, floor = 0, share = 0 },
 }
 
+---Whether the spec and the known spells of the player fit the buff. An unknown spec does not fit
+---a buff that needs one.
+---@param buff BuffDef
+---@return boolean
+function Reminders.MeetsRequirements(buff)
+    local specId = buff.requireSpecId
+    if specId and GetPlayerSpecId() ~= specId then
+        return false
+    end
+    local requires, excludes = buff.requiresSpellID, buff.excludeSpellIDs
+    return not (requires and not KnowsAnySpell(requires)) and not (excludes and KnowsAnySpell(excludes))
+end
+
 ---The checks that every buff of every category passes. The caller adds the checks of its category.
 ---@param buff BuffDef
 ---@param handler CategoryHandler
@@ -171,8 +184,7 @@ function BuffGates.PassesGate(buff, handler, ctx)
     if not IsBuffEnabled(SettingKeyOf(buff.key)) or not ctx.visible then
         return false
     end
-    local specId = buff.requireSpecId
-    if specId and GetPlayerSpecId() ~= specId then
+    if not Reminders.MeetsRequirements(buff) then
         return false
     end
     if not BuffGates.PassesCombat(buff) or not BuffGates.PassesReadyCheck(buff, ctx.db) then
@@ -187,10 +199,6 @@ function BuffGates.PassesGate(buff, handler, ctx)
         return false
     end
     if buff.disabledInCompetitivePvP and ctx.competitivePvP then
-        return false
-    end
-    local requires, excludes = buff.requiresSpellID, buff.excludeSpellIDs
-    if (requires and not KnowsAnySpell(requires)) or (excludes and KnowsAnySpell(excludes)) then
         return false
     end
     local condition = buff.visibilityCondition

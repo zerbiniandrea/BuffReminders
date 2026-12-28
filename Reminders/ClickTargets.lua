@@ -21,7 +21,7 @@ local PickGroupTarget = Reach.PickGroupTarget
 local FitRank = Reach.FitRank
 local IsKnown = BR.GameContext.Spells.IsKnown
 local FirstKnown = BR.GameContext.Spells.FirstKnown
-local KnowsAny = BR.GameContext.Spells.KnowsAny
+local MeetsRequirements = BR.Reminders.MeetsRequirements
 local GROUP_DEFAULTS = BR.GROUP_DEFAULTS
 local wipe = wipe
 
@@ -335,30 +335,11 @@ local function NeedsBuff(key, unit)
     return coverage ~= nil and (IsListed(coverage.missing, unit) or IsListed(coverage.renew.units, unit))
 end
 
----Whether the known spells and the spec of the player allow a click on the buff.
----@param buff BuffDef
----@return boolean
-function ClickTargets.MeetsRequirements(buff)
-    if buff.excludeSpellIDs and KnowsAny(buff.excludeSpellIDs) then
-        return false
-    end
-    if buff.requiresSpellID and not KnowsAny(buff.requiresSpellID) then
-        return false
-    end
-    if buff.requireSpecId then
-        local specId = BR.GameContext.Spec.GetPlayerSpecId()
-        if specId and specId ~= buff.requireSpecId then
-            return false
-        end
-    end
-    return true
-end
-
 ---The known spell that a click on the buff casts.
 ---@param buff BuffDef
 ---@return number?
 function ClickTargets.GetCastableSpell(buff)
-    if not ClickTargets.MeetsRequirements(buff) then
+    if not MeetsRequirements(buff) then
         return nil
     end
     local click = buff.click
