@@ -155,6 +155,7 @@ local Spec = BR.Spec
 ---@field reagentRestedOnly boolean
 ---@field reagentDropWarning boolean
 ---@field campLightFire boolean
+---@field campOfferUpgrade boolean
 ---@field ammoThresholdStacks number
 ---@field ammoThresholdShots number
 ---@field foodMacroBefore string Macro lines that run before a click eats the food
@@ -626,6 +627,7 @@ BR.defaults = {
         reagentRestedOnly = true,
         reagentDropWarning = true, -- WoW Forever
         campLightFire = true, -- WoW Forever: the camp reminder also asks for a campfire kit
+        campOfferUpgrade = false, -- WoW Forever: the camp reminder also shows while Camp Benefits is active
         ammoThresholdStacks = 1, -- hunters: the ammo reminder shows below this many stacks
         ammoThresholdShots = 20, -- other classes: the ammo reminder shows below this many shots
         groupCastMode = BR.ByClient({ retail = BR.NONE, forever = "free" }),

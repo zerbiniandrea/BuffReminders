@@ -116,10 +116,24 @@ local function ComputeCampStage()
     return nil
 end
 
+-- GetTime() of the first unrestricted refresh near the current campfire. nil away from a campfire.
+local nearbySince
+
+---Call it only while aura reads are unrestricted: a restricted read looks like a departure from the campfire.
+local function TrackCampfire()
+    if not BR.Auras.Find("player", CAMP.nearbyID) then
+        nearbySince = nil
+    elseif not nearbySince then
+        nearbySince = GetTime()
+    end
+end
+
 ---GetTime()-based end of the Welcoming Campfire countdown while the player sits or crafts.
+---Also tracks the campfire, because IsCampUpgradeOffered needs an arrival time from before the benefits.
 ---@return number? endsAt nil when no countdown runs
 ---@return number? duration
 local function CampCountdownEnd()
+    TrackCampfire()
     for _, spellID in ipairs(CAMP.countdownIDs) do
         local aura = BR.Auras.Find("player", spellID)
         if aura and aura.duration and aura.duration > 0 then
@@ -227,6 +241,19 @@ local function IsCampMissing(isAuraRestricted)
     return CanRenewCamp(isAuraRestricted) and not BR.Auras.Find("player", CAMP.benefitsID)
 end
 
+---Whether the player is at a campfire that did not give the active Camp Benefits.
+---@return boolean
+local function IsCampUpgradeOffered()
+    if not BR.profile.defaults.campOfferUpgrade or BR.GameContext.IsResting() or CampStage() ~= "sit" then
+        return false
+    end
+    local benefits = BR.Auras.Find("player", CAMP.benefitsID)
+    if not benefits or not nearbySince then
+        return false
+    end
+    return benefits.expirationTime - benefits.duration < nearbySince
+end
+
 ---@class CampLogic
 BR.BuffLogic.Camp = {
     CAMP_BENEFITS_ID = CAMP.benefitsID,
@@ -238,4 +265,5 @@ BR.BuffLogic.Camp = {
     CampCountdownEnd = CampCountdownEnd,
     IsCampMissing = IsCampMissing,
     CanRenewCamp = CanRenewCamp,
+    IsCampUpgradeOffered = IsCampUpgradeOffered,
 }

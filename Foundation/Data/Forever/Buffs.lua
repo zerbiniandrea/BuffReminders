@@ -1323,6 +1323,7 @@ local BUFF_TABLES = {
             countdown = Logic.Camp.CampCountdownEnd,
             detect = { kind = "custom", isMissing = Logic.Camp.IsCampMissing },
             renew = { auraID = Logic.Camp.CAMP_BENEFITS_ID, isPossible = Logic.Camp.CanRenewCamp },
+            upgrade = { text = L["Overlay.CampUpgrade"], isOffered = Logic.Camp.IsCampUpgradeOffered },
         },
         {
             key = "sleepingBag",

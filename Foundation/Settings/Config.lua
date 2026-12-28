@@ -243,6 +243,7 @@ local DefaultSettingKeys = {
     reagentRestedOnly = "DisplayRefresh",
     reagentDropWarning = "DisplayRefresh",
     campLightFire = "DisplayRefresh",
+    campOfferUpgrade = "DisplayRefresh",
     ammoThresholdStacks = "DisplayRefresh",
     ammoThresholdShots = "DisplayRefresh",
     groupCastMode = "DisplayRefresh",

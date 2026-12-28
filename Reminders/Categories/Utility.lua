@@ -36,6 +36,11 @@ local handler = {
                 _, out.remaining, _, duration = UnitHasBuff("player", renew.auraID)
                 out.lead = FixedLead(buff) or LeadOf(duration, ctx.leadRule)
             end
+            local upgrade = buff.upgrade
+            local expiring = out.remaining and out.lead and out.remaining < out.lead
+            if upgrade and not expiring and not isAuraRestricted and upgrade.isOffered() then
+                out.state, out.text = "missing", upgrade.text
+            end
         end
     end,
 }

@@ -494,6 +494,10 @@
 ---@field auraID number Aura that the chore gives
 ---@field isPossible fun(isRestricted: boolean): boolean Whether the player can do the chore now. false: no warning
 
+---@class ChoreUpgrade
+---@field text string Overlay text of the offer
+---@field isOffered fun(): boolean Runs only while aura reads are unrestricted
+
 ---A utility reminder is a chore, not an aura. It never tracks an aura and never shows
 ---the expiration glow.
 ---@class UtilityBuff
@@ -515,6 +519,7 @@
 ---@field detect CustomDetect
 ---@field countdown? Countdown A running countdown shows the reminder
 ---@field renew? ChoreRenewal While the chore is done, the reminder warns before the aura of the chore ends
+---@field upgrade? ChoreUpgrade While the chore is done, the reminder offers to do it again. The expiry warning wins
 ---@field expiryLead? LeadSettingKey The setting of the warning lead
 ---@field newTagExpires? string Last day of the what's-new tag on the row, as YYYY-MM-DD
 

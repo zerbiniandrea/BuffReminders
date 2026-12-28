@@ -1264,6 +1264,16 @@ local SPECIAL_SECTIONS = {
                     BR.Config.Set("defaults.campLightFire", checked)
                 end,
             })
+            AddSpecialCheckbox(surface, {
+                label = L["Options.Camp.OfferUpgrade"],
+                get = function()
+                    return BR.profile.defaults.campOfferUpgrade
+                end,
+                tooltip = { title = L["Options.Camp.OfferUpgrade"], desc = L["Options.Camp.OfferUpgrade.Desc"] },
+                onChange = function(checked)
+                    BR.Config.Set("defaults.campOfferUpgrade", checked)
+                end,
+            })
         end,
     },
 

@@ -133,6 +133,7 @@ english["Overlay.DriveBy"] = "BUFF\nTARGET"
 english["Overlay.NoTracking"] = "NO\nTRACK"
 english["Overlay.SleepingBag"] = "SLEEP\nBAG"
 english["Overlay.CampSit"] = "SIT"
+english["Overlay.CampUpgrade"] = "SIT?"
 english["Overlay.CampKit"] = "CAMP"
 english["Overlay.NoGrim"] = "NO\nGRIM"
 english["Overlay.NoSacrifice"] = "NO\nSAC"
@@ -738,6 +739,9 @@ english["DisabledReason.ReagentDropWarning"] = "Turn on Only in rested areas. Wi
 english["Options.Camp.LightFire"] = "Remind to place a campfire"
 english["Options.Camp.LightFire.Desc"] =
     "Shows CAMP when no campfire is near and you carry a usable Campfire Kit. A click places the best kit."
+english["Options.Camp.OfferUpgrade"] = "Also remind while Camp Benefits is active"
+english["Options.Camp.OfferUpgrade.Desc"] =
+    "Shows SIT? at a campfire, because its camp can give better benefits. It hides after you gain the benefits there."
 english["Options.Ammo.Threshold"] = "Hunters (stacks)"
 english["Options.Ammo.Threshold.Desc"] =
     "A hunter is warned below this many stacks (200 each) of equipped ammo."
