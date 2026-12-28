@@ -315,8 +315,11 @@ end
 
 ---The pet summon actions of a class, cached until InvalidatePetActions.
 ---@param class ClassName?
----@return PetActionList?
+---@return PetActionList? nil for a class other than the player's
 local function GetPetActions(class)
+    if class ~= BR.GameContext.PLAYER_CLASS then
+        return nil
+    end
     if not cacheValid then
         local builder = CLASS_PET_BUILDERS[class]
         cachedActions = builder and builder() or nil
