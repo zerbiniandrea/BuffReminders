@@ -1235,14 +1235,7 @@ local BUFF_TABLES = {
                     return Logic.Scrolls.PickScroll() ~= nil
                 end,
             },
-            tooltipItemID = Logic.Scrolls.PickScroll,
-            click = {
-                kind = "castMacro",
-                text = function()
-                    local itemID = Logic.Scrolls.PickScroll()
-                    return itemID and ("/use item:" .. itemID)
-                end,
-            },
+            click = { kind = "item", item = Logic.Scrolls.PickScroll },
         },
         -- Create Soulstone has no cooldown, so a stone can wait in the bags while the last one is on a target.
         {

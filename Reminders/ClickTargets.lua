@@ -158,7 +158,7 @@ function ClickTargets.GetTarget(def, category)
     if def and group then
         return ClickTargets.GetCastUnit(def --[[@as GroupBuff]], group.category)
     end
-    if category == "self" then
+    if category == "self" or category == "consumable" then
         return "player"
     end
     return nil

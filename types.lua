@@ -208,7 +208,8 @@
 
 ---@class ClickSpec.Item
 ---@field kind "item"
----@field item fun(): number? Item that the click uses on the cast target. A nil result: the click casts
+---@field item fun(): number? Item that the click uses on the cast target, or on the player for a consumable.
+---A nil result: the click casts
 ---@field slot? HandSlot Hand that the item applies to
 
 ---@class ClickSpec.PlaceItem
@@ -223,7 +224,7 @@
 
 ---@class ClickSpec.CastMacro
 ---@field kind "castMacro"
----@field text fun(spellID: number?): string? Macro text, read at click time. Receives the castable spell ID. A nil result
+---@field text fun(spellID: number): string? Macro text, read at click time. Receives the castable spell ID. A nil result
 ---casts nothing
 
 ---@alias TooltipSubjectKind "spell"|"item"
@@ -400,8 +401,7 @@
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
 ---@field castSpellID? number|number[] Spell that the click casts, when the bags hold no item of the category. A list
 ---casts the first known spell
----@field click? ClickSpec.Spell|ClickSpec.CastMacro Used when the bags hold no item of the category
----@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
+---@field click? ClickSpec.Item|ClickSpec.Spell Used when the bags hold no item of the category
 
 ---@class BuffGroup
 ---@field displayName string

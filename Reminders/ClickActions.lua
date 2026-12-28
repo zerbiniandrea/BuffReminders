@@ -249,7 +249,7 @@ local function ConsumableItemAction(item, def)
     if item.placed and BR.profile.defaults.placeAtPlayer then
         return PlacedItemAction(item.itemID, before, after)
     end
-    return ItemAction(item.itemID, WeaponSlotOf(def), nil, nil, before, after)
+    return ItemAction(item.itemID, WeaponSlotOf(def), nil, GetTarget(def, "consumable"), before, after)
 end
 ClickActions.ConsumableItemAction = ConsumableItemAction
 
@@ -284,7 +284,7 @@ end
 ---as the weapon slot a poison applies to. The identity is the spell, because
 ---PreClick rebuilds the text on every click.
 ---@param macroFn function Builds the macro text from a spell ID
----@param spellID number? nil when no castable spell stands for the click
+---@param spellID number
 ---@return BRSecureAction
 local function ClickMacroAction(macroFn, spellID)
     local action = NewAction("macro", "clickmacro", spellID)
@@ -425,17 +425,20 @@ end
 ---@type table<CategoryName, ClickResolver>
 local CLICK_RESOLVERS = {
     ---@param def ConsumableBuff
-    consumable = function(req, def, _, db)
+    consumable = function(req, def, category, db)
         local items = GetClickItems(def)
         if items then
             return ConsumableItemAction(items[1], def)
         end
+        local click = def.click
+        if click and click.kind == "item" then
+            local itemID = click.item()
+            if itemID then
+                return ItemAction(itemID, click.slot, nil, (GetTarget(def, category)))
+            end
+        end
         -- Nothing in the bags. Cast the creation spell if the player knows one.
         if not def.casterClass or def.casterClass == PLAYER_CLASS then
-            local click = def.click
-            if click and click.kind == "castMacro" then
-                return ClickMacroAction(click.text)
-            end
             local castableID = def.castSpellID and GetCastableSpell(def)
             if castableID then
                 if click and click.kind == "spell" then
