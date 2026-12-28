@@ -203,7 +203,7 @@ local ELIXIRS_BEST_FIRST = {
     { 250338, L["Label.SpiritCrit"] }, -- Elixir of Sages
     { 250341, L["Label.ManaRegen"], "intellect" }, -- Greater Mageblood Elixir
     { 250343, L["Label.Nature"], "intellect" }, -- Elixir of Nature Power
-    { 250347, L["Label.Spirit"], "spirit" }, -- Elixir of Greater Spirit
+    { 250347, L["Label.Spirit"] }, -- Elixir of Greater Spirit
     { 250348, L["Label.SpiritCrit"] }, -- Elixir of the Whale
     { 250350, L["Label.StrengthAgility"], "attackPower" }, -- Elixir of Ferocity
     { 250351, L["Label.StrengthCrit"] }, -- Elixir of the Grizzly
@@ -217,10 +217,10 @@ local ELIXIRS_BEST_FIRST = {
     { 9179, L["Label.Intellect"], "intellect" }, -- Elixir of Greater Intellect
     { 250332, L["Label.Healing"], "intellect" }, -- Cleric's Elixir
     { 250334, L["Label.Health"] }, -- Elixir of Fortitude
-    { 250346, L["Label.Spirit"], "spirit" }, -- Elixir of Spirit
+    { 250346, L["Label.Spirit"] }, -- Elixir of Spirit
     { 250349, L["Label.Strength"], "attackPower" }, -- Elixir of Strength
     { 250354, L["Label.Intellect"], "intellect" }, -- Elixir of Intellect
-    { 13447, L["Label.IntellectSpirit"], "intellect" }, -- Elixir of the Sages
+    { 13447, L["Label.IntellectSpirit"] }, -- Elixir of the Sages
     { 8951, L["Label.Armor"] }, -- Elixir of Defense
     { 17708, L["Label.Frost"], "intellect" }, -- Elixir of Frost Power
     { 217398, L["Label.SpellPower"], "intellect" }, -- Lesser Arcane Elixir
@@ -235,7 +235,7 @@ local ELIXIRS_BEST_FIRST = {
     { 250331, L["Label.Healing"], "intellect" }, -- Lesser Cleric's Elixir
     { 250340, L["Label.ManaRegen"], "intellect" }, -- Lesser Mageblood Elixir
     { 250342, L["Label.SpellPower"], "intellect" }, -- Lesser Arcane Elixir
-    { 250345, L["Label.Spirit"], "spirit" }, -- Elixir of Lesser Spirit
+    { 250345, L["Label.Spirit"] }, -- Elixir of Lesser Spirit
     { 250353, L["Label.Intellect"], "intellect" }, -- Elixir of Lesser Intellect
     { 3383, L["Label.Intellect"], "intellect" }, -- Elixir of Wisdom
     { 2457, L["Label.Agility"], "attackPower" }, -- Elixir of Minor Agility
@@ -247,7 +247,7 @@ local ELIXIRS_BEST_FIRST = {
     { 247755, L["Label.WeaponDamage"], "attackPower" }, -- Elixir of Minor Force
     { 250330, L["Label.Healing"], "intellect" }, -- Minor Cleric's Elixir
     { 250339, L["Label.ManaRegen"], "intellect" }, -- Minor Mageblood Elixir
-    { 250344, L["Label.Spirit"], "spirit" }, -- Elixir of Minor Spirit
+    { 250344, L["Label.Spirit"] }, -- Elixir of Minor Spirit
     { 22192, L["Label.Dodge"] }, -- Bloodkelp Elixir of Dodging
     { 22193, L["Label.Resistance"] }, -- Bloodkelp Elixir of Resistance
 }

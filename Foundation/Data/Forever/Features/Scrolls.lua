@@ -55,7 +55,6 @@ do
             items = { 10306, 4424, 1712, 1181 },
             auras = { 12177, 8114, 8113, 8112 },
             blocks = { buff = DIVINE_SPIRIT, points = { 15, 11, 7, 3 } },
-            beneficiaries = "spirit",
         },
     }
     for _, stat in ipairs(SCROLLS) do
