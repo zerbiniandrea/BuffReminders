@@ -147,8 +147,8 @@ local ITEMS = {
     -- Flask of Petrification is absent: a click must never petrify the player.
     flask = {
         [13510] = { label = L["Label.Health"] }, -- Flask of the Titans
-        [13511] = { label = L["Label.Mana"] }, -- Flask of Distilled Wisdom
-        [13512] = { label = L["Label.SpellPower"] }, -- Flask of Supreme Power
+        [13511] = { label = L["Label.Mana"], beneficiaries = "intellect" }, -- Flask of Distilled Wisdom
+        [13512] = { label = L["Label.SpellPower"], beneficiaries = "intellect" }, -- Flask of Supreme Power
         [13513] = { label = L["Label.Resistance"] }, -- Flask of Chromatic Resistance
         [274273] = { label = L["Label.Hit"] }, -- Flask of Natural Accuracy
         [274274] = { label = L["Label.Crit"] }, -- Flask of Natural Aggression
@@ -171,14 +171,14 @@ local ITEMS = {
         [7965] = { weaponClass = "blunt" }, -- Solid Weightstone
         [12643] = { weaponClass = "blunt" }, -- Dense Weightstone
         -- Oils
-        [20744] = true, -- Minor Wizard Oil
-        [20746] = true, -- Lesser Wizard Oil
-        [20750] = true, -- Wizard Oil
-        [20749] = true, -- Brilliant Wizard Oil
-        [23123] = true, -- Blessed Wizard Oil
-        [20745] = true, -- Minor Mana Oil
-        [20747] = true, -- Lesser Mana Oil
-        [20748] = true, -- Brilliant Mana Oil
+        [20744] = { beneficiaries = "intellect" }, -- Minor Wizard Oil
+        [20746] = { beneficiaries = "intellect" }, -- Lesser Wizard Oil
+        [20750] = { beneficiaries = "intellect" }, -- Wizard Oil
+        [20749] = { beneficiaries = "intellect" }, -- Brilliant Wizard Oil
+        [23123] = { beneficiaries = "intellect" }, -- Blessed Wizard Oil
+        [20745] = { beneficiaries = "intellect" }, -- Minor Mana Oil
+        [20747] = { beneficiaries = "intellect" }, -- Lesser Mana Oil
+        [20748] = { beneficiaries = "intellect" }, -- Brilliant Mana Oil
         [3824] = true, -- Shadow Oil
         [3829] = true, -- Frost Oil
     },
