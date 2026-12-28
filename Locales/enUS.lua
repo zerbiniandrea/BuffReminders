@@ -381,9 +381,9 @@ english["Tooltip.MageFood.Desc"] = "Only shown while you're playing a healer"
 english["Tooltip.TankHint"] = "(tank)"
 english["Tooltip.TankTarget"] = "Tank Target"
 english["Tooltip.ThornsTank.Desc"] =
-    "In a group, checks your tanks (Tank role or Main Tank) and a click casts Thorns on them. Solo or with no tank, it checks you."
+    "Checks your tanks, or you if there is no tank. An Imp's Fire Shield also counts."
 english["Tooltip.FireShieldTank.Desc"] =
-    "Shows while your Imp is out. In a group, checks your tanks (Tank role or Main Tank) and a click has your Imp cast Fire Shield on them. Solo or with no tank, it checks you. Thorns counts as covered."
+    "Shows while your Imp is out. Checks your tanks, or you if there is no tank. Thorns also counts."
 english["Tooltip.DemonSetup"] = "Demon Setup"
 english["Tooltip.DemonSetup.Desc"] =
     "Shows the next step of your demon setup. With Soul Link, link your demon. With Demonic Pact, sacrifice a demon, summon a different one, then link it."
@@ -1148,7 +1148,7 @@ english["BuffPanel.PaladinAura.None.Desc"] = "Any aura counts."
 english["DisabledReason.AuraDefaults"] = "All content rows use their defaults."
 english["BuffPanel.ThornsRequest"] = "Tanks can ask for Thorns"
 english["BuffPanel.ThornsRequest.Desc"] =
-    "Shows when you tank and lack Thorns, if a druid is in your group. A click asks for it in chat."
+    "Shows when you tank with neither Thorns nor an Imp's Fire Shield, if a druid is in your group. A click asks for Thorns in chat."
 english["BuffPanel.BattleShoutWithoutRage"] = "Without rage"
 english["BuffPanel.BattleShoutWithoutRage.Hide"] = "Hide"
 english["BuffPanel.BattleShoutWithoutRage.Combat"] = "Show in combat"

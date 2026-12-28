@@ -118,6 +118,7 @@ end
 
 local FEAR_WARD = 6346
 local THORNS = { 9910, 9756, 8914, 1075, 782, 467 } -- one per rank
+local FIRE_SHIELD = { 11771, 11770, 8317, 8316, 2947 } -- of the Imp, one per rank
 
 ---@return boolean ready
 ---@return number? readyIn
@@ -505,6 +506,7 @@ local BUFF_TABLES = {
             levelRequired = 6, -- Thorns rank 1
             target = "tankOrSelf",
             copies = "any",
+            coveredBy = FIRE_SHIELD,
             rangeCheck = "spell",
             targetHint = L["Tooltip.TankHint"],
             chatRequestable = true,
@@ -515,7 +517,7 @@ local BUFF_TABLES = {
             infoTooltip = { title = L["Tooltip.TankTarget"], desc = L["Tooltip.ThornsTank.Desc"] },
         },
         {
-            spellID = { 11771, 11770, 8317, 8316, 2947 }, -- Fire Shield of the Imp, one per rank
+            spellID = FIRE_SHIELD,
             key = "fireShield",
             name = L["Buff.FireShield"],
             class = "WARLOCK",

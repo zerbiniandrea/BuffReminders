@@ -349,7 +349,7 @@ L["Tooltip.MageFood.Desc"] = "S'affiche seulement quand vous jouez un soigneur"
 L["Tooltip.TankHint"] = "(tank)"
 L["Tooltip.TankTarget"] = "Cible tank"
 L["Tooltip.ThornsTank.Desc"] =
-    "En groupe, vérifie vos tanks (rôle Tank ou Tank principal) et un clic leur lance Épines. Seul ou sans tank, il vérifie votre personnage."
+    "En groupe, vérifie vos tanks. Seul ou sans tank, il vérifie votre personnage."
 L["Tooltip.DemonSetup"] = "Mise en place du démon"
 L["Tooltip.DemonSetup.Desc"] =
     "Affiche l'étape suivante de la mise en place de votre démon. Avec Lien spirituel, liez votre démon. Avec Pacte démoniaque, sacrifiez un démon, invoquez-en un autre, puis liez-le."
