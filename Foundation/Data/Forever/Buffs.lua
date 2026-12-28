@@ -1486,4 +1486,5 @@ BR.BuffData = {
     poisonDefaults = DEFAULT_POISON_PREFERENCES,
     poisonColumns = POISON_COLUMNS,
     repairSources = { mounts = {}, items = {} },
+    healthstoneCasts = CREATE_HEALTHSTONE,
 }

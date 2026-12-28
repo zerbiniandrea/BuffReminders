@@ -637,6 +637,7 @@
 ---@field poisonDefaults table<string, PoisonPreference[]> Default poison order per column
 ---@field poisonColumns PoisonColumn[]
 ---@field repairSources RepairSources
+---@field healthstoneCasts number[] Spells that make a healthstone or a soulwell
 
 ---@class DKRuneforge
 ---@field enchantID number Permanent enchant ID, parsed from the weapon item link

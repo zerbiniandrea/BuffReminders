@@ -1162,4 +1162,5 @@ BR.BuffData = {
     poisonDefaults = DEFAULT_POISON_PREFERENCES,
     poisonColumns = POISON_COLUMNS,
     repairSources = REPAIR_SOURCES,
+    healthstoneCasts = { CREATE_SOULWELL, CREATE_HEALTHSTONE },
 }

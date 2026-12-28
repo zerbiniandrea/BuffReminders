@@ -31,7 +31,6 @@ local READY_CHECK_SECONDS = 15
 local TAXI_SETTLE_SECONDS = 0.5
 local ENTRY_WINDOW_SECONDS = 30
 local DISMOUNT_SUPPRESS_SECONDS = 1.5
-local SOULWELL_SPELL_IDS = { [29893] = true, [6201] = true } -- Create Soulwell, Create Healthstone
 
 local _, playerClass = UnitClass("player")
 
@@ -248,7 +247,7 @@ local function ClearDungeonEntry()
 end
 
 spellcastFrame:SetScript("OnEvent", function(_, _, _, _, spellID)
-    if SOULWELL_SPELL_IDS[spellID] then
+    if tContains(BR.BuffData.healthstoneCasts, spellID) then
         ClearDungeonEntry()
         NotifyChanged(true)
     end
