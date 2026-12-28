@@ -193,10 +193,9 @@ local DEMON_SETUP_TEXT = {
 
 -- The sacrifice needs a demon out. If the talent group picks a demon and another one is out,
 -- the click summons the picked demon first.
----@param spellID number
 ---@return string?
-local function DemonicSacrificeMacro(spellID)
-    local sacrifice = BR.GetSpellName(spellID)
+local function DemonicSacrificeMacro()
+    local sacrifice = BR.GetSpellName(DEMONIC_SACRIFICE.spellID)
     if not sacrifice then
         return nil
     end
@@ -220,9 +219,8 @@ local function DemonicSacrificeMacro(spellID)
     return "/cast [nopet] " .. demon.spellName .. "; " .. sacrifice
 end
 
----@param spellID number
 ---@return string?
-local function DemonSetupMacro(spellID)
+local function DemonSetupMacro()
     local step = DemonSetupStep()
     if step == "link" then
         local name = BR.GetSpellName(SOUL_LINK)
@@ -232,7 +230,7 @@ local function DemonSetupMacro(spellID)
         local demon = PactSummonAction()
         return demon and ("/cast " .. demon.spellName)
     end
-    return DemonicSacrificeMacro(spellID)
+    return DemonicSacrificeMacro()
 end
 
 ---@return string

@@ -300,8 +300,7 @@ end
 ---@field _br_action_type? SecureActionKind
 ---@field _br_rightClick? "menu"|"own"
 ---@field _br_has_action? boolean
----@field _br_clickMacroFn? function
----@field _br_clickMacroSpellID? number
+---@field _br_clickMacroFn? fun(): string?
 ---@field _br_pickDef? RaidBuff
 ---@field _br_clickSpellFn? fun(): number?
 ---@field _br_chatRequestKey? string
@@ -384,7 +383,6 @@ local function ApplyAction(button, action)
     button._br_has_action = true
     button.itemID = action.itemID
     button._br_clickMacroFn = action.macroFn
-    button._br_clickMacroSpellID = action.macroSpellID
     button._br_pickDef = action.pickDef
     button._br_clickSpellFn = action.spellFn
     button._br_chatRequestKey = action.chatKey
@@ -757,7 +755,7 @@ local function PrepareCast(self, button)
         return
     end
     if self._br_clickMacroFn then
-        self:SetAttribute("macrotext", self._br_clickMacroFn(self._br_clickMacroSpellID))
+        self:SetAttribute("macrotext", self._br_clickMacroFn())
     end
     local pickDef = self._br_pickDef
     if pickDef and not InCombatLockdown() then
@@ -1726,7 +1724,6 @@ end)
 local function DisableOverlay(overlay)
     overlay._br_has_action = false
     overlay._br_clickMacroFn = nil
-    overlay._br_clickMacroSpellID = nil
     overlay._br_pickDef = nil
     overlay._br_clickSpellFn = nil
     overlay._br_chatRequestKey = nil

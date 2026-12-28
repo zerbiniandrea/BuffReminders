@@ -18,6 +18,7 @@ local IsKnown = BR.GameContext.Spells.IsKnown
 local ClickTargets = BR.ClickTargets
 local GetCastableSpell = ClickTargets.GetCastableSpell
 local GetTarget = ClickTargets.GetTarget
+local MeetsRequirements = ClickTargets.MeetsRequirements
 local PickDefCast = ClickTargets.PickDefCast
 local wipe = wipe
 
@@ -125,8 +126,7 @@ end
 ---@field spellID number? kind == "spell"
 ---@field spellName string? The cast writes this name in place of spellID, because a pet summon does not cast by ID
 ---@field unit string? Cast target (nil = default targeting)
----@field macroFn function? Builds the macro text, also re-run by PreClick
----@field macroSpellID number? Argument for macroFn
+---@field macroFn (fun(): string?)? Builds the macro text, also re-run by PreClick
 ---@field prefix string? Chat channel command in front of chatMsg
 ---@field chatKey string? Message key when the action is a chat request
 ---@field chatSpellID number? Spell of the choice that a chat request asks for
@@ -159,7 +159,7 @@ end
 ---@return string?
 function ClickActions.MacroText(action)
     if action.macroFn then
-        return action.macroFn(action.macroSpellID)
+        return action.macroFn()
     end
     if action.prefix then
         return action.prefix .. action.chatMsg
@@ -281,15 +281,14 @@ local function PetCastAction(spellID, unit)
 end
 
 ---Run a macro whose text depends on state that PreClick reads at click time, such
----as the weapon slot a poison applies to. The identity is the spell, because
+---as the weapon slot a poison applies to. The identity is the function, because
 ---PreClick rebuilds the text on every click.
----@param macroFn function Builds the macro text from a spell ID
----@param spellID number
+---@param click ClickSpec.MacroAtClick
 ---@return BRSecureAction
-local function ClickMacroAction(macroFn, spellID)
-    local action = NewAction("macro", "clickmacro", spellID)
-    action.macroFn = macroFn
-    action.macroSpellID = spellID
+local function ClickMacroAction(click)
+    local action = NewAction("macro", "clickmacro", click.text)
+    action.macroFn = click.text
+    action.subjectFn = click.subject
     return action
 end
 
@@ -357,9 +356,6 @@ local function ResolveCastAction(req, def, category, db, castableID, pet)
             return PetSummonAction(pet)
         end
         if castableID then
-            if click and click.kind == "castMacro" then
-                return ClickMacroAction(click.text, castableID)
-            end
             if click and click.kind == "spell" then
                 return ClickSpellAction(click, castableID)
             end
@@ -419,6 +415,9 @@ local function ResolveBuffAction(req, def, category, db)
     if pet then
         return ResolveCastAction(req, def, category, db, nil, pet)
     end
+    if click and click.kind == "macroAtClick" and MeetsRequirements(def) then
+        return ClickMacroAction(click)
+    end
     return ResolveCastAction(req, def, category, db, GetCastableSpell(def))
 end
 
@@ -439,12 +438,10 @@ local CLICK_RESOLVERS = {
         end
         -- Nothing in the bags. Cast the creation spell if the player knows one.
         if not def.casterClass or def.casterClass == PLAYER_CLASS then
-            local castableID = def.castSpellID and GetCastableSpell(def)
+            local spellClick = click and click.kind == "spell" and click
+            local castableID = (spellClick or def.castSpellID) and GetCastableSpell(def)
             if castableID then
-                if click and click.kind == "spell" then
-                    return ClickSpellAction(click, castableID)
-                end
-                return SpellAction(castableID)
+                return spellClick and ClickSpellAction(spellClick, castableID) or SpellAction(castableID)
             end
         end
         -- The player cannot create the consumable and carries none. Ask the
@@ -558,7 +555,7 @@ local function ActionSubject(action)
     if action.itemID then
         return "item", action.itemID
     end
-    local spellID = action.macroSpellID or action.spellID
+    local spellID = action.spellID
     if action.pickDef then
         spellID = PickDefCast(action.pickDef, spellID)
     elseif action.spellFn then

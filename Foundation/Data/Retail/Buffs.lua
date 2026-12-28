@@ -240,6 +240,18 @@ local function HoldsWrongRune(hand, slot)
 end
 
 local TIDECALLERS_GUARD_ENCHANT = 7528
+local CREATE_SOULWELL = 29893
+local CREATE_HEALTHSTONE = 6201
+local CONJURE_REFRESHMENT = 190336
+
+---@param spellID number Weapon rite of a paladin
+---@return fun(): string?
+local function RiteMacro(spellID)
+    return function()
+        local name = BR.GetSpellName(spellID)
+        return name and ("/cast " .. name .. "\n/use 16")
+    end
+end
 
 ---@type BuffTables
 local BUFF_TABLES = {
@@ -488,7 +500,6 @@ local BUFF_TABLES = {
                     return expected and BR.Icons.GetBuffTexture(expected)
                 end,
             },
-            castSpellID = 768, -- Cat Form, known by every druid. The click casts the right form.
             detect = {
                 kind = "custom",
                 isMissing = function()
@@ -524,13 +535,7 @@ local BUFF_TABLES = {
                 enchantID = 7144,
                 auraID = 433584, -- The buff on the player
             },
-            click = {
-                kind = "castMacro",
-                text = function(spellID)
-                    local name = BR.GetSpellName(spellID)
-                    return name and ("/cast " .. name .. "\n/use 16")
-                end,
-            },
+            click = { kind = "macroAtClick", text = RiteMacro(433583) },
             groupId = "paladinRites",
         },
         {
@@ -544,13 +549,7 @@ local BUFF_TABLES = {
                 enchantID = 7143,
                 auraID = 433550, -- The buff on the player
             },
-            click = {
-                kind = "castMacro",
-                text = function(spellID)
-                    local name = BR.GetSpellName(spellID)
-                    return name and ("/cast " .. name .. "\n/use 16")
-                end,
-            },
+            click = { kind = "macroAtClick", text = RiteMacro(433568) },
             groupId = "paladinRites",
         },
         {
@@ -561,7 +560,6 @@ local BUFF_TABLES = {
                     return castID and BR.Icons.GetBuffTexture(castID)
                 end,
             },
-            castSpellID = 315584, -- Instant Poison, baseline, so the click-to-cast overlay exists
             key = "roguePoisons",
             name = L["Buff.RoguePoisons"],
             class = "ROGUE",
@@ -753,7 +751,6 @@ local BUFF_TABLES = {
                     return expected and BR.Icons.GetBuffTexture(expected)
                 end,
             },
-            castSpellID = 386208, -- Defensive Stance, known by every warrior. The click casts the right stance.
             detect = {
                 kind = "custom",
                 isMissing = function()
@@ -974,7 +971,6 @@ local BUFF_TABLES = {
             -- Both stones hold 3 charges and are unique: a new cast refills the
             -- stone in place, so the tracked number is charges, not stones.
             itemMaxCharges = 3,
-            castSpellID = { 29893, 6201 }, -- Create Soulwell, Create Healthstone
             key = "healthstone",
             name = L["Buff.Healthstone"],
             casterClass = "WARLOCK",
@@ -987,10 +983,14 @@ local BUFF_TABLES = {
             click = {
                 kind = "spell",
                 spell = function()
-                    if GetNumGroupMembers() > 0 and IsInInstance() and BR.GameContext.Spells.IsKnown(29893) then
-                        return 29893
+                    if
+                        GetNumGroupMembers() > 0
+                        and IsInInstance()
+                        and BR.GameContext.Spells.IsKnown(CREATE_SOULWELL)
+                    then
+                        return CREATE_SOULWELL
                     end
-                    return 6201
+                    return CREATE_HEALTHSTONE
                 end,
             },
         },
@@ -1004,7 +1004,7 @@ local BUFF_TABLES = {
             name = L["Buff.MageFood"],
             casterClass = "MAGE",
             overlayText = L["Overlay.NoMageFood"],
-            icons = { spells = { 190336 } }, -- Conjure Refreshment icon (the bun)
+            icons = { spells = { CONJURE_REFRESHMENT } }, -- the bun
             infoTooltip = {
                 title = L["Tooltip.MageFood"],
                 desc = L["Tooltip.MageFood.Desc"],
@@ -1070,8 +1070,8 @@ local BUFF_TABLES = {
     ---@type UtilityBuff[]
     utility = {
         {
-            spellID = 29893, -- Create Soulwell
-            castSpellID = 29893,
+            spellID = CREATE_SOULWELL,
+            castSpellID = CREATE_SOULWELL,
             key = "soulwell",
             name = L["Buff.CreateSoulwell"],
             class = "WARLOCK",
@@ -1085,14 +1085,14 @@ local BUFF_TABLES = {
             detect = {
                 kind = "custom",
                 isMissing = function()
-                    return BR.GameContext.Spells.CooldownState(29893) == "ready"
+                    return BR.GameContext.Spells.CooldownState(CREATE_SOULWELL) == "ready"
                 end,
             },
         },
         -- Conjure Refreshment drops a table in a group and conjures a personal stack when solo.
         {
-            spellID = 190336, -- Conjure Refreshment
-            castSpellID = 190336,
+            spellID = CONJURE_REFRESHMENT,
+            castSpellID = CONJURE_REFRESHMENT,
             key = "refreshmentTable",
             name = L["Buff.RefreshmentTable"],
             class = "MAGE",
@@ -1116,7 +1116,7 @@ local BUFF_TABLES = {
                     if not BR.GameContext.Roster.HasHealerInGroup() then
                         return false
                     end
-                    return BR.GameContext.Spells.CooldownState(190336) == "ready"
+                    return BR.GameContext.Spells.CooldownState(CONJURE_REFRESHMENT) == "ready"
                 end,
             },
         },

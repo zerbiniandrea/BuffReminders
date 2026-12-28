@@ -612,7 +612,7 @@ local BUFF_TABLES = {
                 end,
                 auraIDs = Logic.DemonSetup.SETUP_AURAS,
             },
-            click = { kind = "castMacro", text = Logic.DemonSetup.DemonSetupMacro },
+            click = { kind = "macroAtClick", text = Logic.DemonSetup.DemonSetupMacro },
             infoTooltip = { title = L["Tooltip.DemonSetup"], desc = L["Tooltip.DemonSetup.Desc"] },
         },
         {
@@ -640,8 +640,6 @@ local BUFF_TABLES = {
                     return BR.GameContext.Stances.GetCurrentStanceIcon()
                 end,
             },
-            -- Any known form enables the click. The caster choice cancels a form.
-            castSpellID = { 9634, 5487, 768, 24858 },
             detect = {
                 kind = "custom",
                 isMissing = function()
@@ -649,7 +647,7 @@ local BUFF_TABLES = {
                 end,
             },
             click = {
-                kind = "castMacro",
+                kind = "macroAtClick",
                 text = function()
                     local castID = BR.StanceRules.GetExpectedDruidFormID()
                     if castID == NO_STANCE then
@@ -657,6 +655,13 @@ local BUFF_TABLES = {
                     end
                     local name = castID and BR.GetSpellName(castID)
                     return name and ("/cast " .. name)
+                end,
+                subject = function()
+                    local castID = BR.StanceRules.GetExpectedDruidFormID()
+                    if castID and castID ~= NO_STANCE then
+                        return "spell", castID
+                    end
+                    return nil
                 end,
             },
         },
@@ -762,7 +767,6 @@ local BUFF_TABLES = {
             class = "ROGUE",
             overlayText = L["Overlay.ApplyPoison"],
             requiresSpellID = Logic.Poisons.POISONS_SKILL,
-            castSpellID = Logic.Poisons.POISONS_SKILL,
             combatVisibility = "hideInCombat",
             detect = {
                 kind = "custom",
@@ -772,7 +776,14 @@ local BUFF_TABLES = {
                 expiry = Logic.Poisons.PoisonExpiry,
                 duration = 1800, -- seconds
             },
-            click = { kind = "castMacro", text = Logic.Poisons.PoisonMacro },
+            click = {
+                kind = "macroAtClick",
+                text = Logic.Poisons.PoisonMacro,
+                subject = function()
+                    local itemID = Logic.Poisons.NextPoison()
+                    return itemID and "item", itemID
+                end,
+            },
             subChoices = {
                 pick = Logic.Poisons.PickPoisonType,
                 others = Logic.Poisons.OtherPoisons,
@@ -851,7 +862,7 @@ local BUFF_TABLES = {
                     return (Logic.WarlockStones.ClickStone()).icon
                 end,
             },
-            click = { kind = "castMacro", text = Logic.WarlockStones.WarlockStoneMacro },
+            click = { kind = "macroAtClick", text = Logic.WarlockStones.WarlockStoneMacro },
         },
         {
             spellID = { 19266, 19265, 19264, 19262, 19261, 2652 },
@@ -888,7 +899,6 @@ local BUFF_TABLES = {
                     return expected and BR.Icons.GetBuffTexture(expected)
                 end,
             },
-            castSpellID = 2457, -- Battle Stance: known from level 1
             detect = {
                 kind = "custom",
                 isMissing = function()
@@ -927,7 +937,6 @@ local BUFF_TABLES = {
             icons = { textures = { 132165 } }, -- Feed Pet
             defaultEnabled = false, -- A content pet still fights at full damage.
             requiresSpellID = Logic.PetFeeding.FEED_PET,
-            castSpellID = Logic.PetFeeding.FEED_PET,
             detect = {
                 kind = "custom",
                 isMissing = function()
@@ -935,7 +944,13 @@ local BUFF_TABLES = {
                     return happiness ~= nil and happiness < 3 and BR.GameContext.Pets.IsAlive()
                 end,
             },
-            click = { kind = "castMacro", text = Logic.PetFeeding.FeedPetMacro },
+            click = {
+                kind = "macroAtClick",
+                text = Logic.PetFeeding.FeedPetMacro,
+                subject = function()
+                    return "spell", Logic.PetFeeding.FEED_PET
+                end,
+            },
         },
         {
             key = "petPassive",
@@ -1319,7 +1334,6 @@ local BUFF_TABLES = {
             },
             expiryLead = "sleepingBagSeconds",
         },
-        -- spellID gives the click overlay a known spell. PreClick replaces it with the pick.
         {
             key = "driveByBuffs",
             defaultEnabled = false, -- The click casts on strangers.

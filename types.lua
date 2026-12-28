@@ -216,16 +216,16 @@
 ---@field kind "placeItem"
 ---@field item fun(): number? Item that the click places at the player. A nil result: the click casts
 
----Needs a castable spell on the buff.
 ---@class ClickSpec.Spell
 ---@field kind "spell"
----@field spell fun(): number? Spell that the click casts, read at click time. A nil result casts nothing
+---@field spell fun(): number? Spell that the click casts, read at each resolve and at click time. A nil result or an
+---unknown spell gives no cast
 ---@field unit? string Unit that the click casts on. nil: default targeting
 
----@class ClickSpec.CastMacro
----@field kind "castMacro"
----@field text fun(spellID: number): string? Macro text, read at click time. Receives the castable spell ID. A nil result
----casts nothing
+---@class ClickSpec.MacroAtClick
+---@field kind "macroAtClick"
+---@field text fun(): string? Macro text, read at click time and not at each resolve. A nil result casts nothing
+---@field subject? fun(): TooltipSubjectKind?, number? Spell or item that the tooltip names, read at hover time
 
 ---@alias TooltipSubjectKind "spell"|"item"
 
@@ -309,7 +309,7 @@
 ---@field visibilityCondition? fun(isRestricted: boolean): boolean false hides the buff
 ---@field castSpellID? number|number[] Click-to-cast spell when different from spellID. A list casts the first known
 ---spell
----@field click? ClickSpec.Item|ClickSpec.Spell|ClickSpec.CastMacro|ClickSpec.Macro|ClickSpec.None nil: the click casts
+---@field click? ClickSpec.Item|ClickSpec.Spell|ClickSpec.MacroAtClick|ClickSpec.Macro|ClickSpec.None nil: the click casts
 ---@field subChoices? SubChoiceRow Choice icons beside the reminder
 ---@field pickGrid? PickGrid The player picks what the click casts in each row
 ---@field requireSpecId? number Show only when the spec of the player has this spec ID

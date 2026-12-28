@@ -335,21 +335,36 @@ local function NeedsBuff(key, unit)
     return coverage ~= nil and (IsListed(coverage.missing, unit) or IsListed(coverage.renew.units, unit))
 end
 
----The spell that a click on the buff casts.
+---Whether the known spells and the spec of the player allow a click on the buff.
 ---@param buff BuffDef
----@return number?
-function ClickTargets.GetCastableSpell(buff)
+---@return boolean
+function ClickTargets.MeetsRequirements(buff)
     if buff.excludeSpellIDs and KnowsAny(buff.excludeSpellIDs) then
-        return nil
+        return false
     end
     if buff.requiresSpellID and not KnowsAny(buff.requiresSpellID) then
-        return nil
+        return false
     end
     if buff.requireSpecId then
         local specId = BR.GameContext.Spec.GetPlayerSpecId()
         if specId and specId ~= buff.requireSpecId then
-            return nil
+            return false
         end
+    end
+    return true
+end
+
+---The known spell that a click on the buff casts.
+---@param buff BuffDef
+---@return number?
+function ClickTargets.GetCastableSpell(buff)
+    if not ClickTargets.MeetsRequirements(buff) then
+        return nil
+    end
+    local click = buff.click
+    if click and click.kind == "spell" then
+        local spellID = click.spell()
+        return spellID and IsKnown(spellID) and spellID or nil
     end
     -- Prefer the role spell so the cast matches the icon the player sees.
     if not buff.castSpellID and buff.icons and buff.icons.byRole then
