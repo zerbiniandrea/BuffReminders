@@ -612,7 +612,11 @@ local BUFF_TABLES = {
                 end,
                 auraIDs = Logic.DemonSetup.SETUP_AURAS,
             },
-            click = { kind = "macroAtClick", text = Logic.DemonSetup.DemonSetupMacro },
+            click = {
+                kind = "macroAtClick",
+                text = Logic.DemonSetup.DemonSetupMacro,
+                subject = Logic.DemonSetup.DemonSetupSubject,
+            },
             infoTooltip = { title = L["Tooltip.DemonSetup"], desc = L["Tooltip.DemonSetup.Desc"] },
         },
         {
@@ -862,7 +866,11 @@ local BUFF_TABLES = {
                     return (Logic.WarlockStones.ClickStone()).icon
                 end,
             },
-            click = { kind = "macroAtClick", text = Logic.WarlockStones.WarlockStoneMacro },
+            click = {
+                kind = "macroAtClick",
+                text = Logic.WarlockStones.WarlockStoneMacro,
+                subject = Logic.WarlockStones.WarlockStoneSubject,
+            },
         },
         {
             spellID = { 19266, 19265, 19264, 19262, 19261, 2652 },

@@ -96,14 +96,24 @@ local function ClickStone()
     return WARLOCK_STONES[1]
 end
 
----@return string?
-local function WarlockStoneMacro()
+---@return TooltipSubjectKind? kind
+---@return number? id
+local function WarlockStoneSubject()
     local stone, itemID = ClickStone()
     if itemID then
-        return "/use item:" .. itemID .. "\n/use 16"
+        return "item", itemID
     end
     local castID = BR.GameContext.Spells.FirstKnown(stone.create)
-    local name = castID and BR.GetSpellName(castID)
+    return castID and "spell", castID
+end
+
+---@return string?
+local function WarlockStoneMacro()
+    local kind, id = WarlockStoneSubject()
+    if kind == "item" then
+        return "/use item:" .. id .. "\n/use 16"
+    end
+    local name = id and BR.GetSpellName(id)
     return name and ("/cast " .. name)
 end
 
@@ -131,4 +141,5 @@ BR.BuffLogic.WarlockStones = {
     WARLOCK_STONES = WARLOCK_STONES,
     ClickStone = ClickStone,
     WarlockStoneMacro = WarlockStoneMacro,
+    WarlockStoneSubject = WarlockStoneSubject,
 }

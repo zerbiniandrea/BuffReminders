@@ -193,44 +193,62 @@ local DEMON_SETUP_TEXT = {
 
 -- The sacrifice needs a demon out. If the talent group picks a demon and another one is out,
 -- the click summons the picked demon first.
----@return string?
-local function DemonicSacrificeMacro()
-    local sacrifice = BR.GetSpellName(DEMONIC_SACRIFICE.spellID)
+---@return string? macrotext
+---@return number? spellID Spell that the macro casts now
+local function SacrificeClick()
+    local sacrificeID = DEMONIC_SACRIFICE.spellID
+    local sacrifice = BR.GetSpellName(sacrificeID)
     if not sacrifice then
         return nil
     end
-    local picked, pickedDemon =
+    local pets = BR.GameContext.Pets
+    local demon, pickedDemon =
         GridDemonAction(BR.profile.defaults.warlockSacrificeDemons[BR.ContentGrids.TalentGroupRow()])
-    if picked and pickedDemon then
-        local pets = BR.GameContext.Pets
+    if demon and pickedDemon then
         local familyID = pets.GetPetFamily()
-        if pets.Exists() and familyID == nil then
-            return "/cast [nopet] " .. picked.spellName .. "; " .. sacrifice
-        end
         if familyID and pickedDemon.families[familyID] and pets.IsAlive() then
-            return "/cast " .. sacrifice
+            return "/cast " .. sacrifice, sacrificeID
         end
-        return "/cast " .. picked.spellName
+        if familyID or not pets.Exists() then
+            return "/cast " .. demon.spellName, demon.spellID
+        end
+    else
+        demon = FallbackSacrificeDemon()
     end
-    local demon = FallbackSacrificeDemon()
     if not demon then
-        return "/cast " .. sacrifice
+        return "/cast " .. sacrifice, sacrificeID
     end
-    return "/cast [nopet] " .. demon.spellName .. "; " .. sacrifice
+    return "/cast [nopet] " .. demon.spellName .. "; " .. sacrifice, pets.Exists() and sacrificeID or demon.spellID
+end
+
+---@return string? macrotext
+---@return number? spellID Spell that the macro casts now
+local function DemonSetupClick()
+    local step = DemonSetupStep()
+    if step == "link" then
+        local name = BR.GetSpellName(SOUL_LINK)
+        return name and ("/cast " .. name), SOUL_LINK
+    end
+    if step == "summon" then
+        local demon = PactSummonAction()
+        if not demon then
+            return nil
+        end
+        return "/cast " .. demon.spellName, demon.spellID
+    end
+    return SacrificeClick()
 end
 
 ---@return string?
 local function DemonSetupMacro()
-    local step = DemonSetupStep()
-    if step == "link" then
-        local name = BR.GetSpellName(SOUL_LINK)
-        return name and ("/cast " .. name)
-    end
-    if step == "summon" then
-        local demon = PactSummonAction()
-        return demon and ("/cast " .. demon.spellName)
-    end
-    return DemonicSacrificeMacro()
+    return (DemonSetupClick())
+end
+
+---@return TooltipSubjectKind? kind
+---@return number? id
+local function DemonSetupSubject()
+    local _, spellID = DemonSetupClick()
+    return spellID and "spell", spellID
 end
 
 ---@return string
@@ -258,5 +276,6 @@ BR.BuffLogic.DemonSetup = {
     DemonSetupIcon = DemonSetupIcon,
     DemonSetupStep = DemonSetupStep,
     DemonSetupMacro = DemonSetupMacro,
+    DemonSetupSubject = DemonSetupSubject,
     IsSacrificeFodderOut = IsSacrificeFodderOut,
 }
