@@ -193,7 +193,7 @@
 ---@field pinnedTarget? "soulstonePinnedTarget" Key in the defaults settings of the name that the user pinned
 ---@field fallbackRole? RoleType With no pin and no remembered target, the click casts on the first member with this
 ---role
----@field click? ClickSpec.Item|ClickSpec.CastMacro nil: the click casts castSpellID
+---@field click? ClickSpec.Item|ClickSpec.Spell nil: the click casts castSpellID
 ---@field glowMode? GlowMode
 ---@field groupOnly? boolean Show only in a group
 ---@field suppressedByEntry? string Hide while the entry with this key is visible, also while it is snoozed
@@ -223,7 +223,8 @@
 
 ---@class ClickSpec.CastMacro
 ---@field kind "castMacro"
----@field text fun(spellID: number?): string Macro text, read at click time. Receives the castable spell ID
+---@field text fun(spellID: number?): string? Macro text, read at click time. Receives the castable spell ID. A nil result
+---casts nothing
 
 ---@alias TooltipSubjectKind "spell"|"item"
 
@@ -397,8 +398,9 @@
 ---@field expiryWarning? ExpiryWarning
 ---@field newTagExpires? string Last day of the what's-new tag on the row, as YYYY-MM-DD
 ---@field chatRequestable? boolean A click asks for the buff in chat, for a player who cannot provide it
----@field castSpellID? number Spell that the click casts, when the bags hold no item of the category
----@field click? ClickSpec.CastMacro Used when the bags hold no item of the category
+---@field castSpellID? number|number[] Spell that the click casts, when the bags hold no item of the category. A list
+---casts the first known spell
+---@field click? ClickSpec.Spell|ClickSpec.CastMacro Used when the bags hold no item of the category
 ---@field tooltipItemID? fun(): number? Item that the description tooltip shows, read at hover time
 
 ---@class BuffGroup

@@ -221,14 +221,18 @@ local function BuffSpellRows(buff)
             rows[#rows + 1] = { id = id, role = id == buff.npcSpellID and "npc" or "aura" }
         end
     end
-    local castID = buff.castSpellID
-    if type(castID) == "number" then
-        local queried = false
+    local castIDs = buff.castSpellID
+    if castIDs then
+        local queried = {}
         for _, row in ipairs(rows) do
-            queried = queried or row.id == castID
+            if row.id then
+                queried[row.id] = true
+            end
         end
-        if not queried then
-            rows[#rows + 1] = { id = castID, role = "cast" }
+        for _, id in ipairs(BR.GameContext.Spells.AsList(castIDs)) do
+            if not queried[id] then
+                rows[#rows + 1] = { id = id, role = "cast" }
+            end
         end
     end
     return rows

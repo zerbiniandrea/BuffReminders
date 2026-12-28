@@ -128,11 +128,11 @@ end
 
 ---If the Feed Pet cast fails, a /use line makes the hunter eat the food. So the macro
 ---names food only when Feed Pet and the global cooldown are ready.
----@return string
+---@return string?
 local function FeedPetMacro()
     local name = BR.GetSpellName(FEED_PET)
     if not name then
-        return ""
+        return nil
     end
     local macro = "/cast " .. name
     if BR.GameContext.Spells.CooldownState(FEED_PET) ~= "ready" then

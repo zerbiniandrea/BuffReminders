@@ -10,8 +10,6 @@ end
 -- uses the stone in the bags or creates one.
 
 local L = BR.L
-local RankedSpells = BR.RankedSpells
-local CastHighestKnownMacro = RankedSpells.CastHighestKnownMacro
 
 ---@alias WarlockStoneKey "spellstone"|"firestone"
 
@@ -98,13 +96,15 @@ local function ClickStone()
     return WARLOCK_STONES[1]
 end
 
----@return string
+---@return string?
 local function WarlockStoneMacro()
     local stone, itemID = ClickStone()
     if itemID then
         return "/use item:" .. itemID .. "\n/use 16"
     end
-    return CastHighestKnownMacro(stone.create)
+    local castID = BR.GameContext.Spells.FirstKnown(stone.create)
+    local name = castID and BR.GetSpellName(castID)
+    return name and ("/cast " .. name)
 end
 
 ---@return boolean? missing nil when the player knows no stone

@@ -164,18 +164,15 @@ local function IsPoisonMissing()
     return poisonCache.activeL < poisonCache.requiredL or poisonCache.activeNL < poisonCache.requiredNL
 end
 
----@return string
-local function PoisonMacro()
+---@return number? castID
+local function PoisonCastID()
     local castID = GetNextPoisonCastID()
     if not castID then
         -- Nothing is missing: renew the soonest-expiring poison.
         local _, expiringID = GetPoisonExpirationInfo()
         castID = expiringID
     end
-    if castID then
-        return "/cast " .. (BR.GetSpellName(castID) or "")
-    end
-    return ""
+    return castID
 end
 
 ---@class PoisonAurasLogic
@@ -183,5 +180,5 @@ BR.BuffLogic.PoisonAuras = {
     GetNextPoisonCastID = GetNextPoisonCastID,
     IsPoisonMissing = IsPoisonMissing,
     GetPoisonExpirationInfo = GetPoisonExpirationInfo,
-    PoisonMacro = PoisonMacro,
+    PoisonCastID = PoisonCastID,
 }

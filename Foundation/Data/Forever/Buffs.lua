@@ -14,7 +14,6 @@ local POWER_WORD_FORTITUDE = RankedSpells.POWER_WORD_FORTITUDE
 local DIVINE_SPIRIT = RankedSpells.DIVINE_SPIRIT
 local SHADOW_PROTECTION = RankedSpells.SHADOW_PROTECTION
 local SINGLE_TARGET_RANKS = RankedSpells.SINGLE_TARGET_RANKS
-local CastHighestKnownMacro = RankedSpells.CastHighestKnownMacro
 local Logic = BR.BuffLogic
 local DEMONIC_SACRIFICE = Logic.DemonSetup.DEMONIC_SACRIFICE
 
@@ -431,10 +430,10 @@ local BUFF_TABLES = {
             choiceOrder = Logic.PaladinAuras.PALADIN_AURA_GRID,
             chatRequestable = true,
             click = {
-                kind = "castMacro",
-                text = function(spellID)
+                kind = "spell",
+                spell = function()
                     local _, castID = Logic.PaladinAuras.WantedPaladinAura()
-                    return "/cast " .. (BR.GetSpellName(castID or spellID) or "")
+                    return castID or BR.GameContext.Spells.FirstKnown(Logic.PaladinAuras.ALL_PALADIN_AURA_IDS)
                 end,
             },
             infoTooltip = { title = L["Tooltip.PaladinDuplicate"], desc = L["Tooltip.PaladinAuraDuplicate.Desc"] },
@@ -652,7 +651,12 @@ local BUFF_TABLES = {
             click = {
                 kind = "castMacro",
                 text = function()
-                    return BR.StanceRules.DruidClickMacro()
+                    local castID = BR.StanceRules.GetExpectedDruidFormID()
+                    if castID == NO_STANCE then
+                        return "/cancelform"
+                    end
+                    local name = castID and BR.GetSpellName(castID)
+                    return name and ("/cast " .. name)
                 end,
             },
         },
@@ -670,12 +674,7 @@ local BUFF_TABLES = {
             name = L["Buff.MageArmor"],
             class = "MAGE",
             overlayText = L["Overlay.NoArmor"],
-            click = {
-                kind = "castMacro",
-                text = function(spellID)
-                    return "/cast " .. (BR.GetSpellName(PreferredMageArmor() or spellID) or "")
-                end,
-            },
+            click = { kind = "spell", spell = PreferredMageArmor },
             castMemory = "always",
             assumedDuration = 1800,
         },
@@ -897,9 +896,9 @@ local BUFF_TABLES = {
                 end,
             },
             click = {
-                kind = "castMacro",
-                text = function()
-                    return BR.StanceRules.WarriorClickMacro()
+                kind = "spell",
+                spell = function()
+                    return BR.StanceRules.GetExpectedWarriorStanceID()
                 end,
             },
         },
@@ -1045,12 +1044,7 @@ local BUFF_TABLES = {
             visibilityCondition = function()
                 return UsesConjure(CONJURE_FOOD)
             end,
-            click = {
-                kind = "castMacro",
-                text = function()
-                    return CastHighestKnownMacro(CONJURE_FOOD)
-                end,
-            },
+            castSpellID = CONJURE_FOOD,
         },
         {
             detect = {
@@ -1077,12 +1071,7 @@ local BUFF_TABLES = {
             visibilityCondition = function()
                 return UsesConjure(CONJURE_WATER, "spirit")
             end,
-            click = {
-                kind = "castMacro",
-                text = function()
-                    return CastHighestKnownMacro(CONJURE_WATER)
-                end,
-            },
+            castSpellID = CONJURE_WATER,
         },
         {
             spellID = Logic.Elixirs.auras,
@@ -1191,12 +1180,7 @@ local BUFF_TABLES = {
             freeConsumable = true,
             readyCheckSetting = "healthstoneVisibility",
             chatRequestable = true,
-            click = {
-                kind = "castMacro",
-                text = function()
-                    return CastHighestKnownMacro(CREATE_HEALTHSTONE)
-                end,
-            },
+            castSpellID = CREATE_HEALTHSTONE,
         },
         {
             detect = {
@@ -1219,12 +1203,7 @@ local BUFF_TABLES = {
                 return BR.GameContext.PLAYER_CLASS == "MAGE"
                     and BR.GameContext.Spells.FirstKnown(CONJURE_MANA_GEM) ~= nil
             end,
-            click = {
-                kind = "castMacro",
-                text = function()
-                    return CastHighestKnownMacro(CONJURE_MANA_GEM)
-                end,
-            },
+            castSpellID = CONJURE_MANA_GEM,
         },
         {
             spellID = MISC_AURAS,
@@ -1261,7 +1240,7 @@ local BUFF_TABLES = {
                 kind = "castMacro",
                 text = function()
                     local itemID = Logic.Scrolls.PickScroll()
-                    return itemID and ("/use item:" .. itemID) or ""
+                    return itemID and ("/use item:" .. itemID)
                 end,
             },
         },
@@ -1279,12 +1258,7 @@ local BUFF_TABLES = {
                 return BR.GameContext.PLAYER_CLASS == "WARLOCK"
                     and BR.GameContext.Spells.FirstKnown(CREATE_SOULSTONE) ~= nil
             end,
-            click = {
-                kind = "castMacro",
-                text = function()
-                    return CastHighestKnownMacro(CREATE_SOULSTONE)
-                end,
-            },
+            castSpellID = CREATE_SOULSTONE,
         },
         {
             detect = { kind = "weaponSlot", slot = BR.HandSlot.MainHand, duration = 1800 },

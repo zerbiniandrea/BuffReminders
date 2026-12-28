@@ -6,20 +6,12 @@ if BR.CLIENT ~= BR.ClientType.Forever then
     return
 end
 
--- Ranked spells: the ranks of the class buffs and blessings, the auras that block them, and
--- the cast macro of a ranked spell.
+-- Ranked spells: the ranks of the class buffs and blessings, and the auras that
+-- block them.
 
 local Plain = BR.Secret.Plain
 local UnitLevel = UnitLevel
 local ipairs = ipairs
-
--- The macro names the highest spell that the player knows.
----@param spellIDs number[] Highest rank first
----@return string
-local function CastHighestKnownMacro(spellIDs)
-    local id = BR.GameContext.Spells.FirstKnown(spellIDs)
-    return id and ("/cast " .. (BR.GetSpellName(id) or "")) or ""
-end
 
 local SYMBOL_OF_KINGS = 21177
 
@@ -258,7 +250,6 @@ BR.RankedSpells = {
     PALADIN_BLESSINGS = PALADIN_BLESSINGS,
     BLESSING_BY_KEY = BLESSING_BY_KEY,
     SINGLE_TARGET_RANKS = SINGLE_TARGET_RANKS,
-    CastHighestKnownMacro = CastHighestKnownMacro,
     AddBlocker = AddBlocker,
     RanksAtLeast = RanksAtLeast,
 }

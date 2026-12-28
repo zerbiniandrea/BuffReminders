@@ -170,10 +170,10 @@ local function NextPoison()
     return itemID, spellID, hand, position
 end
 
----@return string
+---@return string?
 local function PoisonMacro()
     local itemID, _, hand = NextPoison()
-    return itemID and hand and ("/use item:" .. itemID .. "\n/use " .. hand.slot) or ""
+    return itemID and hand and ("/use item:" .. itemID .. "\n/use " .. hand.slot) or nil
 end
 
 ---@return number?

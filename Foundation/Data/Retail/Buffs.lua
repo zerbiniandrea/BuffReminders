@@ -496,9 +496,9 @@ local BUFF_TABLES = {
                 end,
             },
             click = {
-                kind = "castMacro",
-                text = function()
-                    return BR.StanceRules.DruidClickMacro()
+                kind = "spell",
+                spell = function()
+                    return BR.StanceRules.GetExpectedDruidFormID()
                 end,
             },
         },
@@ -527,7 +527,8 @@ local BUFF_TABLES = {
             click = {
                 kind = "castMacro",
                 text = function(spellID)
-                    return "/cast " .. (BR.GetSpellName(spellID) or "") .. "\n/use 16"
+                    local name = BR.GetSpellName(spellID)
+                    return name and ("/cast " .. name .. "\n/use 16")
                 end,
             },
             groupId = "paladinRites",
@@ -546,7 +547,8 @@ local BUFF_TABLES = {
             click = {
                 kind = "castMacro",
                 text = function(spellID)
-                    return "/cast " .. (BR.GetSpellName(spellID) or "") .. "\n/use 16"
+                    local name = BR.GetSpellName(spellID)
+                    return name and ("/cast " .. name .. "\n/use 16")
                 end,
             },
             groupId = "paladinRites",
@@ -570,7 +572,7 @@ local BUFF_TABLES = {
                 auraIDs = POISON_AURAS,
                 expiry = Logic.PoisonAuras.GetPoisonExpirationInfo,
             },
-            click = { kind = "castMacro", text = Logic.PoisonAuras.PoisonMacro },
+            click = { kind = "spell", spell = Logic.PoisonAuras.PoisonCastID },
         },
         {
             icons = {
@@ -759,9 +761,9 @@ local BUFF_TABLES = {
                 end,
             },
             click = {
-                kind = "castMacro",
-                text = function()
-                    return BR.StanceRules.WarriorClickMacro()
+                kind = "spell",
+                spell = function()
+                    return BR.StanceRules.GetExpectedWarriorStanceID()
                 end,
             },
         },
@@ -972,7 +974,7 @@ local BUFF_TABLES = {
             -- Both stones hold 3 charges and are unique: a new cast refills the
             -- stone in place, so the tracked number is charges, not stones.
             itemMaxCharges = 3,
-            castSpellID = 29893, -- Create Soulwell
+            castSpellID = { 29893, 6201 }, -- Create Soulwell, Create Healthstone
             key = "healthstone",
             name = L["Buff.Healthstone"],
             casterClass = "WARLOCK",
@@ -983,11 +985,12 @@ local BUFF_TABLES = {
             readyCheckSetting = "healthstoneVisibility",
             chatRequestable = true,
             click = {
-                kind = "castMacro",
-                text = function()
-                    local spellID = (GetNumGroupMembers() > 0 and IsInInstance()) and 29893 or 6201
-                    local name = BR.GetSpellName(spellID)
-                    return "/cast " .. (name or "")
+                kind = "spell",
+                spell = function()
+                    if GetNumGroupMembers() > 0 and IsInInstance() and BR.GameContext.Spells.IsKnown(29893) then
+                        return 29893
+                    end
+                    return 6201
                 end,
             },
         },

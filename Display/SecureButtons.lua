@@ -337,6 +337,8 @@ local function SameAction(a, b)
         and a.prefix == b.prefix
         and a.before == b.before
         and a.after == b.after
+        -- PreClick replaces the spell attribute of an action with a spellFn.
+        and a.spellFn == b.spellFn
 end
 
 ---Copy the scratch action into the button's own table, which SameAction reads on
@@ -755,8 +757,7 @@ local function PrepareCast(self, button)
         return
     end
     if self._br_clickMacroFn then
-        local noClick = entry and entry.noClick
-        self:SetAttribute("macrotext", noClick and "" or self._br_clickMacroFn(self._br_clickMacroSpellID))
+        self:SetAttribute("macrotext", self._br_clickMacroFn(self._br_clickMacroSpellID))
     end
     local pickDef = self._br_pickDef
     if pickDef and not InCombatLockdown() then
@@ -825,7 +826,7 @@ local function FinishCast(self, button, down)
     BR.ConsumableMemory.RememberChoice(self.itemID, frame)
     RefreshAfterClick(0.3)
     -- Second refresh for spells with a cast time, such as rogue poisons.
-    if self._br_clickMacroFn then
+    if self._br_clickMacroFn or self._br_clickSpellFn then
         RefreshAfterClick(2)
     end
 end

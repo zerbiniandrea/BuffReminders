@@ -284,12 +284,21 @@ end
 ---as the weapon slot a poison applies to. The identity is the spell, because
 ---PreClick rebuilds the text on every click.
 ---@param macroFn function Builds the macro text from a spell ID
----@param spellID number
+---@param spellID number? nil when no castable spell stands for the click
 ---@return BRSecureAction
 local function ClickMacroAction(macroFn, spellID)
     local action = NewAction("macro", "clickmacro", spellID)
     action.macroFn = macroFn
     action.macroSpellID = spellID
+    return action
+end
+
+---@param click ClickSpec.Spell
+---@param castableID number
+---@return BRSecureAction
+local function ClickSpellAction(click, castableID)
+    local action = SpellAction(castableID, click.unit)
+    action.spellFn = click.spell
     return action
 end
 
@@ -352,9 +361,7 @@ local function ResolveCastAction(req, def, category, db, castableID, pet)
                 return ClickMacroAction(click.text, castableID)
             end
             if click and click.kind == "spell" then
-                local action = SpellAction(castableID, click.unit)
-                action.spellFn = click.spell
-                return action
+                return ClickSpellAction(click, castableID)
             end
             -- A pin blocks only a cast that takes a target, so Create Soulstone still casts.
             local unit, blocked = GetTarget(def, category)
@@ -426,11 +433,15 @@ local CLICK_RESOLVERS = {
         -- Nothing in the bags. Cast the creation spell if the player knows one.
         if not def.casterClass or def.casterClass == PLAYER_CLASS then
             local click = def.click
-            if click then
-                return ClickMacroAction(click.text, def.castSpellID)
+            if click and click.kind == "castMacro" then
+                return ClickMacroAction(click.text)
             end
-            if def.castSpellID then
-                return SpellAction(def.castSpellID)
+            local castableID = def.castSpellID and GetCastableSpell(def)
+            if castableID then
+                if click and click.kind == "spell" then
+                    return ClickSpellAction(click, castableID)
+                end
+                return SpellAction(castableID)
             end
         end
         -- The player cannot create the consumable and carries none. Ask the
