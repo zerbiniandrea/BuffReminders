@@ -371,8 +371,8 @@ local function NewTrackerDefaults(y, extra)
     local settings = {
         position = { point = "CENTER", x = 0, y = y },
         anchorPoint = "CENTER",
-        durationSize = 16,
-        stackCountSize = 14,
+        durationSize = 20,
+        stackCountSize = 16,
         showSwipe = true,
         growDirection = "RIGHT",
         spacing = SPACING, -- px
