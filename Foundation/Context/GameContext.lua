@@ -18,6 +18,7 @@ local inPvPPrepPhase = false
 
 local isMounted = IsMounted()
 local onTaxi = UnitOnTaxi("player")
+local isMoving = IsPlayerMoving()
 -- A pet respawns with a delay after a dismount, so pet checks pause for a short time.
 local petDismountSuppressed = false
 
@@ -469,6 +470,7 @@ local EVENT_HANDLERS = {
         inVehicle = UnitInVehicle("player") == true
         isMounted = IsMounted()
         onTaxi = UnitOnTaxi("player")
+        isMoving = IsPlayerMoving()
         ComputePvPPrep()
         C_Timer.After(1, OnEnteredWorldSettled)
         GameContext.Glows.Seed()
@@ -551,6 +553,12 @@ local EVENT_HANDLERS = {
             C_Timer.After(DISMOUNT_SUPPRESS_SECONDS, EndDismountSuppression)
         end
         isMounted = mounted
+    end,
+    PLAYER_STARTED_MOVING = function()
+        isMoving = true
+    end,
+    PLAYER_STOPPED_MOVING = function()
+        isMoving = false
     end,
 }
 
@@ -674,6 +682,11 @@ end
 ---@return boolean
 function GameContext.IsMounted()
     return isMounted
+end
+
+---@return boolean isMoving
+function GameContext.IsMoving()
+    return isMoving
 end
 
 ---@return boolean

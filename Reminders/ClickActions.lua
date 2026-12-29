@@ -134,6 +134,7 @@ end
 ---@field pickDef RaidBuff? PreClick picks the spell and the unit for this buff
 ---@field spellFn (fun(): number?)? PreClick writes the spell that this function returns
 ---@field pausesCastNext boolean? A press pauses the buff for the cast-next key, as an item does
+---@field needsStandstill boolean? The action fails while the player moves
 ---@field subjectFn (fun(): TooltipSubjectKind?, number?)? Gives what the hover tooltip names, for a macro
 
 -- Every action constructor fills this one table, and a caller copies what it keeps
@@ -246,10 +247,14 @@ end
 ---@return BRSecureAction
 local function ConsumableItemAction(item, def)
     local before, after = GetItemMacroLines(def.key)
+    local action ---@type BRSecureAction
     if item.placed and BR.profile.defaults.placeAtPlayer then
-        return PlacedItemAction(item.itemID, before, after)
+        action = PlacedItemAction(item.itemID, before, after)
+    else
+        action = ItemAction(item.itemID, WeaponSlotOf(def), nil, GetTarget(def, "consumable"), before, after)
     end
-    return ItemAction(item.itemID, WeaponSlotOf(def), nil, GetTarget(def, "consumable"), before, after)
+    action.needsStandstill = def.key == "food"
+    return action
 end
 ClickActions.ConsumableItemAction = ConsumableItemAction
 

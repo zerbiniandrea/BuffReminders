@@ -139,6 +139,7 @@ read_globals = {
     "IsGUIDInGroup",
     "IsIndoors",
     "IsMounted",
+    "IsPlayerMoving",
     "IsResting",
     "IsMouseButtonDown",
     "IsControlKeyDown",

@@ -12,6 +12,7 @@ local BUTTON_ART_SIZE = 24
 local WORD_GAP = 4
 -- Pulls the marker over the border and the edge of the art.
 local MARKER_OVERLAP = 6
+local DIMMED_ALPHA = 0.4
 
 ---@alias MarkerPress
 ---| "tap" A tap casts, and a hold does nothing else
@@ -51,7 +52,8 @@ local function CreateMarker()
         applyFont = CastMarker.ApplyFont,
     })
     frame.face:SetPoint("RIGHT")
-    frame.bar = BR.Components.HoldBar(frame)
+    -- Under the face, so that both dim together.
+    frame.bar = BR.Components.HoldBar(frame.face)
     return frame
 end
 
@@ -67,7 +69,8 @@ end
 ---@param category CategoryName
 ---@param key string?
 ---@param press MarkerPress
-function CastMarker.Show(frame, category, key, press)
+---@param dimmed boolean Dims the key and its bar, and keeps the first-use hint readable
+function CastMarker.Show(frame, category, key, press, dimmed)
     if not key or (press ~= "select" and not BR.profile.showCastKey) then
         CastMarker.Hide()
         return
@@ -76,6 +79,7 @@ function CastMarker.Show(frame, category, key, press)
     marker:SetParent(frame.labelHost)
     local face, bar, word = marker.face, marker.bar, marker.word
     face:SetKeys({ key })
+    face:SetAlpha(dimmed and DIMMED_ALPHA or 1)
     local width = face:GetWidth()
     word:SetShown(press == "hold")
     if press == "hold" then
