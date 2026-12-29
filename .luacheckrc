@@ -191,6 +191,7 @@ read_globals = {
     "strsplit",
     "strtrim",
     "tDeleteItem",
+    "tAppendAll",
     "tContains",
     "tinsert",
     "wipe",

@@ -26,6 +26,7 @@ local CAMP = {
 ---@field buff RankedBuff The class buff that does not stack with the feature buff
 ---@field auraID number The feature buff, from the "mutually exclusive" spell tooltip
 ---@field points number Base points of the first effect of the feature buff
+---@field stat? ConsumableStackSlot The feature buff also blocks an elixir of this stat
 
 ---@class CampFeature
 ---@field itemIDs number[] Highest tier first. A higher tier also gives the buff of its tier 1 feature
@@ -43,24 +44,39 @@ local CAMP_FEATURES = {
     -- Arcane Forge, Arcane Salvager, Enchanted Lute
     { itemIDs = { 279987, 279985, 279976 }, blocks = { buff = MARK_OF_THE_WILD, auraID = 1230653, points = 308 } },
     -- Plague Doctor's Laboratory, Toxin Study, First Aid Kit
-    { itemIDs = { 279951, 279940, 279968 }, blocks = { buff = POWER_WORD_FORTITUDE, auraID = 1230124, points = 56 } },
+    {
+        itemIDs = { 279951, 279940, 279968 },
+        blocks = { buff = POWER_WORD_FORTITUDE, auraID = 1230124, points = 56, stat = "stamina" },
+    },
     -- Fishing Hut, Fishing Rack, Fish Bowl
     { itemIDs = { 279966, 279965, 279967 }, blocks = { buff = BLESSING_BY_KEY.kings, auraID = 1230098, points = 8 } },
     -- Seed Hybridizer, Greenhouse, Incense Candle
-    { itemIDs = { 279947, 279964, 279962 }, blocks = { buff = ARCANE_INTELLECT, auraID = 1229513, points = 25 } },
+    {
+        itemIDs = { 279947, 279964, 279962 },
+        blocks = { buff = ARCANE_INTELLECT, auraID = 1229513, points = 25, stat = "intellect" },
+    },
     -- Molten Foundry, Rock Garden, Lodestone
     { itemIDs = { 279952, 279948, 279960 }, blocks = { buff = BLESSING_BY_KEY.might, auraID = 1230164, points = 90 } },
     -- Field Guide, Camp Chair. Moonkin Aura
     { itemIDs = { 279969, 279979 }, conflictAuras = { 24907 } },
     -- Loom, Spinning Wheel, Faction Banner (Horde, Alliance)
-    { itemIDs = { 279959, 279943, 279972, 279973 }, blocks = { buff = DIVINE_SPIRIT, auraID = 1229718, points = 32 } },
+    {
+        itemIDs = { 279959, 279943, 279972, 279973 },
+        blocks = { buff = DIVINE_SPIRIT, auraID = 1229718, points = 32, stat = "spirit" },
+    },
     -- Sewing Machine, Tanning Rack, Camp Tent
     { itemIDs = { 279945, 279941, 279978 } },
 }
+---@type table<number, ConsumableStackSlot[]> Feature buff -> the elixir slot that it takes
+local STACK_SLOTS = {}
 for _, feature in ipairs(CAMP_FEATURES) do
     local blocks = feature.blocks
     if blocks then
-        RankedSpells.AddBlocker(blocks.buff, blocks.auraID, blocks.points)
+        BR.AuraPoints.POINTS[blocks.auraID] = blocks.points
+        BR.AuraPoints.AddBlocker(blocks.buff, blocks.auraID)
+        if blocks.stat then
+            STACK_SLOTS[blocks.auraID] = { blocks.stat }
+        end
     end
 end
 
@@ -256,6 +272,7 @@ end
 
 ---@class CampLogic
 BR.BuffLogic.Camp = {
+    stackSlots = STACK_SLOTS,
     CAMP_BENEFITS_ID = CAMP.benefitsID,
     CampIcon = CampIcon,
     CampOverlayText = CampOverlayText,

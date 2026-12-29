@@ -6,9 +6,11 @@ if BR.CLIENT ~= BR.ClientType.Forever then
     return
 end
 
--- Ranked spells: the ranks of the class buffs and blessings, and the auras that
--- block them.
+-- Ranked spells: the ranks of the class buffs and blessings, and the checks for a blocked cast or renewal.
 
+local AuraPoints = BR.AuraPoints
+local POINTS = AuraPoints.POINTS
+local IsBlocked = AuraPoints.IsBlocked
 local Plain = BR.Secret.Plain
 local UnitLevel = UnitLevel
 local ipairs = ipairs
@@ -23,15 +25,12 @@ local SYMBOL_OF_KINGS = 21177
 ---@field ranks number[][] Single-target ranks, highest first: spell ID, SpellLevel, base points of the first effect
 ---@field groupCast? RankedGroupCast[] Highest rank first
 
----@class RankedBuff : RankedChoice, RankSpec
----@field blockers number[][] Auras of the same stat from other features: aura ID, base points of the stat effect
+---@class RankedBuff : RankedChoice, RankSpec, BlockableBuff
 
 -- A rank lands only on a target whose level is at least the rank level minus this span.
 local RANK_LEVEL_SPAN = 10
 ---@type table<number, number> Single-target rank -> SpellLevel
 local RANK_LEVELS = {}
----@type table<number, number> Single-target or group rank -> base points of the first effect
-local RANK_POINTS = {}
 -- Every single-target rank, in the order of the definitions.
 local SINGLE_TARGET_RANKS = {}
 
@@ -42,7 +41,6 @@ local SINGLE_TARGET_RANKS = {}
 ---level of the lowest rank minus the span, "Target is too low level".
 ---renewBlocked: a copy of the buff, single-target or group rank, blocks a renewal by a
 ---weaker cast. A cast of equal points renews it.
----The spell ID of an aura gives its points, not a read of the aura.
 ---@param buff RankedBuff
 ---@return fun(unit: string): boolean castBlocked
 ---@return fun(unit: string): boolean renewBlocked
@@ -51,7 +49,7 @@ local function RankBlockers(buff)
     ---@return number
     local function CastPoints(level)
         local castID = BR.Ranks.Fit(buff.spellIDs, level)
-        return RANK_POINTS[castID or buff.spellIDs[1]] or 0
+        return POINTS[castID or buff.spellIDs[1]]
     end
     local minLevel = RANK_LEVELS[buff.spellIDs[#buff.spellIDs]] - RANK_LEVEL_SPAN
     return function(unit)
@@ -59,20 +57,11 @@ local function RankBlockers(buff)
         if level >= 0 and level < minLevel then
             return true
         end
-        local castPoints
-        for _, blocker in ipairs(buff.blockers) do
-            if BR.Auras.Has(unit, blocker[1]) then
-                castPoints = castPoints or CastPoints(level)
-                if blocker[2] >= castPoints then
-                    return true
-                end
-            end
-        end
-        return false
+        return IsBlocked(unit, buff, CastPoints(level))
     end, function(unit)
         for _, id in ipairs(buff.auraIDs) do
             if BR.Auras.Has(unit, id) then
-                return (RANK_POINTS[id] or 0) > CastPoints(Plain(UnitLevel(unit)) or -1)
+                return POINTS[id] > CastPoints(Plain(UnitLevel(unit)) or -1)
             end
         end
         return false
@@ -91,11 +80,11 @@ local function Ranked(spec)
         auraIDs[#auraIDs + 1] = id
         SINGLE_TARGET_RANKS[#SINGLE_TARGET_RANKS + 1] = id
         RANK_LEVELS[id] = rank[2]
-        RANK_POINTS[id] = rank[3]
+        POINTS[id] = rank[3]
     end
     for _, rank in ipairs(groupCast) do
         auraIDs[#auraIDs + 1] = rank.spellID
-        RANK_POINTS[rank.spellID] = rank.points
+        POINTS[rank.spellID] = rank.points
     end
     spec.spellIDs = spellIDs
     spec.auraIDs = auraIDs
@@ -103,37 +92,14 @@ local function Ranked(spec)
     spec.castBlocked, spec.renewBlocked = RankBlockers(spec)
     -- Reads the blockers at call time, because a feature adds to them after this call.
     spec.blockerAuras = function(add)
-        for _, blocker in ipairs(spec.blockers) do
-            add(blocker[1])
+        for _, id in ipairs(spec.blockers) do
+            add(id)
         end
         for _, id in ipairs(spec.auraIDs) do
             add(id)
         end
     end
     return spec
-end
-
----The aura then blocks a cast of the buff with at most its points. Call it at load, before a file that reads
----blockerAuras at load.
----@param buff RankedBuff
----@param auraID number
----@param points number Base points of the stat effect
-local function AddBlocker(buff, auraID, points)
-    buff.blockers[#buff.blockers + 1] = { auraID, points }
-end
-
----Each aura ID of the buff, single-target or group rank, with at least the points.
----@param buff RankedBuff
----@param points number
----@return number[]
-local function RanksAtLeast(buff, points)
-    local ids = {}
-    for _, id in ipairs(buff.auraIDs) do
-        if RANK_POINTS[id] >= points then
-            ids[#ids + 1] = id
-        end
-    end
-    return ids
 end
 
 -- Single-target rank data from the SpellLevels and SpellEffect DB2 tables.
@@ -250,6 +216,4 @@ BR.RankedSpells = {
     PALADIN_BLESSINGS = PALADIN_BLESSINGS,
     BLESSING_BY_KEY = BLESSING_BY_KEY,
     SINGLE_TARGET_RANKS = SINGLE_TARGET_RANKS,
-    AddBlocker = AddBlocker,
-    RanksAtLeast = RanksAtLeast,
 }
