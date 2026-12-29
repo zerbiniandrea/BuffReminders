@@ -112,8 +112,8 @@ L["Overlay.EquipAmmo"] = "裝備\n彈藥"
 L["Overlay.DriveBy"] = "增益\n目標"
 L["Overlay.NoTracking"] = "沒有\n跟蹤"
 L["Overlay.SleepingBag"] = "睡\n袋"
-L["Overlay.CampSit"] = "工具"
-L["Overlay.CampUpgrade"] = "工具？"
+L["Overlay.CampSit"] = "坐下"
+L["Overlay.CampUpgrade"] = "坐下？"
 L["Overlay.CampKit"] = "營地"
 L["Overlay.NoGrim"] = "沒有\n魔典"
 L["Overlay.NoSacrifice"] = "沒有\n犧牲"
@@ -359,16 +359,13 @@ L["Tooltip.InstanceEntryReminder"] = "副本進本提示"
 L["Tooltip.InstanceEntryReminder.Desc"] =
     "進入地下城時會短暫顯示放置靈魂井的提示。施放法術或30秒後將消失。"
 L["Tooltip.MageFood"] = "僅限治療者"
-L["Tooltip.MageFood.Desc"] = "只有當你玩捕時才顯示"
-L["Tooltip.TankOnly"] = "坦克檢查"
-L["Tooltip.RighteousFuryTank.Desc"] =
-    "僅在您擔任坦克角色（或主坦克）時顯示。若要永遠顯示，請在設定中將“顯示”設為“永遠”。"
+L["Tooltip.MageFood.Desc"] = "只有當你玩治療時才顯示"
 L["Tooltip.TankHint"] = "(坦克)"
 L["Tooltip.TankTarget"] = "坦克目標"
 L["Tooltip.ThornsTank.Desc"] =
-    "組隊時，它會檢查你的坦克。單人或沒有坦克時，它會檢查你。"
+    "檢查你的坦克；若沒有坦克，則檢查你本人。小鬼的「火焰之盾」也算在內。"
 L["Tooltip.FireShieldTank.Desc"] =
-    "當你的小鬼在場時會顯示。若身處隊伍中，它會偵測隊伍裡的坦克。若為單人狀態或隊伍中無坦克，則會偵測你自己。若目標身上已有「荊棘術」，則視為已受保護。"
+    "當你的小鬼在場時會顯示。會偵測隊伍裡的坦克。若無坦克，則會偵測你自己。「荊棘術」也包含在內。"
 L["Tooltip.DemonSetup"] = "惡魔配置"
 L["Tooltip.DemonSetup.Desc"] =
     "展示惡魔配置的下一步。使用靈魂鏈接，將你的惡魔鏈接起來。使用惡魔契約，犧牲一個惡魔，召喚另一個惡魔，然後連結它。"
@@ -430,7 +427,7 @@ L["Groups.Sort.Fixed"] = "如所列"
 L["Groups.Sort.Missing"] = "缺少優先"
 L["Groups.Sort.Expiring"] = "到期優先"
 L["Groups.Sort.Ties"] = "若出現並列情形，則維持下方列表的順序。"
-L["Groups.Empty"] = "沒有成員。請在類別或增益效果上使用「移至群組」。"
+L["Groups.Empty"] = "目前尚無提醒。在另一個群組的列上使用「移至」。"
 L["Groups.MoveUp"] = "上移"
 L["Groups.MoveDown"] = "下移"
 L["Groups.MoveTo"] = "移至"
@@ -532,14 +529,18 @@ L["Sidebar.LookBehavior"] = "外觀與行為"
 L["Externals.Title"] = "外來增益"
 L["CombatBuffs.Title"] = "戰鬥增益"
 L["CombatBuffs.Note"] = "這些增益效果僅在戰鬥中顯示。"
+-- %s: the name of a saved sound that the game or another addon no longer has
+L["Sound.NotAvailable"] = "%s (尚不可用)"
 L["Externals.Sound"] = "聲音警報"
 L["Externals.Sound.Tooltip"] =
-    "您追蹤的每個增益效果落在您身上時都會播放此聲音。選擇「無」以保持靜音。|n若要為某個增益效果提供自己的聲音，請將指標放在其行末尾的標誌上。|n首領戰鬥期間的更改會在戰鬥結束時生效。"
+    "當受追蹤的增益施加於您身上時觸發。若在首領戰期間發生變更，將於戰鬥結束後生效。"
 L["Externals.Sound.Hint"] = "每個增益都可以從其所在行覆蓋此設定。"
 L["Externals.Sound.Link"] = "聲音"
 L["Externals.Sound.Silent"] = "靜音"
 L["Externals.Sound.Plays"] = "當這個增益效果落在你身上時，遊戲播放%s。"
 L["Externals.Sound.Silenced"] = "此增益效果不發出任何聲音。"
+L["Externals.Sound.NotAvailable"] =
+    "此增益沒有聲音，因為該音效無法使用。請啟用提供此效果的插件，或選擇其他音效。"
 L["Externals.Sound.SilentByDefault"] = "對於共享聲音來說，這個增益效果太頻繁了。覆蓋它以添加一個。"
 L["Externals.Sound.NoAlert"] = "未設定聲音警報。點選可賦予該增益其自己的聲音。"
 L["Externals.Sound.Override.Desc"] =
@@ -578,6 +579,10 @@ L["Tracker.Custom.Grab.Tooltip"] = "選擇一個目前作用於你身上的增�
 L["Tracker.Custom.GrabEmpty"] =
     "你身上沒有新的增益。遊戲在戰鬥、首領戰和傳奇鑰石運行中隱藏了你的增益。"
 L["Tracker.Custom.GrabMore"] = "還有 %d 個"
+L["Tracker.Custom.MinStacks"] = "堆疊時顯示"
+L["Tracker.Custom.MinStacks.Desc"] =
+    "低於此數量時，圖示會變為不可見，但仍會佔據列中的位置。此時不會顯示提示文字。"
+L["Tracker.Custom.MinStacks.Any"] = "任何"
 
 -- Page titles
 L["Page.General"] = "通用"
@@ -709,14 +714,17 @@ L["Options.Repair.Threshold"] = "低於多少警告"
 L["Options.Reagent.Note"] = "低於此值發出警告。"
 L["Options.Reagent.RestedOnly"] = "只有在休息區域"
 L["Options.Reagent.RestedOnly.Desc"] =
-    "只在旅館和城市發出警告，那裡有商人出售材料。\n\n如果 |cffffcc00當休息時隱藏|r 是啟用的，此警告從不顯示。"
+    "若在「隱藏條件」（可視性頁面）中勾選了「休息中」，則在休息區域內不會顯示該警告。"
 L["Options.Reagent.DropWarning"] = "當計數下降時，顯示 %d 秒"
 L["Options.Reagent.DropWarning.Desc"] =
     "在旅館和城鎮之外，若處於戰鬥中，則會等到戰鬥結束。"
 L["DisabledReason.ReagentDropWarning"] = "僅在休息區啟用此功能。否則警告將始終顯示。"
-L["Options.Camp.LightFire"] = "提醒放置篝火"
+L["Options.Camp.LightFire"] = "提醒放置營火"
 L["Options.Camp.LightFire.Desc"] =
-    "如果附近沒有篝火，當你攜帶可用的篝火工具包和至少一件營地設施時，提醒會顯示「營地」。點擊放置最合適的工具包，然後點擊地面。"
+    "如果附近沒有營火，當你攜帶可用的營火工具包和至少一件營地設施時，提醒會顯示「營地」。點擊放置最合適的工具包，然後點擊地面。"
+L["Options.Camp.OfferUpgrade"] = "也提醒在營火收益啟動時"
+L["Options.Camp.OfferUpgrade.Desc"] =
+    "顯示坐下？於營火處，因為在營地休息能獲得較佳的增益效果。一旦你在該處取得增益，此提示便會隱藏。"
 L["Options.Ammo.Threshold"] = "獵人 (堆疊)"
 L["Options.Ammo.Threshold.Desc"] =
     "警告獵人裝備的彈藥數量不得低於此數量（每組 200 發）。"
@@ -744,6 +752,7 @@ L["Options.FreeConsumables.Separate"] = "免費消耗品的獨立過濾"
 L["Options.FreeConsumables.Separate.Desc"] =
     "關閉：它們遵循上方的顯示方式，且位於準備確認之外。\n開啟：這一列上的橫條取代了他們的顯示。"
 L["Options.FreeConsumables.Items"] = "治療石與永久增強符文。"
+L["Options.ConsumableWhere.Note"] = "在「提醒」頁面上，部分消耗品設有額外限制。%s"
 
 -- ============================================================================
 -- OPTIONS: ICONS
@@ -832,6 +841,9 @@ L["Options.TextPositions.Badge.Desc"] = '代表該品項特質的字母，例如
 L["Options.Interaction"] = "互動"
 L["Options.Mouse"] = "滑鼠"
 L["Options.KeyboardController"] = "鍵盤 & 控制手把"
+L["Options.ShowCastKey"] = "顯示下一個圖示上的按鍵或按鈕"
+L["Options.ShowCastKey.Desc"] =
+    "關閉：圖示上沒有標記，但仍可透過「點擊並按住」來操作。選取圖示時，其按鈕會顯示出來。"
 L["Options.PerCategory"] = "每個類別"
 L["Options.PerCategory.Desc"] =
     "點擊施放；懸停時的醒目顯示與提示框，會針對各類別呈現相應數值。開啟所有類別。"
@@ -856,7 +868,6 @@ L["Options.RightClickMenu.Desc"] =
 L["Options.SubIconReveal"] = "顯示替代的"
 L["Options.SubIconReveal.Desc"] =
     "某些提醒會顯示替代方案的小圖示。例如：背包中的其他消耗品、其他祝福、其他追蹤功能、營地功能，以及團隊或單人版本的團隊增益效果。或是另一種版本的團隊增益效果。若該類別已啟用「點擊施放」，點擊圖示即可使用。"
-L["Options.SubIconReveal.Hover"] = "懸停時"
 L["Options.RequestBuffInChat"] = "在聊天中請求缺失的增益"
 L["Options.RequestBuffInChat.Tooltip"] =
     "針對您職業無法施放的增益效果。至於其他圖示，若該類別已啟用「點擊施放」功能，則左鍵點擊即可施放。"
@@ -865,7 +876,7 @@ L["ChatRequests.Customize.Desc"] = "各項增益效果的訊息。"
 L["ChatRequests.Messages.Custom"] = "自訂：%s"
 L["ChatRequests.DialogTitle"] = "聊天請求"
 L["ChatRequests.Restore"] = "恢復: %s"
-L["DisabledReason.ChatRequestsOff"] = '請先開啟「在聊天中請求缺失的增益」（一般頁面）。'
+L["DisabledReason.ChatRequestsOff"] = '請先開啟「在聊天中請求缺失的增益」（通用頁面）。'
 L["DisabledReason.NoCustomMessages"] = "無自訂訊息。"
 -- Chat request messages
 -- Asian translators: translate these so chat messages match your locale.
@@ -1058,9 +1069,16 @@ L["BuffPanel.Where.Raid"] = "僅限團隊副本"
 L["BuffPanel.Where.Desc"] = "此提醒僅限於您所選的內容。「消耗品」類別中的顯示設定（包含難度設定）依然適用，因此這項功能僅能進一步縮小範圍。"
 L["BuffPanel.Where.Current"] = "目前顯示的消耗品：%s"
 L["BuffPanel.Where.Empty"] = "永不顯示：「顯示消耗品」設定會隱藏此內容。"
+L["BuffPanel.ManaGem.Mode"] = "何時"
+L["BuffPanel.ManaGem.Mode.Any"] = "我沒有寶石"
+L["BuffPanel.ManaGem.Mode.Each"] = "選取的寶石缺失"
+-- The name of the mana gem dropdown, then the option to select.
+L["DisabledReason.ManaGemMode"] = '請先將「%s」設為「%s」。'
+L["DisabledReason.ManaGemLast"] = "至少一顆寶石保持選取狀態。首先選擇另一個寶石。"
 L["BuffPanel.ShamanImbue.Hint"] =
     "點擊即可施放所選的附魔。點擊空白列則會施放第一個已知的附魔。"
 L["BuffPanel.WarlockStone.Hint"] = "空列可放置任一種石頭。"
+L["BuffPanel.DriveBy.Offers.Hint"] = "該圖示提供所選的增益；其他選項則顯示了另外的內容。"
 L["BuffPanel.DriveBy.AllowPvP"] = "允許 PvP 標記的目標"
 L["BuffPanel.DriveBy.AllowPvP.Desc"] =
     "給已開啟 PvP 模式的玩家加增益效果也會使你被標記為 PvP 玩家。關閉此功能後，除非你也被標記為 PvP 玩家，否則其他已標記的玩家將被忽略。"
@@ -1253,7 +1271,6 @@ L["Options.BuffTracking.Smart.Desc"] =
     "對你的職業提供的增益追蹤整個隊伍，對其他職業的增益僅檢查自身。"
 L["Options.BuffTracking.Smart.Desc.Forever"] =
     "你的職業提供的增益效果會追蹤範圍內的盟友。其他職業的增益效果只會偵測你自己。"
-L["Options.BuffTracking.Mode"] = "增益追蹤模式"
 L["Options.BuffTracking.Mode.Desc"] =
     "設置要顯示的團隊和職業增益，以及是追蹤整個隊伍還是僅追蹤自身。"
 L["Options.BuffTracking.Override.Default"] = "預設 (使用上方模式)"
