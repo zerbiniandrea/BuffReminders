@@ -135,6 +135,7 @@ local pausedUntil = {}
 ---@class PressRun
 ---@field key? string
 ---@field unit? string
+---@field spellID? number
 ---@field start number
 ---@field last number Time of the last press
 ---@field count integer
@@ -178,8 +179,9 @@ local function CountPress(key, action)
         return
     end
     local now = GetTime()
-    if run.key ~= key or run.unit ~= action.unit or now - run.last > RUN_GAP then
-        run.key, run.unit, run.start, run.count = key, action.unit, now, 0
+    local isSameAction = run.key == key and run.unit == action.unit and run.spellID == action.spellID
+    if not isSameAction or now - run.last > RUN_GAP then
+        run.key, run.unit, run.spellID, run.start, run.count = key, action.unit, action.spellID, now, 0
     end
     run.count, run.last = run.count + 1, now
     if run.count >= STUCK_PRESSES and now - run.start >= STUCK_SECONDS and not Plain((UnitCastingInfo("player"))) then

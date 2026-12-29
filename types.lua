@@ -402,6 +402,25 @@
 ---@field castSpellID? number|number[] Spell that the click casts, when the bags hold no item of the category. A list
 ---casts the first known spell
 ---@field click? ClickSpec.Item|ClickSpec.Spell Used when the bags hold no item of the category
+---@field conjures? ConjureRow
+
+---@alias ManaGemKey "ruby"|"citrine"|"jade"|"agate"
+
+---"any": one gem in the bags is enough. "each": the reminder asks for every selected gem.
+---@alias ManaGemMode "any"|"each"
+
+---@class ConjureItem
+---@field itemID number
+---@field spellID number The spell that conjures the item
+
+---@class ManaGem : ConjureItem
+---@field key ManaGemKey
+
+---Items that the player conjures one by one.
+---@class ConjureRow
+---@field choices ManaGem[] The items that the options offer, best first
+---@field missing fun(): ConjureItem[] The items to conjure, best first. The main icon shows the first
+---@field sample fun(): ConjureItem[] The items that test mode shows
 
 ---@class BuffGroup
 ---@field displayName string

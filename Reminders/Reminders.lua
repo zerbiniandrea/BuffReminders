@@ -27,6 +27,7 @@ local BR = ns
 ---@field progressText string?              -- Progress toward the goal of the countdown, for example "1/3"
 ---@field stackText string?                 -- Bag count of the click item, shown above 1
 ---@field petActions PetActionList?           -- Expanded pet summon actions
+---@field conjures ConjureItem[]?             -- Missing items that the player conjures one by one
 ---@field dynamicIcon number|string|nil      -- Dynamic icon texture override, for example the next poison to cast
 ---@field alertKindOverride AlertKind?
 ---@field subLabel string?                    -- Wrapping label rendered below the icon
@@ -686,6 +687,7 @@ local function ResetEntry(entry)
     entry.progressText = nil
     entry.stackText = nil
     entry.petActions = nil
+    entry.conjures = nil
     entry.dynamicIcon = nil
     entry.alertKindOverride = nil
     entry.subLabel = nil

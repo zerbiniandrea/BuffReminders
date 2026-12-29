@@ -117,6 +117,11 @@ local function Compute()
                     if FillSampleEntry(entry, buff, expiresAt) then
                         expiringShown = true
                     end
+                    local conjures = buff.conjures and buff.conjures.sample()
+                    if conjures and conjures[1] then
+                        entry.conjures = conjures
+                        entry.dynamicIcon = BR.GameContext.Items.Icon(conjures[1].itemID)
+                    end
                 end
             end
         end

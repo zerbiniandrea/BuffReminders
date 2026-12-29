@@ -574,14 +574,18 @@ end
 ---@param action BRSecureAction? The resolved click action of the icon
 ---@param item BagItem? The consumable item that an extra icon shows
 ---@param pet PetAction? The pet that the icon summons
+---@param conjure ConjureItem? The item that an extra icon conjures
 ---@return TooltipSubjectKind? kind
 ---@return number? id
-function ClickActions.Subject(def, action, item, pet)
+function ClickActions.Subject(def, action, item, pet, conjure)
     if item then
         return "item", item.itemID
     end
     if pet then
         return "spell", pet.spellID
+    end
+    if conjure then
+        return "spell", conjure.spellID
     end
     if not def then
         return nil

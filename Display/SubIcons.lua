@@ -93,8 +93,8 @@ end
 ---@field _br_masked? boolean
 ---@field _br_visible? boolean
 ---@field _br_subChoice? SubChoice The choice that the button casts or uses
----@field _br_item? BagItem The consumable item that the button uses, absent in a pet row
----@field _br_petSpellID? number
+---@field _br_item? BagItem The consumable item that the button uses
+---@field _br_rowSpellID? number The spell of a pet or conjure row, for the tooltip
 ---@field subQualityIcon? Texture
 ---@field subBadgeLabel? FontString
 ---@field _br_needs_sync? boolean

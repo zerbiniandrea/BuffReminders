@@ -544,6 +544,13 @@ local handler = {
             end
         end
     end,
+    ---@param buff ConsumableBuff
+    decorate = function(buff, _, entry)
+        local conjures = buff.conjures
+        if conjures then
+            entry.conjures = conjures.missing()
+        end
+    end,
 }
 
 Reminders.RegisterCategory("consumable", handler)

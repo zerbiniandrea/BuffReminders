@@ -933,8 +933,8 @@ local function ShowRowTooltip(btn, frame)
         BR.SecureButtons.ShowDescriptionTooltip(btn, frame, { itemID = btn.itemID })
         return
     end
-    if btn._br_petSpellID then
-        BR.SecureButtons.ShowDescriptionTooltip(btn, frame, { spellID = btn._br_petSpellID })
+    if btn._br_rowSpellID then
+        BR.SecureButtons.ShowDescriptionTooltip(btn, frame, { spellID = btn._br_rowSpellID })
         return
     end
     local def = frame.buffDef
@@ -995,15 +995,15 @@ local function CreateRowButton(frame)
     return btn
 end
 
----@alias ItemRowKind "item"|"pet"
+---@alias ItemRowKind "item"|"pet"|"conjure"
 ---@alias RowKind ItemRowKind|"choice"
----@alias RowEntry BagItem|PetAction|SubChoice
+---@alias RowEntry BagItem|PetAction|ConjureItem|SubChoice
 
 ---Set the item row of a buff frame to actionItems[startIndex..]: the bag items of a
----consumable or the summons of a pet. If no entry is at or after startIndex, the row
+---consumable, the items to conjure, or the summons of a pet. If no entry is at or after startIndex, the row
 ---clears. SyncSecureButtons builds and positions the buttons.
 ---@param frame BuffFrame The buff frame
----@param actionItems (BagItem|PetAction)[]|false|nil
+---@param actionItems (BagItem|PetAction|ConjureItem)[]|false|nil
 ---@param startIndex? number First index in actionItems to show (default 1)
 ---@param kind? ItemRowKind Required with actionItems
 local function SetItemRow(frame, actionItems, startIndex, kind)
@@ -1046,10 +1046,14 @@ local function RowEntryAction(kind, entry, def, unit)
         ---@cast entry PetAction
         return ClickActions.PetSummonAction(entry), entry.icon
     end
+    if kind == "conjure" then
+        ---@cast entry ConjureItem
+        return ClickActions.SpellAction(entry.spellID), BR.GameContext.Items.Icon(entry.itemID)
+    end
     ---@cast entry SubChoice
     local itemID = entry.itemID
     if itemID then
-        return ClickActions.ItemAction(itemID, entry.slot), C_Item.GetItemIconByID(itemID)
+        return ClickActions.ItemAction(itemID, entry.slot), BR.GameContext.Items.Icon(itemID)
     end
     local castID = unit and ClickTargets.ChoiceCast(entry, unit)
     if not castID then
@@ -1092,7 +1096,7 @@ local function FillRow(frame, def, shown, kind, entries, first, unit)
                     btn._br_item = item
                     btn._br_needs_sync = true
                 end
-                btn._br_petSpellID = kind == "pet" and entry.spellID or nil
+                btn._br_rowSpellID = (kind == "pet" or kind == "conjure") and entry.spellID or nil
                 btn._br_subChoice = kind == "choice" and entry or nil
                 btn:EnableMouse(clickable)
                 btn.highlight:SetShown(showHighlight)
@@ -1743,6 +1747,9 @@ local function ExtraFrameAction(extra, def)
     if extra._br_pet_action then
         return ClickActions.PetSummonAction(extra._br_pet_action)
     end
+    if extra._br_conjure then
+        return ClickActions.SpellAction(extra._br_conjure.spellID)
+    end
     if extra._br_item and def then
         return ClickActions.ConsumableItemAction(extra._br_item, def)
     end
@@ -1861,7 +1868,13 @@ local function ShowDescriptionTooltip(owner, frame, opts)
     elseif opts and opts.spellID then
         kind, id = "spell", opts.spellID
     else
-        kind, id = ClickActions.Subject(frame.buffDef, ResolveFrameAction(frame), frame._br_item, frame._br_pet_action)
+        kind, id = ClickActions.Subject(
+            frame.buffDef,
+            ResolveFrameAction(frame),
+            frame._br_item,
+            frame._br_pet_action,
+            frame._br_conjure
+        )
     end
     local host = frame.isExtraFrame and frame.mainFrame or frame
     local def = host.buffDef

@@ -144,6 +144,8 @@ local Spec = BR.Spec
 ---@field healthstoneThreshold number
 ---@field healthstoneLowStock boolean
 ---@field manaGemVisibility "readyCheck"|"always"
+---@field manaGemMode? ManaGemMode
+---@field manaGems? table<ManaGemKey, boolean> The gems that the "each" mode asks for
 ---@field conjuredWaterVisibility? CasterInstanceMode
 ---@field conjuredFoodVisibility? CasterInstanceMode
 ---@field soulstoneVisibility ReadyCheckMode
@@ -619,6 +621,11 @@ BR.defaults = {
         healthstoneThreshold = 1,
         healthstoneLowStock = false,
         manaGemVisibility = BR.ByClient({ retail = "readyCheck", forever = "always" }),
+        manaGemMode = BR.ByClient({ retail = BR.NONE, forever = "any" }),
+        manaGems = BR.ByClient({
+            retail = BR.NONE,
+            forever = { ruby = true, citrine = true, jade = true, agate = true },
+        }),
         conjuredWaterVisibility = BR.ByClient({ retail = BR.NONE, forever = "casterInstance" }),
         conjuredFoodVisibility = BR.ByClient({ retail = BR.NONE, forever = "casterInstance" }),
         repairThreshold = 20, -- percent: the repair reminder shows below this durability

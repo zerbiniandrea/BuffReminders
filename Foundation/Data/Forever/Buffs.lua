@@ -74,11 +74,18 @@ local PET_SPELLS = {
     isSacrificeFodderOut = Logic.DemonSetup.IsSacrificeFodderOut,
 }
 
+---@type ManaGem[] Best gem first
+local MANA_GEMS = {
+    { key = "ruby", itemID = 8008, spellID = 10054 },
+    { key = "citrine", itemID = 8007, spellID = 10053 },
+    { key = "jade", itemID = 5513, spellID = 3552 },
+    { key = "agate", itemID = 5514, spellID = 759 },
+}
+
 -- IsSpellKnown answers true only for the highest rank, so each list holds every rank.
 local CREATE_HEALTHSTONE = { 11730, 11729, 5699, 6202, 6201 }
 local CREATE_SOULSTONE = { 20757, 20756, 20755, 20752, 693 }
 local SOULSTONE_ITEMS = { 16896, 16895, 16893, 16892, 5232 } -- Major to Minor
-local CONJURE_MANA_GEM = { 10054, 10053, 3552, 759 } -- Ruby, Citrine, Jade, Agate
 local CONJURE_WATER = { 10140, 10139, 10138, 6127, 5506, 5505, 5504 }
 local CONJURE_FOOD = { 28612, 10145, 10144, 6129, 990, 597, 587 }
 local SKYBORNE_RACIALS = { 1259705, 1259686 } -- Read Leyline (High Order), Skysight (Windshaper)
@@ -277,6 +284,52 @@ local function DefaultReagentIcon()
         end
     end
     return 133848
+end
+
+---The gems that the settings let the reminder ask for, best gem first.
+---@return ManaGem[] gems
+---@return boolean each The reminder asks for every gem of the list, not for one of them
+local function SelectedManaGems()
+    local defaults = BR.profile.defaults
+    if defaults.manaGemMode ~= "each" then
+        return MANA_GEMS, false
+    end
+    local gems = {}
+    for _, gem in ipairs(MANA_GEMS) do
+        if defaults.manaGems[gem.key] then
+            gems[#gems + 1] = gem
+        end
+    end
+    return gems, true
+end
+
+---The known gems that the reminder asks for, best gem first.
+---@return ManaGem[]
+local function MissingManaGems()
+    local gems, each = SelectedManaGems()
+    local missing = {}
+    for _, gem in ipairs(gems) do
+        local owned = BR.GameContext.Items.Count(gem.itemID) > 0
+        if owned and not each then
+            return {}
+        end
+        if not owned and BR.GameContext.Spells.IsKnown(gem.spellID) then
+            missing[#missing + 1] = gem
+        end
+    end
+    return each and missing or { missing[1] }
+end
+
+---@return ManaGem[]
+local function SampleManaGems()
+    local gems, each = SelectedManaGems()
+    return each and gems or { gems[1] }
+end
+
+---The gem that a click conjures.
+---@return ManaGem?
+local function NextManaGem()
+    return MissingManaGems()[1]
 end
 
 ---@type SubChoiceRow
@@ -1209,26 +1262,35 @@ local BUFF_TABLES = {
         },
         {
             detect = {
-                kind = "item",
-                itemIDs = {
-                    8008, -- Mana Ruby
-                    8007, -- Mana Citrine
-                    5513, -- Mana Jade
-                    5514, -- Mana Agate
-                },
+                kind = "custom",
+                isMissing = function()
+                    return NextManaGem() ~= nil
+                end,
             },
             key = "manaGem",
             name = L["Buff.ManaGem"],
             casterClass = "MAGE",
             overlayText = L["Overlay.NoGem"],
-            icons = { textures = { 134128 } },
+            icons = {
+                textures = { 134128 },
+                dynamic = function()
+                    local gem = NextManaGem()
+                    return gem and BR.GameContext.Items.Icon(gem.itemID)
+                end,
+            },
             freeConsumable = true,
             readyCheckSetting = "manaGemVisibility",
             visibilityCondition = function()
                 return BR.GameContext.PLAYER_CLASS == "MAGE"
-                    and BR.GameContext.Spells.FirstKnown(CONJURE_MANA_GEM) ~= nil
             end,
-            castSpellID = CONJURE_MANA_GEM,
+            click = {
+                kind = "spell",
+                spell = function()
+                    local gem = NextManaGem()
+                    return gem and gem.spellID
+                end,
+            },
+            conjures = { choices = MANA_GEMS, missing = MissingManaGems, sample = SampleManaGems },
         },
         {
             spellID = MISC_AURAS,

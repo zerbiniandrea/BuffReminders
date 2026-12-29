@@ -53,6 +53,7 @@ local BR = ns
 ---@field mainFrame? BuffFrame
 ---@field _br_pet_action? PetAction
 ---@field _br_item? BagItem                 -- Consumable item an expanded extra frame shows
+---@field _br_conjure? ConjureItem          -- Item to conjure that an expanded extra frame shows
 ---@field _br_subIcon? boolean             -- A plain sub-icon of test mode or the preview, not a layout frame
 ---@field _br_pet_label_key? string        -- Cache key for pet label updates
 ---@field _br_count_word? boolean        -- The count text holds a word, like NO PET, so the status word label owns it
@@ -72,7 +73,7 @@ local BR = ns
 ---@field iconFrameArt? Texture
 ---@field iconMask? MaskTexture
 ---@field itemCooldown? ArtCooldown
----@field _br_rowItems? (BagItem|PetAction)[]
+---@field _br_rowItems? (BagItem|PetAction|ConjureItem)[]
 ---@field _br_rowStart? number
 ---@field _br_rowKind? ItemRowKind
 ---@field _br_rowHasChoices? boolean
@@ -1751,6 +1752,68 @@ local function FillItemSubIcon(extra, item)
     )
 end
 
+---Show an extra frame at the size of the main icon, with the alerts of the entry and no texts.
+---@param frame BuffFrame
+---@param index number
+---@param entry ReminderEntry
+---@param texture number|string
+---@param parentFrame Frame?
+---@param frameList BuffFrame[]? List to append the extra frame to (for positioning)
+---@return BuffFrame extra
+local function ShowFullSizeExtra(frame, index, entry, texture, parentFrame, frameList)
+    local extra = GetOrCreateExtraFrame(frame, index)
+    extra._br_subIcon = nil
+    extra:SetParent(parentFrame)
+    extra:SetSize(frame:GetWidth(), frame:GetHeight())
+    extra.icon:SetTexture(texture)
+    extra.count:Hide()
+    extra.stackCount:Hide()
+    ClearConsumableOverlays(extra)
+    extra:Show()
+    local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, AlertKindOf(entry)) or nil
+    local shouldGlow, shouldBounce = AlertsOn(entry, frame)
+    SetExpirationGlow(extra, shouldGlow, cachedGlow)
+    SetBounce(extra, shouldBounce)
+    if frameList then
+        frameList[#frameList + 1] = extra
+    end
+    return extra
+end
+
+---Show the items to conjure after the first, which the main icon shows.
+---@param frame BuffFrame
+---@param entry ReminderEntry
+---@param conjures ConjureItem[]
+---@param frameList BuffFrame[] List to append extra frames to (for positioning)
+---@param parentFrame Frame? Parent for extra frames
+local function ApplyConjureDisplayMode(frame, entry, conjures, frameList, parentFrame)
+    local ItemIcon = GameContext.Items.Icon
+    if BR.Config.ItemRowOpens("consumable") then
+        if not IsPlainFrame(frame) then
+            BR.SecureButtons.SetItemRow(frame, conjures, 2, "conjure")
+        elseif #conjures > 1 then
+            ShowPlainSubIcons(frame, 1, #conjures - 1, function(extra, i)
+                FillIconOnly(extra, ItemIcon(conjures[i + 1].itemID) or 134400)
+            end)
+        end
+        return
+    end
+    BR.SecureButtons.SetItemRow(frame, nil)
+    if BR.profile.defaults.consumableDisplayMode ~= "expanded" then
+        return
+    end
+    for i = 2, #conjures do
+        local texture = ItemIcon(conjures[i].itemID) or 134400
+        local extra = ShowFullSizeExtra(frame, i - 1, entry, texture, parentFrame, frameList)
+        extra._br_conjure = conjures[i]
+        if entry.overlayText then
+            SetCountText(extra, entry.overlayText, true)
+            extra.count:Show()
+        end
+        ApplyLabels(extra)
+    end
+end
+
 ---Apply consumable display mode (sub-icons or expanded extra frames) to a consumable frame.
 ---@param frame BuffFrame
 ---@param entry ReminderEntry
@@ -1773,6 +1836,10 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
         BR.SecureButtons.SetItemRow(frame, nil)
         return
     end
+    if entry.conjures then
+        ApplyConjureDisplayMode(frame, entry, entry.conjures, frameList, parentFrame)
+        return
+    end
     local items = GetCachedItems(frame)
     if items == nil then
         return
@@ -1792,27 +1859,15 @@ local function ApplyConsumableDisplayMode(frame, entry, frameList, parentFrame)
     else
         BR.SecureButtons.SetItemRow(frame, nil)
         if displayMode == "expanded" and items and #items > 1 then
-            local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, AlertKindOf(entry)) or nil
             local expandedSize = ArtSize(frame)
-            local shouldGlow, shouldBounce = AlertsOn(entry, frame)
             for i = 2, #items do
-                local extra = GetOrCreateExtraFrame(frame, i - 1)
-                extra._br_subIcon = nil
+                local extra = ShowFullSizeExtra(frame, i - 1, entry, items[i].icon, parentFrame, frameList)
                 extra._br_item = items[i] -- The click overlay uses the item this frame shows.
-                extra:SetParent(parentFrame)
-                extra:SetSize(frame:GetWidth(), frame:GetHeight())
-                extra.icon:SetTexture(items[i].icon)
                 extra.stackCount:SetText(BR.SubIcons.FormatStackCount(items[i]))
                 ApplyItemCooldown(extra, extra.icon, items[i])
-                extra.count:Hide()
                 extra.stackCount:Show()
-                extra:Show()
-                SetExpirationGlow(extra, shouldGlow, cachedGlow)
-                SetBounce(extra, shouldBounce)
-                ClearConsumableOverlays(extra)
                 ApplyConsumableOverlays(extra, items[i], expandedSize)
                 ApplyLabels(extra)
-                frameList[#frameList + 1] = extra
             end
         end
     end
@@ -1901,25 +1956,11 @@ local function UpdatePetLabels(frame, pet)
     AnchorLabels(frame, settings.labels)
 end
 
-local function SetupPetExtraFrame(frame, index, action, entry, cachedGlow, frameList)
-    local extra = GetOrCreateExtraFrame(frame, index)
-    extra._br_subIcon = nil
-    extra:SetParent(frame:GetParent())
-    extra:SetSize(frame:GetWidth(), frame:GetHeight())
-    extra.icon:SetTexture(action.icon)
-    extra.count:Hide()
-    extra.stackCount:Hide()
-    ClearConsumableOverlays(extra)
+local function SetupPetExtraFrame(frame, index, action, entry, frameList)
+    local extra = ShowFullSizeExtra(frame, index, entry, action.icon, frame:GetParent(), frameList)
     extra._br_pet_action = action
     UpdatePetLabels(extra, action)
     BR.SecureButtons.ReapplyPetSpecIconIfHovered(extra)
-    extra:Show()
-    local shouldGlow, shouldBounce = AlertsOn(entry, frame)
-    SetExpirationGlow(extra, shouldGlow, cachedGlow)
-    SetBounce(extra, shouldBounce)
-    if frameList then
-        frameList[#frameList + 1] = extra
-    end
 end
 
 ---Apply pet display mode to a frame: one icon with sub-icons, extra frames, or one generic icon.
@@ -1965,16 +2006,15 @@ local function ApplyPetDisplayMode(frame, entry, frameList)
     end
     BR.SecureButtons.ReapplyPetSpecIconIfHovered(frame)
 
-    local cachedGlow = entry.category and GetCachedGlowSettings(entry.category, AlertKindOf(entry)) or nil
     local extraIndex = 0
     if expanded then
         for i = 2, #actions do
             extraIndex = extraIndex + 1
-            SetupPetExtraFrame(frame, extraIndex, actions[i], entry, cachedGlow, frameList)
+            SetupPetExtraFrame(frame, extraIndex, actions[i], entry, frameList)
         end
     elseif actions.revive then
         extraIndex = 1
-        SetupPetExtraFrame(frame, extraIndex, actions.revive, entry, cachedGlow, frameList)
+        SetupPetExtraFrame(frame, extraIndex, actions.revive, entry, frameList)
     end
 
     local choices = BR.Config.ItemRowOpens("pet") and actions.choices

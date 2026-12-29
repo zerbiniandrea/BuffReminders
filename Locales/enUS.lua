@@ -1086,6 +1086,12 @@ english["BuffPanel.Where.Raid"] = "Raids only"
 english["BuffPanel.Where.Desc"] = "Limits this reminder to the content that you pick. Show in of the Consumables category still applies, difficulties included, so this can only narrow it."
 english["BuffPanel.Where.Current"] = "Show in of Consumables now: %s"
 english["BuffPanel.Where.Empty"] = "Never shows: Show in of Consumables hides this content."
+english["BuffPanel.ManaGem.Mode"] = "When"
+english["BuffPanel.ManaGem.Mode.Any"] = "I have no gem"
+english["BuffPanel.ManaGem.Mode.Each"] = "A selected gem is missing"
+-- The name of the mana gem dropdown, then the option to select.
+english["DisabledReason.ManaGemMode"] = 'Set "%s" to "%s" first.'
+english["DisabledReason.ManaGemLast"] = "At least one gem stays selected. Select another gem first."
 english["BuffPanel.ShamanImbue.Hint"] =
     "A click casts the selected imbue. An empty row casts the first known imbue."
 english["BuffPanel.WarlockStone.Hint"] = "An empty row accepts either stone."

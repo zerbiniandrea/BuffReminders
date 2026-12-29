@@ -20,6 +20,7 @@ local Drawer = BR.Options.Dialogs.Drawer
 local ConsumableWhere = BR.Options.ConsumableWhere
 
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
+local DEPENDENT_INDENT = BR.Options.Constants.DEPENDENT_INDENT
 
 local Theme = BR.Theme
 local CELL_EDGE = Theme.cell.edge
@@ -401,6 +402,76 @@ local function AddDriveByGrid(surface)
         end
     end
     AddContentGrid(surface, "driveByOffers", L["BuffPanel.DriveBy.Offers.Hint"], {}, nil, rows)
+end
+
+---@param surface DrawerSurface
+---@param gems ManaGem[]
+local function AddManaGemRows(surface, gems)
+    local function IsEachMode()
+        return BR.profile.defaults.manaGemMode == "each"
+    end
+    ---@param key ManaGemKey
+    ---@return boolean
+    local function IsSelected(key)
+        return BR.profile.defaults.manaGems[key]
+    end
+    ---@param key ManaGemKey
+    ---@return boolean
+    local function IsLastSelected(key)
+        for _, gem in ipairs(gems) do
+            if gem.key ~= key and IsSelected(gem.key) then
+                return false
+            end
+        end
+        return IsSelected(key)
+    end
+
+    local drop = Components.Dropdown(surface.body, {
+        label = L["BuffPanel.ManaGem.Mode"],
+        labelWidth = DRAWER_LABEL_W,
+        width = DRAWER_FIELD_W,
+        options = {
+            { label = L["BuffPanel.ManaGem.Mode.Any"], value = "any" },
+            { label = L["BuffPanel.ManaGem.Mode.Each"], value = "each" },
+        },
+        get = function()
+            return BR.profile.defaults.manaGemMode
+        end,
+        onChange = function(value)
+            BR.Config.Set("defaults.manaGemMode", value)
+            Components.RefreshAll()
+        end,
+    })
+    Drawer.Track(drop)
+    surface.layout:Add(drop, 26, COMPONENT_GAP)
+
+    local x = surface.layout:GetX()
+    surface.layout:SetX(x + DEPENDENT_INDENT)
+    for _, gem in ipairs(gems) do
+        AddSpecialCheckbox(surface, {
+            label = BR.GetSpellName(gem.spellID) or gem.key,
+            get = function()
+                return IsSelected(gem.key)
+            end,
+            enabled = function()
+                return IsEachMode() and not IsLastSelected(gem.key)
+            end,
+            disabledReason = function()
+                if IsEachMode() then
+                    return L["DisabledReason.ManaGemLast"]
+                end
+                return L["DisabledReason.ManaGemMode"]:format(
+                    L["BuffPanel.ManaGem.Mode"],
+                    L["BuffPanel.ManaGem.Mode.Each"]
+                )
+            end,
+            onChange = function(checked)
+                BR.Config.Set("defaults.manaGems." .. gem.key, checked)
+                Components.RefreshAll()
+            end,
+        })
+    end
+    surface.layout:SetX(x)
 end
 
 local function AddWarlockDemonGrid(surface)
@@ -1337,6 +1408,16 @@ local SPECIAL_SECTIONS = {
             })
             Drawer.Track(shotsHolder)
             surface.layout:Add(shotsHolder, nil, COMPONENT_GAP)
+        end,
+    },
+
+    manaGem = {
+        build = function(surface)
+            local entry = BR.BuffIndex.BySettingKey("manaGem")
+            local conjures = entry and entry.def.conjures
+            if conjures then
+                AddManaGemRows(surface, conjures.choices)
+            end
         end,
     },
 
