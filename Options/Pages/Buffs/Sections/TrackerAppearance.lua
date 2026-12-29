@@ -118,12 +118,31 @@ local function BuildAppearance(parent, layout, m, columns)
     layout:Space(grid.height)
 end
 
+---@param key string
+---@param min number
+---@param max number
+local function SizeField(m, key, min, max)
+    return {
+        label = L["Options.TextPositions.Size"],
+        min = min,
+        max = max,
+        unit = "px",
+        get = function()
+            return m.Setting(key)
+        end,
+        set = function(value)
+            BR.Config.Set(m.Path(key), value)
+        end,
+    }
+end
+
 ---@param layout VerticalLayout
 local function BuildOverlays(parent, layout, m)
     SectionLayout.Header(layout, parent, L["Options.TextOverlays"])
 
     local labelWidth = Components.MeasureSharedLabelWidth({
         L["Tracker.Countdown"],
+        L["Options.TextPositions.StackCount"],
         L["Tracker.CasterName"],
     })
 
@@ -131,18 +150,15 @@ local function BuildOverlays(parent, layout, m)
         label = L["Tracker.Countdown"],
         labelWidth = labelWidth,
         sizes = {
-            {
-                label = L["Options.TextPositions.Size"],
-                min = 8,
-                max = 32,
-                unit = "px",
-                get = function()
-                    return m.Setting("durationSize")
-                end,
-                set = function(value)
-                    BR.Config.Set(m.Path("durationSize"), value)
-                end,
-            },
+            SizeField(m, "durationSize", 8, 32),
+        },
+    })
+
+    TextRows.Layout(layout, parent, {
+        label = L["Options.TextPositions.StackCount"],
+        labelWidth = labelWidth,
+        sizes = {
+            SizeField(m, "stackCountSize", 8, 32),
         },
     })
 
@@ -167,18 +183,7 @@ local function BuildOverlays(parent, layout, m)
         },
         tooltip = { title = L["Tracker.CasterName"], desc = L["Tracker.CasterName.Desc"] },
         sizes = {
-            {
-                label = L["Options.TextPositions.Size"],
-                min = 6,
-                max = 40,
-                unit = "px",
-                get = function()
-                    return m.Setting("casterNameSize")
-                end,
-                set = function(value)
-                    BR.Config.Set(m.Path("casterNameSize"), value)
-                end,
-            },
+            SizeField(m, "casterNameSize", 6, 40),
         },
         offsets = {
             title = L["Tracker.CasterName"],

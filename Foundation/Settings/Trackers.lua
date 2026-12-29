@@ -13,7 +13,7 @@ function BR.IsTrackerEnabled(scope)
     return next(BR.profile[scope].entries) ~= nil
 end
 
--- durationSize is absent on purpose: `defaults` has no countdown text.
+-- The text sizes are absent on purpose: `defaults` has no text of a tracked aura.
 local INHERITED_KEYS = {
     iconSize = true,
     squareIcon = true,

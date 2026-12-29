@@ -352,6 +352,7 @@ local function StyleRegions(scope, button, regions)
         regions.icon:SetPoint("BOTTOMRIGHT", -borderSize, borderSize)
     end
     BR.IconStyle.PlaceCooldown(regions.cooldown, regions.icon, blizzardArt and width or 0, blizzardArt and height or 0)
+    BR.DisplayFonts.ApplyPixels(regions.count, GetSetting(scope, "stackCountSize"))
     regions.count:ClearAllPoints()
     regions.count:SetPoint("BOTTOMRIGHT", regions.icon, "BOTTOMRIGHT", -countX, countY)
 

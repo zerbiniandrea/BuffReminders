@@ -343,6 +343,7 @@ local Spec = BR.Spec
 ---@field borderSize? number
 ---@field iconAlpha? number
 ---@field durationSize number Countdown text, centered on the icon
+---@field stackCountSize number
 ---@field showSwipe boolean Radial sweep that uncovers as the time runs out
 ---@field growDirection "LEFT"|"RIGHT"|"UP"|"DOWN" The flow layout has no centered growth
 ---@field spacing number Gap in px
@@ -371,6 +372,7 @@ local function NewTrackerDefaults(y, extra)
         position = { point = "CENTER", x = 0, y = y },
         anchorPoint = "CENTER",
         durationSize = 16,
+        stackCountSize = 14,
         showSwipe = true,
         growDirection = "RIGHT",
         spacing = SPACING, -- px
