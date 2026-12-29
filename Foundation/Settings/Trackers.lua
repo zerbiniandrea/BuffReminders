@@ -76,6 +76,20 @@ end
 local tsort = table.sort
 local type = type
 
+BR.TRACKER_MAX_STACKS = 20
+
+---The stack count from which the icon of a custom entry shows.
+---@param def TrackerCustomEntry
+---@return number? minStacks nil while the icon shows at any count
+function BR.GetTrackerMinStacks(def)
+    local minStacks = def.minStacks
+    -- An imported profile can hold any value, and the engine throws on a bad one.
+    if type(minStacks) ~= "number" or not (minStacks >= 2 and minStacks <= BR.TRACKER_MAX_STACKS) then
+        return nil
+    end
+    return math.floor(minStacks)
+end
+
 ---Every entry of the scope: the curated list first, then the player's own, sorted by label.
 ---Consumers walk this list, never BR.EXTERNALS, which lacks the player's own entries.
 ---@param scope AuraTrackerScope
@@ -97,6 +111,7 @@ function BR.GetTrackerEntries(scope)
                 spellIDs = def.spellIDs,
                 name = def.name,
                 labelSpellID = def.labelSpellID,
+                minStacks = BR.GetTrackerMinStacks(def),
                 custom = true,
             }
         end

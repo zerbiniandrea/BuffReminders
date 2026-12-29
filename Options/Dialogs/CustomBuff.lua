@@ -18,6 +18,7 @@ local CreateButton = BR.CreateButton
 local CreateBuffIcon = BR.CreateBuffIcon
 local StyleEditBox = BR.StyleEditBox
 local SectionLayout = BR.Options.SectionLayout
+local Debounce = BR.Options.Debounce
 
 local ValidateSpell = BR.GameContext.Spells.Validate
 local ValidateItem = BR.GameContext.Items.Validate
@@ -71,7 +72,6 @@ local PREVIEW_SIZE = 42
 local TAB_BOTTOM_PAD = 12
 
 local SEPARATOR = "  |cff5a5a68-|r  "
-local LOOKUP_DELAY = 0.3
 
 -- The class dropdown and the header summary both resolve a token through this
 -- map, so a raw token never reaches the UI.
@@ -221,18 +221,6 @@ local function IdField(ctx, parent, width, initial)
     return container, editBox
 end
 
----Run fn once the field stops changing. Validating on every keystroke reports
----"Not found" for each prefix of an ID the user is still typing.
-local function Debounce(owner, fn)
-    owner._lookupToken = (owner._lookupToken or 0) + 1
-    local token = owner._lookupToken
-    C_Timer.After(LOOKUP_DELAY, function()
-        if owner._lookupToken == token then
-            fn()
-        end
-    end)
-end
-
 ---@class CustomBuffIdRow
 ---@field frame Frame
 ---@field editBox EditBox
@@ -328,9 +316,8 @@ local function CreateIdList(ctx, block, opts)
 
         row = { frame = rowFrame, editBox = editBox, removeBtn = removeBtn, validated = false, Validate = Validate }
 
-        editBox:SetScript("OnTextChanged", function()
-            Debounce(row, Validate)
-        end)
+        -- Without the delay, each prefix of a typed ID reads "Not found".
+        editBox:SetScript("OnTextChanged", Debounce(Validate))
 
         removeBtn:SetScript("OnClick", function()
             for i, other in ipairs(rows) do
@@ -800,9 +787,7 @@ local function BuildUseTab(ctx, frame)
         end
     end
 
-    spellEditBox:SetScript("OnTextChanged", function()
-        Debounce(spellRow, ValidateCastSpell)
-    end)
+    spellEditBox:SetScript("OnTextChanged", Debounce(ValidateCastSpell))
 
     local macroInput = CreateFrame("Frame", nil, inputHost)
     macroInput:SetSize(CONTENT_W, MACRO_H)

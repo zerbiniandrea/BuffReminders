@@ -10,9 +10,10 @@ local BR = ns
 -- active. Blizzard's AuraContainer filters and renders, so the display works for
 -- auras that the addon cannot read.
 --
--- Each spec of SPECS gets its own container, mover and AuraGroup. One AuraGroup holds
--- every enabled spell ID of its scope. Blizzard packs the visible buttons:
--- with five buffs enabled and one active, the row shows one icon, not four gaps.
+-- Each spec of SPECS gets its own container and mover. One AuraGroup holds the enabled
+-- spell IDs without a minimum stack count, and each minimum has its own AuraGroup.
+-- Blizzard packs the buttons of the active auras: with five buffs enabled and one
+-- active, the row shows one icon, not four gaps.
 
 local min = math.min
 local floor = math.floor
@@ -30,8 +31,8 @@ local IsScopeEnabled = BR.IsTrackerEnabled
 local GetSetting = BR.GetTrackerSetting
 
 local GROUP_KEY = "externals"
--- Blizzard allocates aura frames in batches of 10. This caps how many can be
--- visible at once, not how many can be enabled.
+-- Blizzard allocates aura frames in batches of 10. This caps how many one
+-- AuraGroup can show at once, not how many can be enabled.
 local MAX_FRAMES = 20
 -- Test mode cap: enough frames to judge spacing and growth direction, few enough
 -- that a player with dozens of buffs does not preview a wall of icons.
@@ -232,26 +233,27 @@ end
 
 ---@param button Frame
 ---@param cooldownCounts boolean True: the cooldown draws the countdown, so no Lua writes it
+---@param host Frame The parent of every region
 ---@return TrackerRegions
-local function CreateRegions(button, cooldownCounts)
-    local border = button:CreateTexture(nil, "BACKGROUND")
+local function CreateRegions(button, cooldownCounts, host)
+    local border = host:CreateTexture(nil, "BACKGROUND")
     border:SetColorTexture(0, 0, 0, 1)
 
-    local icon = button:CreateTexture(nil, "ARTWORK")
+    local icon = host:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints(button)
-    local iconFrameArt, iconMask = BR.IconStyle.CreateRegions(button, icon)
+    local iconFrameArt, iconMask = BR.IconStyle.CreateRegions(host, icon)
 
     -- The radial sweep over the icon. CooldownFrameTemplate carries the swipe
     -- texture, and a bare Cooldown frame draws nothing. Reverse: the swipe UNCOVERS
     -- the icon as the time runs out.
-    local cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate") --[[@as Cooldown]]
+    local cooldown = CreateFrame("Cooldown", nil, host, "CooldownFrameTemplate") --[[@as Cooldown]]
     cooldown:SetDrawEdge(false)
     cooldown:SetReverse(true)
     cooldown:SetHideCountdownNumbers(not cooldownCounts)
 
     -- The swipe is a child FRAME, so it draws over every region of the button
     -- itself. Text goes on a carrier above it, or the sweep covers the countdown.
-    local textHost = CreateFrame("Frame", nil, button)
+    local textHost = CreateFrame("Frame", nil, host)
     textHost:SetAllPoints(button)
     textHost:SetFrameLevel(cooldown:GetFrameLevel() + 1)
     -- The button owns the mouse for the tooltip. A carrier that takes motion sits
@@ -399,21 +401,28 @@ local function CreateTracker(spec)
     -- Weak keys: Blizzard owns the buttons' lifetime.
     ---@type table<Frame, TrackerRegions>
     local buttonRegions = setmetatable({}, { __mode = "k" })
+    -- The buttons that stay invisible below a stack count.
+    ---@type table<Frame, true>
+    local stackButtons = setmetatable({}, { __mode = "k" })
+    -- Each minimum stack count of this session, with the key of its AuraGroup.
+    ---@type table<number, string>
+    local stackGroups = {}
     -- Set when a reconfigure or restyle was denied, so the lift watcher retries.
     local applyPending = false
 
-    ---Union of the spell IDs of every enabled entry.
+    ---Union of the spell IDs of every enabled entry with the same minimum stack count.
     ---
     ---The second return is the ENTRY count, not the spell-ID count: it sizes the frame
     ---pool, and the IDs of one entry are mutually exclusive in practice (one Bloodlust
     ---variant at a time), so an ID count over-allocates.
+    ---@param minStacks? number nil = the entries without a minimum
     ---@return table<number, boolean> map
     ---@return number entryCount
-    local function BuildSpellIDMap()
+    local function BuildSpellIDMap(minStacks)
         local enabled = BR.profile[scope].entries
         local map, entryCount = {}, 0
         for _, entry in ipairs(Entries()) do
-            if enabled[entry.key] then
+            if enabled[entry.key] and entry.minStacks == minStacks then
                 entryCount = entryCount + 1
                 for _, spellID in ipairs(entry.spellIDs) do
                     map[spellID] = true
@@ -440,14 +449,28 @@ local function CreateTracker(spec)
         -- cannot read, and it needs mouse motion on the button. Clicks stay off in both
         -- states, so the icons never take a click away from what is under them.
         button:SetMouseClickEnabled(false)
-        button:SetMouseMotionEnabled(Setting("showTooltips") == true)
+        -- The addon cannot read whether a stack button is visible, so it never takes the mouse.
+        button:SetMouseMotionEnabled(Setting("showTooltips") == true and not stackButtons[button])
     end
 
     ---The one window where addon code can decorate a button: the frame provider calls
     ---this before applying the access restriction that forbids the subtree.
-    local function InitializeButton(button)
+    ---@param button TrackerAuraButton
+    ---@param minStacks? number
+    local function InitializeButton(button, minStacks)
+        local host = button ---@type Frame
+        if minStacks then
+            -- The stack count is secret in combat. Blizzard hides an application bar below its
+            -- minimum, so a bar with no texture hides every region that it hosts.
+            local bar = CreateFrame("StatusBar", nil, button)
+            bar:SetAllPoints(button)
+            button:SetApplicationBar(bar, { minApplications = minStacks, maxApplications = minStacks + 1 })
+            stackButtons[button] = true
+            host = bar
+        end
+
         -- The addon owns the countdown text, so the swipe must not print a second one.
-        local regions = CreateRegions(button, false)
+        local regions = CreateRegions(button, false, host)
         buttonRegions[button] = regions
 
         button:SetIcon(regions.icon)
@@ -620,6 +643,60 @@ local function CreateTracker(spec)
         end
     end
 
+    ---@param groupKey string
+    ---@param minStacks? number
+    local function AddGroup(groupKey, minStacks)
+        container:AddAuraGroup(groupKey, "HELPFUL", {
+            maxFrameCount = MAX_FRAMES,
+            candidateFilters = { includeSpellIDs = BuildSpellIDMap(minStacks) },
+            initializeFrame = function(button)
+                InitializeButton(button, minStacks)
+            end,
+            layout = { elementSpacing = Setting("spacing") },
+        })
+    end
+
+    ---@param groupKey string
+    ---@param filters { includeSpellIDs?: table<number, boolean> }
+    ---@param maxFrameCount number
+    ---@param layoutIndex number
+    local function ConfigureGroup(groupKey, filters, maxFrameCount, layoutIndex)
+        local width, height = IconDimensions(scope)
+        container:SetAuraGroupCandidateFilters(groupKey, filters)
+        container:SetAuraGroupMaxFrameCount(groupKey, maxFrameCount)
+        -- elementWidth/Height feed only the flow math (packing, spacing). StyleButton's
+        -- SetSize gives the visible size. The two must agree.
+        -- No groupSpacing: the previous group already ends with its elementSpacing.
+        container:SetAuraGroupLayout(groupKey, {
+            elementSpacing = Setting("spacing"),
+            elementWidth = width,
+            elementHeight = height,
+            layoutIndex = layoutIndex,
+        })
+    end
+
+    ---The minimum of a button is fixed when the button is created, so an entry changes its
+    ---minimum by a move to another AuraGroup. A group that no entry uses now shows nothing.
+    local function ApplyStackGroups()
+        local enabled = BR.profile[scope].entries
+        for _, entry in ipairs(Entries()) do
+            if entry.minStacks and enabled[entry.key] then
+                stackGroups[entry.minStacks] = GROUP_KEY .. entry.minStacks
+            end
+        end
+
+        for minStacks, groupKey in pairs(stackGroups) do
+            if not container:HasAuraGroup(groupKey) then
+                AddGroup(groupKey, minStacks)
+            end
+            local map, entryCount = BuildSpellIDMap(minStacks)
+            -- The test mode preview uses the main group only.
+            local maxFrameCount = testMode and 0 or min(entryCount, MAX_FRAMES)
+            -- A minimum is at least 2, so these groups come after the main group.
+            ConfigureGroup(groupKey, { includeSpellIDs = map }, maxFrameCount, minStacks)
+        end
+    end
+
     ---Push the current config into the container. Every button-touching call here can
     ---be denied while auras are secret. A denial is flagged and retried on the next lift.
     ---The client cannot remove an AuraGroup, so an entry change reconfigures the filters.
@@ -630,7 +707,6 @@ local function CreateTracker(spec)
 
         local settings = BR.profile[scope]
         local map, entryCount = BuildSpellIDMap()
-        local width, height = IconDimensions(scope)
 
         -- The Hide/Show pair around the reconfigure is what makes a filter change take
         -- effect: a live group keeps serving the set it parsed, and
@@ -642,20 +718,12 @@ local function CreateTracker(spec)
             if testMode then
                 -- No candidate filters at all: any HELPFUL aura on the player qualifies,
                 -- so the preview has something to show regardless of what is enabled.
-                container:SetAuraGroupCandidateFilters(GROUP_KEY, {})
-                container:SetAuraGroupMaxFrameCount(GROUP_KEY, TEST_MODE_CAP)
+                ConfigureGroup(GROUP_KEY, {}, TEST_MODE_CAP, 1)
             else
-                container:SetAuraGroupCandidateFilters(GROUP_KEY, { includeSpellIDs = map })
-                container:SetAuraGroupMaxFrameCount(GROUP_KEY, min(entryCount, MAX_FRAMES))
+                ConfigureGroup(GROUP_KEY, { includeSpellIDs = map }, min(entryCount, MAX_FRAMES), 1)
             end
-            -- elementWidth/Height feed only the flow math (packing, spacing). StyleButton's
-            -- SetSize gives the visible size. The two must agree.
-            container:SetAuraGroupLayout(GROUP_KEY, {
-                elementSpacing = Setting("spacing"),
-                elementWidth = width,
-                elementHeight = height,
-            })
             ApplyGrowth(settings)
+            ApplyStackGroups()
         end)
 
         -- Outside the pcall above: a denial part-way through the reconfigure must not
@@ -716,12 +784,7 @@ local function CreateTracker(spec)
             container = CreateFrame("AuraContainer", nil, anchorFrame, "CustomAuraContainerTemplate")
             container:SetSize(1, 1)
             ApplyGrowth(BR.profile[scope])
-            container:AddAuraGroup(GROUP_KEY, "HELPFUL", {
-                maxFrameCount = MAX_FRAMES,
-                candidateFilters = { includeSpellIDs = BuildSpellIDMap() },
-                initializeFrame = InitializeButton,
-                layout = { elementSpacing = Setting("spacing") },
-            })
+            AddGroup(GROUP_KEY)
             container:SetUnit("player")
             container:UpdateAllAuras()
         end)
@@ -1002,7 +1065,7 @@ end
 ---@return TrackerSample
 local function CreateSample(canvas)
     local sample = CreateFrame("Frame", nil, canvas) --[[@as TrackerSample]]
-    sample.regions = CreateRegions(sample, true)
+    sample.regions = CreateRegions(sample, true, sample)
     sample:SetMouseClickEnabled(false)
     sample:SetMouseMotionEnabled(true)
     sample:SetScript("OnEnter", function(self)

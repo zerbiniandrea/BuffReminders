@@ -599,6 +599,10 @@ english["Tracker.Custom.Grab.Tooltip"] = "Pick a buff that is on you now."
 english["Tracker.Custom.GrabEmpty"] =
     "No new buffs on you. The game hides your buffs in combat, in boss fights and in keystone runs."
 english["Tracker.Custom.GrabMore"] = "and %d more"
+english["Tracker.Custom.MinStacks"] = "Show at stacks"
+english["Tracker.Custom.MinStacks.Desc"] =
+    "Below this count, the icon is invisible but keeps its place in the row. It shows no tooltip."
+english["Tracker.Custom.MinStacks.Any"] = "Any"
 
 -- Page titles
 english["Page.General"] = "General"

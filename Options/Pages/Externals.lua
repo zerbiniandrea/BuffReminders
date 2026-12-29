@@ -496,8 +496,8 @@ end
 -- The buff shortcut list reads the player auras, which return nothing in a restricted
 -- context. So its empty state names that cause as well as the plain one.
 --
--- A duplicate spell ID is allowed. The display packs duplicates into one icon, and
--- the sound engine gives each ID to one entry.
+-- A duplicate spell ID is allowed. The display draws one icon for the duplicates with
+-- the same minimum stack count, and the sound engine gives each ID to one entry.
 
 local CreateButton = BR.CreateButton
 local ValidateSpell = BR.GameContext.Spells.Validate
@@ -874,6 +874,13 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
         OpenEntryDrawer(scope, key, anchor, OnChanged, blank)
     end
 
+    local hasSounds = BR.AURA_TRACKER_SCOPES[scope].sounds
+    local labels = { L["Common.Name"] }
+    if not hasSounds then
+        labels[2] = L["Tracker.Custom.MinStacks"]
+    end
+    local labelWidth = Components.MeasureSharedLabelWidth(labels, "GameFontHighlightSmall", Drawer.LABEL_WIDTH)
+
     Drawer.Open(BR.GetTrackerLabel(def), C_Spell.GetSpellTexture(def.spellIDs[1]), anchor, function(surface)
         local layout, body, width = surface.layout, surface.body, surface.width
         local caption = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -916,7 +923,7 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
 
         local nameHolder = Components.TextInput(body, {
             label = L["Common.Name"],
-            labelWidth = Drawer.LABEL_WIDTH,
+            labelWidth = labelWidth,
             width = Drawer.FIELD_WIDTH,
             value = def.name or "",
             onChange = function(text)
@@ -931,13 +938,40 @@ local function OpenEntryDrawer(scope, key, anchor, OnChanged, withBlankRow)
         })
         layout:Add(nameHolder, 20, COMPONENT_GAP)
 
-        if BR.AURA_TRACKER_SCOPES[scope].sounds then
+        if hasSounds then
             BuffPanel.AddSoundRow(
                 surface,
                 BuildSoundModel(function()
                     return { key = key, spellIDs = def.spellIDs, name = def.name, custom = true }
                 end)
             )
+        else
+            -- Not for a scope with sounds, because the game plays the sound at the first stack.
+            -- A new minimum creates aura buttons for the session, so a drag must not apply each step.
+            local ApplySoon = BR.Options.Debounce(OnChanged)
+            local stacksHolder = Components.Slider(body, {
+                label = L["Tracker.Custom.MinStacks"],
+                labelWidth = labelWidth,
+                min = 1,
+                max = BR.TRACKER_MAX_STACKS,
+                formatValue = function(value)
+                    return value > 1 and format("%d", value) or L["Tracker.Custom.MinStacks.Any"]
+                end,
+                tooltip = { title = L["Tracker.Custom.MinStacks"], desc = L["Tracker.Custom.MinStacks.Desc"] },
+                get = function()
+                    return BR.GetTrackerMinStacks(def) or 1
+                end,
+                onChange = function(value)
+                    local minStacks ---@type number?
+                    if value > 1 then
+                        minStacks = value
+                    end
+                    def.minStacks = minStacks
+                    ApplySoon()
+                end,
+            })
+            Drawer.Track(stacksHolder)
+            layout:Add(stacksHolder, nil, COMPONENT_GAP)
         end
 
         local deleteBtn = CreateButton(body, L["Tracker.Custom.Delete"], function()
@@ -1075,9 +1109,11 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
         icon:SetPoint("LEFT", checkbox, "RIGHT", 4, 0)
         icon:SetTexCoord(TEXCOORD_INSET, 1 - TEXCOORD_INSET, TEXCOORD_INSET, 1 - TEXCOORD_INSET)
 
+        local stacksText = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        stacksText:SetPoint("RIGHT", editLink, "LEFT", -GLYPH_GAP, 0)
+
         local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         label:SetPoint("LEFT", icon, "RIGHT", 7, 0)
-        label:SetPoint("RIGHT", editLink, "LEFT", -GLYPH_GAP, 0)
         label:SetJustifyH("LEFT")
         label:SetWordWrap(false)
 
@@ -1098,6 +1134,8 @@ local function CreateCustomSection(parent, x, topY, colWidth, ctx, scope)
             row.entry = entry
             icon:SetTexture(C_Spell.GetSpellTexture(entry.spellIDs[1]) or FALLBACK_ICON)
             label:SetText(BR.GetTrackerLabel(entry))
+            stacksText:SetText(entry.minStacks and entry.minStacks .. "+" or "")
+            label:SetPoint("RIGHT", entry.minStacks and stacksText or editLink, "LEFT", -GLYPH_GAP, 0)
             checkbox:Refresh()
             if row.glyph then
                 row.glyph.Update()

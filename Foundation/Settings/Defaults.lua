@@ -330,6 +330,7 @@ local Spec = BR.Spec
 ---@field spellIDs number[]
 ---@field name? string
 ---@field labelSpellID? number
+---@field minStacks? number
 
 ---@class TrackerSettings
 ---@field position CategoryPosition

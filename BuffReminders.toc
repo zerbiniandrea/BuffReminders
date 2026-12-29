@@ -179,6 +179,7 @@ Main\Bootstrap.lua
 Main\Commands.lua
 Options\Cascade.lua
 Options\Context.lua
+Options\Debounce.lua
 Options\SectionLayout.lua
 Options\TextRows.lua
 Options\IconStyleChoice.lua

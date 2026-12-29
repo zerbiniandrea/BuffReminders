@@ -43,6 +43,15 @@
 ---@field step? number
 ---@field components? { div: number }[]
 
+-- The annotation library lacks the setters of an aura button.
+---@class TrackerAuraButton: Frame
+---@field SetIcon fun(self: TrackerAuraButton, icon: Texture)
+---@field SetDurationCooldown fun(self: TrackerAuraButton, cooldown: Cooldown)
+---@field SetDurationText fun(self: TrackerAuraButton, text: FontString, options?: { textFormatter: NumericRuleFormatter })
+---@field SetApplicationCount fun(self: TrackerAuraButton, text: FontString)
+---@field SetApplicationBar fun(self: TrackerAuraButton, bar: StatusBar, options: { minApplications: number, maxApplications: number })
+---@field SetCasterName fun(self: TrackerAuraButton, text: FontString, options: { useClassColors: boolean })
+
 -- ============================================================================
 -- SHARED ALIASES
 -- ============================================================================
@@ -651,6 +660,7 @@
 ---@field defaultSound? false
 ---@field soundThrottle? number Seconds before the same spell ID plays again. AddAuraSound refuses a value above 5
 ---@field custom? true
+---@field minStacks? number The icon shows from this stack count on. nil = at any count
 
 ---@class BuffData
 ---@field buffTables BuffTables
