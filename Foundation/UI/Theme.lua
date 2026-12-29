@@ -100,7 +100,6 @@ end
 ---@field glyph RGBA
 ---@field glyphHover RGBA
 ---@field glyphUnset RGBA Glyph of a tracked row with no sound. Full alpha keeps it at the contrast of a control.
----@field removeHover RGBA The remove glyph of a row under the pointer
 ---@field groupTag {edge: RGBA, fill: RGBA}
 
 ---@class NewTagTokens
@@ -573,7 +572,6 @@ local function BuildRetail()
             glyph = { 0.62, 0.70, 0.75 },
             glyphHover = { 0.85, 0.92, 0.97 },
             glyphUnset = { 0.42, 0.42, 0.46 },
-            removeHover = { 1, 0.45, 0.45 },
             groupTag = {
                 edge = HAIR,
                 fill = { 1, 1, 1, 0.04 },
@@ -916,7 +914,6 @@ local function BuildForever()
             glyph = P.textIdle,
             glyphHover = P.text,
             glyphUnset = P.textDisabled,
-            removeHover = { 1, 0.45, 0.45 },
             groupTag = { edge = P.edge, fill = Alpha(P.fieldBottom, 1) },
         },
     }

@@ -1196,14 +1196,15 @@ local CLOSE_INSET = 5
 ---@param parent Frame
 ---@param onClick function
 ---@param styles? GlyphButtonStyles Theme.closeButton by default
+---@param tooltip? TooltipText
 ---@return ReasonButton button
-function BR.CreateCloseButton(parent, onClick, styles)
+function BR.CreateCloseButton(parent, onClick, styles, tooltip)
     local btn = CreateFrame("Button", nil, parent) --[[@as ReasonButton]]
     btn:SetSize(CLOSE_SIZE, CLOSE_SIZE)
     local glyph = btn:CreateTexture(nil, "OVERLAY")
     glyph:SetTexture(CLEAR_GLYPH_TEXTURE)
     glyph:SetSize(CLOSE_GLYPH_SIZE, CLOSE_GLYPH_SIZE)
-    WireGlyphButton(btn, glyph, styles or Theme.closeButton, {})
+    WireGlyphButton(btn, glyph, styles or Theme.closeButton, {}, tooltip)
     btn:SetScript("OnClick", function()
         onClick(btn)
     end)

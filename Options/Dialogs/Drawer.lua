@@ -191,9 +191,21 @@ local function Open(title, icon, anchor, fill, width)
     Components.RefreshAll()
 end
 
+---Add a line over the whole body width, between two parts of the body.
+---@param surface DrawerSurface
+local function AddSeparator(surface)
+    local layout = surface.layout
+    layout:Space(4)
+    local line = surface.body:CreateTexture(nil, "ARTWORK")
+    line:SetSize(surface.width, 1)
+    BR.SetThemeColorTexture(line, Theme.sectionSeparator)
+    layout:AddRegion(line, 0, 8)
+end
+
 BR.Options.Dialogs.Drawer = {
     Open = Open,
     Hide = Hide,
+    AddSeparator = AddSeparator,
     ---Unregister a component holder of the body when the drawer closes. Valid only inside an
     ---Open fill callback.
     ---@param holder Frame
