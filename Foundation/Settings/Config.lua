@@ -239,7 +239,6 @@ local DefaultSettingKeys = {
     conjuredWaterThreshold = "DisplayRefresh",
     conjuredFoodVisibility = "DisplayRefresh",
     repairThreshold = "DisplayRefresh",
-    repairHideInCombat = "VisibilityRefresh",
     lowWaterThreshold = "DisplayRefresh",
     lowWaterPlace = "DisplayRefresh",
     reagentPlace = "DisplayRefresh",

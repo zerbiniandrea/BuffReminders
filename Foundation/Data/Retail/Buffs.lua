@@ -1171,7 +1171,7 @@ local BUFF_TABLES = {
                 end,
                 pausesCastNext = true, -- A second press of a repair mount dismounts the player.
             },
-            combatVisibility = BR.BuffGateSettings.RepairCombat,
+            combatVisibility = "hideInCombat",
         },
     },
 }

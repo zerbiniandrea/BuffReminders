@@ -151,7 +151,6 @@ local Spec = BR.Spec
 ---@field soulstoneHideCooldown boolean
 ---@field soulstonePinnedTarget? string
 ---@field repairThreshold number Durability percent
----@field repairHideInCombat boolean
 ---@field lowWaterThreshold number
 ---@field lowWaterPlace StockReminderPlace
 ---@field lowWaterSpecs? table<TalentGroupRow, boolean> The talent groups that get the reminder (WoW Forever)
@@ -636,7 +635,6 @@ BR.defaults = {
         conjuredWaterThreshold = 0, -- WoW Forever
         conjuredFoodVisibility = BR.ByClient({ retail = BR.NONE, forever = "casterInstance" }),
         repairThreshold = 20, -- percent: the repair reminder shows below this durability
-        repairHideInCombat = true,
         lowWaterThreshold = 20, -- the reminder shows below this many drinks
         lowWaterPlace = "restedOrDrop",
         lowWaterSpecs = BR.ByClient({ retail = BR.NONE, forever = { spec1 = true, spec2 = true } }),

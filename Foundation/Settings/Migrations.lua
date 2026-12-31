@@ -14,7 +14,7 @@ local BR = select(2, ...)
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 106
+BR.Migrations.DB_VERSION = 107
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -2132,6 +2132,11 @@ function BR.Migrations.RunProfile(profile, isImport)
                     end
                 end
             end
+        end,
+
+        -- [107] The repair reminder always hides in combat.
+        [107] = function()
+            ClearKeys(profile.defaults, "repairHideInCombat")
         end,
     }
 

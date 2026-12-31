@@ -1319,15 +1319,6 @@ local SPECIAL_SECTIONS = {
             })
             Drawer.Track(thresholdHolder)
             surface.layout:Add(thresholdHolder, nil, COMPONENT_GAP)
-            AddSpecialCheckbox(surface, {
-                label = L["Common.HideInCombat"],
-                get = function()
-                    return BR.profile.defaults.repairHideInCombat
-                end,
-                onChange = function(checked)
-                    BR.Config.Set("defaults.repairHideInCombat", checked)
-                end,
-            })
         end,
     },
 

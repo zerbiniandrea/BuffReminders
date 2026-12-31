@@ -56,11 +56,6 @@ BR.EATING_AURA_ICON = BR.ByClient({ retail = 133950, forever = 134062 })
 BR.BuffGateSettings = {}
 
 ---@return CombatVisibility?
-function BR.BuffGateSettings.RepairCombat()
-    return BR.profile.defaults.repairHideInCombat and "hideInCombat" or nil
-end
-
----@return CombatVisibility?
 function BR.BuffGateSettings.PetPassiveCombat()
     return BR.profile.petPassiveOnlyInCombat and "onlyInCombat" or nil
 end
