@@ -1274,6 +1274,37 @@ local SPECIAL_SECTIONS = {
         end,
     },
 
+    conjuredWater = {
+        build = function(surface)
+            local thresholdHolder = Components.NumberField(surface.body, {
+                label = L["Options.ConjuredWater.Threshold"],
+                labelWidth = Components.MeasureSharedLabelWidth(
+                    { L["Options.ConjuredWater.Threshold"] },
+                    "GameFontHighlightSmall",
+                    DRAWER_LABEL_W
+                ),
+                min = 0,
+                max = 200,
+                step = 1,
+                formatValue = function(val)
+                    return val == 0 and L["Common.Off"] or tostring(val)
+                end,
+                get = function()
+                    return BR.profile.defaults.conjuredWaterThreshold
+                end,
+                tooltip = {
+                    title = L["Options.ConjuredWater.Threshold"],
+                    desc = L["Options.ConjuredWater.Threshold.Desc"],
+                },
+                onChange = function(val)
+                    BR.Config.Set("defaults.conjuredWaterThreshold", val)
+                end,
+            })
+            Drawer.Track(thresholdHolder)
+            surface.layout:Add(thresholdHolder, nil, COMPONENT_GAP)
+        end,
+    },
+
     rune = {
         build = function(surface)
             AddSpecialCheckbox(surface, {
@@ -1984,8 +2015,7 @@ for _, entry in ipairs(BR.BuffIndex.EntriesOf("consumable")) do
     end
 end
 
--- The low-stock warning counts charges, so a client without a charged consumable has no section.
-if not BR.CHARGED_CONSUMABLE then
+if BR.LOW_STOCK_CONSUMABLE.key ~= "healthstone" then
     SPECIAL_SECTIONS.healthstone = nil
 end
 

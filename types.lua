@@ -374,6 +374,11 @@
 ---| ConsumableDetect.Item
 ---| CustomDetect
 
+---The settings in defaults of a warning that shows while the bags still hold some of the item.
+---@class LowStockSettings
+---@field threshold "healthstoneThreshold"|"conjuredWaterThreshold" The highest count that warns. 0 never warns
+---@field toggle? "healthstoneLowStock" nil: the threshold alone decides
+
 ---@class ConsumableBuff
 ---@field spellID? SpellID
 ---@field key string
@@ -384,6 +389,7 @@
 ---@field excludeSpellIDs? SpellID Hide when the player knows any of these spells
 ---@field icons? IconSpec
 ---@field itemMaxCharges? number Charges on a full item, for the low-stock count text
+---@field lowStock? LowStockSettings nil: only an empty bag shows the reminder
 ---@field readyCheckMode? ReadyCheckMode
 ---@field readyCheckSetting? ReadyCheckSettingKey The setting in defaults that gives the mode, in place of readyCheckMode
 ---@field casterClass? ClassName The group must hold a member of this class. Every player sees the reminder

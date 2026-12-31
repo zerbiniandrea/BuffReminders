@@ -433,8 +433,10 @@ local function EmitEntry(entry, buff)
         entry.countText = out.text
         if state == "lowStock" then
             entry.alertKindOverride = BR.LOW_STOCK_ALERT
-            -- A refill keeps the stone in its slot, so no bag event fires.
-            NoteChangeIn(CHARGE_RECHECK)
+            if buff.itemMaxCharges then
+                -- A refill keeps the stone in its slot, so no bag event fires.
+                NoteChangeIn(CHARGE_RECHECK)
+            end
         elseif lead then
             NoteTimedChange(out.remaining, lead, out.nextSlack)
         end

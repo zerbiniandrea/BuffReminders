@@ -158,12 +158,11 @@ function BR.NarrowedContent(narrowed, key)
     return nil
 end
 
----The consumable whose icon counts its charges. nil when no consumable of the client has charges.
----@type BuffDef?
-local chargedConsumable
+---@type ConsumableBuff?
+local lowStockConsumable
 for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
-    if buff.itemMaxCharges then
-        chargedConsumable = buff
+    if buff.lowStock then
+        lowStockConsumable = buff
         break
     end
 end
@@ -209,12 +208,15 @@ local function GroupCountText(missing, total, missingOnly)
     return (total - missing) .. "/" .. total
 end
 
----The count of a charged item on its icon: its charges of a full item.
----@param charges number
----@param maxCharges number
+---The count of a consumable on its icon: its charges of a full item, or the number of items.
+---@param count number
+---@param maxCharges? number nil for an item without charges
 ---@return string
-local function ChargeCountText(charges, maxCharges)
-    return charges .. "/" .. maxCharges
+local function StockCountText(count, maxCharges)
+    if maxCharges then
+        return count .. "/" .. maxCharges
+    end
+    return tostring(count)
 end
 
 ---The ranked spells that a raid buff casts: each choice of a classChoices buff, else its own.
@@ -231,11 +233,12 @@ BR.RankedSpellsOf = RankedSpellsOf
 BR.BuffGroups = BuffGroups
 BR.BuffIndex = BuffIndex
 BR.GroupCountText = GroupCountText
-BR.ChargeCountText = ChargeCountText
+BR.StockCountText = StockCountText
 BR.OverlayTextOf = OverlayTextOf
 BR.CanBuffExpire = CanBuffExpire
 BR.IsMissingPetReminder = IsMissingPetReminder
-BR.CHARGED_CONSUMABLE = chargedConsumable
+---The one consumable of the client that can warn about a low stock.
+BR.LOW_STOCK_CONSUMABLE = assert(lowStockConsumable, "no consumable has lowStock")
 -- A low stock alerts like a buff that runs out.
 ---@type AlertKind
 BR.LOW_STOCK_ALERT = "expiring"

@@ -147,6 +147,7 @@ local Spec = BR.Spec
 ---@field manaGemMode? ManaGemMode
 ---@field manaGems? table<ManaGemKey, boolean> The gems that the "each" mode asks for
 ---@field conjuredWaterVisibility? CasterInstanceMode
+---@field conjuredWaterThreshold number
 ---@field conjuredFoodVisibility? CasterInstanceMode
 ---@field soulstoneVisibility ReadyCheckMode
 ---@field soulstoneHideCooldown boolean
@@ -630,6 +631,7 @@ BR.defaults = {
             forever = { ruby = true, citrine = true, jade = true, agate = true },
         }),
         conjuredWaterVisibility = BR.ByClient({ retail = BR.NONE, forever = "casterInstance" }),
+        conjuredWaterThreshold = 0, -- WoW Forever
         conjuredFoodVisibility = BR.ByClient({ retail = BR.NONE, forever = "casterInstance" }),
         repairThreshold = 20, -- percent: the repair reminder shows below this durability
         repairHideInCombat = true,

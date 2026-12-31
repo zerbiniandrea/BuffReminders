@@ -456,6 +456,7 @@ L["Options.Visibility"] = "표시 설정"
 -- OPTIONS: HEALTHSTONE
 -- ============================================================================
 L["Options.Healthstone.LowStock"] = "부족 시 경고"
+L["Options.ConjuredWater.Threshold"] = "부족 시 경고"
 L["Options.Healthstone.LowStock.Desc"] = "생명석이 없는 경우(0개)는 항상 추적됩니다."
 L["Options.Healthstone.Threshold"] = "경고 기준 수량"
 L["Options.Healthstone.Threshold.Desc"] = "생명석이 이 수량 이하일 때 경고를 표시합니다."

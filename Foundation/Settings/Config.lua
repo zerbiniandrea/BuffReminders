@@ -238,6 +238,7 @@ local DefaultSettingKeys = {
     manaGemVisibility = "DisplayRefresh",
     manaGemMode = "DisplayRefresh",
     conjuredWaterVisibility = "DisplayRefresh",
+    conjuredWaterThreshold = "DisplayRefresh",
     conjuredFoodVisibility = "DisplayRefresh",
     repairThreshold = "DisplayRefresh",
     repairHideInCombat = "VisibilityRefresh",
@@ -562,6 +563,22 @@ function BR.Config.IsBuffEnabled(key)
         return stored
     end
     return BR.BuffIndex.IsDefaultEnabled(key)
+end
+
+---The highest count at which a consumable warns about a low stock.
+---@param buff ConsumableBuff
+---@return number? threshold nil when the buff never warns
+function BR.Config.LowStockThreshold(buff)
+    local lowStock = buff.lowStock
+    if not lowStock then
+        return nil
+    end
+    local defaults = BR.profile.defaults
+    if lowStock.toggle and not defaults[lowStock.toggle] then
+        return nil
+    end
+    local threshold = defaults[lowStock.threshold]
+    return threshold > 0 and threshold or nil
 end
 
 -- ============================================================================

@@ -576,6 +576,7 @@ L["Options.ReadyCheckOnly"] = "Только при проверке готовн
 L["Options.ReadyCheckOnly.Desc"] = "В течение 15 секунд после начала проверки готовности."
 L["Options.Visibility"] = "Видимость"
 L["Options.Healthstone.LowStock"] = "Предупреждать о малом запасе"
+L["Options.ConjuredWater.Threshold"] = "Предупреждать о малом запасе"
 L["Options.Healthstone.LowStock.Desc"] = "Отсутствующий камень здоровья виден всегда."
 L["Options.Healthstone.Threshold"] = "Порог зарядов"
 L["Options.Healthstone.Threshold.Desc"] = "Предупреждает, если зарядов камня здоровья не больше указанного числа."

@@ -17,6 +17,10 @@ local GlowDrawer = BR.Options.Dialogs.GlowDrawer
 local COMPONENT_GAP = BR.Options.Constants.COMPONENT_GAP
 
 local ROW_H = 26
+local LOW_STOCK_DESC = BR.ByClient({
+    retail = L["Options.Alerts.LowStock.Desc"],
+    forever = L["Options.Alerts.LowStock.Desc.Forever"],
+})
 
 ---@class GlowScope
 ---@field section SectionScope
@@ -133,13 +137,13 @@ local function NewGlowScope(category, kind, name)
     }
 end
 
----Whether a row tooltip notes that the expiring alerts also fire on a low stock of consumable charges.
+---Whether a row tooltip notes that the expiring alerts also fire on a low stock of a consumable.
 ---Consumables says so in its header.
 ---@param category? CategoryName nil is All categories
 ---@param kind AlertKind
 ---@return boolean
 local function NotesLowStock(category, kind)
-    return kind == BR.LOW_STOCK_ALERT and category == nil and BR.CHARGED_CONSUMABLE ~= nil
+    return kind == BR.LOW_STOCK_ALERT and category == nil
 end
 
 ---One glow row, added to the layout. While the kind is off, every control but the checkbox is
@@ -159,7 +163,7 @@ local function LayoutGlowRow(ctx, layout, kind, name, label)
     local offReason = L["DisabledReason.TurnOnLabel"]:format(label)
     local desc = L["Options.GlowReminderIcons.CpuWarning"]
     if NotesLowStock(ctx.category, kind) then
-        desc = desc .. "\n\n" .. L["Options.Alerts.LowStock.Desc"]
+        desc = desc .. "\n\n" .. LOW_STOCK_DESC
     end
     local function IsOn()
         return read(enableKey) == true
@@ -255,7 +259,7 @@ local function LayoutBounceRow(ctx, layout, kind, name, label)
     local key = BounceEnableKey(kind)
     local tooltip
     if NotesLowStock(ctx.category, kind) then
-        tooltip = { title = label, desc = L["Options.Alerts.LowStock.Desc"] }
+        tooltip = { title = label, desc = LOW_STOCK_DESC }
     end
     local check = Components.Checkbox(ctx.content, {
         label = label,
@@ -286,7 +290,7 @@ local function BuildAlerts(ctx, layout)
     LayoutBounceRow(ctx, layout, "missing", missingBounce, bounce)
     if not category or BR.PreviewSamples.ExpiringBuff(category) ~= nil then
         local header = L["Options.Alerts.WhenExpiring"]
-        if category == "consumable" and BR.CHARGED_CONSUMABLE then
+        if category == "consumable" then
             header = L["Options.Alerts.WhenExpiringOrRunningLow"]
         end
         SectionLayout.SubsectionHeader(layout, ctx.content, header)

@@ -5,7 +5,7 @@ local BR = ns
 local L = BR.L
 local IsMissingPetReminder = BR.IsMissingPetReminder
 local CanBuffExpire = BR.CanBuffExpire
-local ChargeCountText = BR.ChargeCountText
+local StockCountText = BR.StockCountText
 
 -- ============================================================================
 -- PREVIEW SAMPLES
@@ -77,17 +77,18 @@ end
 ---@param category? CategoryName nil is All categories
 ---@return boolean
 function BR.PreviewSamples.HasOwnCountSample(category)
-    return category == "consumable" and BR.CHARGED_CONSUMABLE ~= nil
+    return category == "consumable"
 end
 
 ---The buff of the own count sample icon of a category.
 ---@param category CategoryName
 ---@return BuffDef? nil when the category has no own count sample, or its count never shows
 function BR.PreviewSamples.CountBuff(category)
-    if not BR.PreviewSamples.HasOwnCountSample(category) or not BR.profile.defaults.healthstoneLowStock then
+    local def = BR.LOW_STOCK_CONSUMABLE
+    if not BR.PreviewSamples.HasOwnCountSample(category) or not BR.Config.LowStockThreshold(def) then
         return nil
     end
-    return BR.CHARGED_CONSUMABLE
+    return def
 end
 
 ---The count that a sample icon of a category shows, in the preview and in the options.
@@ -95,12 +96,9 @@ end
 ---@return string? nil when the count of the category never shows
 function BR.PreviewSamples.Count(category)
     if category and BR.PreviewSamples.HasOwnCountSample(category) then
-        local def = BR.PreviewSamples.CountBuff(category)
-        local charges = def and def.itemMaxCharges
-        if not charges then
-            return nil
-        end
-        return ChargeCountText(BR.profile.defaults.healthstoneThreshold, charges)
+        local def = BR.LOW_STOCK_CONSUMABLE
+        local threshold = BR.Config.LowStockThreshold(def)
+        return threshold and StockCountText(threshold, def.itemMaxCharges)
     end
     return BR.GroupCountText(SAMPLE_MISSING, SAMPLE_TOTAL, category == "raid" and BR.profile.showMissingCountOnly)
 end

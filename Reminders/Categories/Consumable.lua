@@ -28,7 +28,8 @@ local HAS_FREE_CONSUMABLE_FILTER = BR.HAS_FREE_CONSUMABLE_FILTER
 local GetContentType = GameContext.GetContentType
 local NarrowedContent = BR.NarrowedContent
 local SettingKeyOf = BR.BuffIndex.SettingKeyOf
-local ChargeCountText = BR.ChargeCountText
+local StockCountText = BR.StockCountText
+local LowStockThreshold = BR.Config.LowStockThreshold
 local Auras = BR.Auras
 local UnitHasBuff = Auras.Has
 local PlayerAuraByIcon = Auras.PlayerAuraByIcon
@@ -530,9 +531,10 @@ local handler = {
             if out.countdownEnd or not HiddenWithoutItems(buff, db) then
                 out.state = "missing"
             end
-        elseif buff == BR.CHARGED_CONSUMABLE and itemCount and db.defaults.healthstoneLowStock then
-            if itemCount <= db.defaults.healthstoneThreshold then
-                out.state, out.text = "lowStock", ChargeCountText(itemCount, buff.itemMaxCharges)
+        elseif itemCount then
+            local threshold = LowStockThreshold(buff)
+            if threshold and itemCount <= threshold then
+                out.state, out.text = "lowStock", StockCountText(itemCount, buff.itemMaxCharges)
             end
         else
             out.state, out.remaining = "present", remaining

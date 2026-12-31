@@ -552,6 +552,7 @@ L["Options.Visibility"] = "Visibilité"
 -- OPTIONS: HEALTHSTONE
 -- ============================================================================
 L["Options.Healthstone.LowStock"] = "Avertir quand il en reste peu"
+L["Options.ConjuredWater.Threshold"] = "Avertir quand il en reste peu"
 L["Options.Healthstone.LowStock.Desc"] = "Une pierre de soins absente s'affiche toujours."
 L["Options.Healthstone.Threshold"] = "Avertir à partir de"
 L["Options.Healthstone.Threshold.Desc"] = "Affiche l'avertissement quand votre pierre de soins a ce nombre de charges ou moins."

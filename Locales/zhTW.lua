@@ -706,6 +706,7 @@ L["Options.Visibility"] = "顯示條件"
 -- OPTIONS: HEALTHSTONE
 -- ============================================================================
 L["Options.Healthstone.LowStock"] = "當低於時警告"
+L["Options.ConjuredWater.Threshold"] = "當低於時警告"
 L["Options.Healthstone.LowStock.Desc"] = "始終會顯示缺失的治療石。"
 L["Options.Healthstone.Threshold"] = "當有時警告"
 L["Options.Healthstone.Threshold.Desc"] =

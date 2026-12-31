@@ -1141,6 +1141,7 @@ local BUFF_TABLES = {
             name = L["Buff.ConjuredWater"],
             overlayText = L["Overlay.NoWater"],
             readyCheckSetting = "conjuredWaterVisibility",
+            lowStock = { threshold = "conjuredWaterThreshold" },
             newTagExpires = "2027-01-31",
             casterClass = "MAGE",
             icons = { spells = { 10140 } },

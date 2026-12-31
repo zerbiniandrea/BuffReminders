@@ -672,6 +672,7 @@ english["Options.Alerts.WhenMissing"] = "When missing"
 english["Options.Alerts.WhenExpiring"] = "When expiring"
 english["Options.Alerts.WhenExpiringOrRunningLow"] = "When expiring or running low"
 english["Options.Alerts.LowStock.Desc"] = "Also when a consumable runs low on charges, for example a Healthstone."
+english["Options.Alerts.LowStock.Desc.Forever"] = "Also when your conjured water runs low."
 english["Options.UseCustomColor"] = "Use Custom Color"
 english["Options.UseCustomColor.Desc"] =
     "Recolors the proc glow. It looks less vibrant than the default."
@@ -731,6 +732,9 @@ english["Options.Healthstone.LowStock.Desc"] = "A missing healthstone always sho
 english["Options.Healthstone.Threshold"] = "Warn at charges"
 english["Options.Healthstone.Threshold.Desc"] =
     "Warns when your healthstone has this many charges or fewer."
+english["Options.ConjuredWater.Threshold"] = "Warn when low"
+english["Options.ConjuredWater.Threshold.Desc"] =
+    "Warns when you have this many or fewer. Counts conjured water of every rank."
 english["Options.Repair.Threshold"] = "Warn below"
 english["Options.Reagent.Note"] = "Warn below this many."
 english["Options.Reagent.RestedOnly"] = "Only in rested areas"
