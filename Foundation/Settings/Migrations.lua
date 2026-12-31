@@ -1,6 +1,8 @@
 ---@class BR
 local BR = select(2, ...)
 
+local L = BR.L
+
 -- ============================================================================
 -- Versioned SavedVariables migrations. They run on raw profile tables before
 -- AceDB:New, so a key with a default reads nil and a nested table can be absent.
@@ -1755,6 +1757,100 @@ function BR.Migrations.RunProfile(profile, isImport)
                 loadout = -20,
                 utility = -60,
             }
+            -- The buffs that a player could detach, with the names of their groups. Frozen: a later buff never enters.
+            ---@type table<string, table<string, string>> Category -> setting key -> name
+            local DETACHABLE = {
+                raid = {
+                    attackPower = L["Buff.BattleShout"],
+                    bronze = L["Buff.BlessingOfTheBronze"],
+                    intellect = L["Buff.ArcaneIntellect"],
+                    paladinBlessing = L["Buff.PaladinBlessing"],
+                    shadowProtection = L["Buff.ShadowProtection"],
+                    skyfury = L["Buff.Skyfury"],
+                    spirit = L["Buff.DivineSpirit"],
+                    stamina = L["Buff.PowerWordFortitude"],
+                    versatility = L["Buff.MarkOfTheWild"],
+                },
+                presence = {
+                    atrophicNumbingPoison = L["Buff.AtrophicNumbingPoison"],
+                    devotionAura = L["Buff.DevotionAura"],
+                    paladinAura = L["Buff.PaladinAura"],
+                    soulstone = L["Buff.Soulstone"],
+                },
+                targeted = {
+                    beacons = L["Group.Beacons"],
+                    blisteringScales = L["Buff.BlisteringScales"],
+                    earthShieldOthers = L["Buff.EarthShield"],
+                    fearWard = L["Buff.FearWard"],
+                    oathOfLight = L["Buff.OathOfLight"],
+                    sourceOfMagic = L["Buff.SourceOfMagic"],
+                    symbioticRelationship = L["Buff.SymbioticRelationship"],
+                    thorns = L["Buff.Thorns"],
+                    timelessness = L["Buff.Timelessness"],
+                    weyrnstone = L["Buff.Weyrnstone"],
+                },
+                self = {
+                    arcaneFamiliar = L["Buff.ArcaneFamiliar"],
+                    burningRush = L["Buff.BurningRush"],
+                    demonicSacrifice = L["Buff.DemonicSacrificeSoulLink"],
+                    detectInvisibility = L["Buff.DetectInvisibility"],
+                    dkRunes = L["Group.DKRunes"],
+                    druidWrongForm = L["Buff.DruidForm"],
+                    evokerAttunement = L["Buff.Attunement"],
+                    grimoireOfSacrifice = L["Buff.GrimoireOfSacrifice"],
+                    headmastersCharge = L["Buff.HeadmastersCharge"],
+                    hunterAspect = L["Buff.HunterAspect"],
+                    innerFire = L["Buff.InnerFire"],
+                    lightningShield = L["Buff.WaterLightningShield"],
+                    mageArmor = L["Buff.MageArmor"],
+                    paladinRites = L["Group.PaladinRites"],
+                    righteousFury = L["Buff.RighteousFury"],
+                    roguePoisons = L["Buff.RoguePoisons"],
+                    shadowform = L["Buff.Shadowform"],
+                    shadowguard = L["Buff.Shadowguard"],
+                    shamanImbue = L["Buff.ShamanImbue"],
+                    shamanImbues = L["Group.ShamanImbues"],
+                    shamanShields = L["Group.ShamanShields"],
+                    skyborneAttunement = L["Buff.SkyborneAttunement"],
+                    touchOfWeakness = L["Buff.TouchOfWeakness"],
+                    trueshotAura = L["Buff.TrueshotAura"],
+                    warlockArmor = L["Buff.WarlockArmor"],
+                    warlockStone = L["Buff.WarlockStone"],
+                    warriorWrongStance = L["Buff.WarriorStance"],
+                },
+                pet = {
+                    petHappiness = L["Buff.PetHappiness"],
+                    petPassive = L["Buff.PetPassive"],
+                    pets = L["Group.Pets"],
+                },
+                consumable = {
+                    conjuredFood = L["Buff.ConjuredFood"],
+                    conjuredWater = L["Buff.ConjuredWater"],
+                    delveFood = L["Buff.DelveFood"],
+                    elixir = L["Buff.Elixir"],
+                    flask = L["Buff.Flask"],
+                    food = L["Buff.Food"],
+                    healthstone = L["Buff.Healthstone"],
+                    mageFood = L["Buff.MageFood"],
+                    manaGem = L["Buff.ManaGem"],
+                    misc = L["Buff.MiscConsumable"],
+                    rune = L["Buff.AugmentRune"],
+                    scroll = L["Buff.Scroll"],
+                    soulstoneItem = L["Buff.SoulstoneItem"],
+                    weaponBuff = L["Group.WeaponBuff"],
+                },
+                utility = {
+                    camp = L["Buff.Camp"],
+                    driveByBuffs = L["Buff.DriveByBuffs"],
+                    lowAmmo = L["Buff.LowAmmo"],
+                    lowReagents = L["Buff.LowReagents"],
+                    refreshmentTable = L["Buff.RefreshmentTable"],
+                    repairGear = L["Buff.RepairGear"],
+                    sleepingBag = L["Buff.SleepingBag"],
+                    soulwell = L["Buff.CreateSoulwell"],
+                    tracking = L["Buff.Tracking"],
+                },
+            }
             local LAYOUT_KEYS = { "layoutDirection", "iconsPerRow", "wrapDirection", "lineSpacing" }
 
             local categorySettings = EnsureTableAt(profile, "categorySettings")
@@ -1827,15 +1923,9 @@ function BR.Migrations.RunProfile(profile, isImport)
             ---@return string? category
             ---@return string? name
             local function DetachedBuff(key)
-                for category, buffs in pairs(BR.BuffData.buffTables) do
-                    if not BR.CATEGORIES[category].userAuthored then
-                        for _, buff in ipairs(buffs) do
-                            -- The key of a buff that joined a group later still names the buff here.
-                            if buff.groupId == key or buff.key == key then
-                                local buffGroup = buff.groupId and BR.BuffGroups[buff.groupId]
-                                return category, buffGroup and buffGroup.displayName or buff.name
-                            end
-                        end
+                for category, names in pairs(DETACHABLE) do
+                    if names[key] then
+                        return category, names[key]
                     end
                 end
                 for category, root in pairs({ custom = "customBuffs", loadout = "loadoutReminders" }) do

@@ -230,7 +230,6 @@ local function RankedSpellsOf(buff)
 end
 
 BR.RankedSpellsOf = RankedSpellsOf
-BR.BuffGroups = BuffGroups
 BR.BuffIndex = BuffIndex
 BR.GroupCountText = GroupCountText
 BR.StockCountText = StockCountText
