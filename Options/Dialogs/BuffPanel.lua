@@ -117,15 +117,12 @@ end
 ---@param hint? string
 ---@return ShowModel
 local function MakeStockShowModel(configKey, hint)
+    local dropDesc = L["BuffPanel.Show.RestedOrDrop.Desc"]:format(BR.DROP_WARNING_SECONDS)
     return MakeModeShowModel(configKey, {
         { value = "rested", label = L["BuffPanel.Show.Rested"] },
-        {
-            value = "restedOrDrop",
-            label = L["BuffPanel.Show.RestedOrDrop"],
-            desc = L["BuffPanel.Show.RestedOrDrop.Desc"]:format(BR.DROP_WARNING_SECONDS),
-        },
+        { value = "restedOrDrop", label = L["BuffPanel.Show.RestedOrDrop"] },
         SHOW_ALWAYS_PLAIN,
-    }, { hint = hint, desc = L["BuffPanel.Show.Rested.Desc"] })
+    }, { hint = hint, desc = dropDesc .. "\n" .. L["BuffPanel.Show.Rested.Desc"] })
 end
 
 ---@type table<string, fun(info: BuffPanelInfo): ShowModel>

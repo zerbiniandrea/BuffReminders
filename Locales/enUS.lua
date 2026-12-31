@@ -1190,11 +1190,9 @@ english["BuffPanel.Show.ReadyCheckSolo"] = "Ready checks, and when solo"
 english["BuffPanel.Show.Caster"] = "Always for warlocks"
 english["BuffPanel.Show.Caster.Desc"] = "others see it only during a ready check."
 english["BuffPanel.Show.Rested"] = "In rested areas"
-english["BuffPanel.Show.Rested.Desc"] =
-    'If "Resting" is on under "Hide when" (Visibility page), the warning does not show in rested areas.'
-english["BuffPanel.Show.RestedOrDrop"] = "Rested areas + on a drop"
-english["BuffPanel.Show.RestedOrDrop.Desc"] =
-    "elsewhere, it shows for %d seconds when a count drops below your number. In combat, it waits until combat ends."
+english["BuffPanel.Show.Rested.Desc"] = '"Hide when: Resting" still applies.'
+english["BuffPanel.Show.RestedOrDrop"] = "Rested + when low"
+english["BuffPanel.Show.RestedOrDrop.Desc"] = "When low elsewhere, it shows for %d seconds."
 english["BuffPanel.Show.Always"] = "Always, for everyone"
 english["BuffPanel.Show.Others"] = "Others"
 english["BuffPanel.ConjuredWater.Others.Desc"] =
