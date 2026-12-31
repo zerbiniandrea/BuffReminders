@@ -807,6 +807,24 @@ local BUFF_TABLES = {
             click = { kind = "item", item = PickImbueScroll, slot = BR.HandSlot.MainHand },
         },
         {
+            spellID = { 19312, 19311, 19310, 19309, 19308, 18137 },
+            key = "shadowguard",
+            name = L["Buff.Shadowguard"],
+            class = "PRIEST",
+            groupId = "priestRacials",
+            overlayText = L["Overlay.NoShadowguard"],
+            defaultEnabled = false,
+        },
+        {
+            spellID = { 19266, 19265, 19264, 19262, 19261, 2652 },
+            key = "touchOfWeakness",
+            name = L["Buff.TouchOfWeakness"],
+            class = "PRIEST",
+            groupId = "priestRacials",
+            overlayText = L["Overlay.NoTouchOfWeakness"],
+            defaultEnabled = false,
+        },
+        {
             spellID = 25780,
             key = "righteousFury",
             name = L["Buff.RighteousFury"],
@@ -866,14 +884,6 @@ local BUFF_TABLES = {
                 end,
             },
         },
-        {
-            spellID = { 19312, 19311, 19310, 19309, 19308, 18137 },
-            key = "shadowguard",
-            name = L["Buff.Shadowguard"],
-            class = "PRIEST",
-            overlayText = L["Overlay.NoShadowguard"],
-            defaultEnabled = false,
-        },
         -- Vanilla shamans do not dual-wield, so any imbue on the weapon counts.
         {
             spellID = Logic.ShamanImbue.SHAMAN_IMBUE_IDS,
@@ -926,14 +936,6 @@ local BUFF_TABLES = {
                 text = Logic.WarlockStones.WarlockStoneMacro,
                 subject = Logic.WarlockStones.WarlockStoneSubject,
             },
-        },
-        {
-            spellID = { 19266, 19265, 19264, 19262, 19261, 2652 },
-            key = "touchOfWeakness",
-            name = L["Buff.TouchOfWeakness"],
-            class = "PRIEST",
-            overlayText = L["Overlay.NoTouchOfWeakness"],
-            defaultEnabled = false,
         },
         {
             spellID = { 20906, 20905, 19506, 1299348, 1299346 },

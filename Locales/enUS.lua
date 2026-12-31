@@ -362,6 +362,7 @@ english["Group.DKRunes"] = "Runeforges"
 english["Group.ShamanImbues"] = "Shaman Imbues"
 english["Group.PaladinRites"] = "Paladin Rites"
 english["Group.Pets"] = "Pets"
+english["Group.PriestRacials"] = "Priest Racials"
 english["Group.ShamanShields"] = "Shaman Shields"
 english["Group.WeaponBuff"] = "Weapon Buff"
 

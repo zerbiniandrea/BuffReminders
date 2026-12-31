@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 105
+BR.Migrations.DB_VERSION = 106
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -1831,7 +1831,8 @@ function BR.Migrations.RunProfile(profile, isImport)
                 for category, buffs in pairs(BR.BuffData.buffTables) do
                     if not BR.CATEGORIES[category].userAuthored then
                         for _, buff in ipairs(buffs) do
-                            if (buff.groupId or buff.key) == key then
+                            -- The key of a buff that joined a group later still names the buff here.
+                            if buff.groupId == key or buff.key == key then
                                 local buffGroup = buff.groupId and BR.BuffGroups[buff.groupId]
                                 return category, buffGroup and buffGroup.displayName or buff.name
                             end
@@ -2074,6 +2075,64 @@ function BR.Migrations.RunProfile(profile, isImport)
                 profileDefaults.reagentPlace = "rested"
             end
             ClearKeys(profileDefaults, "reagentRestedOnly", "reagentDropWarning")
+        end,
+
+        -- [106] Touch of Weakness and Shadowguard share one setting key. The settings of an enabled
+        -- buff win over those of a disabled one, and Touch of Weakness wins a tie.
+        [106] = function()
+            local MERGED = "priestRacials"
+            local oldKeys = { "touchOfWeakness", "shadowguard" }
+            local enabledBuffs = TableAt(profile, "enabledBuffs")
+            local sources = {}
+            for _, key in ipairs(oldKeys) do
+                if enabledBuffs and enabledBuffs[key] == true then
+                    sources[#sources + 1] = key
+                end
+            end
+            if #sources == 0 then
+                sources = oldKeys
+            end
+            for _, root in ipairs({ "enabledBuffs", "buffSounds" }) do
+                local values = TableAt(profile, root)
+                if values then
+                    for _, key in ipairs(sources) do
+                        if values[MERGED] == nil then
+                            values[MERGED] = values[key]
+                        end
+                    end
+                    ClearKeys(values, unpack(oldKeys))
+                end
+            end
+
+            local groups = TableAt(profile, "groups") or {}
+            ---@param key string
+            ---@return table? member
+            local function MemberOf(key)
+                for id in pairs(groups) do
+                    for _, member in ipairs(TableAt(TableAt(groups, id), "members") or {}) do
+                        if type(member) == "table" and member.kind == "buff" and member.key == key then
+                            return member
+                        end
+                    end
+                end
+                return nil
+            end
+            for _, key in ipairs(sources) do
+                local member = MemberOf(key)
+                if member then
+                    member.key = MERGED
+                    break
+                end
+            end
+            for id in pairs(groups) do
+                local members = TableAt(TableAt(groups, id), "members") or {}
+                for i = #members, 1, -1 do
+                    local member = members[i]
+                    if type(member) == "table" and member.kind == "buff" and tContains(oldKeys, member.key) then
+                        table.remove(members, i)
+                    end
+                end
+            end
         end,
     }
 

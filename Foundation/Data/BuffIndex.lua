@@ -12,6 +12,7 @@ local BuffGroups = {
     shamanImbues = { displayName = L["Group.ShamanImbues"] },
     paladinRites = { displayName = L["Group.PaladinRites"] },
     pets = { displayName = L["Group.Pets"] },
+    priestRacials = { displayName = L["Group.PriestRacials"] },
     shamanShields = { displayName = L["Group.ShamanShields"] },
     -- Consumable groups
     flask = { displayName = L["Buff.Flask"] },
