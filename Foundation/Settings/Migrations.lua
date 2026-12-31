@@ -940,23 +940,37 @@ function BR.Migrations.RunProfile(profile, isImport)
             local profileDefaults = EnsureTableAt(profile, "defaults")
             local categorySettings = EnsureTableAt(profile, "categorySettings")
             local pending = TableAt(profile, "textScalePending")
-            local codeDefaults = BR.defaults.defaults
+            ---@type table<string, any>
+            local OLD_DEFAULTS = {
+                iconSize = 64,
+                countTextSize = 20,
+                missingTextSize = BR.ByClient({ retail = 12, forever = 13 }),
+                iconAlpha = 1,
+                textAlpha = 1,
+                textColor = { 1, 1, 1 },
+                spacing = BR.ByClient({ retail = 8, forever = 4 }),
+                iconZoom = 0,
+                borderSize = 2,
+                showExpirationGlow = false,
+                showMissingGlow = false,
+                glowType = 2,
+                glowSize = 2,
+                clickable = true,
+                clickableHighlight = true,
+                showDescriptionTooltips = false,
+            }
 
             -- Appearance, glow and interaction. Under an override, a value that differs from the
             -- All value stays, a value equal to it goes, and a nil value stores the fallback that
             -- the display drew. Without an override, the stored values never applied, so they go.
             -- A nil iconWidth meant a square icon, which squareIcon now holds.
             do
-                -- The old code defaults that the defaults no longer hold.
-                local appearanceFallbacks = setmetatable({
-                    countTextSize = 20,
-                    missingTextSize = BR.ByClient({ retail = 12, forever = 13 }),
-                    spacing = BR.ByClient({ retail = 8, forever = 4 }),
-                }, { __index = codeDefaults })
+                ---@param key string
+                ---@return any
                 local function AllValue(key)
                     local value = profileDefaults[key]
                     if value == nil then
-                        return appearanceFallbacks[key]
+                        return OLD_DEFAULTS[key]
                     end
                     return value
                 end
@@ -1057,7 +1071,7 @@ function BR.Migrations.RunProfile(profile, isImport)
                     missingGlowYOffset = 0,
                     glowProcUseCustomColor = false,
                     missingGlowProcUseCustomColor = false,
-                }, { __index = codeDefaults })
+                }, { __index = OLD_DEFAULTS })
                 local function GlowAllValue(key)
                     local value = profileDefaults[key]
                     if value == nil then
@@ -1073,7 +1087,7 @@ function BR.Migrations.RunProfile(profile, isImport)
                 -- direction, which moves from the Defaults.
                 local main = TableAt(categorySettings, "main")
                 if main then
-                    Settle(main, false, appearanceKeys, appearanceFallbacks, AllValue)
+                    Settle(main, false, appearanceKeys, OLD_DEFAULTS, AllValue)
                     Settle(main, false, glowKeys, glowFallbacks, GlowAllValue)
                     Settle(main, false, interactionKeys, interactionFallbacks, AllValue)
                     main.iconWidth = nil
@@ -1087,7 +1101,7 @@ function BR.Migrations.RunProfile(profile, isImport)
                 for category, scope in pairs(categorySettings) do
                     if category ~= "main" and type(scope) == "table" then
                         local appearanceOn = scope.useCustomAppearance == true
-                        Settle(scope, appearanceOn, appearanceKeys, appearanceFallbacks, AllValue)
+                        Settle(scope, appearanceOn, appearanceKeys, OLD_DEFAULTS, AllValue)
                         SettleShape(scope, appearanceOn)
                         Settle(scope, scope.useCustomGlow == true, glowKeys, glowFallbacks, GlowAllValue)
                         Settle(
@@ -1851,6 +1865,26 @@ function BR.Migrations.RunProfile(profile, isImport)
                     tracking = L["Buff.Tracking"],
                 },
             }
+            local OLD_CATEGORIES = {
+                { key = "raid", label = L["Category.Raid"] },
+                { key = "presence", label = L["Category.Presence"] },
+                { key = "targeted", label = L["Category.Targeted"] },
+                { key = "self", label = L["Category.Self"] },
+                { key = "pet", label = L["Category.Pet"] },
+                { key = "consumable", label = L["Category.Consumable"] },
+                { key = "utility", label = L["Category.Utility"] },
+                { key = "custom", label = L["Category.Custom"] },
+                { key = "loadout", label = L["Category.Loadout"] },
+            }
+            local GROUP_DEFAULTS = {
+                enabled = true,
+                sortMode = "fixed",
+                layoutDirection = "CENTER",
+                iconsPerRow = "off",
+                wrapDirection = "forward",
+                lineSpacing = 0,
+                spacing = BR.ByClient({ retail = 8, forever = 4 }),
+            }
             local LAYOUT_KEYS = { "layoutDirection", "iconsPerRow", "wrapDirection", "lineSpacing" }
 
             local categorySettings = EnsureTableAt(profile, "categorySettings")
@@ -1880,7 +1914,8 @@ function BR.Migrations.RunProfile(profile, isImport)
             end
 
             local mainCategories = {}
-            for index, category in ipairs(BR.CATEGORY_ORDER) do
+            for index, info in ipairs(OLD_CATEGORIES) do
+                local category = info.key
                 local settings = TableAt(categorySettings, category) or {}
                 if settings.split == true then
                     local saved = TableAt(settings, "position") or {}
@@ -1891,7 +1926,7 @@ function BR.Migrations.RunProfile(profile, isImport)
                         y = tonumber(saved.y) or OLD_Y[category],
                     }
                     local member = { kind = "category", key = category }
-                    local group = NewGroup(BR.CATEGORIES[category].label, member, position)
+                    local group = NewGroup(info.label, member, position)
                     for _, key in ipairs(LAYOUT_KEYS) do
                         local value = settings[key]
                         if value == nil then
@@ -1980,10 +2015,11 @@ function BR.Migrations.RunProfile(profile, isImport)
             end
             for i = 1, count do
                 local group = groups["g" .. i]
-                if group.spacing == nil then
-                    group.spacing = BR.ByClient({ retail = 8, forever = 4 })
+                for key, value in pairs(GROUP_DEFAULTS) do
+                    if group[key] == nil then
+                        group[key] = value
+                    end
                 end
-                BR.Groups.FillDefaults(group)
             end
 
             -- An aura tracker with no own spacing drew the Defaults spacing, clamped at 0.

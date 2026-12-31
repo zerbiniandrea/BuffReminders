@@ -84,7 +84,6 @@ end
 
 local Groups = {
     MAIN = MAIN,
-    FillDefaults = FillDefaults,
 }
 
 ---The group ids in page order: Main, then the other groups by number.
