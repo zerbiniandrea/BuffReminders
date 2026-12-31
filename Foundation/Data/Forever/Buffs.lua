@@ -542,6 +542,19 @@ local BUFF_TABLES = {
             castReady = FearWardReady,
         },
         {
+            spellID = FIRE_SHIELD,
+            key = "fireShield",
+            name = L["Buff.FireShield"],
+            class = "WARLOCK",
+            overlayText = L["Overlay.NoFireShield"],
+            target = "tankOrSelf",
+            castBy = "pet",
+            copies = "any",
+            coveredBy = THORNS,
+            targetHint = L["Tooltip.TankHint"],
+            infoTooltip = { title = L["Tooltip.TankTarget"], desc = L["Tooltip.FireShieldTank.Desc"] },
+        },
+        {
             spellID = 1328548,
             key = "oathOfLight",
             target = "allyOrSelf",
@@ -569,19 +582,6 @@ local BUFF_TABLES = {
             end,
             infoTooltip = { title = L["Tooltip.TankTarget"], desc = L["Tooltip.ThornsTank.Desc"] },
         },
-        {
-            spellID = FIRE_SHIELD,
-            key = "fireShield",
-            name = L["Buff.FireShield"],
-            class = "WARLOCK",
-            overlayText = L["Overlay.NoFireShield"],
-            target = "tankOrSelf",
-            castBy = "pet",
-            copies = "any",
-            coveredBy = THORNS,
-            targetHint = L["Tooltip.TankHint"],
-            infoTooltip = { title = L["Tooltip.TankTarget"], desc = L["Tooltip.FireShieldTank.Desc"] },
-        },
     },
     ---@type SelfBuff[]
     self = {
@@ -600,32 +600,6 @@ local BUFF_TABLES = {
                     return id and BR.Icons.GetBuffTexture(id)
                 end,
             },
-        },
-        {
-            spellID = HEADMASTERS_CHARGE,
-            key = "headmastersCharge",
-            name = L["Buff.HeadmastersCharge"],
-            overlayText = L["Overlay.UseStaff"],
-            icons = { spells = { HEADMASTERS_CHARGE } },
-            -- The aura drops when the staff is unequipped, so the reminder needs it equipped.
-            detect = {
-                kind = "custom",
-                isMissing = function()
-                    local itemID = EquippedStaff()
-                    if not itemID then
-                        return nil
-                    end
-                    if BR.Auras.Has("player", HEADMASTERS_CHARGE) then
-                        return false
-                    end
-                    if not BR.GameContext.Items.IsOffCooldown(itemID) then
-                        return nil
-                    end
-                    return true
-                end,
-                auraIDs = HEADMASTERS_CHARGE,
-            },
-            click = { kind = "item", item = EquippedStaff },
         },
         {
             spellID = {
@@ -743,33 +717,30 @@ local BUFF_TABLES = {
             assumedDuration = 1800,
         },
         {
-            key = "mageImbueScroll",
-            name = L["Buff.MageImbueScroll"],
-            class = "MAGE",
-            overlayText = L["Overlay.NoImbue"],
-            icons = {
-                textures = { 134938 },
-                dynamic = function()
-                    local itemID = PickImbueScroll()
-                    return itemID and BR.GameContext.Items.Icon(itemID)
-                end,
-            },
-            combatVisibility = "hideInCombat",
+            spellID = HEADMASTERS_CHARGE,
+            key = "headmastersCharge",
+            name = L["Buff.HeadmastersCharge"],
+            overlayText = L["Overlay.UseStaff"],
+            icons = { spells = { HEADMASTERS_CHARGE } },
+            -- The aura drops when the staff is unequipped, so the reminder needs it equipped.
             detect = {
                 kind = "custom",
                 isMissing = function()
-                    if not PickImbueScroll() then
+                    local itemID = EquippedStaff()
+                    if not itemID then
                         return nil
                     end
-                    return BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand) == nil
+                    if BR.Auras.Has("player", HEADMASTERS_CHARGE) then
+                        return false
+                    end
+                    if not BR.GameContext.Items.IsOffCooldown(itemID) then
+                        return nil
+                    end
+                    return true
                 end,
-                expiry = function()
-                    local _, remaining = BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand)
-                    return remaining
-                end,
-                duration = 3600, -- seconds
+                auraIDs = HEADMASTERS_CHARGE,
             },
-            click = { kind = "item", item = PickImbueScroll, slot = BR.HandSlot.MainHand },
+            click = { kind = "item", item = EquippedStaff },
         },
         {
             spellID = {
@@ -805,6 +776,35 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoInnerFire"],
             castMemory = "always",
             assumedDuration = 600,
+        },
+        {
+            key = "mageImbueScroll",
+            name = L["Buff.MageImbueScroll"],
+            class = "MAGE",
+            overlayText = L["Overlay.NoImbue"],
+            icons = {
+                textures = { 134938 },
+                dynamic = function()
+                    local itemID = PickImbueScroll()
+                    return itemID and BR.GameContext.Items.Icon(itemID)
+                end,
+            },
+            combatVisibility = "hideInCombat",
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    if not PickImbueScroll() then
+                        return nil
+                    end
+                    return BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand) == nil
+                end,
+                expiry = function()
+                    local _, remaining = BR.GameContext.Weapons.GetImbue(BR.HandSlot.MainHand)
+                    return remaining
+                end,
+                duration = 3600, -- seconds
+            },
+            click = { kind = "item", item = PickImbueScroll, slot = BR.HandSlot.MainHand },
         },
         {
             spellID = 25780,
@@ -1142,26 +1142,6 @@ local BUFF_TABLES = {
             castSpellID = CONJURE_WATER,
         },
         {
-            key = "lowWater",
-            defaultEnabled = false,
-            name = L["Buff.LowWater"],
-            newTagExpires = "2027-02-28",
-            icons = { textures = { 134712 } }, -- Morning Glory Dew
-            overlayText = L["Overlay.LowWater"],
-            overlayTextFn = function()
-                return BR.Water.OverlayText()
-            end,
-            detect = {
-                kind = "custom",
-                isMissing = function()
-                    return BR.Water.IsLow()
-                end,
-            },
-            ownContentGate = "restock",
-            suppressedByEntry = "conjuredWater",
-            combatVisibility = "hideInCombat",
-        },
-        {
             spellID = Logic.Elixirs.auras,
             icons = { spells = { 17539, 17538 } }, -- Greater Arcane Elixir, Elixir of the Mongoose
             key = "elixir",
@@ -1269,6 +1249,26 @@ local BUFF_TABLES = {
             readyCheckSetting = "healthstoneVisibility",
             chatRequestable = true,
             castSpellID = CREATE_HEALTHSTONE,
+        },
+        {
+            key = "lowWater",
+            defaultEnabled = false,
+            name = L["Buff.LowWater"],
+            newTagExpires = "2027-02-28",
+            icons = { textures = { 134712 } }, -- Morning Glory Dew
+            overlayText = L["Overlay.LowWater"],
+            overlayTextFn = function()
+                return BR.Water.OverlayText()
+            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.Water.IsLow()
+                end,
+            },
+            ownContentGate = "restock",
+            suppressedByEntry = "conjuredWater",
+            combatVisibility = "hideInCombat",
         },
         {
             detect = {
