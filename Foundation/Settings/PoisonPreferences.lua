@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The poison order and toggles that the rogue saves for each poison column.
 

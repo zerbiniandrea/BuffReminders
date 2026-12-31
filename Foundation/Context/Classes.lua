@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The localized name and the color of a class token.
 

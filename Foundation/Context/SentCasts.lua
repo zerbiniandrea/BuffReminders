@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Links the success of a player cast to its target. UNIT_SPELLCAST_SUCCEEDED names no target, so the
 -- cast GUID links it to UNIT_SPELLCAST_SENT.

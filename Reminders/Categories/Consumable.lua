@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Consumables: the auras, weapon enchants and bag items that the player uses up, and
 -- the free or reusable items that share their reminders.

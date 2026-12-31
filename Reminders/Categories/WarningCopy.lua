@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The aura copy whose warning a scan of several members reports, and the first member
 -- other than the player who holds a copy.

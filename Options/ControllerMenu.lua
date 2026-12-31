@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The first options window of a player with a controller: the button that casts, and the way to the full
 -- panel. It shows only out of combat.

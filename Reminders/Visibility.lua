@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Content visibility: whether the settings allow a category, a custom buff, a loadout rule or a
 -- free consumable in the current content. The hide-all reason: whether the settings hide every

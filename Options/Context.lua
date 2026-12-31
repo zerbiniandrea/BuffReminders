@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Must load before every Options/Dialogs and Options/Pages file, which fill these tables.
 BR.Options = BR.Options or {}

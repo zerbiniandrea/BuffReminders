@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- /br debug: while on, prints the values behind a cast of the player that the game bounces
 -- ("A more powerful spell is already active"), and the members that a group buff cast misses.

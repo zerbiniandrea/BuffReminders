@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Raid: the coverage buffs. The reminder counts the group members who lack the buff.
 -- The exported state comes from the last refresh.

@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The traits of each reminder category. The choice row traits derive from the buff tables, so the
 -- file loads after both client folders.

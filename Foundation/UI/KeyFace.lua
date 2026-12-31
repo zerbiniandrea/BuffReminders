@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The pictures of a key: its art or name, the bar of a hold, and the prompt that names what it does.
 

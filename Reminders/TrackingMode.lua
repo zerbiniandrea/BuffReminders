@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The effective tracking mode and the scope it gives a buff: the player alone, the group, or hidden.
 

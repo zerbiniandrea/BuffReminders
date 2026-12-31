@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Which members a cast of the player reaches: the known rank, the rank that fits a level, and the group rank
 -- with its gate.

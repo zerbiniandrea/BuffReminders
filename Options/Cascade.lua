@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The setting inheritance of the options UI: which scope owns a value, the override marks of the
 -- controls, the units that group keys, and the own values of a scope.

@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Test mode publishes sample entries in place of the computed state. The sample entries stay out
 -- of Reminders.entries, so that no click acts on a fake state.

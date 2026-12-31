@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Maps game events to the caches that each event makes stale, and owns the cached game facts.
 

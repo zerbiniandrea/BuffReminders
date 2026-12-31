@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The number that a Cooldown widget draws for a countdown: its format and its style.
 -- The engine formats each tick, so no Lua runs while a countdown shows.

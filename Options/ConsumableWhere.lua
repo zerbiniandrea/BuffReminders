@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The Where setting of a consumable: the content that it narrows to, inside the Show in bar
 -- of its category.

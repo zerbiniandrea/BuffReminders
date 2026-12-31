@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Select mode: the player moves a ring over the icons and their alternatives, and casts the ringed one.
 -- The arrow keys or the D-pad move it. The cast itself stays on the "cast next" button, because only

@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The section rhythm of the options pages: band, section and subsection headers, the notes
 -- under them, and the column grid of a page.

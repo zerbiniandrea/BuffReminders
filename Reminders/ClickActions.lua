@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The action that the display wires for a click: a spell, an item, a macro, or a chat request.
 

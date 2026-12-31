@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The logic of the reminders that need more than a short helper. Each feature file adds
 -- one table, named like the file, and the definition in the buff table reads it.

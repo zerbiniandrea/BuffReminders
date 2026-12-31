@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The key on the edge of the icon that the next press uses. A bar under the key shows that a hold does
 -- something too, and it fills while the key is down.

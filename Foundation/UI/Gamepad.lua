@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Puts a window of the addon under the cursor of the Gamepad UI, which only WoW Forever has.
 

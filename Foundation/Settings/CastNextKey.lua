@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The keys of the "cast next missing buff" binding. The client saves them, not the profile.
 

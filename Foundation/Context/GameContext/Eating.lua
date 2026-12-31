@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Eating state of the player. The aura payloads of the player keep it, so a render does not scan.
 

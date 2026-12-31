@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Target and copies rules of a group buff: who receives each cast and how many copies count.
 

@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Low water reminder: how many useful drinks the player carries, and whether that is too few.
 

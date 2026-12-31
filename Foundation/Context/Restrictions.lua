@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Restriction predicates measured through C_Secrets. This module predicts
 -- whether a read yields secrets; the BR.Secret helpers in Core.lua verify the

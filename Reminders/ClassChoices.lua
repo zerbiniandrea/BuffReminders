@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Class choice rules: which choice of a ClassChoiceGrid a unit wants from the player,
 -- and which other choices the player can give it. A unit keeps one choice from each

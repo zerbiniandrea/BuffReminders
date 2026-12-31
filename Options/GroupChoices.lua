@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The choices of where a category or a buff shows: its group, its category, or a new group.
 

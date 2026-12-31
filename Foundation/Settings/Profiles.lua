@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- ============================================================================
 -- PROFILE SYSTEM (AceDB-3.0 + LibDualSpec-1.0)

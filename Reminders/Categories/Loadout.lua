@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Loadouts: user rules that require a gear set, a talent, or a talent loadout.
 

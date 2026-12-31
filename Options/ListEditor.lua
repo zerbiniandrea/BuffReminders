@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The body of a page that lists entries. The Add button sits above the list, so it stays
 -- reachable when the list grows.

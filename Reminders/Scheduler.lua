@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Owns the main event frame and decides when the state is computed.
 -- Each event runs GameContext.HandleEvent, then the listener handlers, then the handler of this module.

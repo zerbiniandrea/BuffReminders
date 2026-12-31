@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The state of a buff on the player while auras are secret: the last plain aura read, then the casts
 -- of the player, the death of the player and the expiry. Covers the buffs of the player's class that

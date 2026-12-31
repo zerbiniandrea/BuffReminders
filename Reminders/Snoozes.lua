@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The snoozes of reminders, held in memory. A snooze ends at the next loading screen. A reload
 -- clears it.

@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Cached facts of the group and its members. The module keeps the last plain spec, class
 -- and role of each ally.

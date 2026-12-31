@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- On-demand diagnostics for bug reports. Each command prints the raw values that
 -- feed one check, so a user can paste the output into an issue. The commands are

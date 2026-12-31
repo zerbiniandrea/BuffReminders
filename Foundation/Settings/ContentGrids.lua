@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Choice grids: settings that store one row of choices for each content row, talent group,
 -- tracking kind or class. Also the grid rows that a narrowed consumable covers.

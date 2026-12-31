@@ -31,9 +31,8 @@ BLIZZARD_DATA = (
 WAGO_ENTRY = "https://wago.tools/db2/SoundKitEntry/csv?filter%5BSoundKitID%5D={kit}"
 OUTPUT = Path(__file__).resolve().parent.parent / "Foundation" / "Data" / "AlertSounds.lua"
 
-HEADER = """local _, ns = ...
----@class BR
-local BR = ns
+HEADER = """---@class BR
+local BR = select(2, ...)
 
 -- ============================================================================
 -- ALERT SOUNDS (GENERATED)

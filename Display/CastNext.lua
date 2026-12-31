@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The button that casts the next missing buff. It carries the action of the first icon on screen that
 -- it can use, or of the icon that select mode marks. A keybinding presses it, or the macro

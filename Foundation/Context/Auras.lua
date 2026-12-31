@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Live aura reads for reminder code: single-aura queries, the trackability of a buff in
 -- restricted contexts, and the filter of group UNIT_AURA payloads.

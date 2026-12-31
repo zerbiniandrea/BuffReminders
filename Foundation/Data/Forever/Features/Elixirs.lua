@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 if BR.CLIENT ~= BR.ClientType.Forever then
     return

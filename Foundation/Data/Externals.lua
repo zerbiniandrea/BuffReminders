@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The scopes of the aura trackers, their display sections, and the label of an entry. The
 -- client data files hold the curated externals.

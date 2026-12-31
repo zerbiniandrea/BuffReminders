@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Every factory paints from BR.Theme through the shared surface helpers.
 local Theme = BR.Theme

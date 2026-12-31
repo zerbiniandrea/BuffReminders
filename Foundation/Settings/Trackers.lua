@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The saved settings of the aura tracker scopes: the appearance reads, the tracked entries
 -- with the player's own entries, and the sounds of the externals.

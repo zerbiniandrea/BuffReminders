@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Warrior stance and druid form verdicts, and the spell that a click casts, on both clients.
 

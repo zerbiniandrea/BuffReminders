@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- Whom a click casts on and with which spell, and the pick that the click keeps while the buff is held.
 

@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The action-bar overlay glows, and the registry of the buffs that a glow tracks.
 

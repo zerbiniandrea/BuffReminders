@@ -1,6 +1,5 @@
-local _, ns = ...
 ---@class BR
-local BR = ns
+local BR = select(2, ...)
 
 -- The first-use hint of the hold: a bubble at the marker that names the tap and the hold. Only a
 -- controller gets it, because a keyboard player can click an icon. A controller has no cursor on the game
