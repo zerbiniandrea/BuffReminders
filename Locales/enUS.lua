@@ -740,11 +740,6 @@ english["Options.LowWater.Threshold.Desc"] =
     "Counts every drink that suits your level, conjured ones too. Weaker drinks do not count."
 english["Options.LowWater.Specs"] = "Remind in each talent group:"
 english["Options.Reagent.Note"] = "Warn below this many."
-english["Options.Reagent.RestedOnly"] = "Only in rested areas"
-english["Options.Reagent.DropWarning"] = "Show for %d seconds when a count drops"
-english["Options.Reagent.DropWarning.Desc"] =
-    "Outside inns and cities. In combat, it waits until combat ends."
-english["DisabledReason.ReagentDropWarning"] = "Turn on Only in rested areas. Without it, the warning always shows."
 english["Options.Camp.LightFire"] = "Remind to place a campfire"
 english["Options.Camp.LightFire.Desc"] =
     "Shows CAMP when no campfire is near and you carry a usable Campfire Kit. A click places the best kit."
@@ -1195,9 +1190,11 @@ english["BuffPanel.Show.ReadyCheckSolo"] = "Ready checks, and when solo"
 english["BuffPanel.Show.Caster"] = "Always for warlocks"
 english["BuffPanel.Show.Caster.Desc"] = "others see it only during a ready check."
 english["BuffPanel.Show.Rested"] = "In rested areas"
+english["BuffPanel.Show.Rested.Desc"] =
+    'If "Resting" is on under "Hide when" (Visibility page), the warning does not show in rested areas.'
 english["BuffPanel.Show.RestedOrDrop"] = "Rested areas + on a drop"
 english["BuffPanel.Show.RestedOrDrop.Desc"] =
-    "elsewhere, it shows for %d seconds when you drop below your number. In combat, it waits until combat ends."
+    "elsewhere, it shows for %d seconds when a count drops below your number. In combat, it waits until combat ends."
 english["BuffPanel.Show.Always"] = "Always, for everyone"
 english["BuffPanel.Show.Others"] = "Others"
 english["BuffPanel.ConjuredWater.Others.Desc"] =
@@ -1640,8 +1637,6 @@ english["Common.WarnWhenLow"] = "Warn when low"
 english["Common.Always"] = "Always"
 english["Common.Never"] = "Never"
 english["Common.ResetToDefault"] = "Reset to default"
-english["Common.RestedAreas.Desc"] =
-    'If "Resting" is on under "Hide when" (Visibility page), the warning does not show in rested areas.'
 english["Common.HideInCombat"] = "Hide in combat"
 english["Common.ShowTooltips"] = "Show tooltips"
 english["Common.MainHand"] = "Main Hand"

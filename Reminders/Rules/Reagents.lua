@@ -123,11 +123,6 @@ BR.Reagents = {
     AddTooltipLines = AddTooltipLines,
     ---@return boolean
     IsLow = function()
-        local defaults = BR.profile.defaults
-        local place = "always"
-        if defaults.reagentRestedOnly then
-            place = defaults.reagentDropWarning and "restedOrDrop" or "rested"
-        end
-        return dropWindow.Shows(place) and Low() ~= nil
+        return dropWindow.Shows(BR.profile.defaults.reagentPlace) and Low() ~= nil
     end,
 }

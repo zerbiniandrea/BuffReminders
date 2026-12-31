@@ -77,7 +77,7 @@ local function MakePerBuffShowModel(key)
     }
 end
 
----@param configKey ReadyCheckSettingKey|"lowWaterPlace"
+---@param configKey ReadyCheckSettingKey|StockPlaceSettingKey
 ---@param options ShowOption[]
 ---@param extras? { label?: string, hint?: string, desc?: string }
 ---@return ShowModel
@@ -114,6 +114,21 @@ local function MakeConjureShowModel(configKey, hint, desc)
     }, { label = L["BuffPanel.Show.Others"], hint = hint, desc = desc })
 end
 
+---@param configKey StockPlaceSettingKey
+---@param hint? string
+---@return ShowModel
+local function MakeStockShowModel(configKey, hint)
+    return MakeModeShowModel(configKey, {
+        { value = "rested", label = L["BuffPanel.Show.Rested"] },
+        {
+            value = "restedOrDrop",
+            label = L["BuffPanel.Show.RestedOrDrop"],
+            desc = L["BuffPanel.Show.RestedOrDrop.Desc"]:format(BR.DROP_WARNING_SECONDS),
+        },
+        SHOW_ALWAYS_PLAIN,
+    }, { hint = hint, desc = L["BuffPanel.Show.Rested.Desc"] })
+end
+
 ---@type table<string, fun(info: BuffPanelInfo): ShowModel>
 local SHOW_MODELS = {
     healthstone = function()
@@ -143,18 +158,13 @@ local SHOW_MODELS = {
         )
     end,
     lowWater = function()
-        return MakeModeShowModel("lowWaterPlace", {
-            { value = "rested", label = L["BuffPanel.Show.Rested"] },
-            {
-                value = "restedOrDrop",
-                label = L["BuffPanel.Show.RestedOrDrop"],
-                desc = L["BuffPanel.Show.RestedOrDrop.Desc"]:format(BR.DROP_WARNING_SECONDS),
-            },
-            SHOW_ALWAYS_PLAIN,
-        }, {
-            hint = BR.ByClient({ retail = L["Tooltip.HealersOnly.Desc"], forever = BR.NONE }),
-            desc = L["Common.RestedAreas.Desc"],
-        })
+        return MakeStockShowModel(
+            "lowWaterPlace",
+            BR.ByClient({ retail = L["Tooltip.HealersOnly.Desc"], forever = BR.NONE })
+        )
+    end,
+    lowReagents = function()
+        return MakeStockShowModel("reagentPlace")
     end,
 }
 

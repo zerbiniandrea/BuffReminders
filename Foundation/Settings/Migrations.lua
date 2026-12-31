@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 104
+BR.Migrations.DB_VERSION = 105
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -2060,6 +2060,20 @@ function BR.Migrations.RunProfile(profile, isImport)
                 profileDefaults.healthstoneThreshold = nil
             end
             profileDefaults.healthstoneLowStock = nil
+        end,
+
+        -- [105] One place setting replaces the two reagent toggles. An absent toggle meant on.
+        [105] = function()
+            local profileDefaults = TableAt(profile, "defaults")
+            if not profileDefaults then
+                return
+            end
+            if profileDefaults.reagentRestedOnly == false then
+                profileDefaults.reagentPlace = "always"
+            elseif profileDefaults.reagentDropWarning == false then
+                profileDefaults.reagentPlace = "rested"
+            end
+            ClearKeys(profileDefaults, "reagentRestedOnly", "reagentDropWarning")
         end,
     }
 

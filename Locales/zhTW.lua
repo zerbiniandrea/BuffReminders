@@ -710,13 +710,8 @@ L["Options.Healthstone.Threshold.Desc"] =
 L["Options.Repair.Threshold"] = "低於多少警告"
 L["Options.LowWater.Threshold"] = "低於多少警告"
 L["Options.Reagent.Note"] = "低於此值發出警告。"
-L["Options.Reagent.RestedOnly"] = "只有在休息區域"
-L["Common.RestedAreas.Desc"] =
+L["BuffPanel.Show.Rested.Desc"] =
     "若在「隱藏條件」（可視性頁面）中勾選了「休息中」，則在休息區域內不會顯示該警告。"
-L["Options.Reagent.DropWarning"] = "當計數下降時，顯示 %d 秒"
-L["Options.Reagent.DropWarning.Desc"] =
-    "在旅館和城鎮之外，若處於戰鬥中，則會等到戰鬥結束。"
-L["DisabledReason.ReagentDropWarning"] = "僅在休息區啟用此功能。否則警告將始終顯示。"
 L["Options.Camp.LightFire"] = "提醒放置營火"
 L["Options.Camp.LightFire.Desc"] =
     "如果附近沒有營火，當你攜帶可用的營火工具包和至少一件營地設施時，提醒會顯示「營地」。點擊放置最合適的工具包，然後點擊地面。"
@@ -1165,6 +1160,7 @@ L["BuffPanel.Show.ReadyCheck"] = "僅在準備確認時"
 L["BuffPanel.Show.ReadyCheckSolo"] = "準備確認，以及當單獨時"
 L["BuffPanel.Show.Caster"] = "術士總是可見"
 L["BuffPanel.Show.Caster.Desc"] = "其他人則只在準備確認時看到它。"
+L["BuffPanel.Show.Rested"] = "在休息區域"
 L["BuffPanel.Show.Always"] = "永遠可見，所有人"
 L["BuffPanel.Show.Others"] = "其他人"
 L["BuffPanel.ConjuredWater.Others.Desc"] =

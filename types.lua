@@ -110,6 +110,7 @@
 -- Where a stock reminder shows. restedOrDrop: in rested areas, and for a short time elsewhere after the count drops
 -- below the threshold.
 ---@alias StockReminderPlace "rested"|"restedOrDrop"|"always"
+---@alias StockPlaceSettingKey "lowWaterPlace"|"reagentPlace"
 -- A key of the profile defaults that holds a warning lead in seconds. A nil value: the expiration settings decide.
 ---@alias LeadSettingKey "battleShoutSeconds"|"sleepingBagSeconds"
 -- When the recorded state of the buff on the player stands in for its secret aura. always: in every group.

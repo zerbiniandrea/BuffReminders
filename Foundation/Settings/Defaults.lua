@@ -157,8 +157,7 @@ local Spec = BR.Spec
 ---@field lowWaterPlace StockReminderPlace
 ---@field lowWaterSpecs? table<TalentGroupRow, boolean> The talent groups that get the reminder (WoW Forever)
 ---@field reagentThresholds table<string, number> Reagent key -> count. No entry = the warnBelow of the reagent
----@field reagentRestedOnly boolean
----@field reagentDropWarning boolean
+---@field reagentPlace StockReminderPlace
 ---@field campLightFire boolean
 ---@field campOfferUpgrade boolean
 ---@field ammoThresholdStacks number
@@ -643,8 +642,7 @@ BR.defaults = {
         lowWaterPlace = "restedOrDrop",
         lowWaterSpecs = BR.ByClient({ retail = BR.NONE, forever = { spec1 = true, spec2 = true } }),
         reagentThresholds = {}, -- WoW Forever
-        reagentRestedOnly = true,
-        reagentDropWarning = true, -- WoW Forever
+        reagentPlace = "restedOrDrop", -- WoW Forever
         campLightFire = true, -- WoW Forever: the camp reminder also asks for a campfire kit
         campOfferUpgrade = false, -- WoW Forever: the camp reminder also shows while Camp Benefits is active
         ammoThresholdStacks = 1, -- hunters: the ammo reminder shows below this many stacks
