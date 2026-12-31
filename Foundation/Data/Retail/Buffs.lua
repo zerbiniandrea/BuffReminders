@@ -999,7 +999,7 @@ local BUFF_TABLES = {
         -- The Show toggle of the drawer controls the ready-check gate, so the entry ignores the shared
         -- ready-check filter of the consumables.
         {
-            detect = { kind = "item", itemIDs = { 113509 } }, -- Conjured Mana Bun
+            detect = { kind = "item", itemIDs = BR.CONJURED_DRINKS },
             key = "mageFood",
             defaultEnabled = false,
             name = L["Buff.MageFood"],
@@ -1007,8 +1007,8 @@ local BUFF_TABLES = {
             overlayText = L["Overlay.NoMageFood"],
             icons = { spells = { CONJURE_REFRESHMENT } }, -- the bun
             infoTooltip = {
-                title = L["Tooltip.MageFood"],
-                desc = L["Tooltip.MageFood.Desc"],
+                title = L["Tooltip.HealersOnly"],
+                desc = L["Tooltip.HealersOnly.Desc"],
             },
             chatRequestable = true,
             readyCheckMode = "readyCheck",
@@ -1020,6 +1020,30 @@ local BUFF_TABLES = {
                 end
                 return BR.GameContext.Spec.GetPlayerRole() == "HEALER"
             end,
+        },
+        {
+            key = "lowWater",
+            defaultEnabled = false,
+            name = L["Buff.LowWater"],
+            newTagExpires = "2027-02-28",
+            icons = { textures = { 132807 } }, -- Springrunner Sparkling
+            infoTooltip = {
+                title = L["Tooltip.HealersOnly"],
+                desc = L["Tooltip.HealersOnly.Desc"],
+            },
+            overlayText = L["Overlay.LowWater"],
+            overlayTextFn = function()
+                return BR.Water.OverlayText()
+            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.Water.IsLow()
+                end,
+            },
+            ownContentGate = "restock",
+            suppressedByEntry = "mageFood",
+            combatVisibility = "hideInCombat",
         },
         -- Oils and stones, not for a class with imbues
         {

@@ -104,8 +104,12 @@
 -- settings decide.
 ---@alias ExpiryWarning "never"|"inCombat"
 -- A gate of a consumable on its own content, so the Where choice of the drawer does not apply. delve: it shows only
--- in delves. reusable: a permanent item makes it a free consumable.
----@alias OwnContentGate "delve"|"reusable"
+-- in delves. reusable: a permanent item makes it a free consumable. restock: its detect decides the place, because the
+-- category hides in cities by default on retail.
+---@alias OwnContentGate "delve"|"reusable"|"restock"
+-- Where a stock reminder shows. restedOrDrop: in rested areas, and for a short time elsewhere after the count drops
+-- below the threshold.
+---@alias StockReminderPlace "rested"|"restedOrDrop"|"always"
 -- A key of the profile defaults that holds a warning lead in seconds. A nil value: the expiration settings decide.
 ---@alias LeadSettingKey "battleShoutSeconds"|"sleepingBagSeconds"
 -- When the recorded state of the buff on the player stands in for its secret aura. always: in every group.
@@ -382,6 +386,7 @@
 ---@field key string
 ---@field name string
 ---@field overlayText string
+---@field overlayTextFn? fun(): string Live overlay text, wins over overlayText
 ---@field groupId? string
 ---@field detect? ConsumableDetect nil: the auras of spellID
 ---@field excludeSpellIDs? SpellID Hide when the player knows any of these spells
@@ -529,6 +534,11 @@
 ---@class ChoreUpgrade
 ---@field text string Overlay text of the offer
 ---@field isOffered fun(): boolean Runs only while aura reads are unrestricted
+
+---@class DrinkTier
+---@field level number The level that the drinks need
+---@field conjured? number The drink that the mage reminder of the client asks for
+---@field items number[] The other drinks
 
 ---A utility reminder is a chore, not an aura. It never tracks an aura and never shows
 ---the expiration glow.

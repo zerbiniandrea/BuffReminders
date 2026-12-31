@@ -1125,18 +1125,7 @@ local BUFF_TABLES = {
             castSpellID = CONJURE_FOOD,
         },
         {
-            detect = {
-                kind = "item",
-                itemIDs = {
-                    8079, -- Conjured Crystal Water
-                    8078, -- Conjured Sparkling Water
-                    8077, -- Conjured Mineral Water
-                    3772, -- Conjured Spring Water
-                    2136, -- Conjured Purified Water
-                    2288, -- Conjured Fresh Water
-                    5350, -- Conjured Water
-                },
-            },
+            detect = { kind = "item", itemIDs = BR.CONJURED_DRINKS },
             key = "conjuredWater",
             name = L["Buff.ConjuredWater"],
             overlayText = L["Overlay.NoWater"],
@@ -1151,6 +1140,26 @@ local BUFF_TABLES = {
                 return UsesConjure(CONJURE_WATER, "spirit")
             end,
             castSpellID = CONJURE_WATER,
+        },
+        {
+            key = "lowWater",
+            defaultEnabled = false,
+            name = L["Buff.LowWater"],
+            newTagExpires = "2027-02-28",
+            icons = { textures = { 134712 } }, -- Morning Glory Dew
+            overlayText = L["Overlay.LowWater"],
+            overlayTextFn = function()
+                return BR.Water.OverlayText()
+            end,
+            detect = {
+                kind = "custom",
+                isMissing = function()
+                    return BR.Water.IsLow()
+                end,
+            },
+            ownContentGate = "restock",
+            suppressedByEntry = "conjuredWater",
+            combatVisibility = "hideInCombat",
         },
         {
             spellID = Logic.Elixirs.auras,
@@ -1474,15 +1483,7 @@ local BUFF_TABLES = {
             detect = {
                 kind = "custom",
                 isMissing = function()
-                    local defaults = BR.profile.defaults
-                    if
-                        defaults.reagentRestedOnly
-                        and not BR.GameContext.IsResting()
-                        and not (defaults.reagentDropWarning and BR.Reagents.IsWindowOpen())
-                    then
-                        return false
-                    end
-                    return BR.Reagents.Low() ~= nil
+                    return BR.Reagents.IsLow()
                 end,
             },
             combatVisibility = "hideInCombat",

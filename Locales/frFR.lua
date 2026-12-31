@@ -345,8 +345,8 @@ L["Tooltip.SleepingBag.Desc"] =
 L["Tooltip.InstanceEntryReminder"] = "Rappel à l'entrée d'instance"
 L["Tooltip.InstanceEntryReminder.Desc"] =
     "S'affiche brièvement à l'entrée d'un donjon pour rappeler de poser un puits des âmes. Disparaît après le lancement ou après 30 secondes."
-L["Tooltip.MageFood"] = "Soigneurs uniquement"
-L["Tooltip.MageFood.Desc"] = "S'affiche seulement quand vous jouez un soigneur"
+L["Tooltip.HealersOnly"] = "Soigneurs uniquement"
+L["Tooltip.HealersOnly.Desc"] = "S'affiche seulement quand vous jouez un soigneur"
 L["Tooltip.TankHint"] = "(tank)"
 L["Tooltip.TankTarget"] = "Cible tank"
 L["Tooltip.ThornsTank.Desc"] =
@@ -553,6 +553,7 @@ L["Options.Visibility"] = "Visibilité"
 -- ============================================================================
 L["Options.Healthstone.Threshold.Desc"] = "Affiche l'avertissement quand votre pierre de soins a ce nombre de charges ou moins."
 L["Options.Repair.Threshold"] = "Avertir sous"
+L["Options.LowWater.Threshold"] = "Avertir sous"
 L["Options.Reagent.Note"] = "Avertir sous cette quantité."
 L["Options.Reagent.RestedOnly"] = "Seulement en zone de repos"
 L["Options.Reagent.DropWarning"] = "Afficher %d secondes quand une quantité baisse"

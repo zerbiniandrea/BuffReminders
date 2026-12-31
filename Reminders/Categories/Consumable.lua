@@ -504,6 +504,9 @@ local handler = {
     end,
     ---@param buff ConsumableBuff
     gate = function(buff)
+        if buff.ownContentGate == "restock" then
+            return not GameContext.IsInVehicle()
+        end
         local visible
         if IsFreeConsumable(buff) then
             visible = refresh.freeVisible

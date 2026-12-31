@@ -55,10 +55,12 @@ Foundation\Data\GameIds.lua
 Foundation\Data\WarlockDemons.lua
 Foundation\Data\BuffLogic.lua
 Foundation\Data\Retail\Consumables.lua
+Foundation\Data\Retail\Drinks.lua
 Foundation\Data\Retail\Features\PoisonAuras.lua
 Foundation\Data\Retail\Buffs.lua
 Foundation\Data\Retail\Externals.lua
 Foundation\Data\Forever\Consumables.lua
+Foundation\Data\Forever\Drinks.lua
 Foundation\Data\Forever\AuraPoints.lua
 Foundation\Data\Forever\RankedSpells.lua
 Foundation\Data\Forever\Reagents.lua
@@ -147,6 +149,8 @@ Reminders\Categories\Loadout.lua
 Reminders\ClickTargets.lua
 Reminders\ClickActions.lua
 Reminders\Rules\DriveBy.lua
+Reminders\Rules\DropWindow.lua
+Reminders\Rules\Water.lua
 Reminders\Rules\Reagents.lua
 Reminders\Scheduler.lua
 Foundation\UI\Gamepad.lua

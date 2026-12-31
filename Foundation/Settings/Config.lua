@@ -241,6 +241,8 @@ local DefaultSettingKeys = {
     conjuredFoodVisibility = "DisplayRefresh",
     repairThreshold = "DisplayRefresh",
     repairHideInCombat = "VisibilityRefresh",
+    lowWaterThreshold = "DisplayRefresh",
+    lowWaterPlace = "DisplayRefresh",
     reagentRestedOnly = "DisplayRefresh",
     reagentDropWarning = "DisplayRefresh",
     campLightFire = "DisplayRefresh",
@@ -295,6 +297,7 @@ local DefaultTableKeys = {
     reagentThresholds = true, -- A nil value restores the reagent default
     petLabelClasses = true, -- A nil value shows the label
     righteousFuryShow = true,
+    lowWaterSpecs = true,
     manaGems = true,
 }
 

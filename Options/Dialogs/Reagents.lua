@@ -73,7 +73,7 @@ local function BuildInline(parent, opts)
         get = function()
             return BR.profile.defaults.reagentRestedOnly
         end,
-        tooltip = { title = L["Options.Reagent.RestedOnly"], desc = L["Options.Reagent.RestedOnly.Desc"] },
+        tooltip = { title = L["Options.Reagent.RestedOnly"], desc = L["Common.RestedAreas.Desc"] },
         onChange = function(checked)
             BR.Config.Set("defaults.reagentRestedOnly", checked)
             Components.RefreshAll()
@@ -82,7 +82,7 @@ local function BuildInline(parent, opts)
     restedHolder:SetPoint("TOPLEFT", x, y)
     register(restedHolder)
 
-    local dropLabel = L["Options.Reagent.DropWarning"]:format(BR.REAGENT_DROP_SECONDS)
+    local dropLabel = L["Options.Reagent.DropWarning"]:format(BR.DROP_WARNING_SECONDS)
     local dropHolder = Components.Checkbox(parent, {
         label = dropLabel,
         holderWidth = width - DEPENDENT_INDENT,

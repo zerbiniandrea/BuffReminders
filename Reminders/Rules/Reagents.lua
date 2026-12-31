@@ -6,9 +6,7 @@ if BR.CLIENT ~= BR.ClientType.Forever then
     return
 end
 
--- Low reagent reminder: which reagents of BR.REAGENTS are below their count, and the
--- short window that shows the reminder outside rested areas after a reagent drops
--- below its count.
+-- Low reagent reminder: which reagents of BR.REAGENTS are below their count.
 
 local L = BR.L
 local GameContext = BR.GameContext
@@ -48,10 +46,6 @@ local function Threshold(reagent)
     return BR.profile.defaults.reagentThresholds[reagent.key] or reagent.warnBelow
 end
 
-local windowTimer
----@type ForeverReagent? The reagent whose drop opened the window
-local windowReagent
-
 ---@param reagent ForeverReagent
 ---@return ForeverReagentRank? rank nil when the reagent is not low
 ---@return number? count
@@ -67,6 +61,14 @@ local function LowRank(reagent)
     return nil
 end
 
+local dropWindow = BR.DropWindow.New(PLAYER_REAGENTS, function(reagent)
+    local rank = NeedsReagents() and KnownRank(reagent)
+    if not rank then
+        return nil
+    end
+    return GetItemCountCached(rank.item, true) < Threshold(reagent)
+end)
+
 ---The reagent to show: during a window, the one that dropped. Else the known reagent
 ---with the lowest count among those below their threshold, ties to the first in list order.
 ---@return ForeverReagentRank?
@@ -75,8 +77,9 @@ local function Low()
     if not NeedsReagents() then
         return nil
     end
-    if windowReagent then
-        local rank, count = LowRank(windowReagent)
+    local dropped = dropWindow.Subject()
+    if dropped then
+        local rank, count = LowRank(dropped)
         if rank then
             return rank, count
         end
@@ -115,95 +118,16 @@ local function AddTooltipLines(tooltip)
     end
 end
 
--- ============================================================================
--- WINDOW
--- ============================================================================
-
--- A drop in combat opens the window when combat ends, where the reminder can show.
----@type ForeverReagent?
-local pendingReagent
--- Reagent key -> below its threshold, at this scan and at the scan before it.
----@type table<string, boolean>
-local lowNow, lowBefore = {}, {}
-local scanned = false
-
----@param reagent ForeverReagent
-local function OpenWindow(reagent)
-    if windowTimer then
-        windowTimer:Cancel()
-    end
-    windowReagent = reagent
-    windowTimer = C_Timer.NewTimer(BR.REAGENT_DROP_SECONDS, function()
-        windowTimer = nil
-        windowReagent = nil
-        BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
-    end)
-    BR.CallbackRegistry:TriggerEvent("RenderRequested", true)
-end
-
----Record which reagents are low.
----@return ForeverReagent? dropped The first reagent that went below its threshold since the last scan
-local function Scan()
-    lowBefore, lowNow = lowNow, lowBefore
-    wipe(lowNow)
-    local dropped
-    if not NeedsReagents() then
-        return nil
-    end
-    for _, reagent in ipairs(PLAYER_REAGENTS) do
-        local rank = KnownRank(reagent)
-        if rank then
-            -- Live: the item cache can still hold the count from before this bag event.
-            local isLow = GetItemCountCached(rank.item, true) < Threshold(reagent)
-            lowNow[reagent.key] = isLow
-            if isLow and not dropped and scanned and lowBefore[reagent.key] == false then
-                dropped = reagent
-            end
-        end
-    end
-    scanned = true
-    return dropped
-end
-
-if #PLAYER_REAGENTS > 0 then
-    local eventFrame = CreateFrame("Frame")
-    BR.Client.RegisterEvent(eventFrame, "BAG_UPDATE_DELAYED")
-    BR.Client.RegisterEvent(eventFrame, "PLAYER_REGEN_ENABLED")
-    eventFrame:SetScript("OnEvent", function(_, event)
-        if event == "PLAYER_REGEN_ENABLED" then
-            if pendingReagent then
-                OpenWindow(pendingReagent)
-                pendingReagent = nil
-            end
-            return
-        end
-        if not BR.aceDB then
-            return
-        end
-        local dropped = Scan()
-        if not dropped or GameContext.IsResting() then
-            return
-        end
-        if GameContext.IsInCombat() then
-            pendingReagent = dropped
-        else
-            OpenWindow(dropped)
-        end
-    end)
-
-    -- A threshold edit or a profile change must not read as a drop at the next bag event.
-    BR.CallbackRegistry:RegisterCallback("DisplayRefresh", function()
-        if BR.aceDB then
-            Scan()
-        end
-    end)
-end
-
 BR.Reagents = {
     Low = Low,
     AddTooltipLines = AddTooltipLines,
     ---@return boolean
-    IsWindowOpen = function()
-        return windowTimer ~= nil
+    IsLow = function()
+        local defaults = BR.profile.defaults
+        local place = "always"
+        if defaults.reagentRestedOnly then
+            place = defaults.reagentDropWarning and "restedOrDrop" or "rested"
+        end
+        return dropWindow.Shows(place) and Low() ~= nil
     end,
 }

@@ -270,8 +270,8 @@ L["Tooltip.MayShowExtraIcon.Desc"] =
 L["Tooltip.InstanceEntryReminder"] = "副本进本提示"
 L["Tooltip.InstanceEntryReminder.Desc"] =
     "进入地下城时会短暂显示放置灵魂之井的提示。施放法术或30秒后将消失。"
-L["Tooltip.MageFood"] = "仅限治疗专精"
-L["Tooltip.MageFood.Desc"] = "仅在你使用治疗专精时显示"
+L["Tooltip.HealersOnly"] = "仅限治疗专精"
+L["Tooltip.HealersOnly.Desc"] = "仅在你使用治疗专精时显示"
 L["BuffTooltip.ProvidedBy"] = "由%s提供"
 
 -- ============================================================================

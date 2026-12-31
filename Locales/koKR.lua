@@ -273,8 +273,8 @@ L["Tooltip.MayShowExtraIcon.Desc"] =
 L["Tooltip.InstanceEntryReminder"] = "인스턴스 입장 알림"
 L["Tooltip.InstanceEntryReminder.Desc"] =
     "던전 입장 시 영혼의 샘을 깔라는 알림이 잠시 표시됩니다. 시전하거나 30초가 지나면 사라집니다."
-L["Tooltip.MageFood"] = "힐러일 때만"
-L["Tooltip.MageFood.Desc"] = "힐러로 플레이 할때만 표시됩니다"
+L["Tooltip.HealersOnly"] = "힐러일 때만"
+L["Tooltip.HealersOnly.Desc"] = "힐러로 플레이 할때만 표시됩니다"
 L["BuffTooltip.ProvidedBy"] = "%s|1이;가; 걸어줌"
 
 -- ============================================================================

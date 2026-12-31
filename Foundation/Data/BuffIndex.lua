@@ -237,7 +237,7 @@ BR.StockCountText = StockCountText
 BR.OverlayTextOf = OverlayTextOf
 BR.CanBuffExpire = CanBuffExpire
 BR.IsMissingPetReminder = IsMissingPetReminder
----The one consumable of the client that can warn about a low stock.
+---The one consumable of the client that has a lowStockSetting.
 BR.LOW_STOCK_CONSUMABLE = assert(lowStockConsumable, "no consumable has lowStockSetting")
 -- A low stock alerts like a buff that runs out.
 ---@type AlertKind

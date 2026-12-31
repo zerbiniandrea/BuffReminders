@@ -358,8 +358,8 @@ L["Tooltip.Scroll.Desc"] = "當你的背包裡有你職業使用的捲軸，但�
 L["Tooltip.InstanceEntryReminder"] = "副本進本提示"
 L["Tooltip.InstanceEntryReminder.Desc"] =
     "進入地下城時會短暫顯示放置靈魂井的提示。施放法術或30秒後將消失。"
-L["Tooltip.MageFood"] = "僅限治療者"
-L["Tooltip.MageFood.Desc"] = "只有當你玩治療時才顯示"
+L["Tooltip.HealersOnly"] = "僅限治療者"
+L["Tooltip.HealersOnly.Desc"] = "只有當你玩治療時才顯示"
 L["Tooltip.TankHint"] = "(坦克)"
 L["Tooltip.TankTarget"] = "坦克目標"
 L["Tooltip.ThornsTank.Desc"] =
@@ -708,9 +708,10 @@ L["Options.Visibility"] = "顯示條件"
 L["Options.Healthstone.Threshold.Desc"] =
     "當治療石等於或低於此數量時顯示不足警告。"
 L["Options.Repair.Threshold"] = "低於多少警告"
+L["Options.LowWater.Threshold"] = "低於多少警告"
 L["Options.Reagent.Note"] = "低於此值發出警告。"
 L["Options.Reagent.RestedOnly"] = "只有在休息區域"
-L["Options.Reagent.RestedOnly.Desc"] =
+L["Common.RestedAreas.Desc"] =
     "若在「隱藏條件」（可視性頁面）中勾選了「休息中」，則在休息區域內不會顯示該警告。"
 L["Options.Reagent.DropWarning"] = "當計數下降時，顯示 %d 秒"
 L["Options.Reagent.DropWarning.Desc"] =

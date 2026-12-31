@@ -126,6 +126,8 @@ english["Overlay.Repair"] = "REPAIR\nGEAR"
 english["Overlay.RepairLabel"] = "REPAIR"
 english["Overlay.Reagents"] = "LOW\nREAG"
 english["Overlay.ReagentLabel"] = "REAG"
+english["Overlay.LowWater"] = "LOW\nWATER"
+english["Overlay.WaterLabel"] = "WATER"
 english["Overlay.Ammo"] = "LOW\nAMMO"
 english["Overlay.AmmoLabel"] = "AMMO"
 english["Overlay.EquipAmmo"] = "EQUIP\nAMMO"
@@ -280,6 +282,7 @@ english["Buff.CreateSoulwell"] = "Create Soulwell"
 english["Buff.RefreshmentTable"] = "Refreshment Table"
 english["Buff.RepairGear"] = "Repair Equipment"
 english["Buff.LowReagents"] = "Low Reagents"
+english["Buff.LowWater"] = "Low Water"
 english["Buff.LowAmmo"] = "Low Ammo"
 english["Buff.DriveByBuffs"] = "Drive-by Buffs"
 english["Buff.Tracking"] = "Tracking"
@@ -377,8 +380,8 @@ english["Tooltip.SleepingBag.Desc"] = "Shows only below max level. Hidden in com
 english["Tooltip.InstanceEntryReminder"] = "Instance Entry Reminder"
 english["Tooltip.InstanceEntryReminder.Desc"] =
     "Briefly shown when entering a dungeon as a reminder to drop a Soulwell. Dismissed after casting or after 30 seconds."
-english["Tooltip.MageFood"] = "Healers Only"
-english["Tooltip.MageFood.Desc"] = "Only shown while you're playing a healer"
+english["Tooltip.HealersOnly"] = "Healers Only"
+english["Tooltip.HealersOnly.Desc"] = "Only shown while you're playing a healer"
 english["Tooltip.TankHint"] = "(tank)"
 english["Tooltip.TankTarget"] = "Tank Target"
 english["Tooltip.ThornsTank.Desc"] =
@@ -732,10 +735,12 @@ english["Options.Healthstone.Threshold.Desc"] =
 english["Options.ConjuredWater.Threshold.Desc"] =
     "Warns when you have this many or fewer. Counts conjured water of every rank."
 english["Options.Repair.Threshold"] = "Warn below"
+english["Options.LowWater.Threshold"] = "Warn below"
+english["Options.LowWater.Threshold.Desc"] =
+    "Counts every drink that suits your level, conjured ones too. Weaker drinks do not count."
+english["Options.LowWater.Specs"] = "Remind in each talent group:"
 english["Options.Reagent.Note"] = "Warn below this many."
 english["Options.Reagent.RestedOnly"] = "Only in rested areas"
-english["Options.Reagent.RestedOnly.Desc"] =
-    'If "Resting" is on under "Hide when" (Visibility page), the warning does not show in rested areas.'
 english["Options.Reagent.DropWarning"] = "Show for %d seconds when a count drops"
 english["Options.Reagent.DropWarning.Desc"] =
     "Outside inns and cities. In combat, it waits until combat ends."
@@ -1189,6 +1194,10 @@ english["BuffPanel.Show.ReadyCheck"] = "Only at ready checks"
 english["BuffPanel.Show.ReadyCheckSolo"] = "Ready checks, and when solo"
 english["BuffPanel.Show.Caster"] = "Always for warlocks"
 english["BuffPanel.Show.Caster.Desc"] = "others see it only during a ready check."
+english["BuffPanel.Show.Rested"] = "In rested areas"
+english["BuffPanel.Show.RestedOrDrop"] = "Rested areas + on a drop"
+english["BuffPanel.Show.RestedOrDrop.Desc"] =
+    "elsewhere, it shows for %d seconds when you drop below your number. In combat, it waits until combat ends."
 english["BuffPanel.Show.Always"] = "Always, for everyone"
 english["BuffPanel.Show.Others"] = "Others"
 english["BuffPanel.ConjuredWater.Others.Desc"] =
@@ -1631,6 +1640,8 @@ english["Common.WarnWhenLow"] = "Warn when low"
 english["Common.Always"] = "Always"
 english["Common.Never"] = "Never"
 english["Common.ResetToDefault"] = "Reset to default"
+english["Common.RestedAreas.Desc"] =
+    'If "Resting" is on under "Hide when" (Visibility page), the warning does not show in rested areas.'
 english["Common.HideInCombat"] = "Hide in combat"
 english["Common.ShowTooltips"] = "Show tooltips"
 english["Common.MainHand"] = "Main Hand"
