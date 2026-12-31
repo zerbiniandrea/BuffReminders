@@ -290,6 +290,15 @@ function Cascade.MinutesFormat(minutes)
     return string.format("%.1f", minutes):gsub("%.0$", "") .. " " .. L["Options.Min"]
 end
 
+---@param count number
+---@return string
+function Cascade.CountFormat(count)
+    if count == 0 then
+        return L["Common.Off"]
+    end
+    return tostring(count)
+end
+
 ---@param key string
 ---@return CascadeFormat
 function Cascade.ToggleFormat(key)

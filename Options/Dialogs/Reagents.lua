@@ -16,6 +16,7 @@ local L = BR.L
 local Components = BR.Components
 local CreateButton = BR.CreateButton
 local Items = BR.GameContext.Items
+local CountFormat = BR.Options.Cascade.CountFormat
 
 local DEPENDENT_INDENT = BR.Options.Constants.DEPENDENT_INDENT
 
@@ -135,9 +136,7 @@ local function BuildInline(parent, opts)
                 min = 0,
                 max = COUNT_MAX,
                 step = 1,
-                formatValue = function(val)
-                    return val == 0 and L["Common.Off"] or tostring(val)
-                end,
+                formatValue = CountFormat,
                 get = function()
                     return BR.Config.Get(ThresholdPath(reagent)) or reagent.warnBelow
                 end,

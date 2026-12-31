@@ -455,10 +455,6 @@ L["Options.Visibility"] = "표시 설정"
 -- ============================================================================
 -- OPTIONS: HEALTHSTONE
 -- ============================================================================
-L["Options.Healthstone.LowStock"] = "부족 시 경고"
-L["Options.ConjuredWater.Threshold"] = "부족 시 경고"
-L["Options.Healthstone.LowStock.Desc"] = "생명석이 없는 경우(0개)는 항상 추적됩니다."
-L["Options.Healthstone.Threshold"] = "경고 기준 수량"
 L["Options.Healthstone.Threshold.Desc"] = "생명석이 이 수량 이하일 때 경고를 표시합니다."
 L["Options.Repair.Threshold"] = "경고 내구도 기준"
 
@@ -910,7 +906,6 @@ L["DisabledReason.LevelingOverride"] =
     '위에서 "레벨링" 숨김이 활성화되어 있어, 레벨링 중에는 아무것도 표시되지 않으므로 개별 설정 효과가 없습니다.\n체크를 해제해야 레벨링 추적에 개별 설정을 사용합니다.'
 L["DisabledReason.ExpiringInCombat"] =
     '"전투 중" 숨김이 활성화되있어서 전투 중에는 이미 모든 것이 숨겨집니다.'
-L["DisabledReason.HealthstoneThreshold"] = '먼저 "수량 부족 시 경고"를 활성화하세요.'
 L["DisabledReason.ClickToCast"] = '먼저 "클릭으로 시전"을 켜세요.'
 
 -- Common words
@@ -924,6 +919,7 @@ L["Common.SpellIDs"] = "주문 ID"
 L["Common.Class"] = "직업"
 L["Common.None"] = "없음"
 L["Common.Off"] = "끄기"
+L["Common.WarnWhenLow"] = "부족 시 경고"
 L["Common.ResetToDefault"] = "기본값으로 초기화"
 L["Common.HideInCombat"] = "전투 중 숨기기"
 L["Common.ShowTooltips"] = "툴팁 표시"

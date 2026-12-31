@@ -705,10 +705,6 @@ L["Options.Visibility"] = "顯示條件"
 -- ============================================================================
 -- OPTIONS: HEALTHSTONE
 -- ============================================================================
-L["Options.Healthstone.LowStock"] = "當低於時警告"
-L["Options.ConjuredWater.Threshold"] = "當低於時警告"
-L["Options.Healthstone.LowStock.Desc"] = "始終會顯示缺失的治療石。"
-L["Options.Healthstone.Threshold"] = "當有時警告"
 L["Options.Healthstone.Threshold.Desc"] =
     "當治療石等於或低於此數量時顯示不足警告。"
 L["Options.Repair.Threshold"] = "低於多少警告"
@@ -1587,7 +1583,6 @@ L["DisabledReason.PerSpecProfiles"] = '請先開啟「啟用各專精設定檔�
 L["DisabledReason.LevelingOverride"] =
     '上面"升級"隱藏已啟用，因此在升級時不會顯示任何內容，且此覆蓋不會產生任何效果。\nU取消勾選以使用升級追蹤覆蓋。'
 L["DisabledReason.ExpiringInCombat"] = '"戰鬥中"隱藏已啟用，所以在戰鬥中一切都被隱藏了。'
-L["DisabledReason.HealthstoneThreshold"] = '請先啟用"低時發出警告"。'
 L["DisabledReason.KeybindingCombat"] = "戰鬥中無法更改按鍵設定。"
 L["DisabledReason.ClickToCast"] = '請先啟用"點擊施法"。'
 
@@ -1605,6 +1600,7 @@ L["Common.Class"] = "職業"
 L["Common.None"] = "無"
 L["Common.On"] = "開啟"
 L["Common.Off"] = "關閉"
+L["Common.WarnWhenLow"] = "當低於時警告"
 L["Common.Always"] = "永遠"
 L["Common.Never"] = "從不"
 L["Common.ResetToDefault"] = "重置回預設"

@@ -142,7 +142,6 @@ local Spec = BR.Spec
 ---@field freeConsumableVisibility ContentVisibility
 ---@field healthstoneVisibility CasterReadyCheckMode
 ---@field healthstoneThreshold number
----@field healthstoneLowStock boolean
 ---@field manaGemVisibility "readyCheck"|"always"
 ---@field manaGemMode? ManaGemMode
 ---@field manaGems? table<ManaGemKey, boolean> The gems that the "each" mode asks for
@@ -622,8 +621,7 @@ BR.defaults = {
             pvp = true,
         },
         healthstoneVisibility = BR.ByClient({ retail = "readyCheck", forever = "casterOnly" }),
-        healthstoneThreshold = 1,
-        healthstoneLowStock = false,
+        healthstoneThreshold = 0,
         manaGemVisibility = BR.ByClient({ retail = "readyCheck", forever = "always" }),
         manaGemMode = BR.ByClient({ retail = BR.NONE, forever = "any" }),
         manaGems = BR.ByClient({

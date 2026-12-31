@@ -406,9 +406,6 @@ L["Options.Visibility"] = "显示条件"
 -- ============================================================================
 -- OPTIONS: HEALTHSTONE & REPAIR
 -- ============================================================================
-L["Options.Healthstone.LowStock"] = "治疗石不足警告"
-L["Options.Healthstone.LowStock.Desc"] = "没有治疗石（0个）时都会被追踪。"
-L["Options.Healthstone.Threshold"] = "警告阈值"
 L["Options.Healthstone.Threshold.Desc"] = "当治疗石等于或低于此数量时显示警告。"
 L["Options.Repair.Threshold"] = "警告阈值（耐久度低于）"
 
@@ -776,7 +773,6 @@ L["DisabledReason.LevelingOverride"] =
     '上方已开启“练级时隐藏”，练级期间将不显示任何提示，因此该覆盖规则不会生效。\n取消勾选后方可使用练级追踪覆盖规则。'
 L["DisabledReason.ExpiringInCombat"] =
     '已开启“战斗中隐藏”，战斗中所有提示都将被隐藏。'
-L["DisabledReason.HealthstoneThreshold"] = '请先启用“治疗石不足警告”。'
 
 -- Common words
 L["Common.Add"] = "添加"
@@ -788,6 +784,7 @@ L["Common.SpellIDs"] = "法术ID"
 L["Common.Class"] = "职业"
 L["Common.None"] = "无"
 L["Common.Off"] = "关闭"
+L["Common.WarnWhenLow"] = "不足警告"
 L["Common.ResetToDefault"] = "重置为默认"
 L["Common.HideInCombat"] = "战斗中隐藏"
 L["Common.MainHand"] = "主手"

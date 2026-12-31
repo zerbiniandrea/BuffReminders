@@ -233,7 +233,6 @@ local DefaultSettingKeys = {
     freeConsumableMode = "DisplayRefresh",
     freeConsumableVisibility = "DisplayRefresh",
     healthstoneVisibility = "DisplayRefresh",
-    healthstoneLowStock = "DisplayRefresh",
     healthstoneThreshold = "DisplayRefresh",
     manaGemVisibility = "DisplayRefresh",
     manaGemMode = "DisplayRefresh",
@@ -569,15 +568,11 @@ end
 ---@param buff ConsumableBuff
 ---@return number? threshold nil when the buff never warns
 function BR.Config.LowStockThreshold(buff)
-    local lowStock = buff.lowStock
-    if not lowStock then
+    local setting = buff.lowStockSetting
+    if not setting then
         return nil
     end
-    local defaults = BR.profile.defaults
-    if lowStock.toggle and not defaults[lowStock.toggle] then
-        return nil
-    end
-    local threshold = defaults[lowStock.threshold]
+    local threshold = BR.profile.defaults[setting]
     return threshold > 0 and threshold or nil
 end
 

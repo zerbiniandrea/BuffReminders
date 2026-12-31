@@ -551,10 +551,6 @@ L["Options.Visibility"] = "Visibilité"
 -- ============================================================================
 -- OPTIONS: HEALTHSTONE
 -- ============================================================================
-L["Options.Healthstone.LowStock"] = "Avertir quand il en reste peu"
-L["Options.ConjuredWater.Threshold"] = "Avertir quand il en reste peu"
-L["Options.Healthstone.LowStock.Desc"] = "Une pierre de soins absente s'affiche toujours."
-L["Options.Healthstone.Threshold"] = "Avertir à partir de"
 L["Options.Healthstone.Threshold.Desc"] = "Affiche l'avertissement quand votre pierre de soins a ce nombre de charges ou moins."
 L["Options.Repair.Threshold"] = "Avertir sous"
 L["Options.Reagent.Note"] = "Avertir sous cette quantité."
@@ -1174,7 +1170,6 @@ L["DisabledReason.LevelingOverride"] =
     "« En montée de niveau » est coché dans Masquer quand ci-dessus : rien ne s'affiche en montée de niveau. Décochez-le pour utiliser ceci."
 L["DisabledReason.ExpiringInCombat"] =
     "Le masquage « En combat » est activé : tout est déjà masqué en combat."
-L["DisabledReason.HealthstoneThreshold"] = "Activez d'abord « Avertir quand il en reste peu »."
 L["DisabledReason.ClickToCast"] = "Activez d'abord « Clic pour lancer »."
 
 -- Common words
@@ -1189,6 +1184,7 @@ L["Common.SpellIDs"] = "ID de sorts"
 L["Common.Class"] = "Classe"
 L["Common.None"] = "Aucun"
 L["Common.Off"] = "Désactivé"
+L["Common.WarnWhenLow"] = "Avertir quand il en reste peu"
 L["Common.Always"] = "Toujours"
 L["Common.ResetToDefault"] = "Valeurs par défaut"
 L["Common.HideInCombat"] = "Masquer en combat"

@@ -727,12 +727,8 @@ english["Options.Visibility"] = "Visibility"
 -- ============================================================================
 -- OPTIONS: HEALTHSTONE
 -- ============================================================================
-english["Options.Healthstone.LowStock"] = "Warn when low"
-english["Options.Healthstone.LowStock.Desc"] = "A missing healthstone always shows."
-english["Options.Healthstone.Threshold"] = "Warn at charges"
 english["Options.Healthstone.Threshold.Desc"] =
     "Warns when your healthstone has this many charges or fewer."
-english["Options.ConjuredWater.Threshold"] = "Warn when low"
 english["Options.ConjuredWater.Threshold.Desc"] =
     "Warns when you have this many or fewer. Counts conjured water of every rank."
 english["Options.Repair.Threshold"] = "Warn below"
@@ -1614,7 +1610,6 @@ english["DisabledReason.LevelingOverride"] =
     '"Leveling" is checked under Hide when above, so nothing shows while leveling. Uncheck it to use this.'
 english["DisabledReason.ExpiringInCombat"] =
     '"In combat" hiding is enabled, so everything is already hidden during combat.'
-english["DisabledReason.HealthstoneThreshold"] = 'Turn on "Warn when low" first.'
 english["DisabledReason.KeybindingCombat"] = "Can't change keybindings in combat."
 english["DisabledReason.ClickToCast"] = 'Turn on "Click to cast" first.'
 
@@ -1632,6 +1627,7 @@ english["Common.Class"] = "Class"
 english["Common.None"] = "None"
 english["Common.On"] = "On"
 english["Common.Off"] = "Off"
+english["Common.WarnWhenLow"] = "Warn when low"
 english["Common.Always"] = "Always"
 english["Common.Never"] = "Never"
 english["Common.ResetToDefault"] = "Reset to default"

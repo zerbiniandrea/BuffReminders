@@ -971,7 +971,7 @@ local BUFF_TABLES = {
             -- Both stones hold 3 charges and are unique: a new cast refills the
             -- stone in place, so the tracked number is charges, not stones.
             itemMaxCharges = 3,
-            lowStock = { threshold = "healthstoneThreshold", toggle = "healthstoneLowStock" },
+            lowStockSetting = "healthstoneThreshold",
             key = "healthstone",
             name = L["Buff.Healthstone"],
             casterClass = "WARLOCK",

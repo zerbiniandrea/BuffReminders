@@ -15,7 +15,7 @@ local BR = ns
 
 BR.Migrations = {}
 
-BR.Migrations.DB_VERSION = 103
+BR.Migrations.DB_VERSION = 104
 BR.Migrations.MIN_DB_VERSION = 48
 
 ---@param t any
@@ -2046,6 +2046,20 @@ function BR.Migrations.RunProfile(profile, isImport)
         -- [103] Each paladin blessing gets its own chat request message, so no code reads the shared one.
         [103] = function()
             ClearKeys(profile.chatRequestMessages, "paladinBlessing")
+        end,
+
+        -- [104] A healthstone threshold of 0 replaces the low-stock toggle. An absent threshold meant 1.
+        [104] = function()
+            local profileDefaults = TableAt(profile, "defaults")
+            if not profileDefaults then
+                return
+            end
+            if profileDefaults.healthstoneLowStock == true then
+                profileDefaults.healthstoneThreshold = profileDefaults.healthstoneThreshold or 1
+            else
+                profileDefaults.healthstoneThreshold = nil
+            end
+            profileDefaults.healthstoneLowStock = nil
         end,
     }
 

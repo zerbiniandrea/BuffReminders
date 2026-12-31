@@ -161,7 +161,7 @@ end
 ---@type ConsumableBuff?
 local lowStockConsumable
 for _, buff in ipairs(BR.BuffData.buffTables.consumable) do
-    if buff.lowStock then
+    if buff.lowStockSetting then
         lowStockConsumable = buff
         break
     end
@@ -238,7 +238,7 @@ BR.OverlayTextOf = OverlayTextOf
 BR.CanBuffExpire = CanBuffExpire
 BR.IsMissingPetReminder = IsMissingPetReminder
 ---The one consumable of the client that can warn about a low stock.
-BR.LOW_STOCK_CONSUMABLE = assert(lowStockConsumable, "no consumable has lowStock")
+BR.LOW_STOCK_CONSUMABLE = assert(lowStockConsumable, "no consumable has lowStockSetting")
 -- A low stock alerts like a buff that runs out.
 ---@type AlertKind
 BR.LOW_STOCK_ALERT = "expiring"

@@ -1238,73 +1238,6 @@ end
 
 ---@type table<string, SpecialSection?>
 local SPECIAL_SECTIONS = {
-    healthstone = {
-        build = function(surface)
-            AddSpecialCheckbox(surface, {
-                label = L["Options.Healthstone.LowStock"],
-                get = function()
-                    return BR.profile.defaults.healthstoneLowStock
-                end,
-                tooltip = { title = L["Options.Healthstone.LowStock"], desc = L["Options.Healthstone.LowStock.Desc"] },
-                onChange = function(checked)
-                    BR.Config.Set("defaults.healthstoneLowStock", checked)
-                    Components.RefreshAll()
-                end,
-            })
-            local thresholdHolder = Components.Slider(surface.body, {
-                label = L["Options.Healthstone.Threshold"],
-                labelWidth = 110,
-                min = 1,
-                max = 2,
-                step = 1,
-                get = function()
-                    return BR.profile.defaults.healthstoneThreshold
-                end,
-                enabled = function()
-                    return BR.profile.defaults.healthstoneLowStock
-                end,
-                disabledReason = L["DisabledReason.HealthstoneThreshold"],
-                tooltip = { title = L["Options.Healthstone.Threshold"], desc = L["Options.Healthstone.Threshold.Desc"] },
-                onChange = function(val)
-                    BR.Config.Set("defaults.healthstoneThreshold", val)
-                end,
-            })
-            Drawer.Track(thresholdHolder)
-            surface.layout:Add(thresholdHolder, nil, COMPONENT_GAP)
-        end,
-    },
-
-    conjuredWater = {
-        build = function(surface)
-            local thresholdHolder = Components.NumberField(surface.body, {
-                label = L["Options.ConjuredWater.Threshold"],
-                labelWidth = Components.MeasureSharedLabelWidth(
-                    { L["Options.ConjuredWater.Threshold"] },
-                    "GameFontHighlightSmall",
-                    DRAWER_LABEL_W
-                ),
-                min = 0,
-                max = 200,
-                step = 1,
-                formatValue = function(val)
-                    return val == 0 and L["Common.Off"] or tostring(val)
-                end,
-                get = function()
-                    return BR.profile.defaults.conjuredWaterThreshold
-                end,
-                tooltip = {
-                    title = L["Options.ConjuredWater.Threshold"],
-                    desc = L["Options.ConjuredWater.Threshold.Desc"],
-                },
-                onChange = function(val)
-                    BR.Config.Set("defaults.conjuredWaterThreshold", val)
-                end,
-            })
-            Drawer.Track(thresholdHolder)
-            surface.layout:Add(thresholdHolder, nil, COMPONENT_GAP)
-        end,
-    },
-
     rune = {
         build = function(surface)
             AddSpecialCheckbox(surface, {
@@ -2015,9 +1948,35 @@ for _, entry in ipairs(BR.BuffIndex.EntriesOf("consumable")) do
     end
 end
 
-if BR.LOW_STOCK_CONSUMABLE.key ~= "healthstone" then
-    SPECIAL_SECTIONS.healthstone = nil
-end
+local LOW_STOCK_SETTING = BR.LOW_STOCK_CONSUMABLE.lowStockSetting
+local LOW_STOCK_MAX = BR.ByClient({ retail = 2, forever = 200 })
+local LOW_STOCK_DESC = BR.ByClient({
+    retail = L["Options.Healthstone.Threshold.Desc"],
+    forever = L["Options.ConjuredWater.Threshold.Desc"],
+})
+
+SPECIAL_SECTIONS[BR.LOW_STOCK_CONSUMABLE.key] = {
+    build = function(surface)
+        local label = L["Common.WarnWhenLow"]
+        local field = Components.NumberField(surface.body, {
+            label = label,
+            labelWidth = Components.MeasureSharedLabelWidth({ label }, "GameFontHighlightSmall", DRAWER_LABEL_W),
+            min = 0,
+            max = LOW_STOCK_MAX,
+            step = 1,
+            formatValue = BR.Options.Cascade.CountFormat,
+            get = function()
+                return BR.profile.defaults[LOW_STOCK_SETTING]
+            end,
+            tooltip = { title = label, desc = LOW_STOCK_DESC },
+            onChange = function(val)
+                BR.Config.Set("defaults." .. LOW_STOCK_SETTING, val)
+            end,
+        })
+        Drawer.Track(field)
+        surface.layout:Add(field, nil, COMPONENT_GAP)
+    end,
+}
 
 ---Editor module of a section, or nil when the section builds inline or the
 ---client does not load the module. The section holds the module name, not the
