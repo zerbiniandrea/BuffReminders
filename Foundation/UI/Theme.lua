@@ -302,6 +302,8 @@ local function BuildRetail()
         return Toggle(FlatSurface(fill, edge), knob, knob, CLEAR)
     end
     local OUTER = { 0, 0, 0, 0.6 }
+    -- Opaque, because no fill lies under a shell line: a translucent one shows the dark drop shadow.
+    local DRAWER_EDGE = { 0.40, 0.37, 0.31, 1 }
     local panelLines = { { top = OUTER, bottom = OUTER }, { top = HAIR_BOX, bottom = HAIR_BOX } }
     local band = { top = BAND, bottom = BAND }
     local function FlatSlider(track, fill, thumb)
@@ -350,7 +352,7 @@ local function BuildRetail()
                 body = { top = { 0.100, 0.098, 0.095, 1 }, bottom = { 0.078, 0.076, 0.074, 1 } },
             },
             drawer = {
-                lines = { { top = HAIR_BOX, bottom = HAIR_BOX } },
+                lines = { { top = OUTER, bottom = OUTER }, { top = DRAWER_EDGE, bottom = DRAWER_EDGE } },
                 body = { top = { 0.096, 0.094, 0.091, 0.98 }, bottom = { 0.096, 0.094, 0.091, 0.98 } },
             },
             bracket = CLEAR,
