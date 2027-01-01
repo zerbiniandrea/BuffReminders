@@ -242,7 +242,7 @@ local function ScanBags()
     local itemSets = BR.ConsumableData.items
     ---@type BagBuckets
     local buckets = {}
-    for bag = 0, (NUM_BAG_SLOTS or 4) do
+    for bag = 0, (NUM_TOTAL_EQUIPPED_BAG_SLOTS or 5) do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local itemID = C_Container.GetContainerItemID(bag, slot)
             if itemID and not IsItemIgnored(itemID) then

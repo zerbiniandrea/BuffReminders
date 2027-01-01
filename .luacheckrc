@@ -148,6 +148,7 @@ read_globals = {
     "IsAltKeyDown",
     "PlaySoundFile",
     "NUM_BAG_SLOTS",
+    "NUM_TOTAL_EQUIPPED_BAG_SLOTS",
     "ReloadUI",
     "SendChatMessage",
     "C_ChatInfo",
